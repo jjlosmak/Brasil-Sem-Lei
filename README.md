@@ -44,7 +44,7 @@ e abra http://localhost:8765
 | `js/interiors.js` / `js/story_int.js` | Ambientes internos (lojas, casas, mansão, Grupo Ferraz, delegacia, Noite Dourada, cobertura, casas da Dona Marta e do Samuel) |
 | `js/main.js` | Jogador, câmera, controles, HUD, minimapa, loop |
 
-> Pedidos completos: [PEDIDOS.md](PEDIDOS.md) · O que foi realmente feito: [FEITO.md](FEITO.md)
+> Pedidos completos: [PEDIDOS.md](PEDIDOS.md) · O que foi realmente feito: [FEITO.md](FEITO.md) · Próximos passos: [PLANO.md](PLANO.md)
 
 ## O que já funciona
 
@@ -66,10 +66,6 @@ e abra http://localhost:8765
 - Testado: todas as 42 missões rodam do início ao fim sem erros (teste automatizado no navegador) e o final D aparece com os requisitos.
 - Save novo (`santaesperanca_save_v1`) guarda atributos, capítulo e cidade atual.
 
-## Ideias para continuar
+## Próximos passos
 
-1. Jogar de verdade e ajustar dificuldade/posições das missões (alguns pontos foram posicionados por coordenada e podem precisar de ajuste fino).
-2. Mais vida nas cidades novas (moradores conversando sobre as missões, rádios fictícias tocando no carro, programa policial sensacionalista).
-3. Reação do mundo à personalidade (moradores da Vila tratando Lucas diferente conforme empatia/agressividade).
-4. Música/trilha (violão melancólico na abertura) e efeitos sonoros melhores.
-5. Missões secundárias próprias de Vila Aurora e São Bento.
+Veja [PLANO.md](PLANO.md): etapas em ordem, o que fazer em cada uma, onde mexer no código e como retomar o projeto.

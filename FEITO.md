@@ -120,8 +120,5 @@ Legenda: ✅ feito e testado · 🟡 feito em parte / versão provisória · ⬜
 - Sem som de motor (nem o assobio dos elétricos).
 - Ainda faltam: híbridos, guincho, caminhão de lixo, frigorífico, tanque, bombeiros, micro-ônibus e ônibus rodoviário.
 
-## Próximas etapas sugeridas (seguindo a ordem de prioridade pedida)
-1. Obra evolutiva com o Marcos + padaria + mais moradores na Vila (completar a "região pequena e detalhada").
-3. Celular com apps (VaiJá, Garagem, Eon Charge) e GPS.
-4. Concessionária física com test-drive.
-5. Píer, barco e pesca com o Seu Francisco.
+## Próximas etapas
+O plano detalhado, em ordem, está em [PLANO.md](PLANO.md).
