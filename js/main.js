@@ -34,6 +34,7 @@ function getInteraction(){if(uiMode||!started)return null;if(indoor)return inter
     if(t==='mechanic'&&!player.car)return{label:'🔧 Traga um carro para a Oficina Turbo',fn:null};if(t!=='mechanic'&&player.car)continue;
     if(INTERIORS[t]){if(t==='mansion'&&!(mission&&mission.def.key==='mansion'))return{label:'🔒 '+s.name+' — portão trancado',fn:null};
       if(t==='apart'&&!(mission&&mission.def.key==='agiota'))return{label:'🔒 '+s.name+' — só moradores',fn:null};
+      if(['ferraz','police','penthouse'].includes(t)&&!storyDoorOpen(t))return{label:'🔒 '+s.name+' — acesso restrito',fn:null};
       return{label:'E — '+(t==='house'?'Entrar em casa':'Entrar: '+s.name),fn:()=>enterInterior(t,s.x,s.z,s.face)};}
     if(!SHOP_DEFS[t])return{label:'🔒 '+s.name+' — em breve',fn:null};
     return{label:'E — '+(t==='house'?'Entrar em casa':'Entrar: '+s.name),fn:()=>openShop(t)};}}
@@ -238,10 +239,10 @@ function startGame(cont){if(started)return;$('title').classList.add('hide');setT
   if(cont){const d=readSave();if(d){applySave(d);if(story>=5&&npcEnt.dante){removePed(npcEnt.dante);delete npcEnt.dante;}}respawnHome();requestLock();showMsg('Bem-vindo de volta, Léo!');}
   else{respawnHome();tod=17.3;playIntro();}}
 function init(){
-  buildWorld();buildPortoTravel();buildVila();if(typeof buildSertao==='function')buildSertao();MMX0=MAP_X0;MMZ0=MAP_Z0;buildMinimap();buildMapCanvases();
+  buildWorld();buildPortoTravel();buildPortoBrasil();buildVila();if(typeof buildSertao==='function')buildSertao();MMX0=MAP_X0;MMZ0=MAP_Z0;buildMinimap();buildMapCanvases();
   for(const hd of HOTDOGS)if(!hd.vendor)hd.ent=spawnPed(hd.vend.x,hd.vend.z,{role:'vendor',home:{x:hd.vend.x,z:hd.vend.z,face:hd.ry}});
   for(const t in SHOPS_AT){const s=SHOPS_AT[t];if(t==='house'||!s.clerk)continue;s.clerkEnt=spawnPed(s.clerk.x,s.clerk.z,{role:'clerk',home:{x:s.clerk.x,z:s.clerk.z,face:s.face}});}
-  buildInteriors();for(const t in INTERIORS){if(SHOPS_AT[t]&&INTERIORS[t].clerk)SHOPS_AT[t].clerkEnt=INTERIORS[t].clerk;}
+  buildInteriors();buildStoryInteriors();for(const t in INTERIORS){if(SHOPS_AT[t]&&INTERIORS[t].clerk)SHOPS_AT[t].clerkEnt=INTERIORS[t].clerk;}
   spawnNPCs();
   for(let i=0;i<22;i++)spawnOnRoad('civ',Math.random()<.18?'taxi':Math.random()<.18?'pickup':Math.random()<.08?'sports':'sedan');
   for(let i=0;i<10;i++)spawnOnRoad('parked',Math.random()<.3?'pickup':Math.random()<.12?'muscle':'sedan');

@@ -9,7 +9,9 @@ const colliders=[],solid=[],buildRects=[],bdRects=[],lampPos=[],props=[],POIS=[]
 const PARKS={'2,3':1,'1,1':1};
 const SPECIAL={'4,2':{type:'house',side:'E',name:'CASA DO LÉO',col:0xc8925a},'3,2':{type:'clothes',side:'S',name:'BLOCO WEAR',col:0xe84393},
   '2,1':{type:'barber',side:'N',name:'BARBEARIA NAVALHA',col:0x2e86de},'1,3':{type:'guns',side:'W',name:'ARSENAL',col:0x444448},'0,1':{type:'mechanic',side:'E',name:'OFICINA TURBO',col:0xe67e22},
-  '3,4':{type:'market',side:'N',name:'MERCADINHO 24H',col:0x27ae60},'0,3':{type:'apart',side:'E',name:'EDIFÍCIO AURORA',col:0x8e7cc3},'4,4':{type:'mansion',side:'N',name:'MANSÃO',col:0xf0ece2}};
+  '3,4':{type:'market',side:'N',name:'MERCADINHO 24H',col:0x27ae60},'0,3':{type:'apart',side:'E',name:'EDIFÍCIO AURORA',col:0x8e7cc3},'4,4':{type:'mansion',side:'N',name:'MANSÃO',col:0xf0ece2},
+  '2,0':{type:'ferraz',side:'S',name:'GRUPO FERRAZ',col:0x1a2a4a},'1,0':{type:'police',side:'S',name:'DELEGACIA DE POLÍCIA',col:0x2a4a8a},'3,0':{type:'club',side:'S',name:'NOITE DOURADA',col:0x6a1b9a},
+  '4,0':{type:'penthouse',side:'W',name:'EDIFÍCIO MIRANTE',col:0x8a8a90},'0,4':{type:'rodoviaria',side:'N',name:'RODOVIÁRIA',col:0x1a5fd0}};
 const SHOPS_AT={};
 const aabb=(x,z,r)=>({minX:x-r,maxX:x+r,minZ:z-r,maxZ:z+r});
 function isRoad(x,z){if(Math.abs(x)<=CITY&&Math.abs(z)<=CITY){for(const r of ROADS){if(Math.abs(x-r)<HRW||Math.abs(z-r)<HRW)return true;}}return false;}
@@ -111,7 +113,7 @@ function facePlane(w,h,mat,x,y,z,ry){const m=new THREE.Mesh(new THREE.PlaneGeome
 function addSpecial(sp,cx,cz){
   const L=SPECIAL_LAYOUT[sp.side],X=cx-16,Z=cz-16;placeParts(X,Z,L.o);
   const [sx,sz,w,d]=L.s,x0=X+sx,z0=Z+sz,bx=x0+w/2,bz=z0+d/2,[dx,dz]=SIDE_DIR[sp.side],ry=SIDE_ROT[sp.side],tx=dz,tz=dx;
-  const h=sp.type==='house'?8:sp.type==='mechanic'?7.5:sp.type==='apart'?24.6:9.5,low=M(sp.col,'stone'),up=sp.type==='house'?FACADES[5]:sp.type==='apart'?FACADES[6]:FACADES[3];
+  const h=sp.type==='house'?8:sp.type==='mechanic'?7.5:sp.type==='apart'?24.6:sp.type==='ferraz'?62:sp.type==='penthouse'?44:sp.type==='police'?8:sp.type==='club'?8:9.5,low=M(sp.col,'stone'),up=sp.type==='house'?FACADES[5]:sp.type==='apart'?FACADES[6]:sp.type==='ferraz'?FACADES[2]:sp.type==='penthouse'?FACADES[7]:sp.type==='club'?FACADES[4]:FACADES[3];
   solid.push(addMesh(worldBox(w,4.6,d,4,4),[low,low,MAT.roof,MAT.roof,low,low],bx,0.15+2.3,bz));
   solid.push(addMesh(worldBox(w,h-4.6,d,32,28),[up,up,MAT.roof,MAT.roof,up,up],bx,0.15+4.6+(h-4.6)/2,bz));
   inst(MAT.cornice,bx,h+0.45,z0+0.15,w,0.6,0.3);inst(MAT.cornice,bx,h+0.45,z0+d-0.15,w,0.6,0.3);inst(MAT.cornice,x0+0.15,h+0.45,bz,0.3,0.6,d);inst(MAT.cornice,x0+w-0.15,h+0.45,bz,0.3,0.6,d);
@@ -127,7 +129,7 @@ function addSpecial(sp,cx,cz){
   inst(M(sp.col),fx+dx*0.7,3.95,fz+dz*0.7,dx?1.4:w-2,0.16,dz?1.4:w-2);
   colliders.push({minX:x0,maxX:x0+w,minZ:z0,maxZ:z0+d});shopRects.push([x0,z0,w,d,sp.col,sp.type]);
   SHOPS_AT[sp.type]={type:sp.type,name:sp.name,x:bx+dx*(w/2+1.8),z:bz+dz*(d/2+1.8),face:Math.atan2(-dx,-dz),clerk:{x:bx+dx*(w/2+0.7)+tx*2.4,z:bz+dz*(d/2+0.7)+tz*2.4},col:sp.col};
-  if(sp.type!=='house'&&sp.type!=='apart')POIS.push({type:'shop',x:bx+dx*(w/2+0.5),z:bz+dz*(d/2+0.5),shop:sp.type});}
+  if(!['house','apart','ferraz','police','penthouse'].includes(sp.type))POIS.push({type:'shop',x:bx+dx*(w/2+0.5),z:bz+dz*(d/2+0.5),shop:sp.type});}
 // mansão: jardim, sebes, colunas, chafariz
 function addMansion(sp,cx,cz){
   addMesh(worldBox(32,0.1,32,2),MAT.grass,cx,0.2,cz,false);addMesh(worldBox(3,0.12,15,2),MAT.stone,cx,0.22,cz-12.5,false);
@@ -231,7 +233,7 @@ function buildWorld(){
   addMesh(worldBox(22,1,700,4),new THREE.MeshLambertMaterial({map:TEX.calcadao}),159,-0.35,0,false);
   markings();
   BLOCKC.forEach((cx,bi)=>BLOCKC.forEach((cz,bj)=>{const key=bi+','+bj,sp=SPECIAL[key];
-    if(PARKS[key])addPark(cx,cz);else if(sp&&sp.type==='mansion')addMansion(sp,cx,cz);else if(sp)addSpecial(sp,cx,cz);else layoutBlock(cx,cz);
+    if(PARKS[key])addPark(cx,cz);else if(sp&&sp.type==='mansion')addMansion(sp,cx,cz);else if(sp&&sp.type==='rodoviaria')addRodoviaria(sp,cx,cz);else if(sp)addSpecial(sp,cx,cz);else layoutBlock(cx,cz);
     blockFurniture(cx,cz,bi,sp);
     if(rnd()<0.4){const sides=['N','S','E','W'].filter(s=>!sp||s!==sp.side);busStop(cx,cz,pick(sides));}}));
   // calçadão da praia
