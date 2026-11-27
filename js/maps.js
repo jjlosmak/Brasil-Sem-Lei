@@ -59,7 +59,7 @@ function wires(g,segs,col){const P=[];for(const s of segs)P.push(s[0],s[1],s[2],
   const l=new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:col||0x111111}));l.frustumCulled=false;g.add(l);}
 function cactus(x,z,h){const gm=M(0x4f8a3a,'leaves');inst(gm,x,h/2,z,0.5,h,0.5);inst(gm,x+0.5,h*0.55,z,0.5,0.3,0.4);inst(gm,x+0.75,h*0.7,z,0.35,h*0.4,0.35);inst(gm,x-0.45,h*0.45,z,0.4,0.3,0.4);inst(gm,x-0.65,h*0.6,z,0.35,h*0.35,0.35);colliders.push(aabb(x,z,0.35));}
 function dryTree(x,z){const tr=M(0x8a8478,'trunk');inst(tr,x,1.4,z,0.35,2.8,0.35);inst(tr,x+0.5,2.6,z,1.1,0.2,0.2);inst(tr,x-0.3,3.0,z+0.3,0.2,0.2,1.0);inst(tr,x+0.9,3.1,z,0.2,0.9,0.2);inst(M(0x9a9070,'leaves'),x,3.6,z,1.4,0.6,1.4);colliders.push(aabb(x,z,0.3));}
-function ipe(x,z){inst(MAT.trunk,x,1.6,z,0.45,3.2,0.45);inst(M(0xffd84a,'leaves'),x,4,z,3,2.2,3);inst(M(0xffe066,'leaves'),x,5.4,z,1.9,1,1.9);colliders.push(aabb(x,z,0.3));}
+function ipe(x,z){inst(MAT.trunk,x,1.6,z,0.45,3.2,0.45);inst(M(0xffd84a),x,4,z,3,2.2,3);inst(M(0xffe066),x,5.4,z,1.9,1,1.9);colliders.push(aabb(x,z,0.3));}
 function cow(g,x,z,ry){const c=new THREE.Group();const w=M(0xf4f0e6),b=M(0x2a2420);addMesh(G(0.9,0.8,1.8),w,0,1.1,0,true,false,c);addMesh(G(0.92,0.5,0.6),b,0,1.25,0.3,false,false,c);
   const head=addMesh(G(0.55,0.55,0.6),w,0,1.35,-1.1,true,false,c);addMesh(G(0.3,0.25,0.12),M(0xe8a0a0),0,1.2,-1.42,false,false,c);
   for(const lx of[-0.3,0.3])for(const lz of[-0.6,0.6])addMesh(G(0.2,0.7,0.2),w,lx,0.35,lz,false,false,c);
