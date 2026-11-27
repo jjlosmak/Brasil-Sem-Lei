@@ -28,11 +28,11 @@ function exitCar(){const c=player.car;if(!c)return;if(c.mode==='player')c.mode='
   player.vel.set(c.speed*-Math.sin(c.heading)*0.3,0,c.speed*-Math.cos(c.heading)*0.3);player.group.rotation.set(0,c.heading,0);player.prevYaw=c.heading;camYaw=c.heading;}
 function interact(){if(!started||paused||uiMode)return;if(player.car){if(Math.abs(player.car.speed)<12||player.car.burn>0)exitCar();else showMsg('Muito rápido para sair!');return;}
   if(player.down>0||player.getup>0)return;const v=nearestCar(3.8);if(v)enterCar(v);}
-function getInteraction(){if(uiMode||!started)return null;if(indoor)return interiorInteraction();const tr=travelInteraction();if(tr)return tr;const f=focusPos();
+function getInteraction(){if(uiMode||!started)return null;if(indoor)return interiorInteraction();const tr=travelInteraction();if(tr)return tr;const pi=propInteraction();if(pi)return pi;const f=focusPos();
   if(!player.car)for(const id in npcEnt){const n=npcEnt[id];if(n.down>0||n.getup>0)continue;if(Math.hypot(n.pos.x-f.x,n.pos.z-f.z)<2.8)return{label:'E — Falar com '+NPCS[id].name,fn:()=>talkTo(id)};}
   for(const t in SHOPS_AT){const s=SHOPS_AT[t],r=t==='mechanic'?5:2.4;if(Math.hypot(s.x-f.x,s.z-f.z)<r){
     if(t==='mechanic'&&!player.car)return{label:'🔧 Traga um carro para a Oficina Turbo',fn:null};if(t!=='mechanic'&&player.car)continue;
-    if(INTERIORS[t]){if(t==='mansion'&&!(mission&&mission.def.key==='mansion'))return{label:'🔒 '+s.name+' — portão trancado',fn:null};
+    if(INTERIORS[t]){if(t==='mansion'&&!(mission&&(mission.def.key==='mansion'||storyDoorOpen(t))))return{label:'🔒 '+s.name+' — portão trancado',fn:null};
       if(t==='apart'&&!(mission&&mission.def.key==='agiota'))return{label:'🔒 '+s.name+' — só moradores',fn:null};
       if(['ferraz','police','penthouse'].includes(t)&&!storyDoorOpen(t))return{label:'🔒 '+s.name+' — acesso restrito',fn:null};
       return{label:'E — '+(t==='house'?'Entrar em casa':'Entrar: '+s.name),fn:()=>enterInterior(t,s.x,s.z,s.face)};}
@@ -80,7 +80,7 @@ function updatePlayer(dt){
   if(player.faceT>0)player.faceT-=dt;if(player.act>0)player.act=Math.max(0,player.act-dt/player.actDur);
   if(player.hitPending>0){player.hitPending-=dt;if(player.hitPending<=0)meleeHit();}
   let pose='none';
-  if(player.talking)pose='talk';else if(w.melee)pose=player.weapon===1?'bat':(player.act>0?'punch':'none');else if(w.throw)pose=player.act>0?'throw':'none';else if(aiming||player.faceT>0)pose=w.pose;
+  if(player.talking||player.emo)pose=emoPose(player.emo,player.talking);else if(w.melee)pose=player.weapon===1?'bat':(player.act>0?'punch':'none');else if(w.throw)pose=player.act>0?'throw':'none';else if(aiming||player.faceT>0)pose=w.pose;
   if(player.down<=0&&player.getup<=0)animPerson(player,dt,{speed:player.onGround?hs:0,air:!player.onGround,run:hs>6,pose,act:player.act,aimPitch:(camPitch-0.12)*0.9,recoil:player.recoil});}
 
 // ---------- câmera ----------
@@ -91,8 +91,10 @@ function cineCam(dt,k){if(!cineOn){cineOn=true;camera.getWorldDirection(V1);look
 function updateCamera(dt){
   if(uiMode==='cutscene')return;
   if(!started){const a=T*0.03;camera.position.set(30+Math.sin(a)*260,140,Math.cos(a)*260);camera.lookAt(30,0,0);if(camera.fov!==60){camera.fov=60;camera.updateProjectionMatrix();}return;}
-  if(uiMode==='dialog'&&dlg){const n=dlg.npc.pos,p=focusPos(),dx=n.x-p.x,dz=n.z-p.z,l=Math.hypot(dx,dz)||1,ux=dx/l,uz=dz/l,cx=(n.x+p.x)/2,cz=(n.z+p.z)/2,side=player.car?6:3.4;
-    camGoal.set(cx-uz*side-ux*0.9,player.car?3.2:1.9,cz+ux*side-uz*0.9);lookGoal.set(cx+ux*0.3,1.45,cz+uz*0.3);cineCam(dt,4);return;}
+  if(uiMode==='dialog'&&dlg){const fc=dlgFocus(),S=fc.s,L=player.car?focusPos():fc.l,dx=S.x-L.x,dz=S.z-L.z,l=Math.hypot(dx,dz)||1,ux=dx/l,uz=dz/l;
+    if(player.car){camGoal.set(L.x-uz*6-ux*2,3.2,L.z+ux*6-uz*2);lookGoal.set((S.x+L.x)/2,1.4,(S.z+L.z)/2);}
+    else{const back=Math.max(1.4,l*0.55);camGoal.set(L.x-ux*back-uz*0.85,L.y+1.8,L.z-uz*back+ux*0.85);lookGoal.set(S.x,S.y+1.5,S.z);}
+    cineCam(dt,3.5);return;}
   if(uiMode==='menu'&&menu){if(menu.type==='mechanic'&&player.car){const c=player.car.pos,a=T*0.25;camGoal.set(c.x+Math.sin(a)*7.5,3.2,c.z+Math.cos(a)*7.5);lookGoal.set(c.x,0.9,c.z);}
     else{const a=player.group.rotation.y+Math.sin(T*0.4)*0.4,fx=-Math.sin(a),fz=-Math.cos(a);camGoal.set(player.pos.x+fx*3.2,player.pos.y+1.6,player.pos.z+fz*3.2);lookGoal.set(player.pos.x,player.pos.y+1.25,player.pos.z);}
     cineCam(dt,4);return;}
@@ -191,6 +193,7 @@ function drawMinimap(){
     mmc.fillStyle=bg||'rgba(0,0,0,.65)';mmc.beginPath();mmc.arc(100+sx,100+sy,9,0,7);mmc.fill();mmc.font='11px "Segoe UI Emoji",Arial';mmc.textAlign='center';mmc.textBaseline='middle';mmc.fillStyle='#fff';mmc.fillText(txt,100+sx,100+sy+1);};
   for(const t in SHOPS_AT)icon(SHOPS_AT[t].x,SHOPS_AT[t].z,SHOP_ICON[t],t==='house',t==='house'?'rgba(30,120,40,.9)':null);
   for(const id in npcEnt){const j=npcHasJob(id);if(j)icon(npcEnt[id].pos.x,npcEnt[id].pos.z,j==='story'?'!':'$',j==='story',j==='story'?'#d4a000':'#2a7fd0');}
+  {const sp=storyTargetPos();if(sp)icon(sp.x,sp.z,'!',true,'#d4a000');}
   const tp=missionTargetPos();if(tp){const dx=(tp.x-f.x)*zz,dz=(tp.z-f.z)*zz;let sx=dx*c-dz*sn,sy=dx*sn+dz*c;const l=Math.hypot(sx,sy);if(l>84){sx*=84/l;sy*=84/l;}
     mmc.fillStyle='#ffd000';mmc.strokeStyle='#000';mmc.lineWidth=2;mmc.beginPath();mmc.arc(100+sx,100+sy,7+Math.sin(T*6),0,7);mmc.fill();mmc.stroke();}
   mmc.save();mmc.translate(100,100);mmc.rotate(camYaw-(player.car?player.car.heading:player.group.rotation.y));
@@ -236,8 +239,8 @@ try{if(localStorage.getItem('bc_gfx')==='1')setGfx(true);}catch(e){}
 
 // ---------- início ----------
 function startGame(cont){if(started)return;$('title').classList.add('hide');setTimeout(()=>{$('title').style.display='none';},900);if(!AC)initAudio();started=true;
-  if(cont){const d=readSave();if(d){applySave(d);if(story>=5&&npcEnt.dante){removePed(npcEnt.dante);delete npcEnt.dante;}}respawnHome();requestLock();showMsg('Bem-vindo de volta, Léo!');}
-  else{respawnHome();tod=17.3;playIntro();}}
+  if(cont){const d=readSave();if(d){applySave(d);if(story>=5&&npcEnt.dante){removePed(npcEnt.dante);delete npcEnt.dante;}}respawnHome();requestLock();showMsg('Bem-vindo de volta, Lucas!');}
+  else{ST=JSON.parse(JSON.stringify(ST0));story=0;player.pos.set(MAPS.porto.rodov.x,0.15,MAPS.porto.rodov.z);tod=17.6;}}
 function init(){
   buildWorld();buildPortoTravel();buildPortoBrasil();buildVila();if(typeof buildSertao==='function')buildSertao();MMX0=MAP_X0;MMZ0=MAP_Z0;buildMinimap();buildMapCanvases();
   for(const hd of HOTDOGS)if(!hd.vendor)hd.ent=spawnPed(hd.vend.x,hd.vend.z,{role:'vendor',home:{x:hd.vend.x,z:hd.vend.z,face:hd.ry}});
@@ -257,7 +260,7 @@ function init(){
   respawnHome();updateEnv();
   if(readSave())$('btnCont').style.display='inline-block';
   $('btnNew').onclick=()=>startGame(false);$('btnCont').onclick=()=>startGame(true);$('loading').style.display='none';$('titleBtns').style.display='flex';}
-function step(dt){updateInteriors(dt);updateMaps(dt);updateTrafficLights(dt);updatePlayer(dt);updateVehicles(dt);updatePeds(dt);updateProps(dt);updateGrenades(dt);updatePickups(dt);updateWanted(dt);updateMission(dt);updateNPCs();updateFX(dt);}
+function step(dt){updateInteriors(dt);updateMaps(dt);updateTrafficLights(dt);updatePlayer(dt);updateVehicles(dt);updatePeds(dt);updateProps(dt);updateGrenades(dt);updatePickups(dt);updateWanted(dt);updateMission(dt);updateStory(dt);updateNPCs();updateFX(dt);}
 let last=performance.now();
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(0.05,(now-last)/1000);last=now;T+=dt;
   if(started&&!paused&&uiMode!=='cutscene')tod=(tod+dt*24/DAY_LEN*(keys.KeyT&&!uiMode?40:1))%24;

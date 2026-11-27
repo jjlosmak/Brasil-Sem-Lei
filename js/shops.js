@@ -75,7 +75,7 @@ const SHOP_DEFS={
     {label:'🥤 Bloco Cola (+15 de vida)',price:3,buy:()=>{if(pay(3))healP(15);}},{label:'🍫 Chocolate (+10 de vida)',price:2,buy:()=>{if(pay(2))healP(10);}},
     {label:'🥪 Sanduíche (+40 de vida)',price:8,buy:()=>{if(pay(8))healP(40);}},{label:'🩹 Kit de primeiros socorros (vida cheia)',price:50,buy:()=>{if(pay(50))healP(100);}},
     {label:'🎟 Raspadinha — tente a sorte!',price:10,buy:()=>{if(pay(10)){const r=Math.random(),w=r<0.03?1000:r<0.15?50:r<0.4?10:0;money+=w;showMsg(w?'🎉 Raspadinha premiada: $'+w+'!':'Não foi dessa vez…');}}}]}]},
-  house:{title:'🏠 Casa do Léo',tabs:[{name:'Casa',items:()=>[
+  house:{title:'🏠 Apê do Lucas',tabs:[{name:'Casa',items:()=>[
     {label:'😴 Dormir até as 8h (recupera a vida)',price:null,tag:'',buy:()=>sleep(8)},
     {label:'🌙 Dormir até as 20h',price:null,tag:'',buy:()=>sleep(20)},
     {label:'💾 Salvar o jogo',price:null,tag:'',buy:()=>saveGame()},
@@ -105,15 +105,15 @@ function undoPreview(){revertPreview();renderShop();}
 function healP(n){player.hp=Math.min(100,player.hp+n);showMsg('❤ +'+n+' de vida');}
 function buyHotdog(){if(pay(5)){player.hp=Math.min(100,player.hp+30);showMsg('🌭 Delícia! +30 de vida');}}
 function sleep(h){if(wanted>0){showMsg('Não dá pra dormir com a polícia atrás de você!');return;}closeShop();const f=$('fade');f.style.opacity=1;
-  setTimeout(()=>{tod=h;player.hp=100;updateEnv();saveGame(true);showMsg(h===8?'☀ Bom dia, Léo! (jogo salvo)':'🌙 Boa noite! (jogo salvo)');f.style.opacity=0;},900);}
+  setTimeout(()=>{tod=h;player.hp=100;updateEnv();saveGame(true);showMsg(h===8?'☀ Bom dia, Lucas! (jogo salvo)':'🌙 Boa noite! (jogo salvo)');f.style.opacity=0;},900);}
 // ---------- salvar / carregar ----------
-const SAVE_KEY='blococity_save_v2';
+const SAVE_KEY='santaesperanca_save_v1';
 function saveGame(silent){if(uiMode==='cutscene'||!started)return;if(myCar&&!myCar.dead)myCarSpec={type:myCar.type,color:myCar.color,livery:myCar.livery||null,up:Object.assign({},myCar.up)};
   const look=menu?menu.snap.look:player.look;
-  const d={money,story,tod,look,owned:player.owned,ammo:player.ammo,clip:player.clip,skin:player.skin,ownedSkins:player.ownedSkins,car:myCarSpec,sideDone,gear:player.gear,gearOwned:player.gearOwned,armor:player.armor};
+  const d={money,story,tod,look,owned:player.owned,ammo:player.ammo,clip:player.clip,skin:player.skin,ownedSkins:player.ownedSkins,car:myCarSpec,sideDone,gear:player.gear,gearOwned:player.gearOwned,armor:player.armor,st:ST,map:curMap};
   try{localStorage.setItem(SAVE_KEY,JSON.stringify(d));if(!silent)showMsg('💾 Jogo salvo!');}catch(e){if(!silent)showMsg('Não foi possível salvar neste navegador');}}
 function readSave(){try{const s=localStorage.getItem(SAVE_KEY);return s?JSON.parse(s):null;}catch(e){return null;}}
-function applySave(d){money=d.money||0;story=d.story||0;sideDone=d.sideDone||{};tod=d.tod||12;
+function applySave(d){money=d.money||0;story=d.story||0;sideDone=d.sideDone||{};tod=d.tod||12;if(d.st)ST=Object.assign(JSON.parse(JSON.stringify(ST0)),d.st);if(d.map&&d.map!==curMap&&MAPS[d.map])setMap(d.map);
   if(d.gearOwned)Object.assign(player.gearOwned,d.gearOwned);player.armor=d.armor||0;player.gear=Object.assign({vest:false,helmet:false,boots:false},d.gear||{});
   applyLook(player,Object.assign({},LOOK_DEFAULT,d.look||{}));
   ['owned','ammo','clip','skin'].forEach(k=>{if(d[k])d[k].forEach((v,i)=>{if(i<player[k].length)player[k][i]=v;});});

@@ -86,5 +86,15 @@ function animPerson(p,dt,o){
   else if(pose==='handsup'){rx=2.9;lx=2.9;rz=0.25;lz=-0.25;}
   else if(pose==='wave'){rx=2.7;rz=0.35+Math.sin(T*9)*0.35;}
   else if(pose==='sit'){rx=0.45;lx=0.45;rz=0.05;lz=-0.05;}
+  else if(pose==='sad'){rx=0.05;lx=0.05;rz=0.04;lz=-0.04;p.upper.rotation.x-=0.12;p.neck.rotation.x+=0.45;}
+  else if(pose==='angry'){rx=0.35+Math.sin(T*3)*0.05;lx=0.35;rz=-0.05;lz=0.05;p.upper.rotation.x-=0.14;p.neck.rotation.x-=0.12;}
+  else if(pose==='cross'){rx=1.25;lx=1.25;rz=-0.75;lz=0.75;p.neck.rotation.z=0.12;}
+  else if(pose==='point'){rx=1.5;rz=0;lx=0.1;}
+  else if(pose==='scared'){rx=1.1;lx=1.1;rz=0.3;lz=-0.3;p.upper.rotation.x+=0.16;p.neck.rotation.y=Math.sin(T*7)*0.25;}
+  else if(pose==='hug'){rx=1.3;lx=1.3;rz=-0.5;lz=0.5;}
   if(o.carry)lx=Math.max(lx,0.25);
   p.armL.rotation.set(lx,0,lz);p.armR.rotation.set(rx,0,rz);}
+
+// emoções das falas -> poses (usadas nos diálogos da história)
+const EMO_POSE={sad:'sad',guilt:'sad',shame:'sad',cry:'sad',tired:'sad',angry:'angry',furious:'angry',cross:'cross',distrust:'cross',point:'point',threat:'point',scared:'scared',fear:'scared',hug:'hug'};
+function emoPose(emo,talking){return EMO_POSE[emo]||(talking?'talk':'none');}

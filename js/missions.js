@@ -17,11 +17,9 @@ function curbSpot(minD){for(let t=0;t<80;t++){const bi=Math.floor(Math.random()*
 const NPCS={
   ze:{name:'Tio Zé',col:'#f39c12',look:{skin:0xb98058,shirt:0xffffff,pants:0x2c3e50,shoes:0x262626,hair:0x777777,hairStyle:'curto',hat:'bone',hatColor:0xd0302a,beard:'cheia'},
     home:()=>({x:131.4,z:-8,face:Math.PI/2}),chat:['Essa cidade já foi tranquila, sabia?','Cuidado com a polícia, sobrinho.','Meu molho especial é segredo de família!']},
-  marta:{name:'Marta',col:'#e67e22',look:{skin:0xf1c9a5,shirt:0x2980b9,pants:0x1e1e1e,shoes:0x262626,hair:0x8a4b2a,hairStyle:'rabo',hat:null,beard:null},
+  jorge:{name:'Jorginho',col:'#e67e22',look:{skin:0xf1c9a5,shirt:0x2980b9,pants:0x1e1e1e,shoes:0x262626,hair:0x8a4b2a,hairStyle:'rabo',hat:null,beard:null},
     home:()=>({x:SHOPS_AT.mechanic.x+0.6,z:SHOPS_AT.mechanic.z+4.5,face:-Math.PI/2}),chat:['Traz o carro aqui na oficina que eu deixo ele um foguete.','Nitro, neon, motor... é só pagar!','Lataria amassada? Eu conserto.']},
-  dante:{name:'Dante',col:'#8e44ad',look:{skin:0x5e3b26,shirt:0x1e1e1e,pants:0x1e1e1e,shoes:0xf0f0f0,hair:0x111111,hairStyle:'careca',hat:'chapeu',hatColor:0x6a1b9a,beard:'cav'},
-    home:()=>({x:-56,z:-61,face:Math.PI}),chat:['O parque é meu escritório.','Respeito se conquista, Léo.']},
-  rafa:{name:'Rafa',col:'#27ae60',look:{skin:0xd9a77c,shirt:0x27ae60,pants:0x2c3e50,shoes:0xf1c40f,hair:0xc9a35b,hairStyle:'moicano',hat:null,beard:null},
+  kiko:{name:'Kiko',col:'#27ae60',look:{skin:0xd9a77c,shirt:0x27ae60,pants:0x2c3e50,shoes:0xf1c40f,hair:0xc9a35b,hairStyle:'moicano',hat:null,beard:null},
     home:()=>({x:56,z:-73.6,face:0}),chat:['Velocidade é tudo!','Já tunou seu carro na Marta?']},
   bia:{name:'Bia',col:'#a45cff',look:{skin:0xf1c9a5,shirt:0x1e1e1e,pants:0x34558a,shoes:0xe84393,hair:0xa45cff,hairStyle:'rabo',hat:'gorro',hatColor:0x111111,beard:null,shirtPat:'raio'},
     home:()=>({x:0,z:17.6,face:Math.PI}),chat:['Tô sempre de olho na cidade.','Precisando de informação, é comigo.']},
@@ -41,23 +39,33 @@ function updateNPCs(){for(const id in npcMarks){const p=npcEnt[id],g=npcMarks[id
 let dlg=null;
 function letterbox(on){$('lbTop').classList.toggle('on',on);$('lbBot').classList.toggle('on',on);}
 function exitLock(){try{if(document.pointerLockElement)document.exitPointerLock();}catch(e){}}
-function openDialog(npc,pages,choices){if(uiMode)return;uiMode='dialog';exitLock();mouseL=mouseR=false;
-  dlg={npc,pages:pages.map(p=>({who:p[0],text:p[1]})),i:0,shown:0,choices:choices||null,choiceOn:false};
-  if(player.car){}else{player.vel.set(0,0,0);}
-  npc.faceOverride=Math.atan2(-(focusPos().x-npc.pos.x),-(focusPos().z-npc.pos.z));
-  if(!player.car)player.group.rotation.y=Math.atan2(-(npc.pos.x-player.pos.x),-(npc.pos.z-player.pos.z));
+function dlgEnt(who){if(who==='player'||who==='lucas')return player;if(who==='npc')return dlg.npc;return (dlg.actors&&dlg.actors[who])||dlg.npc;}
+function dlgInfo(who){if(who==='player'||who==='lucas')return{name:'Lucas',col:'#3a7bd5'};const e=dlgEnt(who),id=who==='npc'?(e&&e.npcId):who;
+  return (typeof CAST!=='undefined'&&CAST[id])||NPCS[id]||(e&&NPCS[e.npcId])||{name:(e&&e.name)||'???',col:'#888'};}
+function dlgEnts(){return [dlg.npc].concat(dlg.actors?Object.values(dlg.actors):[]).filter((e,i,a)=>e&&e!==player&&a.indexOf(e)===i);}
+const faceTo=(e,t)=>Math.atan2(-(t.x-e.pos.x),-(t.z-e.pos.z));
+function openDialog(npc,pages,choices,actors){if(uiMode)return;uiMode='dialog';exitLock();mouseL=mouseR=false;
+  dlg={npc,actors:actors||null,pages:pages.map(p=>({who:p[0],text:typeof resolveLine==='function'?resolveLine(p[1]):p[1],emo:p[2]||null})),i:0,shown:0,choices:choices||null,choiceOn:false,last:npc};
+  if(!player.car)player.vel.set(0,0,0);
+  dlgEnts().forEach(e=>{e.faceOverride=faceTo(e,focusPos());});
+  if(!player.car&&npc&&npc!==player)player.group.rotation.y=faceTo(player,npc.pos);
   $('dialog').classList.add('on');letterbox(true);$('dchoices').innerHTML='';beep(500,0.04,'square',0.05);}
 function dialogAdvance(){if(!dlg)return;const pg=dlg.pages[dlg.i];if(dlg.shown<pg.text.length){dlg.shown=pg.text.length;return;}
   if(dlg.i<dlg.pages.length-1){dlg.i++;dlg.shown=0;beep(440,0.03,'square',0.04);return;}
   if(dlg.choices&&!dlg.choiceOn){showChoices();return;}if(!dlg.choices)closeDialog(null);}
 function showChoices(){dlg.choiceOn=true;const box=$('dchoices');box.innerHTML='';dlg.choices.forEach((c,i)=>{const b=document.createElement('button');b.textContent=(i+1)+'. '+c.label;b.onclick=e=>{e.stopPropagation();closeDialog(c.fn);};box.appendChild(b);});}
-function closeDialog(fn){if(!dlg)return;const n=dlg.npc;n.talking=false;n.faceOverride=null;dlg=null;uiMode=null;$('dialog').classList.remove('on');letterbox(false);requestLock();if(fn)fn();}
-function updateDialog(dt){if(!dlg)return;const pg=dlg.pages[dlg.i];dlg.shown=Math.min(pg.text.length,dlg.shown+dt*48);
-  const isNpc=pg.who==='npc',d=NPCS[dlg.npc.npcId]||{name:dlg.npc.name||'???',col:'#fff'};
-  $('dname').textContent=isNpc?d.name:'Léo';$('dname').style.background=isNpc?d.col:'#3a7bd5';$('dtext').textContent=pg.text.slice(0,Math.floor(dlg.shown));
+function closeDialog(fn){if(!dlg)return;dlgEnts().forEach(e=>{e.talking=false;e.faceOverride=null;e.emo=null;});player.talking=false;player.emo=null;
+  dlg=null;uiMode=null;$('dialog').classList.remove('on');letterbox(false);requestLock();if(fn)fn();}
+function updateDialog(dt){if(!dlg)return;const pg=dlg.pages[dlg.i];dlg.shown=Math.min(pg.text.length,dlg.shown+dt*44);
+  const sp=dlgEnt(pg.who)||player,info=dlgInfo(pg.who),isP=sp===player;
+  $('dname').textContent=info.name;$('dname').style.background=info.col;$('dtext').textContent=pg.text.slice(0,Math.floor(dlg.shown));
   $('dhint').textContent=dlg.choiceOn?'Escolha uma opção':(dlg.shown>=pg.text.length?'▶ Espaço / clique':'');
-  dlg.npc.talking=isNpc&&dlg.shown<pg.text.length;player.talking=!isNpc&&dlg.shown<pg.text.length;
+  const ents=dlgEnts();ents.forEach(e=>{e.talking=false;});player.talking=false;sp.talking=dlg.shown<pg.text.length;if(pg.emo)sp.emo=pg.emo;
+  if(!isP)dlg.last=sp;const listener=isP?(dlg.last||dlg.npc):player;
+  ents.forEach(e=>{e.faceOverride=e===sp?faceTo(e,(listener||player).pos):faceTo(e,sp.pos);});
+  if(!player.car&&listener&&listener!==player)player.group.rotation.y=faceTo(player,(isP?listener:sp).pos);
   if(dlg.choices&&dlg.i===dlg.pages.length-1&&dlg.shown>=pg.text.length&&!dlg.choiceOn)showChoices();}
+function dlgFocus(){if(!dlg)return null;const pg=dlg.pages[dlg.i],s=dlgEnt(pg.who)||player,l=s===player?(dlg.last||dlg.npc||player):player;return{s:s.pos,l:l.pos};}
 function phoneMsg(name,text,dur){const el=$('phone');el.innerHTML='<b>📱 '+name+'</b><br>'+text;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),(dur||5)*1000);beep(880,0.06,'sine',0.08);setTimeout(()=>beep(1100,0.08,'sine',0.08),90);}
 
 // ---------- cutscenes ----------
@@ -89,42 +97,14 @@ function stealUpdate(m,dest,destName){const v=m.data.car;if(v.dead||v.burn>0){mi
 function vansStart(m,n){m.data.vans=[];for(let i=0;i<n;i++){const s=farRoadSpot(50);m.data.vans.push(spawnVehicle({x:s.x,z:s.z,heading:s.heading,mode:'parked',type:'van',color:0x2f6b2a}));}m.timed=true;m.timer=240;}
 function vansUpdate(m){const alive=m.data.vans.filter(v=>!v.dead&&v.burn<=0);m.obj='Destrua as vans do Vulto ('+(m.data.vans.length-alive.length)+'/'+m.data.vans.length+')';
   if(!alive.length){m.target=null;return m.data.vans.every(v=>v.dead);}let best=alive[0],bd=1e9;alive.forEach(v=>{const d=focusDist(v.pos.x,v.pos.z);if(d<bd){bd=d;best=v;}});m.target={car:best};}
-const STORY=[
- {giver:'ze',name:'Lar, Doce Lar',intro:[['npc','Léo! Olha só quem voltou pra Bloco City!'],['player','Tio Zé! Quanto tempo...'],['npc','A cidade mudou, sobrinho. Tem uma gangue nova, a do tal Vulto, mandando em tudo.'],['npc','Mas primeiro o principal: arrumei a casa da sua mãe pra você. É logo ali do lado!']],
-  start(m){},update(m){const h=SHOPS_AT.house;m.target={x:h.x,z:h.z,r:2,color:0x40ff70};m.obj='Vá até a sua casa (marcador verde)';
-    if(inZone(h.x,h.z,2.4))endMission(true,300,['Tio Zé','Gostou da casa? Na porta você pode dormir e salvar o jogo. Volta aqui no carrinho quando quiser trabalhar!']);}},
- {giver:'ze',name:'Entrega Quente',intro:[['npc','Meu entregador sumiu e o movimento tá bom demais!'],['npc','Pega um carro e entrega esses 3 pedidos. Cachorro-quente frio ninguém paga, hein!'],['player','Deixa comigo.']],
-  start(m){m.data.pts=[curbSpot(60),curbSpot(60),curbSpot(60)];m.data.i=0;},
-  update(m){if(!player.car){m.obj='Pegue um carro (F) para fazer as entregas';m.target=null;return;}if(!m.timed){m.timed=true;m.timer=170;}
-    const p=m.data.pts[m.data.i];m.target={x:p.x,z:p.z,r:4.5,color:0xffa020};m.obj='Entrega '+(m.data.i+1)+' de 3 — pare no marcador laranja';
-    if(inZone(p.x,p.z,5.5)&&Math.abs(player.car.speed)<6){m.data.i++;money+=50;showMsg('Entregue! +$50 de gorjeta');beep(880,0.1,'square',0.1);
-      if(m.data.i>=3)endMission(true,700,['Tio Zé','Você é rápido! A Marta, da Oficina Turbo, quer falar com você. Fica no oeste da cidade.']);}}},
- {giver:'marta',name:'Peça Rara',intro:[['npc','Então você é o sobrinho do Zé. Dizem que dirige bem.'],['npc','Um cliente quer um esportivo roxo que vive estacionado por aí. Rouba ele e traz pra minha oficina.'],['npc','Inteiro, por favor. Lataria amassada desconta do pagamento!']],
-  start(m){const s=farRoadSpot(70);m.data.car=spawnVehicle({x:s.x,z:s.z,heading:s.heading,mode:'parked',type:'sports',color:0x7b2fd0});m.timed=true;m.timer=200;},
-  update(m){const v=m.data.car;if(stealUpdate(m,SHOPS_AT.mechanic,'até a oficina'))endMission(true,1000+Math.round(Math.max(0,v.hp))*10,['Marta','Perfeito! Agora minha oficina é sua também: conserto, nitro, neon, motor... O Dante quer te ver no parque.']);},
-  cleanup(m){const v=m.data.car;if(v&&!v.dead&&player.car!==v)removeVehicle(v);}},
- {giver:'dante',name:'Território',intro:[['npc','Você é o tal do Léo. O Vulto tá estacionando vans dele no meu território.'],['npc','Explode as três. Toma essa escopeta, você vai precisar.'],['player','Explodir vans... tá bom.']],
-  start(m){giveWeapon(4,18);showMsg('💥 Você recebeu uma Escopeta (tecla 5)');vansStart(m,3);},
-  update(m){if(vansUpdate(m))endMission(true,2500,['Dante','Boa, Léo! Volta no parque, tenho mais um serviço.']);},
-  cleanup(m){m.data.vans.forEach(v=>{if(!v.dead&&v.burn<=0&&player.car!==v)removeVehicle(v);});}},
- {giver:'dante',name:'Armação',intro:[['npc','Tenho um informante que sabe onde o Vulto se esconde.'],['npc','Encontra ele no fim do calçadão, lá no norte, e pega o envelope.'],['player','Fechado.']],
-  start(m){m.data.pt={x:158,z:-140};},
-  update(m){if(!m.data.trap){m.target={x:m.data.pt.x,z:m.data.pt.z,r:3,color:0xffd000};m.obj='Vá até o ponto de encontro no fim do calçadão (norte)';
-      if(inZone(m.data.pt.x,m.data.pt.z,3.5)){m.data.trap=true;phoneMsg('Dante','Foi mal, Léo... o Vulto pagou melhor. A polícia tá chegando!',6);wanted=3;heat=0;evade=-8;crimeCD=0;showBig('ARMADILHA!','#ff4b3a');}}
-    else{m.target=null;m.obj='Despiste a polícia! ('+wanted+' ★)';if(wanted===0)endMission(true,2000,['Tio Zé','Léo! O Dante te traiu?! Vem aqui no carrinho, rápido!']);}}},
- {giver:'ze',name:'Acerto de Contas',intro:[['npc','O Dante se vendeu pro Vulto. E agora o próprio Vulto tá fugindo da cidade num carro preto!'],['player','Ele não vai longe.'],['npc','Vai, Léo! Acaba com isso de uma vez!']],
-  start(m){const s=farRoadSpot(60);const v=spawnVehicle({x:s.x,z:s.z,heading:s.heading,mode:'civ',type:'muscle',color:0x111111});setCivRoute(v);v.fleeing=true;v.fleeSpeed=22;v.maxHp=v.hp=260;v.isBoss=true;
-    m.data.car=v;m.timed=true;m.timer=180;showMsg('O Vulto está no carro preto. Destrua o carro dele!');},
-  update(m){const v=m.data.car;if(!vehicles.includes(v)){missionFail('O Vulto escapou');return;}m.target={car:v};m.obj='Destrua o carro do Vulto ('+Math.max(0,Math.round(v.hp/v.maxHp*100))+'%)';
-    if(v.dead){endMission(true,6000);setTimeout(finale,2500);return;}v.fleeSpeed=focusDist(v.pos.x,v.pos.z)<25?27:22;if(v.mode!=='civ'&&v.burn<=0){v.mode='civ';v.fleeing=true;}}},
-];
+const STORY=[]; // preenchido por story.js (Santa Esperança: O Preço do Poder)
 const SIDE={
- rafa:[{key:'race',req:()=>story>=2,name:'Corrida de Rua',intro:[['npc','E aí, acha que é rápido?'],['npc','Passa pelos 12 pontos azuis antes do tempo acabar. Ganhou, levou!']],
+ kiko:[{key:'race',req:()=>story>=4,name:'Corrida de Rua',intro:[['npc','E aí, acha que é rápido?'],['npc','Passa pelos 12 pontos azuis antes do tempo acabar. Ganhou, levou!']],
   start(m){m.data.cps=[[28,-28],[28,-84],[-28,-84],[-84,-84],[-84,-28],[-84,28],[-28,28],[-28,84],[28,84],[84,84],[84,28],[28,28]];m.data.i=0;},
   update(m){const d=m.data;if(!d.go){if(player.car){d.go=true;m.timed=true;m.timer=100;showMsg('VALENDO!');beep(880,0.2,'square',0.12);}else{m.obj='Entre em qualquer carro para começar';m.target=null;return;}}
     const c=d.cps[d.i];m.target={x:c[0],z:c[1],r:7,color:0x30a0ff};m.obj=player.car?'Ponto '+(d.i+1)+' de '+d.cps.length:'Volte para um carro, rápido!';
-    if(player.car&&inZone(c[0],c[1],7.5)){d.i++;beep(880+d.i*40,0.08,'square',0.1);if(d.i>=d.cps.length)endMission(true,1000+Math.round(m.timer)*25,['Rafa','Caramba, você voa! Volta quando quiser outra corrida.']);}}}],
- cida:[{key:'taxi',req:()=>story>=2,name:'Táxi Pirata',intro:[['npc','Querido, meus taxistas sumiram todos.'],['npc','Pega um carro e leva três passageiros pra mim? Eu pago bem!']],
+    if(player.car&&inZone(c[0],c[1],7.5)){d.i++;beep(880+d.i*40,0.08,'square',0.1);if(d.i>=d.cps.length)endMission(true,1000+Math.round(m.timer)*25,['Kiko','Caramba, você voa! Volta quando quiser outra corrida.']);}}}],
+ cida:[{key:'taxi',req:()=>story>=4,name:'Táxi Pirata',intro:[['npc','Querido, meus taxistas sumiram todos.'],['npc','Pega um carro e leva três passageiros pra mim? Eu pago bem!']],
   start(m){m.data.n=0;m.data.stage='car';},
   update(m){const d=m.data;
     if(!player.car){if(d.stage==='drive'){missionFail('Você abandonou o passageiro');return;}m.obj='Entre em um carro';m.target=d.ped?{ped:d.ped}:null;return;}
@@ -138,7 +118,7 @@ const SIDE={
   cleanup(m){const p=m.data.ped;if(p){if(p.inCar)removePed(p);else{p.hold=false;p.home=null;p.wave=false;p.state='walk';assignPedPath(p);}}}}],
  // ---------- missões dentro de ambientes ----------
  bia:[
-  {key:'robbery',once:true,req:()=>story>=2,name:'Assalto ao Mercadinho',intro:[['npc','Ei, você é o Léo, né? Eu sou a Bia. Hacker, informante... essas coisas.'],['npc','O Mercadinho 24H guarda uma grana boa no caixa. Entra, aponta uma arma pro caixa e pega tudo.'],['npc','Depois some da polícia. Fechado?']],
+  {key:'robbery',once:true,req:()=>story>=4,name:'Assalto ao Mercadinho',intro:[['npc','Ei, você é o Lucas, né? Eu sou a Bia. Hacker, informante... essas coisas.'],['npc','O Mercadinho 24H guarda uma grana boa no caixa. Entra, aponta uma arma pro caixa e pega tudo.'],['npc','Depois some da polícia. Fechado?']],
    start(m){m.data.stage='go';m.data.prog=0;},
    update(m,dt){const d=m.data,c=INTERIORS.market.clerk;
      if(d.stage==='go'){if(indoor==='market')d.stage='rob';else{m.target=doorTarget('market');m.obj='Entre no Mercadinho 24H (E na porta)';return;}}
@@ -166,9 +146,9 @@ const SIDE={
      if(indoor){m.target={x:R.exit.x,z:R.exit.z,r:1.2,color:0x40ff70};m.obj='Saia da mansão com as joias!';return;}
      if(!d.alarm){d.alarm=true;wanted=Math.max(wanted,3);heat=0;evade=-8;crimeCD=0;showMsg('🚨 A polícia cercou a mansão! ★★★');}
      const b=npcEnt.bia;if(!b){endMission(true,5000);return;}m.target={x:b.pos.x,z:b.pos.z,r:3,color:0x40ff70};m.obj='Leve as joias até a Bia'+(wanted?' — despiste a polícia antes!':'');
-     if(wanted===0&&inZone(b.pos.x,b.pos.z,3.5))endMission(true,5000,['Bia','Joias de verdade! Você é uma lenda, Léo.']);},
+     if(wanted===0&&inZone(b.pos.x,b.pos.z,3.5))endMission(true,5000,['Bia','Joias de verdade! Você é uma lenda, Lucas.']);},
    cleanup(m){(m.data.guards||[]).forEach(g=>removePed(g));}}],
- ze:[{key:'agiota',once:true,req:()=>story>=2,name:'Visita Indesejada',intro:[['npc','Léo, tenho até vergonha... peguei dinheiro com um agiota, o Neto.'],['npc','Paguei tudo e ele ainda levou o caixa do carrinho! Ele fica no Edifício Aurora, apartamento 302.'],['npc','Traz meu dinheiro de volta? Cuidado com os capangas dele.']],
+ ze:[{key:'agiota',once:true,req:()=>story>=4,name:'Visita Indesejada',intro:[['npc','Lucas, tenho até vergonha... peguei dinheiro com um agiota, o Neto.'],['npc','Paguei tudo e ele ainda levou o caixa do carrinho! Ele fica no Edifício Aurora, apartamento 302.'],['npc','Traz meu dinheiro de volta? Cuidado com os capangas dele.']],
    start(m){const R=INTERIORS.apart;m.data.stage='go';
      m.data.foes=[spawnHostile(R,3.5,0.3,'thug',Math.PI,{skin:0xf1c9a5,shirt:0xffffff,pants:0x1e1e1e,shoes:0x262626,hair:0x111111,hairStyle:'careca',hat:'chapeu',hatColor:0x111111,beard:'cav',shirtPat:'listras'}),
        spawnHostile(R,-3,-2.6,'thug',0),spawnHostile(R,-1,2.4,'thug',Math.PI)];
@@ -202,13 +182,13 @@ function updateMission(dt){
   if(tg&&tg.r){destBeacon.visible=true;destBeacon.position.set(tg.x,0.05,tg.z);destBeacon.scale.set(tg.r/4,1,tg.r/4);destBeacon.userData.mat.color.set(tg.color||0xffd000);destBeacon.userData.mat.opacity=0.32+Math.sin(T*4)*0.1;}
   else destBeacon.visible=false;}
 function missionTargetPos(){if(!mission||!mission.target)return null;const t=mission.target;return t.car?t.car.pos:t.ped?t.ped.pos:t;}
-function nextStoryHint(){const st=STORY[story];if(!st||mission)return null;const p=npcEnt[st.giver];return p?p.pos:null;}
+function nextStoryHint(){return storyTargetPos();}
 
 // ---------- abertura e final ----------
 function playIntro(){const h=SHOPS_AT.house,ze=npcEnt.ze;
   playCutscene([
     {dur:5.5,from:[330,70,-170],to:[250,48,-60],look:[120,10,0],look2:[130,6,0],title:'BLOCO CITY',text:'Uma cidade de blocos à beira-mar...'},
-    {dur:4.5,from:[60,40,60],to:[110,22,30],look:[40,8,0],look2:[125,3,0],text:'Depois de anos longe, Léo está de volta.'},
+    {dur:4.5,from:[60,40,60],to:[110,22,30],look:[40,8,0],look2:[125,3,0],text:'Depois de anos longe, Lucas está de volta.'},
     {dur:4,from:[140,2.6,4],to:[136,2.2,0],look:[131,1.6,-6],look2:[131,1.7,-8],text:'Tio Zé, o dono do carrinho de cachorro-quente, está esperando.',onStart(){player.pos.set(h.x+1.2,0.15,h.z-3);player.group.rotation.y=Math.PI;camYaw=Math.PI;}},
   ],()=>{camYaw=Math.PI;openDialog(ze,STORY[0].intro,[{label:'Ver a casa nova',fn:()=>startMission(STORY[0],'story')}]);});}
 function finale(){playCutscene([

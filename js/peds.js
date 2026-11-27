@@ -115,7 +115,7 @@ function updatePeds(dt){
     if(p.state==='handsup'){p.timer-=dt;pose='handsup';if(p.timer<=0){p.state='walk';p.flee=7;if(!p.line)assignPedPath(p);}}
     else if(p.state==='static'){const h=p.home,dx=h.x-p.pos.x,dz=h.z-p.pos.z,d=Math.hypot(dx,dz);
       if(d>0.4){sp=1.6;p.pos.x+=dx/d*sp*dt;p.pos.z+=dz/d*sp*dt;p.group.rotation.y+=wrapAng(Math.atan2(-dx,-dz)-p.group.rotation.y)*Math.min(1,dt*8);}
-      else{p.group.rotation.y+=wrapAng((p.faceOverride!=null?p.faceOverride:h.face)-p.group.rotation.y)*Math.min(1,dt*5);pose=p.handsup?'handsup':p.talking?'talk':(p.wave?'wave':'none');}}
+      else{p.group.rotation.y+=wrapAng((p.faceOverride!=null?p.faceOverride:h.face)-p.group.rotation.y)*Math.min(1,dt*5);pose=p.handsup?'handsup':p.emo?emoPose(p.emo,p.talking):p.talking?'talk':(p.wave?'wave':'none');}}
     else if(p.state==='waitCross'){if(pedCanCross(p.cross.alongX))p.state='walk';else{const dx=p.tgt.x-p.pos.x,dz=p.tgt.z-p.pos.z;p.group.rotation.y+=wrapAng(Math.atan2(-dx,-dz)-p.group.rotation.y)*Math.min(1,dt*5);}}
     else if(p.state==='chat'){p.talkT-=dt;pose='talk';if(p.chat){const o=p.chat;p.group.rotation.y+=wrapAng(Math.atan2(-(o.pos.x-p.pos.x),-(o.pos.z-p.pos.z))-p.group.rotation.y)*Math.min(1,dt*6);}
       if(p.talkT<=0){p.chat=null;p.state='walk';}}

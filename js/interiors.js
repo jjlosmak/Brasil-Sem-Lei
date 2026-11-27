@@ -66,7 +66,7 @@ function buildInteriors(){
     clerkAt(R,0,-3.2,Math.PI,{skin:0xd9a77c,shirt:0x34495e,pants:0x555555,shoes:0x262626,hair:0x777777,hairStyle:'careca',hat:'bone',hatColor:0x2c3e50,beard:'cheia',shirtPat:'camuflado'});
     R.spot(0,-0.4,1.5,'E — Falar com o vendedor de armas',()=>openShop('guns'));}
   // ---- casa do Léo ----
-  {const R=makeRoom('house','CASA DO LÉO',-60,16,12,4.4,'f_wood','w_paper');
+  {const R=makeRoom('house','APÊ DO LUCAS',-60,16,12,4.4,'f_wood','w_paper');
     R.box(5,0.03,3.6,M(0xffffff,'f_carpet'),-3,0.17,-1.5);
     R.box(2.6,0.6,0.6,M(0x3a2414,'trunk'),-3,0.45,-5.4,true);R.box(2.3,1.3,0.12,M(0x111111),-3,1.45,-5.5);R.plane(2.1,1.15,new THREE.MeshLambertMaterial({map:TEX.tvnews,emissive:0xffffff,emissiveMap:TEX.tvnews,emissiveIntensity:0.6}),-3,1.45,-5.43,0);
     sofa(R,-3,0.6,Math.PI,0x2e5a88);R.box(1.6,0.4,0.8,M(0x6b4423,'trunk'),-3,0.35,-1.6,true);

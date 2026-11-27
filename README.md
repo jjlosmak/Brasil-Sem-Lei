@@ -1,6 +1,8 @@
-# Bloco City → Santa Esperança: O Preço do Poder
+# Santa Esperança: O Preço do Poder
 
-Jogo de mundo aberto no estilo GTA com gráficos em blocos (estilo Minecraft), feito em HTML + JavaScript com Three.js (r128, via CDN).
+*(nome provisório: Brasil: Sem Lei — começou como "Bloco City")*
+
+Jogo de mundo aberto no estilo GTA com gráficos em blocos (estilo Minecraft), ambientado num Brasil fictício. Feito em HTML + JavaScript com Three.js (r128, via CDN).
 
 ## Como jogar
 
@@ -13,46 +15,56 @@ python -m http.server 8765
 
 e abra http://localhost:8765
 
-**Controles:** WASD andar/dirigir · Mouse câmera · Shift correr/nitro · Espaço pular/freio · F entrar/sair do carro · E falar/usar · Clique atacar/atirar · Botão direito mirar · 1-8 armas · R recarregar · H buzina · T acelerar o tempo · Y mudar clima · Esc pausar.
+**Controles:** WASD andar/dirigir · Mouse câmera · Shift correr/nitro · Espaço pular/freio · F entrar/sair do carro · E falar/usar/entrar · Clique atacar/atirar · Botão direito mirar · 1-8 armas · R recarregar · H buzina · T acelerar o tempo · Y mudar clima · Esc pausar. Nos diálogos: clique/Espaço avança, 1-4 escolhe resposta.
 
 ## Estrutura
 
 | Arquivo | Conteúdo |
 |---|---|
-| `js/core.js` | Utilidades, renderizador, texturas base, áudio, geometria |
+| `js/core.js` | Utilidades, renderizador, texturas base, áudio, geometria (instâncias, merge) |
 | `js/textures.js` | Estampas de roupa, skins desenhadas, pinturas de carro, interiores, grafites, propagandas |
-| `js/maps.js` | Sistema de regiões (base para os novos mapas) |
-| `js/world.js` | Porto Dourado: ruas, semáforos, prédios, lojas, mansão, objetos derrubáveis |
+| `js/maps.js` | Regiões, viagem (ônibus/rodovia), portas, **Vila Aurora**, polícia/vida por mapa |
+| `js/sertao.js` | **São Bento do Sertão** |
+| `js/world.js` | **Porto Dourado** (capital): ruas, semáforos, prédios, lojas, mansão |
+| `js/porto.js` | Porto Dourado com cara de Brasil: rodoviária, cais, quiosque, orelhões, bancas, propagandas satíricas |
 | `js/env.js` | Céu, dia/noite, clima |
-| `js/characters.js` | Personagens, cabelo, roupas, equipamento tático, animações |
-| `js/vehicles.js` | Carros, física, tuning, IA de trânsito |
-| `js/peds.js` | Pedestres, rotina, balões de fala, seguranças/capangas |
+| `js/characters.js` | Personagens, roupas, equipamento tático, animações e **poses de emoção** |
+| `js/vehicles.js` | Carros (incl. Fusca e Kombi), física, tuning, IA de trânsito, modo `hunt` (capangas) |
+| `js/peds.js` | Pedestres, rotas, balões de fala, seguranças/capangas |
 | `js/combat.js` | Armas, skins, explosões, dano |
 | `js/police.js` | Estrelas por tempo de perseguição, polícia x criminosos |
-| `js/missions.js` | Motor de missões, diálogos, cutscenes, história atual, missões secundárias |
+| `js/missions.js` | Motor de missões, diálogos multi-personagem com emoção e câmera, cutscenes, missões secundárias |
+| `js/story.js` | **Motor de história em dados**: elenco, atributos invisíveis, passos, negócios, finais |
+| `js/story_missions.js` | **As 42 missões** (dados: passos + falas `[quem, texto, emoção]`) |
 | `js/shops.js` | Lojas com pré-visualização, casa, salvar/carregar |
-| `js/stage.js` | Vitrine (mostra só o personagem ou só a arma, com rotação) |
-| `js/interiors.js` | Ambientes internos (lojas, casa, mercadinho, mansão, apartamento) |
+| `js/stage.js` | Vitrine (só o personagem ou só a arma, com rotação) |
+| `js/interiors.js` / `js/story_int.js` | Ambientes internos (lojas, casas, mansão, Grupo Ferraz, delegacia, Noite Dourada, cobertura, casas da Dona Marta e do Samuel) |
 | `js/main.js` | Jogador, câmera, controles, HUD, minimapa, loop |
-| `versao-anterior/` | Primeira versão (arquivo único) |
 
 ## O que já funciona
 
-- Cidade 5×5 (Porto Dourado) com semáforos respeitados por carros e pedestres, objetos que voam ao bater.
-- Dia/noite, clima (chuva, tempestade, neblina).
-- 8 armas, skins desenhadas, colete/capacete/bota tática, polícia com estrelas por tempo.
-- Lojas com interior e pré-visualização (vitrine giratória), oficina de tuning, casa, mercadinho.
-- História atual (6 missões, Tio Zé/Vulto) + missões secundárias, incluindo missões internas (assalto, mansão, agiota).
+**Mundo**
+- 3 cidades: **Porto Dourado** (capital, praia, cais/Distrito Industrial, Costa Imperial), **Vila Aurora** (morro em terraços, boteco, oficina, campo, feira, mototáxi, bandeirinhas) e **São Bento do Sertão** (praça com coreto, igreja, casario, posto, fazenda, mineradora, mandacarus, ipês).
+- Viagem entre cidades de ônibus (rodoviária) ou de carro (rodovia), com tela de transição.
+- Dia/noite, clima, semáforos respeitados, objetos derrubáveis, polícia por estrelas, interiores.
+- Lojas com pré-visualização, oficina de tuning, armas com skins, equipamento tático.
 
-## Em andamento (próximos passos)
+**História — "Santa Esperança: O Preço do Poder"**
+- Protagonista **Lucas**; elenco: Rafael, Helena, Augusto Ferraz, Delegado Moura, Dona Marta, Gabriel, Seu Antônio, Beto, Vitória Ferraz, Davi, Samuel, Prefeito Vasconcelos.
+- **7 capítulos, 42 missões** seguindo o roteiro (cenas-chave do roteiro com as falas originais: o retorno, as contas da Dona Marta, primeiro encontro com Helena, morte de Seu Antônio, a caixa do pai, a discussão na cobertura, o confronto com Rafael, a proposta de Augusto, a conversa final com a mãe).
+- Passos do motor: `scene`, `goto`, `travel`, `interior`, `cut`, `chapter`, `spawnCar`, `enterCar`, `drop`, `repair`, `deliver`, `hunters`, `escape`, `fight`, `defend`, `chase`, `vans`, `tail`, `collect`, `buy`, `freeze`, `phone`, `fx`, `final`.
+- Diálogos com vários personagens, emoção por fala (vira pose: triste, bravo, braços cruzados, apontar, medo, abraço) e câmera sobre o ombro de quem fala.
+- **Sistema psicológico invisível**: empatia, ambição e agressividade mudam com as escolhas; algumas falas mudam conforme o traço dominante de Lucas.
+- Confiança da Helena, provas coletadas, destino do Rafael (perdoar/abandonar/executar) e do Moura.
+- **Império**: negócios compráveis (quiosque, estacionamento, posto, oficina herdada, casa noturna), geridos de forma honesta ou como fachada; rendem por dia.
+- **4 finais**: A — O novo rei, B — A vingança, C — A verdade (≥4 provas), D — Um novo começo (≥6 provas, confiança da Helena ≥3, Rafael vivo, empatia ≥55).
+- Testado: todas as 42 missões rodam do início ao fim sem erros (teste automatizado no navegador) e o final D aparece com os requisitos.
+- Save novo (`santaesperanca_save_v1`) guarda atributos, capítulo e cidade atual.
 
-Pedido mais recente: transformar o jogo em **"Santa Esperança: O Preço do Poder"** (roteiro do Lucas, 7 capítulos, 42 missões, 4 finais) e criar **mais 2 cidades** com referências brasileiras.
+## Ideias para continuar
 
-1. **Vila Aurora** (região z=+6000, já prevista em `maps.js`, incluindo a função de altura do morro `vilaHeight`): morro de casinhas coloridas em terraços com escadaria, lajes, caixas d'água azuis, campo de futebol, Bar do Zeca, Oficina do Seu Antônio, casa da Dona Marta (interior), igreja, feira, mototáxi, bandeirinhas, fios nos postes.
-2. **São Bento do Sertão** (região z=-6000): estradas de terra, praça com coreto, igreja colonial, casario, posto, fazenda com vacas e cata-vento, mandacarus, ipês, casa do Samuel (interior), mineradora abandonada do Grupo Ferraz.
-3. **Viagem** entre cidades: rodoviária (a pé) e rodovia (de carro), com tela de "viajando".
-4. **Porto Dourado com cara de Brasil:** calçadão de ondas (já feito), orelhões, bancas, cais com contêineres e guindaste, quiosque, Fusca/Kombi, propagandas satíricas, prédios do Grupo Ferraz, delegacia, casa noturna Noite Dourada, Edifício Mirante (cobertura do Lucas), rodoviária.
-5. **Motor de história em dados** (formato tipo JSON): passos `scene`, `goto`, `travel`, `interior`, `repair`, `steal`, `chase`, `fight`, `defend`, `escape`, `collect`, `choice`; diálogos com emoção/animação/câmera por fala.
-6. **Sistema psicológico invisível** (empatia, ambição, agressividade), confiança da Helena, destino do Rafael, provas coletadas, negócios do império.
-7. **4 finais:** O novo rei, A vingança, A verdade, Um novo começo.
-8. Renomear protagonista para **Lucas** e título para **Santa Esperança: O Preço do Poder**.
+1. Jogar de verdade e ajustar dificuldade/posições das missões (alguns pontos foram posicionados por coordenada e podem precisar de ajuste fino).
+2. Mais vida nas cidades novas (moradores conversando sobre as missões, rádios fictícias tocando no carro, programa policial sensacionalista).
+3. Reação do mundo à personalidade (moradores da Vila tratando Lucas diferente conforme empatia/agressividade).
+4. Música/trilha (violão melancólico na abertura) e efeitos sonoros melhores.
+5. Missões secundárias próprias de Vila Aurora e São Bento.

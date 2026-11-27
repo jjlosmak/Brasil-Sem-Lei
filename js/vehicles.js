@@ -148,7 +148,7 @@ function aiChase(v,dt){
 // ---------- atualização ----------
 function updateVehicles(dt){
   for(const v of vehicles){
-    if(v.mode==='civ')aiCiv(v,dt);else if(v.mode==='chase')aiChase(v,dt);else if(v.mode==='parked')driveCar(v,0,0,true,dt);else if(v.mode==='wreck')v.speed=0;else if(v.mode==='route')aiRoute(v,dt);
+    if(v.mode==='civ')aiCiv(v,dt);else if(v.mode==='chase')aiChase(v,dt);else if(v.mode==='parked')driveCar(v,0,0,true,dt);else if(v.mode==='wreck')v.speed=0;else if(v.mode==='route')aiRoute(v,dt);else if(v.mode==='hunt'){aiChase(v,dt);if(v.burn<=0&&v.driver){const tg=worldFocus(),hd=Math.hypot(tg.x-v.pos.x,tg.z-v.pos.z);if(hd<32)policeShoot(v,tg,hd,dt);}}
     resolveCar(v);if(v.pos.z>4000)v.pos.y=vilaHeight(v.pos.x,v.pos.z);}
   for(let i=0;i<vehicles.length;i++)for(let j=i+1;j<vehicles.length;j++){const a=vehicles[i],b=vehicles[j];
     if(Math.abs(a.pos.x-b.pos.x)>7||Math.abs(a.pos.z-b.pos.z)>7)continue;const ca=carCircles(a),cb=carCircles(b);
