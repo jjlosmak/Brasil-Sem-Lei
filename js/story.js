@@ -118,7 +118,7 @@ const STEP={
         for(let i=0;i<s.waves[m.data.wave];i++){const a=Math.random()*6.28,r=10+Math.random()*6;const h=spawnHostile(R,b.x+Math.cos(a)*r,b.z+Math.sin(a)*r,(s.guns&&i%2)?'guard':'thug',0);h.alert=true;m.data.foes.push(h);}
         showMsg('⚠ Onda '+(m.data.wave+1)+' de '+s.waves.length);}
       m.obj=s.obj+' — onda '+(m.data.wave+1)+'/'+s.waves.length+' ('+m.data.foes.filter(f=>!f.neutral).length+' inimigos)';m.target=null;return false;}},
-  chase:{start(m,s){const p=P(s);const v=spawnVehicle({x:p.x,z:p.z,heading:s.h||0,mode:'civ',type:s.type||'sedan',color:s.color||0x111111});v.maxHp=v.hp=s.hp||200;v.isBoss=true;
+  chase:{start(m,s){const p=P(s);const v=spawnVehicle({x:p.x,z:p.z,heading:s.h||0,mode:'civ',fixed:true,type:s.type||'sedan',color:s.color||0x111111});v.maxHp=v.hp=s.hp||200;v.isBoss=true;
       if(curMap==='porto'){setCivRoute(v);v.fleeing=true;v.fleeSpeed=s.speed||22;}else{v.mode='route';v.route=MAPS[curMap].route;v.ri=0;v.routeSpeed=s.speed||18;}m.data.cars.chase=v;},
     update(m,s){const v=m.data.cars.chase;m.target={car:v};m.obj=s.obj+' ('+Math.max(0,Math.round(v.hp/v.maxHp*100))+'%)';if(v.mode!=='civ'&&v.mode!=='route'&&v.burn<=0&&!v.dead){if(curMap==='porto'){v.mode='civ';v.fleeing=true;}else v.mode='route';}return v.dead;}},
   vans:{start(m,s){m.data.vans=[];for(let i=0;i<s.n;i++){const sp=farRoadSpot(45);m.data.vans.push(spawnVehicle({x:sp.x,z:sp.z,heading:sp.heading,mode:'parked',type:'van',color:0x1a2a4a}));}},

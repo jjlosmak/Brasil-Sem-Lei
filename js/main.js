@@ -271,7 +271,7 @@ function init(){
   respawnHome();updateEnv();
   if(readSave())$('btnCont').style.display='inline-block';
   $('btnNew').onclick=()=>startGame(false);$('btnCont').onclick=()=>startGame(true);$('loading').style.display='none';$('titleBtns').style.display='flex';}
-function step(dt){updateInteriors(dt);updateMaps(dt);updateTrafficLights(dt);updatePlayer(dt);updateVehicles(dt);updatePeds(dt);updateProps(dt);updateGrenades(dt);updatePickups(dt);updateWanted(dt);updateMission(dt);updateStory(dt);updatePSub(dt);updateCarsExtra(dt);updateLife(dt);updateNPCs();updateFX(dt);}
+function step(dt){updateInteriors(dt);updateMaps(dt);updateTrafficLights(dt);updatePlayer(dt);updateVehicles(dt);updatePeds(dt);updateProps(dt);updateGrenades(dt);updatePickups(dt);updateWanted(dt);updateMission(dt);updateStory(dt);updatePSub(dt);updateCarsExtra(dt);updateHeavyExtra(dt);updateLife(dt);updateNPCs();updateFX(dt);}
 let last=performance.now();
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(0.05,(now-last)/1000);last=now;T+=dt;
   if(started&&!paused&&uiMode!=='cutscene')tod=(tod+dt*24/DAY_LEN*(keys.KeyT&&!uiMode?40:1))%24;

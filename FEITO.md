@@ -83,9 +83,45 @@ Legenda: ✅ feito e testado · 🟡 feito em parte / versão provisória · ⬜
 - A casa da Dona Lúcia usa uma fachada já existente da Vila (porta e placa "CASA 7" foram acrescentadas).
 - Ainda falta uma partida completa jogada à mão para ajustar ritmo, posições e dificuldade.
 
+
+---
+
+## Etapa 5 — Motos, caminhões e física por veículo [16, 19] 🟡
+
+### O que foi feito
+- **Física por veículo** (substitui a física igual para todos): cada modelo tem massa, tração (dianteira, traseira, integral, moto ou pesado), força de frenagem, resposta da direção, aderência e perda de aderência na chuva. Tração traseira derrapa mais no freio de mão; integral segura melhor na chuva; pesados demoram para virar e para parar e têm ré mais lenta.
+- **Motos (4 modelos, fabricante novo "Rota Motos")**: CG Trabalho 160 (popular), Faísca 600R (esportiva com carenagem), Zip E (scooter elétrica, com bateria), CG Entrega (com baú de entregador). Duas rodas com garfo e guidão que giram com a direção, tanque, banco, escapamento, farol, lanterna e placa.
+- **Inclinação nas curvas**: a moto (e as rodas) inclinam conforme a velocidade e o quanto se vira; parada e sem piloto fica apoiada no descanso.
+- **Piloto visível com capacete**: no trânsito aparece um motociclista; quando o Lucas pega a moto, o piloto passa a ter a roupa e o visual do Lucas.
+- **Pesados (fabricante Titan Industrial)**: Caminhão Baú 1318 (com propaganda no baú), **Ônibus Urbano 17.230** (janelas em toda a lateral, portas, bancos, letreiro de linha como "101 VILA AURORA"), **Carreta Estradeiro 540** com **reboque articulado** que segue o cavalo mecânico nas curvas e se alinha nas retas, e **Ambulância** Resgate (faixa vermelha, giroflex, cruz).
+- Volante gira em caminhão e ônibus; câmera interna (V) funciona em todos (posição do motorista própria de cada veículo).
+- **Trânsito** agora inclui motos (~13%) e caminhões/ônibus (~6%). Pesados aguentam mais dano; motos aguentam menos.
+- Arquivo novo: `js/heavy.js`. Alterados: `js/main.js` (atualização por quadro), `js/story.js` (perseguição de missão não vira moto/ônibus por acaso), `index.html`.
+
+### Testes realizados (script no navegador)
+| Veículo | 0 a 54 km/h | Frenagem de 54 km/h | Giro em 1 s (rad) |
+|---|---|---|---|
+| Faísca 600R (moto esportiva) | 0,7 s | 5,6 m | 1,97 |
+| CG 160 (moto) | 1,3 s | 5,5 m | 1,97 |
+| Eon Lumen (elétrico) | 0,9 s | 4,7 m | 1,37 |
+| Aurora Brisa (sedã) | 1,5 s | 4,5 m | 1,41 |
+| Caminhão Baú | 4,8 s | 11,6 m | 0,84 |
+| Ônibus | 5,8 s | 11,6 m | 0,80 |
+| Carreta | 5,3 s | 11,6 m | 0,75 |
+- Moto inclinou até o limite numa curva a ~60 km/h e voltou ao centro na reta.
+- Reboque da carreta: ângulo subiu para ~0,5 rad na curva e voltou a ~0 na reta.
+- Piloto aparece só quando há alguém pilotando; capturas de tela das 4 motos, ônibus, caminhão, carreta e ambulância.
+- Nenhum erro no console.
+
+### Limitações
+- A colisão dos veículos longos (ônibus, carreta) usa só dois pontos (frente e trás); o reboque não colide com nada.
+- A IA do trânsito trata ônibus e caminhões como carros: eles podem "cortar" esquinas apertadas. Ônibus ainda não param em pontos.
+- Não dá para cair da moto em batidas; não há capacete/animação de subir na moto.
+- Sem som de motor (nem o assobio dos elétricos).
+- Ainda faltam: híbridos, guincho, caminhão de lixo, frigorífico, tanque, bombeiros, micro-ônibus e ônibus rodoviário.
+
 ## Próximas etapas sugeridas (seguindo a ordem de prioridade pedida)
 1. Obra evolutiva com o Marcos + padaria + mais moradores na Vila (completar a "região pequena e detalhada").
-2. Motos (inclinação nas curvas) e ônibus/caminhões com física de massa.
 3. Celular com apps (VaiJá, Garagem, Eon Charge) e GPS.
 4. Concessionária física com test-drive.
 5. Píer, barco e pesca com o Seu Francisco.

@@ -1,0 +1,155 @@
+'use strict';
+// =====================================================================================
+//  MOTOS, CAMINHÕES, ÔNIBUS E CARRETA + FÍSICA POR VEÍCULO
+//  - física: cada veículo tem massa, tração, frenagem, resposta de direção e aderência
+//  - motos inclinam nas curvas e mostram o piloto (o próprio Lucas quando é ele)
+//  - carreta com reboque articulado que segue o cavalo mecânico
+// =====================================================================================
+Object.assign(MAKERS,{
+  rota:{name:'Rota Motos',col:'#ff3b30',bg:'#111',letter:'R',desc:'Motos populares e esportivas'},
+});
+Object.assign(CATALOG,{
+  moto:{maker:'rota',model:'CG Trabalho 160',cat:'Moto popular',price:16000,speed:27,accel:1.25,mass:140,seats:2,drive:'moto'},
+  moto_sport:{maker:'rota',model:'Faísca 600R',cat:'Moto esportiva',price:62000,speed:42,accel:2.0,mass:190,seats:2,drive:'moto'},
+  scooter:{maker:'eon',model:'Zip E',cat:'Scooter elétrica',price:14000,speed:20,accel:1.3,mass:100,seats:1,drive:'moto',ev:true,range:90},
+  moto_ent:{maker:'rota',model:'CG Entrega',cat:'Moto de entregador',price:17000,speed:25,accel:1.1,mass:160,seats:1,drive:'moto'},
+  truck:{maker:'titan',model:'Baú 1318',cat:'Caminhão de entregas',price:320000,speed:22,accel:0.42,mass:9000,seats:2,drive:'truck'},
+  bus:{maker:'titan',model:'Urbano 17.230',cat:'Ônibus urbano',price:650000,speed:20,accel:0.38,mass:12000,seats:40,drive:'truck'},
+  carreta:{maker:'titan',model:'Estradeiro 540',cat:'Carreta (cavalo + reboque)',price:780000,speed:24,accel:0.35,mass:16000,seats:2,drive:'truck'},
+  ambulance:{maker:'titan',model:'Resgate',cat:'Ambulância',price:0,speed:30,accel:0.8,mass:3200,seats:4,drive:'fwd'},
+});
+['moto','moto_sport','scooter','moto_ent','truck','bus','carreta','ambulance'].forEach(k=>{BASE_SPEED[k]=CATALOG[k].speed;});
+CAR_SPECS.ambulance=Object.assign({},CAR_SPECS.van,{dark:0});
+const DRIVE_DEFAULT={sedan:'fwd',taxi:'fwd',police:'rwd',hatch:'fwd',ev:'awd',suv:'awd',pickup:'rwd',sports:'rwd',muscle:'rwd',fusca:'rwd',kombi:'rwd',van:'rwd'};
+const isMoto=t=>CATALOG[t]&&CATALOG[t].drive==='moto';
+const isHeavy=t=>CATALOG[t]&&CATALOG[t].drive==='truck';
+// parâmetros físicos derivados da massa e da tração
+function physFor(type){const c=CATALOG[type]||CATALOG.sedan,m=c.mass||1300,drive=c.drive||DRIVE_DEFAULT[type]||'fwd',r=1300/m;
+  if(drive==='moto')return{brake:0.85,turn:1.35,steer:1.5,grip:0.95,drift:1.0,coast:1.2,wetK:1.5,lean:1};
+  if(drive==='truck')return{brake:0.42,turn:Math.max(0.42,Math.pow(r,0.18)),steer:0.55,grip:0.9,drift:1.05,coast:0.6,wetK:1.2,heavy:1};
+  return{brake:clamp(Math.pow(r,0.3),0.7,1.15),turn:clamp(Math.pow(r,0.15),0.85,1.1),steer:1,grip:drive==='awd'?1.08:1,drift:drive==='rwd'?1.9:drive==='awd'?1.5:1.35,coast:1,wetK:drive==='awd'?0.7:1};}
+// substitui a física única de antes: mesma interface, comportamento por veículo
+driveCar=function(c,thr,steer,hb,dt,boost){const P=c.phys||(c.phys=physFor(c.type));
+  const grip=(1-0.35*wet*P.wetK)*Math.min(1.25,c.gripMul||1)*P.grip,acc=14*(c.accelMul||1);let maxF=c.maxSpeed,a=acc;
+  if(boost&&c.nitro>0&&thr>0){a*=2.3;maxF+=14;c.nitro=Math.max(0,c.nitro-dt);c.boosting=true;}else c.boosting=false;
+  if(!c.boosting&&c.nitroMax>0)c.nitro=Math.min(c.nitroMax,c.nitro+dt*0.12);
+  const br=26*P.brake;
+  if(thr>0){if(c.speed<0)c.speed+=br*grip*dt;else c.speed+=a*grip*thr*dt*Math.max(0,1-c.speed/maxF);}
+  else if(thr<0){if(c.speed>0.5)c.speed-=br*grip*dt*(-thr);else{c.speed+=9*thr*dt*(P.heavy?0.5:1);if(c.speed<-(P.heavy?5:10))c.speed=-(P.heavy?5:10);}}
+  else c.speed-=Math.sign(c.speed)*Math.min(Math.abs(c.speed),4*P.coast*dt);
+  if(c.speed>maxF+0.5)c.speed-=8*dt;
+  if(hb)c.speed-=Math.sign(c.speed)*Math.min(Math.abs(c.speed),15*grip*dt*(P.heavy?0.6:1));
+  c.steer+=(steer-c.steer)*Math.min(1,dt*7*P.steer*(1-0.4*wet));
+  const sp=Math.abs(c.speed),turn=c.steer*2.3*P.turn*Math.min(1,sp/5)/(1+sp/(28*grip))*(hb?P.drift+wet*0.6:1)*(1-0.12*wet)*(c.speed>=0?1:-1);
+  c.turnRate=turn;c.heading+=turn*dt;c.pos.x+=-Math.sin(c.heading)*c.speed*dt;c.pos.z+=-Math.cos(c.heading)*c.speed*dt;};
+
+// ---------- peças comuns ----------
+function baseParts(g,bg,det,L){const beam=new THREE.Mesh(beamGeo,beamMat);beam.position.set(0,0.06,-L/2-5);beam.renderOrder=1;g.add(beam);
+  const hood=new THREE.Object3D();hood.position.set(0,1,-L/2+0.6);bg.add(hood);const exhaust=new THREE.Object3D();exhaust.position.set(0.4,0.4,L/2);bg.add(exhaust);
+  const spoiler=new THREE.Group();spoiler.visible=false;bg.add(spoiler);
+  const neon=new THREE.Mesh(new THREE.PlaneGeometry(2,L+1).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:GLOW_TEX,color:0x00e5ff,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:0.95}));
+  neon.position.y=0.06;neon.visible=false;neon.renderOrder=1;g.add(neon);return{beam,hood,exhaust,spoiler,neon};}
+function mkWheel(g,x,y,z,r,w){const pv=new THREE.Group();pv.position.set(x,y,z);g.add(pv);const s=r/0.38;
+  const t=new THREE.Mesh(tireGeo,TIRE_MAT);t.scale.set(w/0.27,s,s);t.castShadow=true;pv.add(t);const rim=new THREE.Mesh(rimGeo,RIM_MAT);t.add(rim);return{pv,w:t};}
+
+// ---------- MOTO ----------
+const MOTO_STYLE={moto:{tank:1,box:0,fair:0,L:2.0},moto_sport:{tank:1,box:0,fair:1,L:2.1},scooter:{tank:0,box:0,fair:0,L:1.8,step:1},moto_ent:{tank:1,box:1,fair:0,L:2.0}};
+function makeMoto(type,color){const S=MOTO_STYLE[type],g=new THREE.Group(),bg=new THREE.Group(),det=new THREE.Group();g.add(bg);bg.add(det);const body=M(color),bodyMeshes=[];
+  const add=(w,h,d,m,x,y,z,par,cast)=>{const me=new THREE.Mesh(G(w,h,d),m);me.position.set(x,y,z);me.castShadow=cast!==false;(par||bg).add(me);if(m===body)bodyMeshes.push(me);return me;};
+  const L=S.L,r=S.step?0.28:0.33;
+  const front=mkWheel(g,0,r,-L/2+0.38,r,0.12),rear=mkWheel(g,0,r,L/2-0.38,r,0.14);
+  add(0.1,0.1,L-0.9,TRIM,0,0.5,0);                                   // quadro
+  add(0.3,0.3,0.55,TRIM,0,0.42,0.05);                                // motor
+  add(0.06,0.06,0.5,CHROME,0.14,0.32,0.4,det);                        // escapamento
+  if(S.tank){const tk=add(0.34,0.24,0.5,body,0,0.8,-0.15);tk.rotation.x=0.12;}
+  if(S.step){add(0.36,0.06,0.6,body,0,0.38,0);add(0.38,0.5,0.25,body,0,0.62,-0.45);}
+  add(0.3,0.1,0.6,M(0x161616),0,0.84,0.32);                            // banco
+  add(0.28,0.22,0.5,body,0,0.7,0.6);                                   // rabeta
+  if(S.fair){const f=add(0.42,0.38,0.4,body,0,0.92,-0.6);f.rotation.x=-0.35;add(0.34,0.16,0.04,GLASS_MAT,0,1.16,-0.74);}
+  if(S.box)add(0.5,0.45,0.48,M(0xd62828),0,1.15,0.72,bg,true),add(0.52,0.12,0.5,M(0xffffff),0,1.15,0.72);
+  // garfo e guidão (giram com a direção)
+  const fork=new THREE.Group();fork.position.set(0,0.85,-L/2+0.55);bg.add(fork);fork.rotation.x=-0.35;
+  add(0.04,0.75,0.04,CHROME,-0.09,-0.32,0,fork,false);add(0.04,0.75,0.04,CHROME,0.09,-0.32,0,fork,false);add(0.72,0.04,0.04,TRIM,0,0.12,0.05,fork,false);
+  add(0.18,0.14,0.08,MAT_HEAD,0,0.0,-0.12,fork,false);add(0.14,0.08,0.05,MAT_TAIL,0,0.78,L/2-0.1);
+  const pl=new THREE.Mesh(new THREE.PlaneGeometry(0.26,0.12),new THREE.MeshBasicMaterial({map:PLATES[Math.floor(Math.random()*PLATES.length)]}));pl.position.set(0,0.62,L/2-0.12);pl.rotation.x=-0.3;det.add(pl);
+  // piloto (aparece quando há alguém pilotando)
+  const rider=makePerson(randomLook());seatRider(rider);rider.group.position.set(0,0.06,0.12);bg.add(rider.group);rider.group.visible=false;
+  const helmet=new THREE.Mesh(G(0.58,0.56,0.6),M(pick([0x111111,0xd62828,0xf4f4f4,0x2e86de])));helmet.position.set(0,0.27,0.01);rider.head.add(helmet);
+  const b=baseParts(g,bg,det,L);b.beam.scale.set(0.6,1,0.8);
+  const dummy={pv:new THREE.Group(),w:new THREE.Object3D()};
+  return Object.assign(b,{group:g,bg,det,wheels:[front,dummy,rear],L,bodyMeshes,door:null,moto:true,fork,rider,helmet,seat:{x:0,y:1.55,z:0.25}});}
+function seatRider(p){p.legL.rotation.set(1.35,0,-0.12);p.legR.rotation.set(1.35,0,0.12);p.upper.rotation.x=-0.28;p.armL.rotation.set(1.15,0,0.12);p.armR.rotation.set(1.15,0,-0.12);
+  p.legL.children.concat(p.legR.children).forEach(()=>{});}
+
+// ---------- CAMINHÃO / ÔNIBUS / CARRETA ----------
+function makeHeavy(type,color){const g=new THREE.Group(),bg=new THREE.Group(),det=new THREE.Group();g.add(bg);bg.add(det);const body=M(color),bodyMeshes=[];
+  const add=(w,h,d,m,x,y,z,par,cast)=>{const me=new THREE.Mesh(G(w,h,d),m);me.position.set(x,y,z);me.castShadow=!!cast;(par||bg).add(me);if(m===body)bodyMeshes.push(me);return me;};
+  const W=2.45,hw=W/2,wheels=[];let L;
+  const cab=(z0,h,len)=>{// cabine com para-brisa inclinado
+    add(W,h*0.55,len,body,0,0.55+h*0.275,z0+len/2,bg,true);add(W-0.1,h*0.45,len-0.35,body,0,0.55+h*0.775,z0+len/2+0.17,bg,true);
+    const ws=add(W-0.2,h*0.42,0.06,GLASS_MAT,0,0.55+h*0.76,z0+0.12);ws.rotation.x=0.18;
+    for(const s of[-1,1]){add(0.04,h*0.36,len*0.5,GLASS_MAT,s*(hw-0.02),0.55+h*0.75,z0+len*0.35);add(0.12,0.3,0.06,TRIM,s*(hw+0.15),0.55+h*0.7,z0+0.2,det);}
+    add(W*0.7,0.5,0.06,TRIM,0,0.95,z0-0.01);for(const s of[-1,1])add(0.36,0.2,0.06,MAT_HEAD,s*(hw-0.32),0.85,z0-0.02);add(W+0.04,0.3,0.25,TRIM,0,0.5,z0+0.05);
+    const em=new THREE.Mesh(new THREE.PlaneGeometry(0.3,0.3),EMBLEMS.titan);em.position.set(0,1.32,z0-0.04);em.rotation.y=Math.PI;det.add(em);
+    // interior simples
+    add(W-0.3,0.25,0.35,DASH,0,0.55+h*0.48,z0+0.35,det);for(const x of[-0.55,0.55])add(0.5,0.6,0.15,SEAT,x,0.55+h*0.45,z0+1.1,det);
+    const sw=new THREE.Group();sw.position.set(-0.55,0.55+h*0.6,z0+0.6);sw.rotation.x=-0.9;det.add(sw);const ring=new THREE.Mesh(wheelTorus,TRIM);ring.scale.setScalar(1.4);sw.add(ring);return sw;};
+  let steerW,trailer=null,seat;
+  if(type==='bus'){L=11.5;const h=2.6,z0=-L/2;
+    add(W,0.9,L,body,0,1.0,0,bg,true);add(W,1.1,L-0.2,GLASS_MAT,0,2.0,0.05);add(W,0.45,L,body,0,2.78,0,bg,true);add(W-0.2,0.15,L-0.6,M(0xdddddd),0,3.05,0.2);
+    for(let z=z0+1.4;z<L/2-0.6;z+=1.25)for(const s of[-1,1])add(0.06,1.1,0.08,body,s*hw,2.0,z);
+    const ws=add(W-0.1,1.3,0.06,GLASS_MAT,0,1.95,z0+0.02);for(const s of[-1,1])add(0.4,0.2,0.06,MAT_HEAD,s*(hw-0.35),0.8,z0-0.01);add(W+0.04,0.3,0.25,TRIM,0,0.45,z0+0.05);add(W+0.04,0.3,0.25,TRIM,0,0.45,L/2-0.05);
+    for(const s of[-1,1])add(0.36,0.22,0.06,MAT_TAIL,s*(hw-0.3),1.0,L/2+0.01);
+    const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.9,0.3),new THREE.MeshBasicMaterial({map:canvasTex(96,16,gg=>{gg.fillStyle='#111';gg.fillRect(0,0,96,16);gg.fillStyle='#ffb000';gg.font='bold 11px Arial';gg.textAlign='center';gg.fillText(pick(['101 VILA AURORA','230 RODOVIÁRIA','045 CAIS DO PORTO','777 COSTA IMPERIAL']),48,12);},true)}));
+    sign.position.set(0,2.75,z0-0.04);sign.rotation.y=Math.PI;det.add(sign);
+    for(const z of[z0+1.2,z0+5.5])add(0.05,2.1,1.0,M(0x223344),hw+0.01,1.6,z,det);  // portas (lado da calçada)
+    add(W-0.4,0.3,0.4,DASH,0,1.5,z0+0.5,det);steerW=new THREE.Group();steerW.position.set(-0.6,1.75,z0+0.9);steerW.rotation.x=-1.0;det.add(steerW);const rg=new THREE.Mesh(wheelTorus,TRIM);rg.scale.setScalar(1.5);steerW.add(rg);
+    for(let z=z0+2.2;z<L/2-1;z+=1.1)for(const x of[-0.75,0.75])add(0.5,0.55,0.15,M(0x2a5a9a),x,1.3,z,det);
+    wheels.push(mkWheel(g,-hw+0.25,0.5,z0+2.2,0.5,0.3),mkWheel(g,hw-0.25,0.5,z0+2.2,0.5,0.3),mkWheel(g,-hw+0.25,0.5,L/2-2.6,0.5,0.45),mkWheel(g,hw-0.25,0.5,L/2-2.6,0.5,0.45));
+    seat={x:-0.6,y:2.35,z:z0+1.3};}
+  else if(type==='truck'){L=7.4;const z0=-L/2;steerW=cab(z0,2.2,2.1);
+    const box=add(W+0.1,2.6,L-2.3,M(0xf4f4f4),0,2.0,z0+2.25+(L-2.3)/2,bg,true);
+    const logo=new THREE.Mesh(new THREE.PlaneGeometry(3,0.9),new THREE.MeshBasicMaterial({map:canvasTex(96,28,gg=>{gg.fillStyle='#fff';gg.fillRect(0,0,96,28);gg.fillStyle='#d62828';gg.font='bold 13px Arial';gg.fillText(pick(['MERCADÃO SANTA','TRANSPORTES AURORA','ENTREGA JÁ']),4,18);},true)}));
+    for(const s of[-1,1]){const l=logo.clone();l.position.set(s*(hw+0.07),2.2,z0+2.25+(L-2.3)/2);l.rotation.y=s*Math.PI/2;det.add(l);}
+    for(const s of[-1,1])add(0.36,0.22,0.06,MAT_TAIL,s*(hw-0.3),0.8,L/2+0.01);add(W,0.3,0.2,TRIM,0,0.55,L/2-0.05);
+    wheels.push(mkWheel(g,-hw+0.25,0.5,z0+1.0,0.5,0.3),mkWheel(g,hw-0.25,0.5,z0+1.0,0.5,0.3),mkWheel(g,-hw+0.25,0.5,L/2-1.2,0.5,0.5),mkWheel(g,hw-0.25,0.5,L/2-1.2,0.5,0.5));
+    seat={x:-0.55,y:2.15,z:z0+1.0};}
+  else{// carreta: cavalo mecânico + reboque articulado
+    L=6;const z0=-3;steerW=cab(z0,2.4,2.4);add(W-0.4,0.3,3.2,TRIM,0,0.75,z0+4.2);add(1.2,0.12,1.2,M(0x333333),0,0.95,z0+4.6);
+    for(const s of[-1,1])add(0.18,1.6,0.18,CHROME,s*(hw-0.3),2.4,z0+2.5,det);
+    wheels.push(mkWheel(g,-hw+0.25,0.5,z0+1.0,0.5,0.3),mkWheel(g,hw-0.25,0.5,z0+1.0,0.5,0.3),mkWheel(g,-hw+0.25,0.5,z0+4.6,0.5,0.5),mkWheel(g,hw-0.25,0.5,z0+4.6,0.5,0.5));
+    trailer=new THREE.Group();trailer.position.set(0,0,z0+4.6);g.add(trailer);const TL=11;
+    const tb=new THREE.Mesh(G(W+0.1,2.9,TL),M(pick([0xf4f4f4,0x1a5fd0,0xd62828,0x27ae60])));tb.position.set(0,2.35,TL/2-0.8);tb.castShadow=true;trailer.add(tb);
+    const ch=new THREE.Mesh(G(W-0.3,0.3,TL),TRIM);ch.position.set(0,0.75,TL/2-0.8);trailer.add(ch);
+    for(const z of[TL-3.2,TL-2.0])for(const s of[-1,1]){const w=mkWheel(trailer,s*(hw-0.25),0.5,z,0.5,0.5);wheels.push(w);}
+    for(const s of[-1,1]){const t=new THREE.Mesh(G(0.36,0.22,0.06),MAT_TAIL);t.position.set(s*(hw-0.3),0.9,TL-0.79);trailer.add(t);}
+    trailer.userData.len=TL;seat={x:-0.55,y:2.3,z:z0+1.1};}
+  const b=baseParts(g,bg,det,L);
+  return Object.assign(b,{group:g,bg,det,wheels,L,bodyMeshes,door:null,steerW,trailer,trailerYaw:0,seat,heavy:true});}
+
+// ---------- integração ----------
+const _makeCar2=makeCar;
+makeCar=function(type,color){if(MOTO_STYLE[type])return makeMoto(type,color);if(type==='truck'||type==='bus'||type==='carreta')return makeHeavy(type,color);
+  const p=_makeCar2(type,color);
+  if(type==='ambulance'){const S=CAR_SPECS.van,W=S.W;const add=(w,h,d,m,x,y,z)=>{const me=new THREE.Mesh(G(w,h,d),m);me.position.set(x,y,z);p.bg.add(me);return me;};
+    for(const s of[-1,1])add(0.02,0.25,S.L-0.6,M(0xd62828),s*(W/2+0.012),S.clr+0.75,0.2);add(1.3,0.08,0.3,TRIM,0,S.clr+S.bh+S.top+0.08,-1.4);
+    add(0.55,0.14,0.28,MAT_RED,-0.35,S.clr+S.bh+S.top+0.18,-1.4);add(0.55,0.14,0.28,MAT_RED,0.35,S.clr+S.bh+S.top+0.18,-1.4);
+    const cross=new THREE.Mesh(new THREE.PlaneGeometry(0.8,0.8),new THREE.MeshBasicMaterial({map:canvasTex(16,16,gg=>{gg.fillStyle='#fff';gg.fillRect(0,0,16,16);gg.fillStyle='#d62828';gg.fillRect(6,2,4,12);gg.fillRect(2,6,12,4);},true)}));
+    cross.position.set(0,S.clr+1.2,S.L/2+0.02);p.det.add(cross);}
+  return p;};
+const _spawnVehicle2=spawnVehicle;
+spawnVehicle=function(o){if(o.mode==='civ'&&(!o.type||o.type==='sedan')&&!o.fixed){const r=Math.random();if(r<0.13)o.type=pick(['moto','moto','moto_ent','scooter','moto_sport']);else if(r<0.19)o.type=pick(['truck','truck','bus']);}
+  if(o.type==='ambulance')o.color=0xf4f4f4;if(o.type==='bus'&&!o.color)o.color=pick([0x1a5fd0,0x27ae60,0xf2c230,0xd62828]);if(o.type==='truck'&&!o.color)o.color=pick([0xf4f4f4,0xd62828,0x1a5fd0]);
+  const v=_spawnVehicle2(o);v.phys=physFor(v.type);if(isHeavy(v.type)){v.maxHp=v.hp=260;}if(isMoto(v.type)){v.maxHp=v.hp=60;}return v;};
+function updateHeavyExtra(dt){for(const v of vehicles){const P=v.parts;if(!v.mesh.visible)continue;
+    if(P.moto){const riding=(v.driver&&!v.dead)||player.car===v;P.rider.group.visible=riding;
+      P.fork.rotation.y=(v.steer||0)*0.5;const tr=v.turnRate||0,target=clamp(tr*Math.abs(v.speed)*0.05,-0.6,0.6);v.lean=(v.lean||0)+(target-(v.lean||0))*Math.min(1,dt*6);
+      P.bg.rotation.z=v.lean;P.wheels[0].pv.rotation.z=v.lean;P.wheels[2].pv.rotation.z=v.lean;
+      if(!riding&&Math.abs(v.speed)<0.5){P.bg.rotation.z=0.22;}}  // apoiada no descanso
+    if(P.steerW)P.steerW.rotation.z=-(v.steer||0)*1.8;
+    if(P.trailer){// reboque segue o cavalo: o ângulo relativo se acomoda conforme a velocidade
+      const len=P.trailer.userData.len*0.7;P.trailerYaw+=(-(v.turnRate||0)-(v.speed/len)*Math.sin(P.trailerYaw))*dt;
+      P.trailerYaw=clamp(P.trailerYaw,-1.1,1.1);P.trailer.rotation.y=P.trailerYaw;}}}
+function riderLook(v){if(v.parts.moto){applyLook(v.parts.rider,player.look);seatRider(v.parts.rider);v.parts.rider.head.add(v.parts.helmet);}}
+const _ich=installCarHooks;
+installCarHooks=function(){_ich();const _ec=enterCar;enterCar=function(v){_ec(v);if(player.car===v&&v.parts.moto){riderLook(v);showMsg('🏍 '+carName(v.type)+' · '+CATALOG[v.type].cat);}};};
