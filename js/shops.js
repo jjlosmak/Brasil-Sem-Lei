@@ -69,6 +69,8 @@ const SHOP_DEFS={
     {name:'Neon',items:()=>{const v=player.car;if(!v)return noCar();const sc=menu.snap.car;
       return[{label:'Neon: nenhum',price:null,tag:sc.neon?'REMOVER':'ATUAL',preview:()=>{v.up.neon=null;applyUpgrades(v);}}]
         .concat(NEON_COLS.map(c=>({label:'Neon',swatch:c,price:sc.neon===c?null:mprice(600),tag:sc.neon===c?'ATUAL':null,preview:()=>{v.up.neon=c;applyUpgrades(v);},onBuy:()=>finishUp(v)})));}}]},
+  travel:{title:'🚌 Viagem',tabs:[{name:'Destinos',items:()=>Object.keys(MAPS).filter(m=>m!==curMap).map(m=>({label:(menu.byCar?'🚗 ':'🚌 ')+MAPS[m].name,price:menu.byCar?null:15,tag:menu.byCar?'DIRIGIR':null,
+    buy:()=>{if(!menu.byCar&&!pay(15))return;const bc=menu.byCar;closeShop();setTimeout(()=>travelTo(m,bc),50);}}))}]},
   market:{title:'🛒 Mercadinho 24H',tabs:[{name:'Lanches',items:()=>[
     {label:'🥤 Bloco Cola (+15 de vida)',price:3,buy:()=>{if(pay(3))healP(15);}},{label:'🍫 Chocolate (+10 de vida)',price:2,buy:()=>{if(pay(2))healP(10);}},
     {label:'🥪 Sanduíche (+40 de vida)',price:8,buy:()=>{if(pay(8))healP(40);}},{label:'🩹 Kit de primeiros socorros (vida cheia)',price:50,buy:()=>{if(pay(50))healP(100);}},

@@ -8,7 +8,7 @@ const MAT_BLUE=new THREE.MeshLambertMaterial({color:0x0044ff,emissive:0x0050ff,e
 const beamMat=new THREE.MeshBasicMaterial({map:glowTex(32,64,true),color:0xfff0c8,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:0});
 const beamGeo=new THREE.PlaneGeometry(3.6,10).rotateX(-Math.PI/2),wheelGeo=G(0.36,0.76,0.76);
 const BURNT=M(0x1c1a18);
-const BASE_SPEED={sedan:30,taxi:30,pickup:28,police:35,sports:40,van:24,muscle:37};
+const BASE_SPEED={fusca:25,kombi:22,sedan:30,taxi:30,pickup:28,police:35,sports:40,van:24,muscle:37};
 function makeCar(type,color){
   const g=new THREE.Group(),bg=new THREE.Group(),det=new THREE.Group();g.add(bg);bg.add(det);const body=M(color),glass=M(0x2a3a4c),black=M(0x1a1a1a),grey=M(0x9a9a9a),bodyMeshes=[];
   const add=(w,h,d,m,x,y,z,cast,isDet)=>{const me=addMesh(G(w,h,d),m,x,y,z,!!cast,false,isDet?det:bg);if(m===body)bodyMeshes.push(me);return me;};
@@ -17,6 +17,8 @@ function makeCar(type,color){
     add(2.12,0.12,1.2,M(0x111111),0,0.95,-1.2);
     if(type==='sports'){add(2.0,0.08,0.5,body,0,1.25,2.05);add(0.1,0.35,0.1,M(0x222222),-0.8,1.05,2.05);add(0.1,0.35,0.1,M(0x222222),0.8,1.05,2.05);add(0.2,0.06,4.52,M(0xffffff),-0.35,0.885,0);add(0.2,0.06,4.52,M(0xffffff),0.35,0.885,0);}
     else{add(0.6,0.25,1.0,M(0x222222),0,0.98,-1.2);add(0.3,0.15,0.3,M(0x999999),-0.6,0.42,2.3);add(0.3,0.15,0.3,M(0x999999),0.6,0.42,2.3);}}
+  else if(type==='fusca'){L=4.0;add(1.8,0.6,4,body,0,0.62,0,true);add(1.6,0.55,2.0,body,0,1.15,0.15,true);add(1.62,0.4,1.6,glass,0,1.18,0.15);add(1.4,0.2,1.2,body,0,1.48,0.2);add(1.7,0.35,1.0,body,0,0.85,-1.4);add(1.7,0.3,0.9,body,0,0.85,1.5);}
+  else if(type==='kombi'){L=4.6;add(2,1.0,4.6,body,0,0.85,0,true);add(2.02,0.9,4.4,M(0xf4f2ec),0,1.8,0.1,true);add(2.04,0.55,4.0,glass,0,1.85,0.2);add(1.9,0.1,4.3,M(0xf4f2ec),0,2.3,0.1);add(1.2,0.4,0.06,M(0xf4f2ec),0,1.0,-2.32);}
   else if(type==='van'){L=5;add(2.1,1.9,5,body,0,1.3,0,true);add(2.0,0.6,0.9,glass,0,1.65,-2.1);add(2.12,0.5,2.6,M(0xf0e030),0,1.4,0.6);}
   else if(type==='pickup'){L=4.8;add(2,0.75,4.8,body,0,0.75,0,true);add(1.9,0.75,1.9,glass,0,1.5,-0.4,true);add(1.96,0.12,1.96,body,0,1.9,-0.4);
     add(0.12,0.4,2.1,body,-0.94,1.32,1.3);add(0.12,0.4,2.1,body,0.94,1.32,1.3);add(2,0.4,0.12,body,0,1.32,2.34);add(1.76,0.05,2.1,M(0x333333),0,1.14,1.3);}
@@ -71,7 +73,7 @@ function spawnOnRoad(mode,type,minDist){
     if(!freeSpot(x,z,9))continue;if(focusDist(x,z)<(minDist||14))continue;
     return spawnVehicle({x,z,heading:Math.atan2(-dx,-dz),mode,type,A,B,wp:[segPt(A,B,LANE,true)]});}
   return null;}
-function setCivRoute(v){const A=nearestNode(v.pos.x,v.pos.z);let B=mpick(NODES[A].n),best=-2;
+function setCivRoute(v){if(regionOf(v.pos.x,v.pos.z)!=='porto'){v.mode=v.route?'route':'parked';v.target=null;v.fleeing=false;return;}const A=nearestNode(v.pos.x,v.pos.z);let B=mpick(NODES[A].n),best=-2;
   NODES[A].n.forEach(n=>{const dx=NODES[n].x-NODES[A].x,dz=NODES[n].z-NODES[A].z,l=Math.hypot(dx,dz),d=(-Math.sin(v.heading)*dx-Math.cos(v.heading)*dz)/l;if(d>best){best=d;B=n;}});
   v.A=A;v.B=B;v.wp=[segPt(A,B,LANE,true)];v.mode='civ';v.target=null;v.fleeing=false;}
 function removeVehicle(v){if(player.car===v)return;scene.remove(v.mesh);const i=vehicles.indexOf(v);if(i>=0)vehicles.splice(i,1);}
@@ -85,7 +87,7 @@ function circleAABB(px,pz,r,b){const cx=clamp(px,b.minX,b.maxX),cz=clamp(pz,b.mi
 function carCircles(v){const fx=-Math.sin(v.heading),fz=-Math.cos(v.heading),o=v.parts.L/2-0.9;return[{x:v.pos.x+fx*o,z:v.pos.z+fz*o},{x:v.pos.x-fx*o,z:v.pos.z-fz*o}];}
 function resolveCar(v){let hitN=null;const fx=-Math.sin(v.heading),fz=-Math.cos(v.heading),o=v.parts.L/2-0.9;
   for(const s of[o,-o])for(const b of colliders){const cx=v.pos.x+fx*s,cz=v.pos.z+fz*s;if(cx<b.minX-2||cx>b.maxX+2||cz<b.minZ-2||cz>b.maxZ+2)continue;const h=circleAABB(cx,cz,1.05,b);if(h){v.pos.x+=h.nx*h.pen;v.pos.z+=h.nz*h.pen;hitN=h;}}
-  const bx=clamp(v.pos.x,BOUND.minX+1,BOUND.maxX-1),bz=clamp(v.pos.z,BOUND.minZ+1,BOUND.maxZ-1);
+  const B=boundFor(v.pos.x,v.pos.z)||BOUND,bx=clamp(v.pos.x,B.minX+1,B.maxX-1),bz=clamp(v.pos.z,B.minZ+1,B.maxZ-1);
   if(bx!==v.pos.x||bz!==v.pos.z){hitN={nx:Math.sign(bx-v.pos.x),nz:Math.sign(bz-v.pos.z)};v.pos.x=bx;v.pos.z=bz;}
   if(hitN){const dot=(fx*hitN.nx+fz*hitN.nz)*Math.sign(v.speed),imp=Math.abs(v.speed);
     if(dot<-0.3){if(v===player.car&&imp>6){shake=Math.max(shake,Math.min(1,imp/25));beep(60,0.2,'sawtooth',0.2);sparks(v.pos.x+fx*o*Math.sign(v.speed),0.8,v.pos.z+fz*o*Math.sign(v.speed),6);}
@@ -128,7 +130,7 @@ function aiCiv(v,dt){
 function chaseTargetPos(v){return v.target?v.target.pos:worldFocus();}
 function aiChase(v,dt){
   const tg=chaseTargetPos(v),dx=tg.x-v.pos.x,dz=tg.z-v.pos.z,dist=Math.hypot(dx,dz);let aim;
-  if(dist<34){aim=tg;v.direct=true;}
+  if(dist<34||regionOf(v.pos.x,v.pos.z)!=='porto'){aim=tg;v.direct=true;}
   else{if(v.direct||v.B==null){v.B=nearestNode(v.pos.x,v.pos.z);v.direct=false;}
     const b=NODES[v.B];if(Math.hypot(b.x-v.pos.x,b.z-v.pos.z)<8){let best=v.B,bd=1e9;b.n.forEach(n=>{const d=Math.hypot(NODES[n].x-tg.x,NODES[n].z-tg.z);if(d<bd){bd=d;best=n;}});v.B=best;}
     aim=NODES[v.B];}
@@ -146,8 +148,8 @@ function aiChase(v,dt){
 // ---------- atualização ----------
 function updateVehicles(dt){
   for(const v of vehicles){
-    if(v.mode==='civ')aiCiv(v,dt);else if(v.mode==='chase')aiChase(v,dt);else if(v.mode==='parked')driveCar(v,0,0,true,dt);else if(v.mode==='wreck')v.speed=0;
-    resolveCar(v);}
+    if(v.mode==='civ')aiCiv(v,dt);else if(v.mode==='chase')aiChase(v,dt);else if(v.mode==='parked')driveCar(v,0,0,true,dt);else if(v.mode==='wreck')v.speed=0;else if(v.mode==='route')aiRoute(v,dt);
+    resolveCar(v);if(v.pos.z>4000)v.pos.y=vilaHeight(v.pos.x,v.pos.z);}
   for(let i=0;i<vehicles.length;i++)for(let j=i+1;j<vehicles.length;j++){const a=vehicles[i],b=vehicles[j];
     if(Math.abs(a.pos.x-b.pos.x)>7||Math.abs(a.pos.z-b.pos.z)>7)continue;const ca=carCircles(a),cb=carCircles(b);
     for(const p of ca)for(const q of cb){const dx=p.x-q.x,dz=p.z-q.z,d=Math.hypot(dx,dz);if(d<2.1&&d>0.001){const nx=dx/d,nz=dz/d,pen=(2.1-d)/2;

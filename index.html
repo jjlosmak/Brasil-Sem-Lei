@@ -66,6 +66,7 @@ canvas{display:block}
 #shopBuyBtn{background:#4caf50;color:#fff}#shopBuyBtn.no{background:#7a3a3a}#shopUndo{background:#555;color:#fff;flex:0 0 110px!important}
 #armbar{width:200px;height:8px;background:rgba(0,0,0,.6);border:2px solid #000;margin:3px 0 0 auto;display:none}#armfill{height:100%;width:100%;background:#3a8ef0}
 #shopClose{margin:0 12px 12px;font:900 16px "Segoe UI";background:#c0392b;color:#fff;border:3px solid #000;padding:8px;cursor:pointer}
+#travelTxt{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);color:#fff;font:700 22px "Segoe UI";text-align:center;z-index:9;opacity:0;transition:opacity .4s;pointer-events:none}#travelTxt b{font:900 44px Impact,"Arial Black";color:#ffb347;letter-spacing:2px}
 #stageHint{position:fixed;left:calc((100vw - min(440px,45vw) - 30px)/2);bottom:28px;transform:translateX(-50%);color:#fff;font:700 15px "Segoe UI";background:rgba(0,0,0,.5);padding:6px 14px;border:2px solid rgba(255,255,255,.4);display:none;pointer-events:none;z-index:6;white-space:nowrap}
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .8s;z-index:8}
 #pause{position:fixed;inset:0;background:rgba(5,5,15,.6);display:none;align-items:center;justify-content:center;flex-direction:column;color:#fff;z-index:9;cursor:pointer}
@@ -100,6 +101,7 @@ canvas{display:block}
 <div id="sub"></div><button id="skip">Pular ▶▶</button>
 <div id="shop"><div id="shopHead"><div id="shopTitle"></div><div id="shopMoney"></div></div><div id="shopTabs"></div><div id="shopList"></div><div id="shopBuy"><span id="shopSel"></span><div><button id="shopBuyBtn">Comprar</button><button id="shopUndo">Desfazer</button></div></div><button id="shopClose">Sair (Esc)</button></div>
 <div id="stageHint"></div>
+<div id="travelTxt"></div>
 <div id="fade"></div>
 <div id="pause"><h2>PAUSADO</h2><div>Clique para continuar</div><button id="btnSave">💾 Salvar jogo</button><button id="btnGfx">🖥 Gráficos: Normal</button></div>
 <div id="title">
@@ -116,20 +118,20 @@ canvas{display:block}
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>if(!window.THREE)document.getElementById('loading').textContent='Erro: não foi possível carregar o Three.js (precisa de internet).';</script>
-<script src="js/core.js?v=12"></script>
-<script src="js/textures.js?v=12"></script>
-<script src="js/maps.js?v=12"></script>
-<script src="js/world.js?v=12"></script>
-<script src="js/env.js?v=12"></script>
-<script src="js/characters.js?v=12"></script>
-<script src="js/vehicles.js?v=12"></script>
-<script src="js/peds.js?v=12"></script>
-<script src="js/combat.js?v=12"></script>
-<script src="js/police.js?v=12"></script>
-<script src="js/missions.js?v=12"></script>
-<script src="js/shops.js?v=12"></script>
-<script src="js/stage.js?v=12"></script>
-<script src="js/interiors.js?v=12"></script>
-<script src="js/main.js?v=12"></script>
+<script src="js/core.js?v=13"></script>
+<script src="js/textures.js?v=13"></script>
+<script src="js/maps.js?v=13"></script>
+<script src="js/world.js?v=13"></script>
+<script src="js/env.js?v=13"></script>
+<script src="js/characters.js?v=13"></script>
+<script src="js/vehicles.js?v=13"></script>
+<script src="js/peds.js?v=13"></script>
+<script src="js/combat.js?v=13"></script>
+<script src="js/police.js?v=13"></script>
+<script src="js/missions.js?v=13"></script>
+<script src="js/shops.js?v=13"></script>
+<script src="js/stage.js?v=13"></script>
+<script src="js/interiors.js?v=13"></script>
+<script src="js/main.js?v=13"></script>
 </body>
 </html>

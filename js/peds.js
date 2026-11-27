@@ -34,6 +34,7 @@ function spawnPed(x,z,opt){opt=opt||{};
     line:null,state:'walk',task:null,talkT:0,bumpCD:0,inside:false,inCar:false,hold:false,role:opt.role||'civ',home:opt.home||null,angry:false,timer:0,pose:'none'});
   const bag=new THREE.Mesh(bagGeo,M(mpick([0xf1c40f,0xe84393,0x2980b9,0xffffff])));bag.position.set(0,-0.15,0.05);bag.visible=false;p.handL.add(bag);ped.bag=bag;
   if(ped.home){ped.state='static';p.group.rotation.y=ped.home.face;}
+  else if(opt.route){ped.route=opt.route;ped.ri=0;ped.tgt=opt.route[0];}
   else if(opt.line){ped.line=opt.line;ped.tgt={x:opt.line.x,z:Math.random()<.5?opt.line.z1:opt.line.z2};}
   else{assignPedPath(ped);if(opt.nextCorner){ped.k=(ped.k+ped.dir+4)%4;ped.tgt=cornerPos(ped.bi,ped.bj,ped.k);}}
   if(opt.flee)ped.flee=opt.flee;peds.push(ped);return ped;}
@@ -67,10 +68,10 @@ function updateHostile(p,dt,near){
   p.pos.y=0.15;if(near)animPerson(p,dt,{speed:sp,run:sp>3,pose,act:p.act,recoil:p.recoil});}
 function scare(x,z,r){for(const p of peds)if(p.down<=0&&!p.inside&&p.role==='civ'&&Math.hypot(p.pos.x-x,p.pos.z-z)<r){p.flee=6;if(p.state==='chat'||p.state==='task'||p.state==='sit'||p.state==='waitCross')leaveTask(p);}}
 function leaveTask(p){if(p.task&&p.task.poi.bench&&p.task.poi.bench.used===p)p.task.poi.bench.used=null;if(p.task&&p.task.poi.hd&&p.task.poi.hd.busy===p)p.task.poi.hd.busy=null;
-  p.task=null;p.inside=false;p.group.visible=true;p.chat=null;if(p.state!=='static'){p.group.position.y=groundY(p.pos.x,p.pos.z);if(!p.line)assignPedPath(p);else p.state='walk';}}
+  p.task=null;p.inside=false;p.group.visible=true;p.chat=null;if(p.state!=='static'){p.group.position.y=groundY(p.pos.x,p.pos.z);if(p.route){p.state='walk';p.tgt=p.route[p.ri];}else if(!p.line)assignPedPath(p);else p.state='walk';}}
 
 // ---------- rotas ----------
-function pedArrive(p){
+function pedArrive(p){if(p.route){p.ri=(p.ri+1)%p.route.length;p.tgt=p.route[p.ri];return;}
   if(p.line){p.tgt={x:p.line.x+(Math.random()-0.5),z:p.tgt.z===p.line.z1?p.line.z2:p.line.z1};if(Math.random()<0.25)tryTask(p);return;}
   if(p.cross){p.bi=p.cross.bi;p.bj=p.cross.bj;p.k=p.cross.k;p.cross=null;}
   if(Math.random()<0.2&&tryTask(p))return;

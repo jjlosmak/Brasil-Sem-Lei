@@ -9,7 +9,7 @@ player.wModels=WEAPONS.map((w,i)=>{if(i===0)return null;const m=makeWeaponModel(
   const fl=new THREE.Mesh(G(0.2,0.28,0.2),muzzleMat);fl.position.copy(m.userData.tip.position);fl.position.y-=0.12;fl.visible=false;m.add(fl);m.userData.flash=fl;return m;});
 const focusPos=()=>player.car?player.car.pos:player.pos;
 function focusDist(x,z){const f=focusPos();return Math.hypot(f.x-x,f.z-z);}
-function spawnPoint(){const h=SHOPS_AT.house;return{x:h.x+1.2,z:h.z+2.5};}
+function spawnPoint(){if(curMap!=='porto'&&MAPS[curMap].respawn)return MAPS[curMap].respawn;const h=SHOPS_AT.house;return{x:h.x+1.2,z:h.z+2.5};}
 function respawnHome(){leaveInteriorNow();const s=spawnPoint();player.pos.set(s.x,0.15,s.z);player.vel.set(0,0,0);player.down=0;player.getup=0;player.hp=100;
   player.group.rotation.set(0,-Math.PI/2,0);camYaw=-Math.PI/2;camPitch=0.18;camInit=false;}
 const cvs=renderer.domElement;
@@ -28,7 +28,7 @@ function exitCar(){const c=player.car;if(!c)return;if(c.mode==='player')c.mode='
   player.vel.set(c.speed*-Math.sin(c.heading)*0.3,0,c.speed*-Math.cos(c.heading)*0.3);player.group.rotation.set(0,c.heading,0);player.prevYaw=c.heading;camYaw=c.heading;}
 function interact(){if(!started||paused||uiMode)return;if(player.car){if(Math.abs(player.car.speed)<12||player.car.burn>0)exitCar();else showMsg('Muito rápido para sair!');return;}
   if(player.down>0||player.getup>0)return;const v=nearestCar(3.8);if(v)enterCar(v);}
-function getInteraction(){if(uiMode||!started)return null;if(indoor)return interiorInteraction();const f=focusPos();
+function getInteraction(){if(uiMode||!started)return null;if(indoor)return interiorInteraction();const tr=travelInteraction();if(tr)return tr;const f=focusPos();
   if(!player.car)for(const id in npcEnt){const n=npcEnt[id];if(n.down>0||n.getup>0)continue;if(Math.hypot(n.pos.x-f.x,n.pos.z-f.z)<2.8)return{label:'E — Falar com '+NPCS[id].name,fn:()=>talkTo(id)};}
   for(const t in SHOPS_AT){const s=SHOPS_AT[t],r=t==='mechanic'?5:2.4;if(Math.hypot(s.x-f.x,s.z-f.z)<r){
     if(t==='mechanic'&&!player.car)return{label:'🔧 Traga um carro para a Oficina Turbo',fn:null};if(t!=='mechanic'&&player.car)continue;
@@ -72,7 +72,7 @@ function updatePlayer(dt){
   for(const b of colliders){if(player.pos.x<b.minX-1||player.pos.x>b.maxX+1||player.pos.z<b.minZ-1||player.pos.z>b.maxZ+1)continue;const h=circleAABB(player.pos.x,player.pos.z,0.35,b);if(h){player.pos.x+=h.nx*h.pen;player.pos.z+=h.nz*h.pen;}}
   for(const v of vehicles){if(Math.abs(v.pos.x-player.pos.x)>5||Math.abs(v.pos.z-player.pos.z)>5)continue;for(const c of carCircles(v)){const dx=player.pos.x-c.x,dz=player.pos.z-c.z,d=Math.hypot(dx,dz);if(d<1.4&&d>0.001){player.pos.x+=dx/d*(1.4-d);player.pos.z+=dz/d*(1.4-d);}}}
   for(const pr of props){if(pr.state!=='idle')continue;const dx=player.pos.x-pr.home.x,dz=player.pos.z-pr.home.z;if(Math.abs(dx)>1.2||Math.abs(dz)>1.2)continue;const d=Math.hypot(dx,dz),r=pr.r+0.35;if(d<r&&d>0.001){player.pos.x+=dx/d*(r-d);player.pos.z+=dz/d*(r-d);}}
-  if(!indoor){player.pos.x=clamp(player.pos.x,BOUND.minX,BOUND.maxX);player.pos.z=clamp(player.pos.z,BOUND.minZ,BOUND.maxZ);}
+  if(!indoor){const B=boundFor(player.pos.x,player.pos.z);if(B){player.pos.x=clamp(player.pos.x,B.minX,B.maxX);player.pos.z=clamp(player.pos.z,B.minZ,B.maxZ);}}
   const gy=groundY(player.pos.x,player.pos.z)+(player.down>0?0.15:0),wasGround=player.onGround;
   if(player.pos.y<=gy){player.pos.y=gy;if(!wasGround&&vy<-5)player.land=Math.min(1,-vy/14);player.vel.y=0;player.onGround=true;}else if(player.pos.y>gy+0.2)player.onGround=false;
   const hs=Math.hypot(player.vel.x,player.vel.z);
@@ -163,7 +163,7 @@ function horn(){if(!player.car)return;beep(392,0.35,'square',0.12);beep(330,0.35
 
 // ---------- minimapa ----------
 const mmc=$('minimap').getContext('2d'),MAP_S=1.5,MAP_X0=-180,MAP_Z0=-180,mapC=makeCanvas(570,540);
-const mx=x=>(x-MAP_X0)*MAP_S,mz=z=>(z-MAP_Z0)*MAP_S;
+let MMX0=MAP_X0,MMZ0=MAP_Z0;const mx=x=>(x-MMX0)*MAP_S,mz=z=>(z-MMZ0)*MAP_S;
 function buildMinimap(){const g=mapC.getContext('2d'),S=MAP_S;g.fillStyle='#3a3a3f';g.fillRect(0,0,mapC.width,mapC.height);
   g.fillStyle='#3d7cb8';g.fillRect(mx(SHORE),0,mapC.width,mapC.height);g.fillStyle='#55555c';bdRects.forEach(r=>g.fillRect(mx(r[0]),mz(r[1]),r[2]*S,r[3]*S));
   g.fillStyle='#a8a399';g.fillRect(mx(-OUTER),mz(-OUTER),OUTER*2*S,OUTER*2*S);g.fillRect(mx(CITY),0,(SHORE-CITY)*S,mapC.height);
@@ -179,7 +179,7 @@ function drawMinimap(){
     mmc.fillStyle='#fff';mmc.beginPath();mmc.arc(100+(player.pos.x-R.ox)*s,100+(player.pos.z-R.oz)*s,5,0,7);mmc.fill();
     mmc.font='bold 11px Arial';mmc.textAlign='center';mmc.fillStyle='#ffd000';mmc.fillText(R.name,100,30);mmc.restore();return;}
   mmc.clearRect(0,0,200,200);mmc.save();mmc.beginPath();mmc.arc(100,100,98,0,Math.PI*2);mmc.clip();mmc.fillStyle='#3a3a3f';mmc.fillRect(0,0,200,200);
-  const f=focusPos(),z=player.car?0.55:0.8;mmc.translate(100,100);mmc.rotate(camYaw);mmc.scale(z,z);mmc.translate(-mx(f.x),-mz(f.z));mmc.drawImage(mapC,0,0);
+  const f=focusPos(),z=player.car?0.55:0.8;mmc.translate(100,100);mmc.rotate(camYaw);mmc.scale(z,z);const reg=regionOf(f.x,f.z),MC=MAPC[reg]||{c:mapC,x0:MAP_X0,z0:MAP_Z0};MMX0=MC.x0;MMZ0=MC.z0;mmc.translate(-mx(f.x),-mz(f.z));mmc.drawImage(MC.c,0,0);
   pickups.forEach(k=>{if(!k.active)return;mmc.fillStyle=k.type==='cash'?'#4dff4d':k.type==='weapon'?'#4dc8ff':'#ff5050';mmc.fillRect(mx(k.g.position.x)-4,mz(k.g.position.z)-4,8,8);});
   vehicles.forEach(v=>{if(v===player.car||!v.mesh.visible&&focusDist(v.pos.x,v.pos.z)>130)return;const own=v===myCar;
     mmc.fillStyle=v.dead?'#444':v.mode==='chase'?(Math.floor(T*6)%2?'#ff3030':'#3070ff'):own?'#39ff14':v.isBoss?'#ff00ff':'#eeeeee';const s=v.mode==='chase'||own||v.isBoss?9:5;mmc.fillRect(mx(v.pos.x)-s/2,mz(v.pos.z)-s/2,s,s);});
@@ -238,7 +238,7 @@ function startGame(cont){if(started)return;$('title').classList.add('hide');setT
   if(cont){const d=readSave();if(d){applySave(d);if(story>=5&&npcEnt.dante){removePed(npcEnt.dante);delete npcEnt.dante;}}respawnHome();requestLock();showMsg('Bem-vindo de volta, Léo!');}
   else{respawnHome();tod=17.3;playIntro();}}
 function init(){
-  buildWorld();buildMinimap();
+  buildWorld();buildPortoTravel();buildVila();if(typeof buildSertao==='function')buildSertao();MMX0=MAP_X0;MMZ0=MAP_Z0;buildMinimap();buildMapCanvases();
   for(const hd of HOTDOGS)if(!hd.vendor)hd.ent=spawnPed(hd.vend.x,hd.vend.z,{role:'vendor',home:{x:hd.vend.x,z:hd.vend.z,face:hd.ry}});
   for(const t in SHOPS_AT){const s=SHOPS_AT[t];if(t==='house'||!s.clerk)continue;s.clerkEnt=spawnPed(s.clerk.x,s.clerk.z,{role:'clerk',home:{x:s.clerk.x,z:s.clerk.z,face:s.face}});}
   buildInteriors();for(const t in INTERIORS){if(SHOPS_AT[t]&&INTERIORS[t].clerk)SHOPS_AT[t].clerkEnt=INTERIORS[t].clerk;}
@@ -246,6 +246,7 @@ function init(){
   for(let i=0;i<22;i++)spawnOnRoad('civ',Math.random()<.18?'taxi':Math.random()<.18?'pickup':Math.random()<.08?'sports':'sedan');
   for(let i=0;i<10;i++)spawnOnRoad('parked',Math.random()<.3?'pickup':Math.random()<.12?'muscle':'sedan');
   for(let i=0;i<3;i++)spawnOnRoad('civ','police');
+  spawnMapLife();
   for(let i=0;i<44;i++){const bi=Math.floor(Math.random()*5),bj=Math.floor(Math.random()*5),k=Math.floor(Math.random()*4),a=cornerPos(bi,bj,k),b=cornerPos(bi,bj,(k+1)%4),t=Math.random();
     const p=spawnPed(lerp(a.x,b.x,t),lerp(a.z,b.z,t));p.bi=bi;p.bj=bj;p.dir=1;p.k=(k+1)%4;p.tgt=cornerPos(bi,bj,p.k);}
   for(let i=0;i<10;i++){const x=152+Math.random()*12;spawnPed(x,-140+Math.random()*280,{line:{x,z1:-145,z2:145}});}
@@ -255,7 +256,7 @@ function init(){
   respawnHome();updateEnv();
   if(readSave())$('btnCont').style.display='inline-block';
   $('btnNew').onclick=()=>startGame(false);$('btnCont').onclick=()=>startGame(true);$('loading').style.display='none';$('titleBtns').style.display='flex';}
-function step(dt){updateInteriors(dt);updateTrafficLights(dt);updatePlayer(dt);updateVehicles(dt);updatePeds(dt);updateProps(dt);updateGrenades(dt);updatePickups(dt);updateWanted(dt);updateMission(dt);updateNPCs();updateFX(dt);}
+function step(dt){updateInteriors(dt);updateMaps(dt);updateTrafficLights(dt);updatePlayer(dt);updateVehicles(dt);updatePeds(dt);updateProps(dt);updateGrenades(dt);updatePickups(dt);updateWanted(dt);updateMission(dt);updateNPCs();updateFX(dt);}
 let last=performance.now();
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(0.05,(now-last)/1000);last=now;T+=dt;
   if(started&&!paused&&uiMode!=='cutscene')tod=(tod+dt*24/DAY_LEN*(keys.KeyT&&!uiMode?40:1))%24;
