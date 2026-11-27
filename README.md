@@ -30,6 +30,9 @@ e abra http://localhost:8765
 | `js/env.js` | Céu, dia/noite, clima |
 | `js/characters.js` | Personagens, roupas, equipamento tático, animações e **poses de emoção** |
 | `js/vehicles.js` | Carros (incl. Fusca e Kombi), física, tuning, IA de trânsito, modo `hunt` (capangas) |
+| `js/carmodels.js` | Fabricantes fictícios, catálogo e modelos semirrealistas de carros, elétricos e Eon Charge |
+| `js/faces.js` | Animação facial procedural (sobrancelhas, pálpebras, olhar, boca, piscadas) |
+| `js/life.js` | Mundo vivo: calendário, moradores com rotina e memória, histórias secundárias |
 | `js/peds.js` | Pedestres, rotas, balões de fala, seguranças/capangas |
 | `js/combat.js` | Armas, skins, explosões, dano |
 | `js/police.js` | Estrelas por tempo de perseguição, polícia x criminosos |
@@ -40,6 +43,8 @@ e abra http://localhost:8765
 | `js/stage.js` | Vitrine (só o personagem ou só a arma, com rotação) |
 | `js/interiors.js` / `js/story_int.js` | Ambientes internos (lojas, casas, mansão, Grupo Ferraz, delegacia, Noite Dourada, cobertura, casas da Dona Marta e do Samuel) |
 | `js/main.js` | Jogador, câmera, controles, HUD, minimapa, loop |
+
+> Pedidos completos: [PEDIDOS.md](PEDIDOS.md) · O que foi realmente feito: [FEITO.md](FEITO.md)
 
 ## O que já funciona
 

@@ -1,0 +1,74 @@
+# Registro de pedidos — Santa Esperança: O Preço do Poder
+
+Tudo o que foi pedido ao longo da construção do jogo, na ordem em que chegou.
+O que de fato foi implementado está em [FEITO.md](FEITO.md).
+
+## Fase 1 — Protótipo "Bloco City"
+1. Jogo de PC parecido com GTA, com gráficos tipo Minecraft, área pequena para testar.
+2. Ciclo de dia e noite.
+3. Chuva e clima.
+4. Animações e movimentação melhores; corrigir o soco que saía para trás; armas; missões (roubar carro etc.).
+5. Câmera acompanhando o olhar do personagem (estilo Minecraft) → depois: câmera que segue como a do carro (o personagem vira e a câmera vai junto).
+
+## Fase 2 — Expansão da cidade
+6. Mapa maior; missões com NPCs e história; loja de roupas; barbearia; casa; placas de trânsito respeitadas por carros e pedestres; ruas mais largas; placas e hidrantes derrubáveis; estrelas de polícia que sobem com o tempo de perseguição; mais armas; loja de skins de armas; mecânico com melhorias; animação de início e diálogos com NPCs melhores; colisão e reclamação de NPCs; polícia perseguindo outros criminosos; carrinhos de cachorro-quente; NPCs interagindo com o mundo e as lojas.
+7. Interiores das lojas; missões dentro de casas, mansões e lojas; mais variedade, texturas, skins com desenhos e detalhes.
+8. Ver o produto antes de comprar; colete, capacete e bota tática na loja de armas.
+9. Vitrine isolada: na loja de roupas mostrar só o personagem; na de armas mostrar só a arma, podendo girar.
+
+## Fase 3 — Brasil e o roteiro
+10. Mais 2 cidades; ambientação no Brasil (referências de mapas/mods brasileiros de Minecraft).
+11. Implementar o roteiro "Brasil: Sem Lei / Santa Esperança: O Preço do Poder": Lucas, 7 capítulos, 42 missões, 4 finais, sistema psicológico invisível (empatia/ambição/agressividade), diálogos com emoção/animação/câmera, missões em dados; personagens Rafael, Helena, Augusto Ferraz, Delegado Moura, Dona Marta, Gabriel, Seu Antônio, Beto, Vitória Ferraz, Davi, Samuel, Prefeito Vasconcelos; regiões Porto Dourado, Vila Aurora, Distrito Industrial, São Bento do Sertão, Costa Imperial.
+12. Subir no GitHub para continuar em casa; fazer commits de resumo perto do fim dos créditos.
+
+## Fase 4 — Realismo estilizado e simulação (prompt complementar 1)
+13. Estética "Voxel Cinematográfico Semirrealista" (referência Hytale): objetos e veículos reconhecíveis, materiais diferenciados, sombras suaves, reflexos, chão molhado, partículas, nuvens, iluminação interna/externa.
+14. Identidade brasileira ampla: avenidas, ciclovias, faixas, fiação, mercados, shoppings, farmácias, padarias, condomínios, praias, portos, marinas, rodovias, pedágios, fazendas, sítios, sertão, rios, açudes, lagoas.
+15. Fabricantes fictícios (Eon Motors, Aurora Automotive, Bravus, Vértice, União Motors, Terramax, Titan Industrial, Atlântica Marine) com logo, identidade, preços e linha de veículos; catálogo expansível.
+16. Catálogo terrestre completo: populares, sedãs, SUVs, caminhonetes, esportivos, motos, ônibus, ambulância, bombeiros, guincho, caminhões (lixo, entrega, frigorífico, tanque), carretas.
+17. Elétricos e híbridos: aceleração imediata, som silencioso, bateria, autonomia, regeneração, estações de recarga (app Eon Charge), painéis digitais, modos de condução.
+18. Qualidade visual dos veículos: carroceria detalhada, pneus 3D, vidros, retrovisores, maçanetas, portas, capô, porta-malas, faróis, lanternas, setas, placas, bancos, volante, painel, multimídia, limpadores; animações de portas, volante, rodas, suspensão, porta-malas, limpadores, luzes, danos.
+19. Física por veículo: massa, centro de gravidade, torque, frenagem, aderência, suspensão, tração, carga, consumo; motos inclinando.
+20. Máquinas agrícolas e industriais (tratores, colheitadeiras, retroescavadeiras, empilhadeiras, guindastes, basculantes…).
+21. Sistema agrícola (preparar, plantar, irrigar, colher, vender; milho, feijão, arroz, mandioca, café, cana…).
+22. Sistema marítimo e fluvial (canoas a navios; ondas, flutuação, esteira, atracação, GPS marítimo).
+23. Pesca (locais, equipamentos, espécies brasileiras, minijogo de tensão de linha, NPCs pescadores).
+24. Atividades marítimas complementares.
+25. Aviação (arquitetura para helicópteros, aviões, drones; aeroportos e helipontos).
+26. Interior dos veículos: câmera interna, painel digital com velocidade, bateria, marcha, GPS, rádio, chamadas.
+27. Concessionárias físicas (test-drive, cor, compra, venda, financiamento, entrega) e oficinas de personalização.
+28. **Diálogos cinematográficos**: sistema único com personagem, nome, texto, emoção, intensidade, tom, expressão, animação, olhar, duração, pausas, enquadramento, áudio opcional, condições e eventos.
+29. **Legendas**: centralizadas embaixo, nome claro, alto contraste, fundo opcional, sombra, fonte limpa, tamanho configurável, no máximo 2 linhas, frases longas divididas, sem depender só de cor.
+30. Mensagens do celular em dois modos (celular e legenda "RAFAEL — MENSAGEM") sem travar o jogador.
+31. Chamadas telefônicas cinematográficas (identificação, aceitar/recusar, histórico, perdidas, animação com o aparelho).
+32. Expressões faciais e atuação por fala; câmera alternando entre quem fala e quem reage.
+33. **Animação facial** independente: sobrancelhas, pálpebras, pupilas, olhar, boca, maxilar, bochechas, cabeça, pescoço, respiração; assimetria; piscadas.
+34. Biblioteca de câmeras (geral, médio, close, sobre o ombro, travelling, aproximação, fixa, detalhe, aérea); barras opcionais.
+35. Diálogos durante atividades comuns, com silêncios e retomada ("como eu estava dizendo...").
+36. IA de motoristas e passageiros (buzinar, impaciência, abastecer, dormir, medo, reclamar; Rafael, Helena e Marta reagindo à direção).
+37. Apps do celular: VaiJá, Garagem, Eon Charge, Mercado Automotivo, Navega Brasil, AgroGestão.
+38. Atividades recreativas (futebol, academia, corridas, trilhas, cinema, sinuca, fotografia, camping…).
+39. Sons e ambientação brasileira, áudio espacial, ducking nos diálogos.
+40. Integração das atividades com a história de Lucas.
+41. Arquitetura em módulos e dados; ordem de prioridade de 15 etapas; validação real antes de declarar pronto; relatório por etapa (o que foi feito, testes, arquivos, limitações).
+
+## Fase 5 — Mundo vivo e humanidade dos NPCs (prompt complementar 2)
+42. Mundo que existe independente do Lucas; evolução persistente do cenário (obras, reformas, inaugurações, lojas fechando, bairros mudando) salva no jogo.
+43. Construções dinâmicas em 9 estágios com operários, máquinas e horários; mudanças fora da visão do jogador.
+44. Classes de NPC (A principais, B moradores persistentes, C contextuais, D multidão).
+45. Identidade individual (nome, idade, profissão, casa, trabalho, personalidade, finanças, família, objetivos, emoções, relação com Lucas).
+46. Rotinas individuais flexíveis (clima, atrasos, encontros).
+47. Necessidades e tomada de decisão (Utility AI / árvores / estados), sem aleatoriedade sem motivo.
+48. Memória individual persistente com intensidade, importância, origem, confiança e esquecimento; curto e longo prazo.
+49. Reconhecimento do jogador conforme o histórico.
+50. Conversa livre com moradores (cumprimentar, perguntar, bairro, clima, família, ajudar, brincar, provocar, desculpar, despedir); NPCs ocupados ou sem vontade de conversar.
+51. Histórias secundárias humanas sem recompensa obrigatória: **O peso das sacolas** (Dona Lúcia), **O primeiro salário** (Mateus), **A última pescaria** (Seu Francisco), **O prédio da esquina** (Marcos) e outras 11 ideias da tabela.
+52. Eventos espontâneos, consequências proporcionais da omissão, sem pontos artificiais na tela.
+53. Rede social entre NPCs e propagação de informação (só sabe quem viu ou ouviu); reputação local por bairro/grupo.
+54. Emoções persistentes que afetam rosto, postura, voz e decisões.
+55. Diálogo contextual (quem, onde, hora, clima, memória, emoção); LLM opcional e limitado no futuro.
+56. Detalhes ambientais (guarda-chuvas, varrer calçada, abrigo da chuva…); horários de estabelecimentos; calendário (dias, feriados, festas juninas, carnaval); notícias ligadas ao estado real do jogo.
+57. Persistência total no save; simulação em níveis de distância; reconstrução coerente ao voltar.
+58. Lucas com empatia e contradições; falas que evoluem.
+59. Prioridade inicial: região pequena e detalhada (padaria, feira, praça, oficina, casa do Lucas, uma obra, 10–20 moradores, rotinas, memória, conversas, 3 histórias completas, eventos simples, persistência) e testes obrigatórios.
+60. **Registrar todos os pedidos em um .md (este arquivo) e o que realmente foi feito em outro ([FEITO.md](FEITO.md)).**

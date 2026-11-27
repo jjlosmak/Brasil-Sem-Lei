@@ -44,29 +44,52 @@ function dlgInfo(who){if(who==='player'||who==='lucas')return{name:'Lucas',col:'
   return (typeof CAST!=='undefined'&&CAST[id])||NPCS[id]||(e&&NPCS[e.npcId])||{name:(e&&e.name)||'???',col:'#888'};}
 function dlgEnts(){return [dlg.npc].concat(dlg.actors?Object.values(dlg.actors):[]).filter((e,i,a)=>e&&e!==player&&a.indexOf(e)===i);}
 const faceTo=(e,t)=>Math.atan2(-(t.x-e.pos.x),-(t.z-e.pos.z));
+// legendas: divide falas longas em trechos de até ~2 linhas, respeitando frases e vírgulas
+function splitSeg(t,max){max=max||88;if(t.length<=max)return [t];const out=[];let cur='';
+  const parts=t.match(/[^.!?…]+[.!?…]+["”]?\s*|[^.!?…]+$/g)||[t];
+  const push=x=>{x=x.trim();if(!x)return;if(x.length<=max){out.push(x);return;}let mid=x.lastIndexOf(', ',Math.floor(x.length*0.6));if(mid<x.length*0.3)mid=x.lastIndexOf(' ',Math.floor(x.length/2));out.push(x.slice(0,mid+1).trim());push(x.slice(mid+1));};
+  for(const pt of parts){if((cur+pt).length<=max)cur+=pt;else{push(cur);cur=pt;}}push(cur);return out;}
+const STRONG_EMO={sad:1,cry:1,angry:1,furious:1,scared:1,fear:1,shame:1,guilt:1,hug:1,threat:1};
 function openDialog(npc,pages,choices,actors){if(uiMode)return;uiMode='dialog';exitLock();mouseL=mouseR=false;
-  dlg={npc,actors:actors||null,pages:pages.map(p=>({who:p[0],text:typeof resolveLine==='function'?resolveLine(p[1]):p[1],emo:p[2]||null})),i:0,shown:0,choices:choices||null,choiceOn:false,last:npc};
+  const segs=[];pages.forEach(p=>{const txt=typeof resolveLine==='function'?resolveLine(p[1]):p[1];splitSeg(String(txt)).forEach((t,k)=>segs.push({who:p[0],text:t,emo:p[2]||null,tag:p[3]||null,cont:k>0}));});
+  dlg={npc,actors:actors||null,pages:segs,i:0,shown:0,hold:0,choices:choices||null,choiceOn:false,last:npc,shot:'ots'};
   if(!player.car)player.vel.set(0,0,0);
-  dlgEnts().forEach(e=>{e.faceOverride=faceTo(e,focusPos());});
+  dlgEnts().forEach(e=>{e.faceOverride=faceTo(e,focusPos());if(typeof ensureFace==='function')ensureFace(e);});if(typeof ensureFace==='function')ensureFace(player);
   if(!player.car&&npc&&npc!==player)player.group.rotation.y=faceTo(player,npc.pos);
-  $('dialog').classList.add('on');letterbox(true);$('dchoices').innerHTML='';beep(500,0.04,'square',0.05);}
+  $('dialog').classList.add('on');letterbox(true);$('dchoices').innerHTML='';pickShot();beep(500,0.04,'square',0.05);}
+function segDur(pg){return 1.0+pg.text.length*0.042+(/[.!?…]$/.test(pg.text)?0.35:0);}
+function pickShot(){if(!dlg)return;const pg=dlg.pages[dlg.i];dlg.shot=pg.who==='narrador'?'wide':STRONG_EMO[pg.emo]?'close':(dlg.i%3===2?'close':'ots');}
 function dialogAdvance(){if(!dlg)return;const pg=dlg.pages[dlg.i];if(dlg.shown<pg.text.length){dlg.shown=pg.text.length;return;}
-  if(dlg.i<dlg.pages.length-1){dlg.i++;dlg.shown=0;beep(440,0.03,'square',0.04);return;}
+  if(dlg.i<dlg.pages.length-1){dlg.i++;dlg.shown=0;dlg.hold=0;pickShot();return;}
   if(dlg.choices&&!dlg.choiceOn){showChoices();return;}if(!dlg.choices)closeDialog(null);}
-function showChoices(){dlg.choiceOn=true;const box=$('dchoices');box.innerHTML='';dlg.choices.forEach((c,i)=>{const b=document.createElement('button');b.textContent=(i+1)+'. '+c.label;b.onclick=e=>{e.stopPropagation();closeDialog(c.fn);};box.appendChild(b);});}
+function showChoices(){dlg.choiceOn=true;const box=$('dchoices');box.innerHTML='';dlg.choices.forEach((c,i)=>{const b=document.createElement('button');b.textContent=(i+1)+'.  '+c.label;b.onclick=e=>{e.stopPropagation();closeDialog(c.fn);};box.appendChild(b);});}
 function closeDialog(fn){if(!dlg)return;dlgEnts().forEach(e=>{e.talking=false;e.faceOverride=null;e.emo=null;});player.talking=false;player.emo=null;
   dlg=null;uiMode=null;$('dialog').classList.remove('on');letterbox(false);requestLock();if(fn)fn();}
-function updateDialog(dt){if(!dlg)return;const pg=dlg.pages[dlg.i];dlg.shown=Math.min(pg.text.length,dlg.shown+dt*44);
-  const sp=dlgEnt(pg.who)||player,info=dlgInfo(pg.who),isP=sp===player;
-  $('dname').textContent=info.name;$('dname').style.background=info.col;$('dtext').textContent=pg.text.slice(0,Math.floor(dlg.shown));
-  $('dhint').textContent=dlg.choiceOn?'Escolha uma opção':(dlg.shown>=pg.text.length?'▶ Espaço / clique':'');
-  const ents=dlgEnts();ents.forEach(e=>{e.talking=false;});player.talking=false;sp.talking=dlg.shown<pg.text.length;if(pg.emo)sp.emo=pg.emo;
-  if(!isP)dlg.last=sp;const listener=isP?(dlg.last||dlg.npc):player;
-  ents.forEach(e=>{e.faceOverride=e===sp?faceTo(e,(listener||player).pos):faceTo(e,sp.pos);});
-  if(!player.car&&listener&&listener!==player)player.group.rotation.y=faceTo(player,(isP?listener:sp).pos);
-  if(dlg.choices&&dlg.i===dlg.pages.length-1&&dlg.shown>=pg.text.length&&!dlg.choiceOn)showChoices();}
-function dlgFocus(){if(!dlg)return null;const pg=dlg.pages[dlg.i],s=dlgEnt(pg.who)||player,l=s===player?(dlg.last||dlg.npc||player):player;return{s:s.pos,l:l.pos};}
-function phoneMsg(name,text,dur){const el=$('phone');el.innerHTML='<b>📱 '+name+'</b><br>'+text;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),(dur||5)*1000);beep(880,0.06,'sine',0.08);setTimeout(()=>beep(1100,0.08,'sine',0.08),90);}
+function updateDialog(dt){if(!dlg)return;const pg=dlg.pages[dlg.i];dlg.shown=Math.min(pg.text.length,dlg.shown+dt*55);
+  const sp=pg.who==='narrador'?null:(dlgEnt(pg.who)||player),info=dlgInfo(pg.who),isP=sp===player;
+  const nm=$('dname');if(pg.who==='narrador'){nm.innerHTML='';}else{nm.style.setProperty('--dcol',info.col);nm.innerHTML='<i></i>'+info.name+(pg.tag?' <small>— '+pg.tag+'</small>':'');}
+  const tx=$('dtext');tx.className=pg.who==='narrador'?'nar':'';tx.textContent=pg.text.slice(0,Math.floor(dlg.shown));
+  const done=dlg.shown>=pg.text.length;if(done&&!dlg.choiceOn)dlg.hold+=dt;
+  $('dhint').textContent=dlg.choiceOn?'ESCOLHA UMA RESPOSTA  ·  1-4':(done?'clique / espaço ▸':'');
+  const ents=dlgEnts();ents.forEach(e=>{e.talking=false;});player.talking=false;
+  if(sp){sp.talking=!done;if(pg.emo)sp.emo=pg.emo;if(!isP)dlg.last=sp;}
+  const listener=sp?(isP?(dlg.last||dlg.npc):player):null;dlg.listener=listener;
+  if(sp)ents.forEach(e=>{e.faceOverride=e===sp?faceTo(e,(listener||player).pos):faceTo(e,sp.pos);});
+  if(sp&&!player.car&&listener&&listener!==player)player.group.rotation.y=faceTo(player,(isP?listener:sp).pos);
+  // reação de quem escuta: depois que a fala termina a câmera mostra o ouvinte
+  if(done&&dlg.shot!=='wide'&&listener&&!player.car&&dlg.hold>segDur(pg)*0.45&&STRONG_EMO[pg.emo])dlg.shot='react';
+  const last=dlg.i===dlg.pages.length-1;
+  if(dlg.choices&&last&&done&&!dlg.choiceOn)showChoices();
+  else if(done&&!dlg.choiceOn&&dlg.hold>segDur(pg)&&(!last||!dlg.choices))dialogAdvance();}
+function dlgFocus(){if(!dlg)return null;const pg=dlg.pages[dlg.i],s=pg.who==='narrador'?(dlg.last||dlg.npc||player):(dlgEnt(pg.who)||player),l=s===player?(dlg.last||dlg.npc||player):player;
+  return{s:s.pos,l:l.pos,se:s,le:l,shot:dlg.shot};}
+// fala curta sem travar o jogador (telefone, mensagem, comentário): legenda na parte de baixo
+const psubQ=[];let psubCur=null;
+function sayLine(name,tag,text,col){splitSeg(text,90).forEach(t=>psubQ.push({name,tag,text:t,col}));}
+function updatePSub(dt){const el=$('psub');if(!psubCur&&psubQ.length&&!dlg){psubCur=psubQ.shift();psubCur.t=0;psubCur.d=1.6+psubCur.text.length*0.05;
+    el.querySelector('.n').innerHTML='<span style="border-left:4px solid '+(psubCur.col||'#7fb3ff')+';padding-left:6px">'+psubCur.name+'</span>'+(psubCur.tag?' <small>— '+psubCur.tag+'</small>':'');el.querySelector('.t').textContent=psubCur.text;el.classList.add('on');}
+  if(psubCur){if(dlg){el.classList.remove('on');return;}psubCur.t+=dt;if(psubCur.t>psubCur.d){psubCur=null;el.classList.remove('on');}}}
+function phoneMsg(name,text,dur,tag){sayLine(name,tag||'MENSAGEM',text,(typeof CAST!=='undefined'&&Object.values(CAST).find(c=>c.name===name)||{}).col);const el=$('phone');el.innerHTML='<b>📱 '+name+'</b><br>'+text;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),(dur||5)*1000);beep(880,0.06,'sine',0.08);setTimeout(()=>beep(1100,0.08,'sine',0.08),90);}
 
 // ---------- cutscenes ----------
 let cut=null;
