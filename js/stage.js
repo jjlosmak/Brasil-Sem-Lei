@@ -28,7 +28,7 @@ function refreshStage(){if(!stage.active)return;const mode=stageModeFor();if(!mo
     const outer=new THREE.Group(),m=makeWeaponModel(w);applySkin(m,player.skin[w]||0);m.rotation.set(Math.PI/2,-Math.PI/2,0,'YXZ');m.scale.setScalar(w===7?6:w===1?2.6:3.4);outer.add(m);outer.updateMatrixWorld(true);
     const box=new THREE.Box3().setFromObject(outer),c=box.getCenter(new THREE.Vector3());m.position.sub(c);stage.subj=outer;stage.size=box.getSize(new THREE.Vector3()).length();
     $('stageHint').textContent='🖱 Arraste para girar a arma  •  Roda do mouse: zoom';}
-  else{const p=makePerson(Object.assign({},player.look));applyGear(p,player.gear);stage.person=p;stage.subj=p.group;
+  else{const p=makePerson(Object.assign({},player.look));applyGear(p,player.gear);ensureFace(p);stage.person=p;stage.subj=p.group;
     $('stageHint').textContent='🖱 Arraste para girar  •  Roda do mouse: zoom';}
   stage.pivot.add(stage.subj);}
 function updateStage(dt){const W=innerWidth,H=innerHeight,P=Math.min(440,W*0.45)+30,cam=stage.cam;

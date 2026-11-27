@@ -122,3 +122,19 @@ Legenda: ✅ feito e testado · 🟡 feito em parte / versão provisória · ⬜
 
 ## Próximas etapas
 O plano detalhado, em ordem, está em [PLANO.md](PLANO.md).
+
+## Correções dos jogadores — 27/11/2026
+
+- Câmera de carro respeita o mouse e recentraliza após 1,5 s; câmera interna usa altura abaixo do teto e transformação do banco. Piloto oculto na primeira pessoa da moto.
+- Vitrine usa rosto animado, sem olhos/boca antigos pintados por baixo.
+- Figurantes com sentidos e afastamentos laterais diferentes; na Vila, percursos de comprimentos variados com pausas e contenção nos prédios.
+- Blindagem aumenta capacidade em 85% por nível e reduz dano; colete absorve 85%, gastando meia unidade de placa por unidade absorvida.
+- Motoristas e dupla policial visíveis de perto; ocultos ao abandonar o veículo ou na posição da câmera interna.
+- Prisão exige policiais parados em lados opostos, visão livre e jogador quase parado durante 2,2 s. Disparos provocam revide mesmo com uma estrela.
+- Morte retorna à entrada do Hospital Municipal; prisão retorna à entrada da delegacia, em Porto Dourado.
+- Tiros testam cabeça animada, tronco e pernas.
+- Entregas iFood repetíveis em Porto e Vila: retirada, três clientes, prazo, pagamento e falha.
+- Hatch popular Bairro 1.0, sedã compacto Caminho e picape pequena Lida; trânsito favorece populares. Aberturas e arcos das rodas, pneus expostos, vidros mais claros.
+- Cache dos scripts atualizado para v25.
+
+**Validação:** 23 cenários automatizados no navegador Edge/Three.js r128, sem erros de JavaScript; inclui 540 passos da simulação nas três cidades, save/load, entregas completas e falhas. Capturas de tela inspecionadas para rosto, veículos, ocupantes, câmeras e hospital. Testes reproduzíveis em `npm test` / `npm run test:visual`. Detalhes e limites em [RELATO-JOGADORES.md](RELATO-JOGADORES.md).

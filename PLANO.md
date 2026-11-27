@@ -5,7 +5,7 @@ Este é o mapa para continuar o projeto (em casa ou em outra sessão).
 - **O que já está pronto e testado:** [FEITO.md](FEITO.md)
 - **Este arquivo:** o que fazer a seguir, em que ordem, onde mexer e como saber que ficou pronto.
 
-Última atualização: 27/11/2026 · último commit de conteúdo: `5a79ddb`.
+Última atualização: 27/11/2026 · inclui a rodada de correções dos jogadores (ver RELATO-JOGADORES.md).
 
 ---
 
@@ -13,7 +13,7 @@ Este é o mapa para continuar o projeto (em casa ou em outra sessão).
 
 1. Baixar/atualizar o projeto: `git clone https://github.com/jjlosmak/Brasil-Sem-Lei.git` (ou `git pull` se já tiver a pasta).
 2. Rodar: `python -m http.server 8765` dentro da pasta e abrir http://localhost:8765 (precisa de internet para o Three.js).
-3. Ao mudar arquivos `.js`, aumentar o número `?v=` nas tags `<script>` do `index.html` (hoje `v=24`), senão o navegador usa a versão antiga.
+3. Ao mudar arquivos `.js`, aumentar o número `?v=` nas tags `<script>` do `index.html` (hoje `v=25`), senão o navegador usa a versão antiga.
 4. Para pedir ao Claude que continue: "Leia PEDIDOS.md, FEITO.md e PLANO.md e faça a próxima etapa".
 
 ### Mapa rápido do código
@@ -116,7 +116,7 @@ Objetivo: fechar o pedido de uma região viva e convincente antes de crescer.
 ## Pendências e ajustes conhecidos (fazer quando passar por perto)
 - Jogar a campanha inteira à mão e ajustar posições, ritmo e dificuldade das 42 missões.
 - Figurantes sem rosto animado (decisão de desempenho; reavaliar se o PC aguentar).
-- Moradores andam em linha reta pela rua principal da Vila.
+- Circulação de figurantes ganhou sentidos, faixas, pausas e trechos variados; navegação completa dos moradores persistentes continua na Etapa 6.
 - Trânsito com ônibus/caminhões pode cortar esquinas.
 - Trilha sonora e dublagem inexistentes (legendas usam tempo estimado).
 - Título da tela inicial: "SANTA ESPERANÇA — O PREÇO DO PODER" (nome provisório "Brasil: Sem Lei" registrado no README).

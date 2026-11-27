@@ -69,3 +69,16 @@ e abra http://localhost:8765
 ## Próximos passos
 
 Veja [PLANO.md](PLANO.md): etapas em ordem, o que fazer em cada uma, onde mexer no código e como retomar o projeto.
+
+## Atualização dos jogadores (27/11/2026)
+
+- **V** alterna câmera interna/externa no carro ou na moto. O mouse permite olhar em volta.
+- **Entregas iFood:** procure a placa ao lado do Mercadinho 24H em Porto Dourado ou do Bar do Zeca na Vila Aurora. A pé, aperte **E** para trabalhar, retirar e entregar. São três pedidos em cinco minutos, com pagamento de $180 mais bônus pelo tempo restante.
+- Morte: alta na entrada do Hospital Municipal de Porto Dourado. Prisão: liberação na entrada da delegacia.
+- Os veículos mantêm marcas fictícias e estilo em blocos; foram incluídos hatch popular, sedã compacto e picape pequena.
+
+### Testes de regressão
+
+Com Node.js instalado: `npm ci` e `npm test`. No Windows usa Edge; em outros sistemas, instale o navegador com `npx playwright install chromium`. Opcional: variável `BROWSER_PATH` para outro Chromium. `npm run test:visual` grava capturas em `tests/artifacts/`. As dependências são só para testes: o jogo continua abrindo pelo HTML/servidor estático.
+
+Veja [RELATO-JOGADORES.md](RELATO-JOGADORES.md) para mudanças e limitações.

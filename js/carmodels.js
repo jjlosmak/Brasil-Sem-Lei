@@ -28,6 +28,11 @@ const CATALOG={
   kombi:{maker:'uniao',model:'Lotação',cat:'Perua antiga',price:38000,speed:22,accel:0.6,mass:1200,seats:9},
   van:{maker:'titan',model:'Carga 5',cat:'Van de entregas',price:180000,speed:24,accel:0.7,mass:2600,seats:3},
 };
+Object.assign(CATALOG,{
+  popular:{maker:'uniao',model:'Bairro 1.0',cat:'Hatch popular',price:42000,speed:25,accel:0.85,mass:950,seats:5},
+  compact:{maker:'aurora',model:'Caminho',cat:'Sedã compacto',price:68000,speed:28,accel:0.95,mass:1120,seats:5},
+  utility:{maker:'uniao',model:'Lida',cat:'Picape compacta',price:75000,speed:26,accel:0.9,mass:1150,seats:2}
+});
 Object.keys(CATALOG).forEach(k=>{BASE_SPEED[k]=CATALOG[k].speed;});
 function carName(type){const c=CATALOG[type];return c?MAKERS[c.maker].name+' '+c.model:type;}
 // perfis: L comprimento, W largura, clr vão livre, bh altura da carroceria, wf/zf/zr/wr = base do para-brisa,
@@ -44,8 +49,11 @@ const CAR_SPECS={
   kombi:{L:4.5,W:1.9,clr:0.32,bh:0.95,top:0.85,wf:-2.2,zf:-2.02,zr:2.1,wr:2.2,nose:0.1,tail:0.08,two:0xf4f2ec},
   van:{L:5.3,W:2.05,clr:0.35,bh:1.05,top:0.95,wf:-1.95,zf:-1.5,zr:2.6,wr:2.62,nose:0.25,tail:0.05,dark:1},
 };
+CAR_SPECS.popular={L:3.82,W:1.65,clr:0.26,bh:0.61,top:0.58,wf:-0.72,zf:-0.16,zr:1.15,wr:1.63,nose:0.22,tail:0.08};
+CAR_SPECS.compact={L:4.32,W:1.72,clr:0.28,bh:0.61,top:0.58,wf:-0.92,zf:-0.22,zr:0.68,wr:1.23,nose:0.26,tail:0.25};
+CAR_SPECS.utility={L:4.38,W:1.72,clr:0.34,bh:0.64,top:0.62,wf:-0.97,zf:-0.45,zr:0.25,wr:0.38,nose:0.24,tail:0.06,bed:1};
 CAR_SPECS.taxi=CAR_SPECS.police=CAR_SPECS.sedan;
-const GLASS_MAT=new THREE.MeshLambertMaterial({color:0x1d2c3a,transparent:true,opacity:0.5,depthWrite:false});
+const GLASS_MAT=new THREE.MeshLambertMaterial({color:0x1d2c3a,transparent:true,opacity:0.28,depthWrite:false});
 const GLASS_DARK=new THREE.MeshLambertMaterial({color:0x10161d});
 const TIRE_MAT=M(0x161616),RIM_MAT=M(0xb8bcc2,'paint'),TRIM=M(0x1c1c1e),CHROME=M(0xd0d4d8,'paint'),SEAT=M(0x2a2622),DASH=M(0x18181a);
 const AMBER=0xffa020;
@@ -70,15 +78,20 @@ function makeCar(type,color){const S=CAR_SPECS[type]||CAR_SPECS.sedan,cat=CATALO
   const slab=(z1,y1,z2,y2,w,t,m,par,x)=>{const dz=z2-z1,dy=y2-y1,len=Math.hypot(dz,dy);const me=add(w,t,len,m,x||0,(y1+y2)/2,(z1+z2)/2,par,m===body);me.rotation.x=Math.atan2(-dy,dz);return me;};
   // ---- carroceria ----
   const lowH=S.bh*0.72,sh=S.bh-lowH;
-  add(W,lowH,L-0.1,body,0,clr+lowH/2,0,bg,true);                                    // saia/portas
+  add(W-0.5,lowH,L-0.1,body,0,clr+lowH/2,0,bg,true);                               // chassis, behind wheel openings
   add(W-0.1,sh,L-S.nose-S.tail,body,0,clr+lowH+sh/2,(S.nose-S.tail)/2,bg,true);       // ombro/capô
   slab(-L/2+S.nose,belt,-L/2+0.02,belt-sh-0.08,W-0.1,0.16,body);                       // bico arredondado
   slab(L/2-S.tail,belt,L/2-0.02,belt-sh-0.05,W-0.1,0.16,body);                         // traseira arredondada
   if(S.round){for(const z of[-L/2+0.75,L/2-0.8])for(const s of[-1,1])add(0.32,0.42,1.05,body,s*(hw-0.12),clr+lowH+0.05,z,bg,true);} // paralamas do Besouro
   // caixas de roda e pneus
   const wz=L/2-(S.bed?1.05:0.9)-(S.round?0.05:0),wheels=[];
-  for(const z of[-wz,wz]){add(W+0.02,0.36,1.0,TRIM,0,clr+0.12,z);}
-  [[-hw+0.2,-wz],[hw-0.2,-wz],[-hw+0.2,wz],[hw-0.2,wz]].forEach(p=>{const pv=new THREE.Group();pv.position.set(p[0],0.38,p[1]);g.add(pv);
+  for(const s of[-1,1]){
+    for(const [a,b] of[[-L/2+0.05,-wz-0.43],[-wz+0.43,wz-0.43],[wz+0.43,L/2-0.05]])
+      if(b>a)add(0.25,lowH,b-a,body,s*(hw-0.125),clr+lowH/2,(a+b)/2,bg,true);
+    for(const z of[-wz,wz]){const arch=new THREE.Mesh(new THREE.TorusGeometry(0.43,0.045,5,12,Math.PI),TRIM);
+      arch.rotation.y=Math.PI/2;arch.position.set(s*(hw+0.01),0.38,z);bg.add(arch);}
+  }
+  [[-hw+0.06,-wz],[hw-0.06,-wz],[-hw+0.06,wz],[hw-0.06,wz]].forEach(p=>{const pv=new THREE.Group();pv.position.set(p[0],0.38,p[1]);g.add(pv);
     const w=new THREE.Mesh(tireGeo,TIRE_MAT);w.castShadow=true;pv.add(w);const rim=new THREE.Mesh(rimGeo,RIM_MAT);w.add(rim);const hub=new THREE.Mesh(hubGeo,TRIM);w.add(hub);wheels.push({pv,w});});
   // ---- cabine: vidros inclinados, teto e colunas ----
   const gm=S.dark?GLASS_DARK:GLASS_MAT,cw=W-0.2,roofM=S.two?M(S.two):body;
@@ -103,6 +116,11 @@ function makeCar(type,color){const S=CAR_SPECS[type]||CAR_SPECS.sedan,cat=CATALO
   add(W+0.04,0.2,0.22,TRIM,0,clr+0.1,fz+0.06);add(W+0.04,0.2,0.22,TRIM,0,clr+0.1,rz-0.06);           // para-choques
   add(W*0.42,0.16,0.04,TRIM,0,lightY-0.02,fz-0.01);                                                 // grade
   for(const s of[-1,1]){add(0.44,0.13,0.06,MAT_HEAD,s*(hw-0.32),lightY,fz-0.005);add(0.4,0.12,0.05,MAT_TAIL,s*(hw-0.3),lightY+0.04,rz+0.005);}
+  if(type==='popular'||type==='utility'){
+    for(const s of[-1,1]){add(0.02,0.055,L-1,TRIM,s*(hw+0.008),clr+0.32,0,det);add(0.26,0.16,0.06,MAT_HEAD,s*(hw-0.26),lightY,fz-0.04);}
+    for(let i=-2;i<=2;i++)add(W*0.38,0.018,0.045,CHROME,0,lightY+i*0.028,fz-0.04,det);
+  }
+  if(type==='compact')for(const s of[-1,1]){const lamp=add(0.5,0.11,0.06,MAT_HEAD,s*(hw-0.32),lightY+0.02,fz-0.03);lamp.rotation.z=s*0.14;}
   if(S.ev){add(W-0.3,0.035,0.05,MAT_HEAD,0,lightY+0.11,fz+0.01);add(W-0.2,0.05,0.05,MAT_TAIL,0,lightY+0.08,rz+0.01);}
   const indMatL=M(0x553300,'paint',{emissive:AMBER,emissiveIntensity:0}),indMatR=M(0x553300,'paint',{emissive:AMBER,emissiveIntensity:0});
   for(const z of[fz-0.01,rz+0.01]){add(0.1,0.08,0.05,indMatL,-hw+0.08,lightY,z,det);add(0.1,0.08,0.05,indMatR,hw-0.08,lightY,z,det);}
@@ -134,11 +152,11 @@ function makeCar(type,color){const S=CAR_SPECS[type]||CAR_SPECS.sedan,cat=CATALO
   spoiler.visible=false;bg.add(spoiler);
   const neon=new THREE.Mesh(new THREE.PlaneGeometry(3.2,L+1.4).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:GLOW_TEX,color:0x00e5ff,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:0.95}));
   neon.position.y=0.06;neon.visible=false;neon.renderOrder=1;g.add(neon);
-  return {group:g,bg,det,wheels,L,beam,hood,exhaust,spoiler,neon,bodyMeshes,door,doorT:0,steerW:sw,wipers,indL:indMatL,indR:indMatR,seat:{x:-0.42,y:clr+1.18,z:seatZ+0.05}};}
+  return {group:g,bg,det,wheels,L,beam,hood,exhaust,spoiler,neon,bodyMeshes,door,doorT:0,steerW:sw,wipers,indL:indMatL,indR:indMatR,seat:{x:-0.42,y:top-0.25,z:seatZ+0.05}};}
 
 // ---------- tráfego variado e nome do modelo ----------
 const _spawnVehicle=spawnVehicle;
-spawnVehicle=function(o){if(o.mode==='civ'&&(!o.type||o.type==='sedan')&&!o.fixed)o.type=mpick(['sedan','sedan','hatch','hatch','suv','ev','pickup','fusca']);
+spawnVehicle=function(o){if(o.mode==='civ'&&(!o.type||o.type==='sedan')&&!o.fixed)o.type=mpick(['popular','popular','popular','hatch','hatch','compact','compact','utility','sedan','suv','ev','pickup','fusca','kombi']);
   const v=_spawnVehicle(o);const c=CATALOG[v.type];if(c){v.ev=!!c.ev;v.bat=c.ev?60+Math.random()*40:0;v.accelMul*=c.accel;}return v;};
 function installCarHooks(){const _enterCar=enterCar;
   enterCar=function(v){_enterCar(v);if(player.car===v){v.parts.doorT=0.9;const c=CATALOG[v.type];if(c)showMsg('🚗 '+carName(v.type)+' · '+c.cat+(c.ev?' · elétrico':''));}};

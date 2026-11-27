@@ -141,8 +141,8 @@ const _spawnVehicle2=spawnVehicle;
 spawnVehicle=function(o){if(o.mode==='civ'&&(!o.type||o.type==='sedan')&&!o.fixed){const r=Math.random();if(r<0.13)o.type=pick(['moto','moto','moto_ent','scooter','moto_sport']);else if(r<0.19)o.type=pick(['truck','truck','bus']);}
   if(o.type==='ambulance')o.color=0xf4f4f4;if(o.type==='bus'&&!o.color)o.color=pick([0x1a5fd0,0x27ae60,0xf2c230,0xd62828]);if(o.type==='truck'&&!o.color)o.color=pick([0xf4f4f4,0xd62828,0x1a5fd0]);
   const v=_spawnVehicle2(o);v.phys=physFor(v.type);if(isHeavy(v.type)){v.maxHp=v.hp=260;}if(isMoto(v.type)){v.maxHp=v.hp=60;}return v;};
-function updateHeavyExtra(dt){for(const v of vehicles){const P=v.parts;if(!v.mesh.visible)continue;
-    if(P.moto){const riding=(v.driver&&!v.dead)||player.car===v;P.rider.group.visible=riding;
+function updateHeavyExtra(dt){updateOccupants(dt);for(const v of vehicles){const P=v.parts;if(!v.mesh.visible)continue;
+    if(P.moto){const riding=(v.driver&&!v.dead)||player.car===v;P.rider.group.visible=riding&&!(player.car===v&&carCamInt);
       P.fork.rotation.y=(v.steer||0)*0.5;const tr=v.turnRate||0,target=clamp(tr*Math.abs(v.speed)*0.05,-0.6,0.6);v.lean=(v.lean||0)+(target-(v.lean||0))*Math.min(1,dt*6);
       P.bg.rotation.z=v.lean;P.wheels[0].pv.rotation.z=v.lean;P.wheels[2].pv.rotation.z=v.lean;
       if(!riding&&Math.abs(v.speed)<0.5){P.bg.rotation.z=0.22;}}  // apoiada no descanso
@@ -150,6 +150,24 @@ function updateHeavyExtra(dt){for(const v of vehicles){const P=v.parts;if(!v.mes
     if(P.trailer){// reboque segue o cavalo: o ângulo relativo se acomoda conforme a velocidade
       const len=P.trailer.userData.len*0.7;P.trailerYaw+=(-(v.turnRate||0)-(v.speed/len)*Math.sin(P.trailerYaw))*dt;
       P.trailerYaw=clamp(P.trailerYaw,-1.1,1.1);P.trailer.rotation.y=P.trailerYaw;}}}
+const POLICE_LOOK={skin:0xb98058,shirt:0x263548,pants:0x263548,shoes:0x111111,hair:0x222222,hairStyle:'curto',hat:'bone',hatColor:0x263548,beard:null};
+function seatedOccupant(v,passenger){
+  const p=makePerson(v.police?POLICE_LOOK:Object.assign(randomLook(),{hat:null,hairStyle:'curto'}));p.group.scale.setScalar(0.72);
+  p.legL.rotation.x=p.legR.rotation.x=1.45;p.armL.rotation.x=p.armR.rotation.x=1.1;
+  const s=v.parts.seat||{x:-0.42,y:1.48,z:0.2};p.group.position.set(passenger?-s.x:s.x,s.y-1.24,s.z+0.06);
+  p.group.traverse(m=>{if(m.isMesh)m.castShadow=false;});v.parts.bg.add(p.group);return p;
+}
+function updateOccupants(dt){for(const v of vehicles){
+  if(v.parts.moto)continue;
+  const occupied=!v.dead&&(v.driver||player.car===v),near=v.mesh.visible&&focusDist(v.pos.x,v.pos.z)<55;
+  if(occupied&&near&&!v.occupant){v.occupant=seatedOccupant(v,false);if(v.police)v.partner=seatedOccupant(v,true);}
+  if(!v.occupant)continue;
+  const own=player.car===v,key=own?JSON.stringify(player.look):'npc';
+  if(v.occupantKey!==key){v.occupantKey=key;if(!v.driverLook)v.driverLook=v.occupant.look;
+    applyLook(v.occupant,own?player.look:v.driverLook);v.occupant.legL.rotation.x=v.occupant.legR.rotation.x=1.45;v.occupant.armL.rotation.x=v.occupant.armR.rotation.x=1.1;}
+  v.occupant.group.visible=occupied&&near&&!(own&&carCamInt);
+  if(v.partner)v.partner.group.visible=v.driver&&!v.dead&&near&&!own;
+}}
 function riderLook(v){if(v.parts.moto){applyLook(v.parts.rider,player.look);seatRider(v.parts.rider);v.parts.rider.head.add(v.parts.helmet);}}
 const _ich=installCarHooks;
 installCarHooks=function(){_ich();const _ec=enterCar;enterCar=function(v){_ec(v);if(player.car===v&&v.parts.moto){riderLook(v);showMsg('🏍 '+carName(v.type)+' · '+CATALOG[v.type].cat);}};};

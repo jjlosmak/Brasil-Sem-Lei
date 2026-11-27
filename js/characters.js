@@ -11,10 +11,10 @@ function faceTex(L,kind){const c=makeCanvas(8,8),g=c.getContext('2d'),S=hex2rgb(
   noiseRect(g,0,0,8,8,S,0.06);
   if(kind==='front'){
     if(!bald){noiseRect(g,0,0,8,2,H,.15);px(g,0,2,H,.1);px(g,7,2,H,.1);if(long){noiseRect(g,0,2,1,4,H,.15);noiseRect(g,7,2,1,4,H,.15);}}
-    g.fillStyle='#fff';g.fillRect(1,4,2,1);g.fillRect(5,4,2,1);g.fillStyle='#2a1e14';g.fillRect(2,4,1,1);g.fillRect(5,4,1,1);
+    if(!L.animatedFace){g.fillStyle='#fff';g.fillRect(1,4,2,1);g.fillRect(5,4,2,1);g.fillStyle='#2a1e14';g.fillRect(2,4,1,1);g.fillRect(5,4,1,1);}
     if(L.beard==='cheia'){noiseRect(g,1,5,6,1,H,.15);noiseRect(g,0,6,3,2,H,.15);noiseRect(g,5,6,3,2,H,.15);noiseRect(g,3,7,2,1,H,.15);}
     else if(L.beard==='cav'){noiseRect(g,2,5,4,1,H,.15);noiseRect(g,3,7,2,1,H,.15);}
-    g.fillStyle='rgba(90,40,30,0.6)';g.fillRect(3,6,2,1);}
+    if(!L.animatedFace){g.fillStyle='rgba(90,40,30,0.6)';g.fillRect(3,6,2,1);}}
   else if(kind==='side'){if(!bald)noiseRect(g,0,0,8,long?6:3,H,.15);if(L.beard==='cheia')noiseRect(g,0,5,8,3,H,.15);}
   else if(kind==='back'){if(!bald)noiseRect(g,0,0,8,long?8:6,H,.15);}
   else if(!bald)noiseRect(g,0,0,8,8,H,.15);

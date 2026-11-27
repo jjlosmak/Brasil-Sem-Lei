@@ -31,16 +31,18 @@ function spawnPed(x,z,opt){opt=opt||{};
   // desempenho: nos pedestres só o tronco projeta sombra
   p.group.traverse(m=>{if(m.isMesh)m.castShadow=false;});p.upper.children[0].castShadow=true;p.group.position.set(x,groundY(x,z),z);
   const ped=Object.assign(p,{pos:p.group.position,speed:1.2+Math.random()*0.6,down:0,getup:0,vel:new THREE.Vector3(),flee:0,cross:null,dir:Math.random()<.5?1:-1,
-    line:null,state:'walk',task:null,talkT:0,bumpCD:0,inside:false,inCar:false,hold:false,role:opt.role||'civ',home:opt.home||null,angry:false,timer:0,pose:'none'});
+    laneOffset:(Math.random()-0.5)*1.4,line:null,state:'walk',task:null,talkT:0,bumpCD:0,inside:false,inCar:false,hold:false,role:opt.role||'civ',home:opt.home||null,angry:false,timer:0,pose:'none'});
   const bag=new THREE.Mesh(bagGeo,M(mpick([0xf1c40f,0xe84393,0x2980b9,0xffffff])));bag.position.set(0,-0.15,0.05);bag.visible=false;p.handL.add(bag);ped.bag=bag;
   if(ped.home){ped.state='static';p.group.rotation.y=ped.home.face;}
   else if(opt.route){ped.route=opt.route;ped.ri=0;ped.tgt=opt.route[0];}
   else if(opt.line){ped.line=opt.line;ped.tgt={x:opt.line.x,z:Math.random()<.5?opt.line.z1:opt.line.z2};}
   else{assignPedPath(ped);if(opt.nextCorner){ped.k=(ped.k+ped.dir+4)%4;ped.tgt=cornerPos(ped.bi,ped.bj,ped.k);}}
   if(opt.flee)ped.flee=opt.flee;peds.push(ped);return ped;}
+function pedCorner(p,bi,bj,k){const t=cornerPos(bi,bj,k),off=p.laneOffset||0;
+  return{x:t.x+(k===1||k===2?off:-off),z:t.z+(k>=2?off:-off)};}
 function assignPedPath(p){let bi=0,bj=0;BLOCKC.forEach((c,i)=>{if(Math.abs(c-p.pos.x)<Math.abs(BLOCKC[bi]-p.pos.x))bi=i;if(Math.abs(c-p.pos.z)<Math.abs(BLOCKC[bj]-p.pos.z))bj=i;});
   p.bi=bi;p.bj=bj;p.cross=null;p.line=null;let bk=0,bd=1e9;for(let k=0;k<4;k++){const c=cornerPos(bi,bj,k),d=(c.x-p.pos.x)**2+(c.z-p.pos.z)**2;if(d<bd){bd=d;bk=k;}}
-  p.k=bk;p.tgt=cornerPos(bi,bj,bk);if(p.state!=='static')p.state='walk';}
+  p.k=bk;p.tgt=pedCorner(p,bi,bj,bk);if(p.state!=='static')p.state='walk';}
 function removePed(p){scene.remove(p.group);const i=peds.indexOf(p);if(i>=0)peds.splice(i,1);}
 function knockPed(p,vx,vz,up,byPlayer){if(p.state==='sit'&&p.task&&p.task.poi.bench)p.task.poi.bench.used=null;
   p.down=6+Math.random()*2;p.getup=0;p.hold=false;p.vel.set(vx,up,vz);p.group.rotation.y=Math.atan2(vx,vz);p.task=null;p.inside=false;p.group.visible=true;
@@ -71,7 +73,7 @@ function leaveTask(p){if(p.task&&p.task.poi.bench&&p.task.poi.bench.used===p)p.t
   p.task=null;p.inside=false;p.group.visible=true;p.chat=null;if(p.state!=='static'){p.group.position.y=groundY(p.pos.x,p.pos.z);if(p.route){p.state='walk';p.tgt=p.route[p.ri];}else if(!p.line)assignPedPath(p);else p.state='walk';}}
 
 // ---------- rotas ----------
-function pedArrive(p){if(p.route){p.ri=(p.ri+1)%p.route.length;p.tgt=p.route[p.ri];return;}
+function pedArrive(p){if(p.route){p.ri=(p.ri+1)%p.route.length;p.tgt=p.route[p.ri];p.walkPause=Math.random()<0.35?1+Math.random()*3:0;return;}
   if(p.line){p.tgt={x:p.line.x+(Math.random()-0.5),z:p.tgt.z===p.line.z1?p.line.z2:p.line.z1};if(Math.random()<0.25)tryTask(p);return;}
   if(p.cross){p.bi=p.cross.bi;p.bj=p.cross.bj;p.k=p.cross.k;p.cross=null;}
   if(Math.random()<0.2&&tryTask(p))return;
@@ -79,7 +81,7 @@ function pedArrive(p){if(p.route){p.ri=(p.ri+1)%p.route.length;p.tgt=p.route[p.r
     if(p.bi+sx>=0&&p.bi+sx<BLOCKC.length)opts.push({bi:p.bi+sx,bj:p.bj,k:[1,0,3,2][k],alongX:true});
     if(p.bj+sz>=0&&p.bj+sz<BLOCKC.length)opts.push({bi:p.bi,bj:p.bj+sz,k:[3,2,1,0][k],alongX:false});
     if(opts.length){p.cross=mpick(opts);p.tgt=cornerPos(p.cross.bi,p.cross.bj,p.cross.k);p.state='waitCross';return;}}
-  p.k=(p.k+p.dir+4)%4;p.tgt=cornerPos(p.bi,p.bj,p.k);}
+  p.k=(p.k+p.dir+4)%4;p.tgt=pedCorner(p,p.bi,p.bj,p.k);}
 function tryTask(p){const cand=[];
   for(const poi of POIS){const dx=poi.x-p.pos.x,dz=poi.z-p.pos.z;if(dx*dx+dz*dz>26*26)continue;
     if(!p.line&&(Math.abs(poi.x-BLOCKC[p.bi])>21||Math.abs(poi.z-BLOCKC[p.bj])>21))continue;
@@ -126,6 +128,7 @@ function updatePeds(dt){
         if(tk.t>1.6&&!tk.said){tk.said=true;say(tk.poi.hd.ent,mpick(LINES.hotdogVendor));if(tk.poi.hd.ent)tk.poi.hd.ent.talking=true;}
         if(tk.t>4){if(tk.poi.hd.ent)tk.poi.hd.ent.talking=false;tk.poi.hd.busy=null;leaveTask(p);}}
       else if(tk.poi.type==='shop'){if(tk.t>tk.dur){p.inside=false;p.group.visible=near;p.bag.visible=true;if(Math.random()<0.35)say(p,mpick(LINES.shopOut));leaveTask(p);}}}
+    else if(p.walkPause>0&&p.flee<=0){p.walkPause-=dt;}
     else{ // andando
       if(p.flee>0)p.flee-=dt;
       const dx=p.tgt.x-p.pos.x,dz=p.tgt.z-p.pos.z,d=Math.hypot(dx,dz);
@@ -147,6 +150,10 @@ function updatePeds(dt){
   for(let i=0;i<peds.length;i++){const a=peds[i];if(a.down>0||a.inside||a.inCar||a.state==='sit'||!a.group.visible)continue;
     for(let j=i+1;j<peds.length;j++){const b=peds[j];if(b.down>0||b.inside||b.inCar||b.state==='sit')continue;const dx=a.pos.x-b.pos.x,dz=a.pos.z-b.pos.z;
       if(Math.abs(dx)>0.6||Math.abs(dz)>0.6)continue;const d=Math.hypot(dx,dz)||0.01,pen=(0.6-d)*0.5;if(pen>0){a.pos.x+=dx/d*pen;a.pos.z+=dz/d*pen;b.pos.x-=dx/d*pen;b.pos.z-=dz/d*pen;}}}
+  for(const p of peds){if(!p.group.visible||p.inside||p.inCar||p.down>0||p.state==='sit')continue;
+    for(const b of colliders){if(p.pos.x<b.minX-0.4||p.pos.x>b.maxX+0.4||p.pos.z<b.minZ-0.4||p.pos.z>b.maxZ+0.4)continue;
+      const h=circleAABB(p.pos.x,p.pos.z,0.28,b);if(h){p.pos.x+=h.nx*h.pen;p.pos.z+=h.nz*h.pen;}}
+  }
   // conversas aleatórias
   chatTimer-=dt;if(chatTimer<=0){chatTimer=1.2;const a=mpick(peds);
     if(a&&a.state==='walk'&&a.role==='civ'&&a.flee<=0&&a.group.visible){const b=peds.find(o=>o!==a&&o.state==='walk'&&o.role==='civ'&&o.flee<=0&&Math.hypot(o.pos.x-a.pos.x,o.pos.z-a.pos.z)<3);

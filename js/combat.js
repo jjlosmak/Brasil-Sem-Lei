@@ -58,15 +58,15 @@ function explode(x,z,byPlayer){shakeAt(x,z,1.3);thunder(0,0.7);beep(48,0.6,'sawt
   scare(x,z,45);if(byPlayer)crime(2,'Explosão!');}
 
 // ---------- dano ----------
-function damageCar(v,n,byPlayer){if(v.dead||n<=0)return;v.hp-=n;if(byPlayer)v.byPlayer=true;
+function damageCar(v,n,byPlayer){if(v.dead||n<=0)return;v.hp-=n/(1+0.35*(v.up.armor||0));if(byPlayer)v.byPlayer=true;
   if(v.mode==='civ'&&byPlayer&&v.driver)v.panic=8;
   if(v.hp<=0&&v.burn<=0){v.burn=3.5;if(v===player.car)showMsg('🔥 O carro vai explodir! Saia já (F)!');else if(v.driver){ejectDriver(v);v.mode='parked';}}}
 function ejectDriver(v,opt){const lx=-Math.cos(v.heading),lz=Math.sin(v.heading);const p=spawnPed(v.pos.x+lx*2,v.pos.z+lz*2,Object.assign({flee:8,nextCorner:true},opt||{}));v.driver=false;return p;}
-function damagePlayer(n){if(n<=0||knockT>0||uiMode==='cutscene')return;if(player.car){damageCar(player.car,n*0.9,false);n*=0.25;}
-  else{if(player.gear.helmet)n*=0.85;if(player.gear.vest&&player.armor>0){const a=Math.min(player.armor,n*0.75);player.armor-=a;n-=a;if(a>0)sparks(player.pos.x,player.pos.y+1.2,player.pos.z,3);}}
+function damagePlayer(n){if(n<=0||knockT>0||uiMode==='cutscene')return;if(player.car){damageCar(player.car,n*0.9,false);n*=isMoto(player.car.type)?0.8:0.25/(1+0.6*(player.car.up.armor||0));}
+  else{if(player.gear.helmet)n*=0.85;if(player.gear.vest&&player.armor>0){const a=Math.min(player.armor*2,n*0.85);player.armor-=a/2;n-=a;if(a>0)sparks(player.pos.x,player.pos.y+1.2,player.pos.z,3);}}
   player.hp-=n;player.lastHit=T;$('hurt').style.opacity=Math.min(1,0.35+n/25);hurtFade=0.5;if(player.hp<=0)knockout();}
-function knockout(){missionFail();showBig('NOCAUTE!','#ff4b3a');const lost=Math.floor(money*0.1);money-=lost;showMsg('Você acordou em casa e perdeu $'+lost);
-  wanted=0;heat=0;evade=0;bustT=0;if(player.car)exitCar();vehicles.forEach(v=>{if(v.mode==='chase'&&!v.target)setCivRoute(v);});respawnHome();knockT=1.5;}
+function knockout(){missionFail();showBig('NOCAUTE!','#ff4b3a');const lost=Math.floor(money*0.1);money-=lost;showMsg('Você recebeu alta no Hospital Municipal. Atendimento: $'+lost);
+  wanted=0;heat=0;evade=0;bustT=0;if(player.car)exitCar();vehicles.forEach(v=>{if(v.mode==='chase'&&!v.target)setCivRoute(v);});respawnService('hospital');knockT=1.5;}
 function policeShoot(v,tg,dist,dt){v.shootT-=dt;if(v.shootT>0)return;v.shootT=0.7+Math.random()*0.7;
   V1.set(v.pos.x,1.5,v.pos.z);V2.set(tg.x,player.car?1:tg.y+1.2,tg.z);const len=V1.distanceTo(V2);V3.copy(V2).sub(V1).normalize();rayC.set(V1,V3);rayC.far=len;
   if(rayC.intersectObjects(solid,false).length)return;const hit=Math.random()<0.3+wanted*0.03;if(!hit){V2.x+=(Math.random()-0.5)*3;V2.y+=Math.random()*1.5;V2.z+=(Math.random()-0.5)*3;}
@@ -76,18 +76,31 @@ function policeShoot(v,tg,dist,dt){v.shootT-=dt;if(v.shootT>0)return;v.shootT=0.
 // ---------- ataque ----------
 const rayC=new THREE.Raycaster();let policeWarned=false;
 function raySphere(o,d,c,r){const ox=o.x-c.x,oy=o.y-c.y,oz=o.z-c.z,b=ox*d.x+oy*d.y+oz*d.z,cc=ox*ox+oy*oy+oz*oz-r*r,h=b*b-cc;return h<0?-1:-b-Math.sqrt(h);}
+// Head follows the actual animated rig; overlapping body volumes cover legs and torso.
+function pedRayHit(o,dir,p){
+  p.group.updateWorldMatrix(true,true);
+  const center=new THREE.Vector3();let best=Infinity;
+  const test=(c,r)=>{const t=raySphere(o,dir,c,r);if(t>=0)best=Math.min(best,t);};
+  p.head.getWorldPosition(center);test(center,0.32);
+  if(p.down>0){p.upper.getWorldPosition(center);test(center,0.55);}
+  else for(const y of[0.28,0.65,1.02,1.35]){center.set(p.pos.x,p.pos.y+y,p.pos.z);test(center,y<0.8?0.3:0.37);}
+  return best===Infinity?-1:best;
+}
 function startReload(){const i=player.weapon,w=WEAPONS[i];if(!w.clipSize||player.reload>0||player.car)return;if(player.clip[i]>=w.clipSize||player.ammo[i]<=0)return;player.reload=1.3;beep(420,0.05,'square',0.06);}
 function fireRay(o,dir,maxRange,w){let maxT=maxRange;rayC.set(o,dir);rayC.far=maxRange;const hs=rayC.intersectObjects(solid,false);if(hs.length)maxT=hs[0].distance;
   if(dir.y<-0.001){const tg=-o.y/dir.y;if(tg>0&&tg<maxT)maxT=tg;}
-  const minT=o.distanceTo(player.pos)+0.2;let best=null,bt=maxT,kind=null;
-  for(const p of peds){if(p.inCar||p.inside||!p.group.visible)continue;V2.set(p.pos.x,p.pos.y+(p.down>0?0.3:1.1),p.pos.z);const t=raySphere(o,dir,V2,p.down>0?0.6:0.55);if(t>minT&&t<bt){bt=t;best=p;kind='ped';}}
+  const minT=0.05;let best=null,bt=maxT,kind=null;
+  for(const p of peds){if(p.inCar||p.inside||!p.group.visible)continue;const t=pedRayHit(o,dir,p);if(t>minT&&t<bt){bt=t;best=p;kind='ped';}}
   for(const v of vehicles){if(v===player.car)continue;for(const c of carCircles(v)){V2.set(c.x,0.9,c.z);const t=raySphere(o,dir,V2,1.2);if(t>minT&&t<bt){bt=t;best=v;kind='car';}}}
   const hit=V3.copy(o).addScaledVector(dir,bt);player.wModels[player.weapon].userData.tip.getWorldPosition(V4);tracer(V4,hit);
   if(kind==='ped'){knockPed(best,dir.x*4,dir.z*4,2.5,true);best.down=10+Math.random()*4;crime(best.role==='npc'?2:1,'Tiro em pedestre!');}
-  else if(kind==='car'){damageCar(best,w.dmg*0.55,true);sparks(hit.x,hit.y,hit.z,5);if(best.police)crime(2,'Atirou na polícia!');}
+  else if(kind==='car'){damageCar(best,w.dmg*0.55,true);sparks(hit.x,hit.y,hit.z,5);if(best.police){policeAlertUntil=T+30;crime(2,'Atirou na polícia!');}}
   else sparks(hit.x,hit.y,hit.z,3);}
 function shoot(){const i=player.weapon,w=WEAPONS[i];
   if(player.clip[i]<=0){if(player.ammo[i]>0)startReload();else{beep(180,0.05,'square',0.08);showMsg('Sem munição! Compre no Arsenal');}player.fireCD=0.3;return;}
+  if(vehicles.some(v=>v.police&&!v.dead&&v.driver&&focusDist(v.pos.x,v.pos.z)<80)){
+    policeAlertUntil=T+30;crime(2,'Disparos perto de uma patrulha!');
+  }
   player.clip[i]--;player.fireCD=w.rate;player.recoil=w.pellets?1.6:1;player.faceT=1.5;player.flashT=0.05;
   camera.getWorldDirection(V5);const base=V5.clone(),moveSp=Math.hypot(player.vel.x,player.vel.z)>3?0.02:0;
   for(let k=0;k<(w.pellets||1);k++){const sp=w.spread*(aiming?0.6:1.5)+moveSp;V5.copy(base);V5.x+=(Math.random()-0.5)*2*sp;V5.y+=(Math.random()-0.5)*2*sp;V5.z+=(Math.random()-0.5)*2*sp;V5.normalize();fireRay(camera.position,V5,w.range||140,w);}

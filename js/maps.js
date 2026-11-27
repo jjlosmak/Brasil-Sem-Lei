@@ -142,9 +142,10 @@ function spawnPoliceMap(minD,mode){const M2=MAPS[curMap];if(!M2||!M2.police)retu
   const p=mpick(c);if(!freeSpot(p.x,p.z,6))return null;const v=spawnVehicle({x:p.x,z:p.z,heading:p.h,mode:mode==='civ'?'route':mode,type:'police'});v.driver=true;if(mode==='civ'){v.route=M2.route;v.ri=0;}return v;}
 function spawnMapLife(){
   const O=VZ;
-  for(let i=0;i<3;i++){const p=MAPS.vila.route[i*2];const v=spawnVehicle({x:p.x+(i*30),z:p.z,heading:Math.PI/2,mode:'route',type:pick(['fusca','kombi','sedan','pickup'])});v.route=MAPS.vila.route;v.ri=(i*2+1)%6;v.routeSpeed=8;}
+  for(let i=0;i<3;i++){const p=MAPS.vila.route[i*2];const v=spawnVehicle({x:p.x+(i*30),z:p.z,heading:Math.PI/2,mode:'route',type:pick(['popular','compact','utility','fusca','kombi'])});v.route=MAPS.vila.route;v.ri=(i*2+1)%6;v.routeSpeed=8;}
   [[60,O+25.6,'fusca'],[-20,O+25.6,'kombi'],[-80,O+14.4,'sedan']].forEach(([x,z,t])=>spawnVehicle({x,z,heading:Math.PI/2,mode:'parked',type:t}));
-  for(let i=0;i<16;i++){const z=O+(i%2?12.6:27.4),x=rr(-105,105);spawnPed(x,z,{route:[{x:-108,z},{x:108,z}].sort(()=>Math.random()-0.5)});}
+  for(let i=0;i<16;i++){const z=O+(i%2?12.4:26.5)+rr(-0.55,0.55),x=rr(-100,100),left=Math.max(-108,x-rr(12,45)),right=Math.min(108,x+rr(12,45));
+    const route=[{x:left,z},{x:(left+right)/2,z:z+rr(-0.3,0.3)},{x:right,z}];if(Math.random()<0.5)route.reverse();spawnPed(x,z,{route});}
   for(let i=0;i<5;i++){const z=O-15+rr(-12,12);spawnPed(rr(60,98),z,{route:[{x:rr(55,70),z:O+rr(-28,-2)},{x:rr(88,104),z:O+rr(-28,-2)}]});}
   [[-68,O+35.6],[-60,O+35.6],[-52,O+35.6],[-44,O+35.6]].forEach(([x,z])=>spawnPed(x,z,{role:'vendor',home:{x,z,face:0}}));
   [[-30,O+14.4,Math.PI],[-26.5,O+14.6,Math.PI*0.8],[-24,O+12.9,-Math.PI/2]].forEach(([x,z,f])=>spawnPed(x,z,{role:'vendor',home:{x,z,face:f}}));

@@ -60,9 +60,9 @@ function spawnVehicle(o){
   v.mesh.rotation.order='YXZ';v.mesh.rotation.y=v.heading;applyUpgrades(v);v.hp=v.maxHp;
   if(o.livery)paintCar(v,color,o.livery);else if((type==='sedan'||type==='sports'||type==='muscle')&&o.mode!=='parked'&&Math.random()<0.14)paintCar(v,color,mpick(['listras','chamas','xadrez','bolinhas','raios']));
   vehicles.push(v);return v;}
-function applyUpgrades(v){const u=v.up,base=v.type==='police'?130:v.type==='van'?140:100;
+function applyUpgrades(v){const u=v.up,base=isMoto(v.type)?60:isHeavy(v.type)?260:v.type==='police'?130:v.type==='van'?140:100;
   v.maxSpeed=v.baseSpeed*(1+0.12*u.engine);v.accelMul=1+0.25*u.engine;v.gripMul=1+0.15*u.tires+(u.spoiler?0.08:0);
-  const oldMax=v.maxHp||base;v.maxHp=base*(1+0.4*u.armor);v.hp=Math.min(v.maxHp,(v.hp||base)+(v.maxHp-oldMax));
+  const oldMax=v.maxHp||base;v.maxHp=base*(1+0.85*u.armor);v.hp=Math.min(v.maxHp,(v.hp||base)+(v.maxHp-oldMax));
   v.nitroMax=u.nitro?2.5+u.nitro*1.5:0;v.nitro=Math.min(v.nitro,v.nitroMax)||v.nitroMax;
   v.parts.spoiler.visible=!!u.spoiler;v.parts.neon.visible=!!u.neon;if(u.neon)v.parts.neon.material.color.set(u.neon);}
 function freeSpot(x,z,r){for(const v of vehicles)if((v.pos.x-x)**2+(v.pos.z-z)**2<r*r)return false;return true;}
@@ -143,7 +143,7 @@ function aiChase(v,dt){
   driveCar(v,clamp((ts-v.speed)*0.4,-1,1),clamp(diff*2.2,-1,1),Math.abs(diff)>1.4&&v.speed>12,dt);
   if(ts>3&&Math.abs(v.speed)<1.2)v.stuck+=dt;else v.stuck=0;
   if(v.stuck>1.1){v.rev=1.1;v.stuck=0;}
-  if(!v.target&&wanted>=3&&dist<30&&v.burn<=0)policeShoot(v,tg,dist,dt);}
+  if(!v.target&&(wanted>=3||T<policeAlertUntil)&&dist<45&&v.burn<=0)policeShoot(v,tg,dist,dt);}
 
 // ---------- atualização ----------
 function updateVehicles(dt){

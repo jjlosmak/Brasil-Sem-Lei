@@ -72,3 +72,22 @@ O que de fato foi implementado está em [FEITO.md](FEITO.md).
 58. Lucas com empatia e contradições; falas que evoluem.
 59. Prioridade inicial: região pequena e detalhada (padaria, feira, praça, oficina, casa do Lucas, uma obra, 10–20 moradores, rotinas, memória, conversas, 3 histórias completas, eventos simples, persistência) e testes obrigatórios.
 60. **Registrar todos os pedidos em um .md (este arquivo) e o que realmente foi feito em outro ([FEITO.md](FEITO.md)).**
+
+## Relatos de jogadores — 27/11/2026
+61. Corrigir câmera do carro.
+62. Usar rosto atualizado nas lojas.
+63. Evitar pedestres andando em fila.
+64. Melhorar resistência da blindagem.
+65. Policiais visíveis dentro das viaturas.
+66. Prisão somente quando o jogador estiver cercado.
+67. Morte leva ao hospital.
+68. Policiais revidam disparos.
+69. Corrigir hitbox dos tiros, incluindo cabeça.
+70. Corrigir primeira pessoa na moto.
+71. Missões de entregas iFood.
+72. Prisão leva à delegacia.
+73. Motoristas visíveis do lado de fora.
+74. Veículos com proporções mais próximas da realidade e tipos comuns no Brasil.
+75. Aplicar na pasta do projeto, fazer commit e enviar ao GitHub.
+
+Implementação e validação: [RELATO-JOGADORES.md](RELATO-JOGADORES.md).

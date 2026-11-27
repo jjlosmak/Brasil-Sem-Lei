@@ -4,7 +4,7 @@ let menu=null,myCar=null,myCarSpec=null;
 const HAIR_NAMES={curto:'Curto',careca:'Careca',moicano:'Moicano',afro:'Black power',longo:'Longo',rabo:'Rabo de cavalo'};
 const GREET={clothes:['Bem-vindo à Bloco Wear!','Temos novidades!'],barber:['Senta aí, vamos dar um trato!','Corte novo, vida nova!'],guns:['Olha só quem chegou...','Tudo legalizado, juro.'],
   mechanic:['Bora deixar esse carro um foguete?','Coloca ali no elevador!'],market:['Boa noite! Vai levar o quê?','Promoção de Bloco Cola hoje!']};
-const GEAR={vest:{name:'🦺 Colete tático',desc:'absorve 75% do dano até acabar a proteção',price:1500},helmet:{name:'⛑ Capacete balístico',desc:'-15% de dano',price:800},boots:{name:'🥾 Bota tática',desc:'corre 12% mais rápido',price:600}};
+const GEAR={vest:{name:'🦺 Colete tático',desc:'absorve 85% do dano; placas com durabilidade dobrada',price:1500},helmet:{name:'⛑ Capacete balístico',desc:'-15% de dano',price:800},boots:{name:'🥾 Bota tática',desc:'corre 12% mais rápido',price:600}};
 function mprice(p){return Math.round(p*(story>=3?0.8:1));}
 function pay(n){if(money<n){showMsg('Dinheiro insuficiente!');beep(150,0.2,'sawtooth',0.08);return false;}money-=n;beep(880,0.06,'square',0.08);setTimeout(()=>beep(1320,0.06,'square',0.06),60);return true;}
 function setLook(ch){applyLook(player,Object.assign({},player.look,ch));}
