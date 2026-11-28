@@ -28,6 +28,7 @@ function nearestCar(r){let best=null,bd=r;for(const v of vehicles){if(v===player
 function enterCar(v){if(v.isBoss){showMsg('Esse é o carro do Vulto — destrua!');return;}
   if(v.rideCar){if(ride&&ride.v===v&&ride.state==='waiting')boardRide();else showMsg('Esse carro é de um motorista de aplicativo.');return;}
   if(v.forSale){showMsg('Esse carro está à venda — chegue perto e aperte E para comprar.');return;}
+  if(v.display){showMsg('Carro de exposição — fale com o vendedor para um test-drive.');return;}
   if(v.driver){const p=ejectDriver(v);say(p,mpick(['Ei! Meu carro!','Ladrão!!','Socorro, roubaram meu carro!']));crime(v.police?2:1,v.police?'Viatura roubada!':'Carro roubado!');}
   else if(v.police)crime(1,'Viatura roubada!');
   if(v.fleeing){v.fleeing=false;}v.mode='player';v.panic=0;v.target=null;player.car=v;camYaw=v.heading;camPitch=carCamInt?0.03:0.22;camInit=false;lastMouse=-10;player.group.visible=false;player.reload=0;mouseL=false;v.speed*=0.3;beep(300,0.05,'square',0.08);
@@ -108,7 +109,8 @@ function updateCamera(dt){
     else if(fc.shot==='wide'){const mx=(S.x+L.x)/2,mz=(S.z+L.z)/2;camGoal.set(mx-uz*5.5+ux*1.5,L.y+2.6,mz+ux*5.5+uz*1.5);lookGoal.set(mx,L.y+1.2,mz);}
     else{const back=Math.max(1.4,l*0.55);camGoal.set(L.x-ux*back-uz*0.85,L.y+1.8,L.z-uz*back+ux*0.85);lookGoal.set(S.x,S.y+1.5,S.z);}
     cineCam(dt,fc.shot==='react'?2.2:3.5);return;}
-  if(uiMode==='menu'&&menu){if(menu.type==='mechanic'&&player.car){const c=player.car.pos,a=T*0.25;camGoal.set(c.x+Math.sin(a)*7.5,3.2,c.z+Math.cos(a)*7.5);lookGoal.set(c.x,0.9,c.z);}
+  if(uiMode==='menu'&&menu){if(typeof DEALERS!=='undefined'&&DEALERS[menu.type]&&dealerShow.car){const c=dealerShow.car.pos,a=T*0.25;camGoal.set(c.x+Math.sin(a)*6.8,2.7,c.z+Math.cos(a)*6.8);lookGoal.set(c.x,0.9,c.z);}
+    else if(menu.type==='mechanic'&&player.car){const c=player.car.pos,a=T*0.25;camGoal.set(c.x+Math.sin(a)*7.5,3.2,c.z+Math.cos(a)*7.5);lookGoal.set(c.x,0.9,c.z);}
     else{const a=player.group.rotation.y+Math.sin(T*0.4)*0.4,fx=-Math.sin(a),fz=-Math.cos(a);camGoal.set(player.pos.x+fx*3.2,player.pos.y+1.6,player.pos.z+fz*3.2);lookGoal.set(player.pos.x,player.pos.y+1.25,player.pos.z);}
     cineCam(dt,4);return;}
   cineOn=false;const inCar=!!player.car,f=focusPos();
@@ -288,7 +290,7 @@ function init(){
   respawnHome();updateEnv();
   if(readSave())$('btnCont').style.display='inline-block';
   $('btnNew').onclick=()=>startGame(false);$('btnCont').onclick=()=>startGame(true);$('loading').style.display='none';$('titleBtns').style.display='flex';}
-function step(dt){updateInteriors(dt);updateMaps(dt);updateTrafficLights(dt);updatePlayer(dt);updateVehicles(dt);updatePeds(dt);updateProps(dt);updateGrenades(dt);updatePickups(dt);updateWanted(dt);if(typeof updateCops==='function')updateCops(dt);if(typeof updatePhone==='function')updatePhone(dt);updateMission(dt);updateStory(dt);updatePSub(dt);updateCarsExtra(dt);updateHeavyExtra(dt);updateLife(dt);updateNPCs();updateFX(dt);}
+function step(dt){updateInteriors(dt);updateMaps(dt);updateTrafficLights(dt);updatePlayer(dt);updateVehicles(dt);updatePeds(dt);updateProps(dt);updateGrenades(dt);updatePickups(dt);updateWanted(dt);if(typeof updateCops==='function')updateCops(dt);if(typeof updatePhone==='function')updatePhone(dt);if(typeof updateDealers==='function')updateDealers(dt);updateMission(dt);updateStory(dt);updatePSub(dt);updateCarsExtra(dt);updateHeavyExtra(dt);updateLife(dt);updateNPCs();updateFX(dt);}
 let last=performance.now();
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(0.05,(now-last)/1000);last=now;T+=dt;
   if(started&&!paused&&uiMode!=='cutscene')tod=(tod+dt*24/DAY_LEN*(keys.KeyT&&!uiMode?40:1))%24;

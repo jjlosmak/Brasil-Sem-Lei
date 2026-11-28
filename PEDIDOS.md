@@ -102,3 +102,6 @@ Implementação e validação: [RELATO-JOGADORES.md](RELATO-JOGADORES.md).
 82. Continuar avançando com as etapas (Etapa 6).
 
 Implementação e validação: [RELATO-JOGADORES.md](RELATO-JOGADORES.md) e [FEITO.md](FEITO.md).
+
+## Pedido do Jerônimo — 27/11/2026, noite
+83. Modelos de carro mais próximos da realidade (low-poly, mas com cara de carro de verdade, como no GTA): populares tipo Uno/Mobi, elétricos tipo BYD, sedãs e carros grandes off-road. Sons ficam para depois.

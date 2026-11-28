@@ -79,11 +79,10 @@ function renderCell(){cellActions=[];const el=$('cellScreen'),P=LIFE.phone;let h
       if(!dest)h+=act('🧭 Escolher destino',()=>cellGo('gps'));
       else for(const k of Object.keys(RIDE_KINDS)){const K=RIDE_KINDS[k];if(k==='moto'&&curMap!=='vila'&&curMap!=='porto')continue;const price=rideFare(k,dest);
         h+=act(K.icon+' '+K.name+' <small>'+K.desc+'</small> <b>$'+price+'</b>',()=>{requestRide(k,dest);renderCell();},money<price?'ph-dis':'');}}}
-  else if(cell.app==='garage'){h+=back()+'<div class="ph-title">🚗 Garagem</div>';const spec=myCar&&!myCar.dead?myCar:myCarSpec;
-    if(!spec)h+='<div class="ph-empty">Você ainda não tem carro.<br><small>Tune um carro na Oficina Turbo ou compre no Mercado Automotivo.</small></div>';
-    else{const far=myCar&&vehicles.includes(myCar)?Math.round(focusDist(myCar.pos.x,myCar.pos.z))+' m':'na garagem';h+='<div class="ph-row"><span><b>'+esc(carName(spec.type))+'</b><br><small>'+far+'</small></span></div>';
-      h+=act('📍 Trazer até aqui',()=>{deliverMyCar();closeCell();});if(myCar&&vehicles.includes(myCar))h+=act('🧭 Mostrar no mapa',()=>{setGps({x:myCar.pos.x,z:myCar.pos.z,name:'Seu carro',map:regionOf(myCar.pos.x,myCar.pos.z)});closeCell();});}
-    h+='<div class="ph-empty"><small>Mais vagas quando você comprar outros carros nas concessionárias (em breve).</small></div>';}
+  else if(cell.app==='garage'){h+=back()+'<div class="ph-title">🚗 Garagem</div>';if(typeof syncGarage==='function')syncGarage();const G=LIFE.garage||[];
+    if(!G.length)h+='<div class="ph-empty">Você ainda não tem carro.<br><small>Compre numa concessionária, no Mercado Automotivo ou tune um carro na Oficina Turbo.</small></div>';
+    G.forEach(e=>{const out=myCar&&myCar.garageId===e.id&&vehicles.includes(myCar);h+='<div class="ph-row"><span><b>'+esc(carName(e.type))+'</b>'+(e.id===LIFE.garageActive?' ★':'')+'<br><small>'+(out?Math.round(focusDist(myCar.pos.x,myCar.pos.z))+' m daqui':'na garagem')+'</small></span></div>';
+      h+=act('📍 Trazer '+esc(carName(e.type))+' até aqui',()=>{garageToHere(e);closeCell();});if(out)h+=act('🧭 Mostrar no mapa',()=>{setGps({x:myCar.pos.x,z:myCar.pos.z,name:'Seu carro',map:regionOf(myCar.pos.x,myCar.pos.z)});closeCell();});});}
   else if(cell.app==='eon'){h+=back()+'<div class="ph-title">⚡ Eon Charge</div>';const c=player.car;if(c&&c.ev)h+='<div class="ph-note">🔋 '+esc(carName(c.type))+': <b>'+Math.round(c.bat)+'%</b></div>';
     if(curMap!=='porto')h+='<div class="ph-empty">Sem estações nesta cidade.<br><small>A rede Eon Charge está em Porto Dourado.</small></div>';
     CHARGERS.map((s,i)=>({s,i,d:focusDist(s.x,s.z)})).filter(o=>curMap==='porto').sort((a,b)=>a.d-b.d).forEach(o=>{const busy=vehicles.some(v=>v!==player.car&&Math.hypot(v.pos.x-o.s.x,v.pos.z-o.s.z)<3);

@@ -220,3 +220,20 @@ O plano detalhado, em ordem, está em [PLANO.md](PLANO.md).
 **Validação:** 21 testes novos (`tests/phone.scenarios.js`): abrir e fechar, navegar por teclado, histórico com selo de não lida, ligação atendida a pé e dirigindo, perdida e retornada, recusada, GPS pelas ruas até o hospital com aviso de chegada, objetivo da missão, outra cidade, lugares por cidade, sem VaiJá no Sertão, sem saldo, Garagem, Eon Charge em ordem, Mercado (anúncios do dia, compra), proteção contra roubo, o roteiro "pronto quando", mototáxi na Vila e save/load. Suíte total: 85 testes, três vezes seguidas sem falha.
 
 **Limites:** o motorista de app não obedece semáforo; a fila de compra de usados troca o seu carro (a garagem com vários carros vem com as concessionárias, Etapa 8); o Lucas não aparece segurando o celular.
+
+---
+
+## Etapa 8 — Concessionárias, garagem e oficina [27] ✅
+
+- **Três concessionárias físicas:** Eon Motors · Vértice e Aurora · Rota Motos ocupam dois quarteirões de Porto Dourado. Cada uma tem showroom de vidro, pátio com carros expostos, totem, letreiro e bandeirinhas. Na Vila Aurora fica o Feirão União & Bravus, na beira do campo. Todas com vendedor na porta e ícone 🚘 no minimapa. Cada loja vende só as próprias marcas.
+- **Menu da loja:** o carro escolhido aparece num pedestal com a câmera girando em volta. As abas são Modelos (preço), Cores (escolha antes de comprar), Ficha técnica (velocidade, 0–100, lugares, peso, autonomia dos elétricos), Test-drive, Financiar e Vender usado.
+- **Compra à vista:** o carro sai na frente da loja, marcado no GPS, com mensagem do vendedor no celular.
+- **Financiamento:** entrada de 30% e 10 parcelas diárias descontadas sozinhas (aviso do "Banco Santa Esperança"). Atrasou, a parcela leva multa de 10%. No máximo 2 financiamentos ao mesmo tempo.
+- **Test-drive:** 2 minutos com contador na tela. O carro volta para a loja quando acaba o tempo, quando você sai dele ou quando vai longe demais. Se voltar com mais de 50% de dano, cobra $200. Um test-drive por modelo por dia. Os carros expostos não dá pra levar.
+- **Venda de usados:** metade do valor, que cai um pouco com o tempo.
+- **Garagem com vários carros:** tudo o que você compra, tuna ou pega no Mercado Automotivo fica salvo. Na casa ("Trazer para a porta") e no app Garagem você escolhe qual carro vem. Só um fica na rua por vez.
+- **Oficina Turbo, abas novas:** rodas (6 acabamentos), suspensão (original, rebaixada, elevada off-road), película (G35, G20, G5) e placa Mercosul personalizada (6 prontas ou sorteada). Tudo com prévia que se desfaz se você não pagar, e salvo no carro. Reparo e desempenho continuam.
+
+**Validação:** 15 testes novos (`tests/dealers.scenarios.js`): lojas e vendedores, marcas certas e carros de exposição protegidos, menu com ficha técnica, compra com cor escolhida, segundo carro e escolha pela casa, Garagem no celular, garagem no save, test-drive (tempo e sair do carro, 1 por dia), financiamento (entrada, parcelas, quitação, multa), venda de usado, rodas, suspensão, película e placa aplicadas e salvas, prévia desfeita e reparo. Suíte total: 99 testes, três vezes seguidas sem falha. Capturas conferidas das três lojas e do pedestal.
+
+**Limites:** os carros ainda são os modelos atuais (a remodelagem mais realista é o próximo passo, a pedido); rodas, suspensão, película e placa valem só para carros (motos e pesados não).

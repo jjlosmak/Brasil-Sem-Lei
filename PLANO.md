@@ -13,7 +13,7 @@ Este é o mapa para continuar o projeto (em casa ou em outra sessão).
 
 1. Baixar/atualizar o projeto: `git clone https://github.com/jjlosmak/Brasil-Sem-Lei.git` (ou `git pull` se já tiver a pasta).
 2. Rodar: `python -m http.server 8765` dentro da pasta e abrir http://localhost:8765 (precisa de internet para o Three.js).
-3. Ao mudar arquivos `.js`, aumentar o número `?v=` nas tags `<script>` do `index.html` (hoje `v=27`), senão o navegador usa a versão antiga.
+3. Ao mudar arquivos `.js`, aumentar o número `?v=` nas tags `<script>` do `index.html` (hoje `v=28`), senão o navegador usa a versão antiga.
 4. Para pedir ao Claude que continue: "Leia PEDIDOS.md, FEITO.md e PLANO.md e faça a próxima etapa".
 
 ### Mapa rápido do código
@@ -28,6 +28,7 @@ Este é o mapa para continuar o projeto (em casa ou em outra sessão).
 | Moradores, memória, histórias secundárias | `js/life.js` (base) + `js/vila6.js` (Etapa 6: obra, padaria, moradores novos, eventos, chuva) |
 | Policiais a pé, desembarque das viaturas | `js/cops.js` |
 | Celular, ligações, GPS, VaiJá, Garagem, Eon Charge, Mercado | `js/phone.js` |
+| Concessionárias, garagem com vários carros, oficina visual | `js/dealers.js` |
 | Marcas de tiro | `js/combat.js` (`bulletHole`) |
 | Testes automáticos | `npm test` → `tests/*.scenarios.js` |
 | Vila Aurora / São Bento / Porto | `js/maps.js` / `js/sertao.js` / `js/world.js` + `js/porto.js` |
@@ -59,12 +60,15 @@ Obra evolutiva com Marcos, padaria com o Seu Jorge, 10 moradores na Vila + Seu F
 - [ ] **Mercado Automotivo** (anúncios de carros usados).
 - **Pronto quando:** dá para acordar em casa, receber mensagem, chamar um carro elétrico pelo app e ir até um destino pelo GPS.
 
-### Etapa 8 — Concessionárias e oficinas ← **próxima**
+### Etapa 8 — Concessionárias e oficinas ✅ (concluída em 27/11/2026 — ver FEITO.md)
 - [ ] Concessionária física (Eon/Aurora em Porto Dourado; União/Bravus na Vila) com carros expostos, preço e ficha técnica.
 - [ ] Test-drive com tempo e retorno automático.
 - [ ] Escolher cor, comprar, vender usado e pedir entrega na garagem.
 - [ ] Veículos comprados ficam salvos na propriedade do Lucas (hoje só um "meu carro" é salvo).
 - [ ] Oficina com rodas, suspensão, película, placa personalizada e reparo.
+
+### Etapa 8.5 — Remodelagem realista dos carros ← **próxima** (pedido do Jerônimo)
+- Carros com silhueta de carro de verdade, low-poly, marcas fictícias: hatch popular quadrado, subcompacto urbano, elétrico moderno, sedã médio, SUV off-road, picape média.
 
 ### Etapa 9 — Veículos (continuação)
 - [ ] Som de motor diferente por veículo (combustão, elétrico silencioso com assobio, moto, caminhão a diesel).
@@ -126,4 +130,5 @@ Obra evolutiva com Marcos, padaria com o Seu Jorge, 10 moradores na Vila + Seu F
 | relatos 1 | `63feef1` | Câmera, blindagem, prisão por cerco, hospital/delegacia, iFood, populares |
 | relatos 2 + 6 | `cbe4333` | Policiais a pé e desembarque, sem procura após a morte, câmera interna, marcas de tiro; Etapa 6 completa |
 
-| 7 | (este commit) | Celular com 7 apps, ligações, GPS no minimapa, VaiJá, Garagem, Eon Charge, Mercado Automotivo |
+| 7 | `55609be` | Celular com 7 apps, ligações, GPS no minimapa, VaiJá, Garagem, Eon Charge, Mercado Automotivo |
+| 8 | (este commit) | Concessionárias (3), test-drive, financiamento, venda, garagem múltipla, rodas/suspensão/película/placa |
