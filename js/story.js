@@ -59,12 +59,12 @@ function spawnHunters(n,type,hp){const f=focusPos(),out=[];let pts;
 
 // ---------- passos ----------
 const STEP={
-  arrivalBus:{start(m,s){const p=P(s);if(player.car)exitCar();player.pos.set(p.x,groundY(p.x,p.z),p.z);player.vel.set(0,0,0);m.data.bus=spawnVehicle({x:p.x-10,z:p.z+7,heading:-Math.PI/2,mode:'parked',type:'bus',color:0x315c91});m.data.arrivalT=0;},update(m,s,dt){m.data.arrivalT+=dt;const v=m.data.bus;if(v){v.pos.x+=dt*3;if(m.data.arrivalT>=3){removeVehicle(v);m.data.bus=null;}}return m.data.arrivalT>=3;}},
+  arrivalBus:{start(m,s){const p=P(s);if(player.car)exitCar();player.pos.set(p.x,groundY(p.x,p.z),p.z);player.vel.set(0,0,0);m.data.bus=spawnVehicle({x:p.x-10,z:p.z+7,heading:-Math.PI/2,mode:'parked',type:'bus',color:0x315c91});m.data.arrivalT=0;},update(m,s,dt){m.data.arrivalT+=dt;const v=m.data.bus;if(v){v.pos.x+=dt*3;if(m.data.arrivalT>=3){v.speed=0;}}return m.data.arrivalT>=3;}},
   arriveFriend:{start(m,s){const p=P(s);m.data.arrivalT=0;m.data.cars.rafa=spawnVehicle({x:p.x+18,z:p.z-3,heading:Math.PI/2,mode:'parked',type:'fusca',color:0x8a6a3a});},update(m,s,dt){const p=P(s),v=m.data.cars.rafa;m.obj='Espere Rafael chegar';m.data.arrivalT+=dt;v.pos.x=lerp(p.x+18,p.x+6,ss2(Math.min(1,m.data.arrivalT/4)));return m.data.arrivalT>=4;}},
   chapter:{start(m,s){ST.chapter=s.n;m.data.t=0;showBig('CAPÍTULO '+s.n,'#ffb347');setTimeout(()=>showMsg(s.title),400);},update(m,s,dt){m.data.t+=dt;return m.data.t>3;}},
   env:{start(m,s){if(s.time!=null)tod=s.time;if(s.weather!=null)setWeather(s.weather,true);},update(){return true;}},
   cut:{start(m,s){m.data.cutDone=false;const b=loc(s.at);const r=a=>[b.x+a[0],a[1],b.z+a[2]];
-    playCutscene(s.shots.map(sh=>({dur:sh[0],from:r(sh[1]),to:r(sh[2]),look:r(sh[3]),look2:r(sh[4]||sh[3]),text:sh[5]||'',title:sh[6]||''})),()=>{m.data.cutDone=true;});},update(m){return m.data.cutDone;}},
+    playCutscene(s.shots.map(sh=>({dur:sh[0],from:r(sh[1]),to:r(sh[2]),look:r(sh[3]),look2:r(sh[4]||sh[3]),text:sh[5]||'',title:sh[6]||''})),()=>{if(m.data.bus){removeVehicle(m.data.bus);m.data.bus=null;}m.data.cutDone=true;});},update(m){return m.data.cutDone;}},
   scene:{start(m,s){m.data.opened=false;m.data.reply=null;m.data.fadeAfter=null;},
     update(m,s){if(!m.data.opened){if(uiMode)return false;m.data.opened=true;
         if(s.tp){const p=P(s.tp);if(!player.car){player.pos.set(p.x,groundY(p.x,p.z),p.z);player.group.rotation.y=p.face;player.vel.set(0,0,0);}}
