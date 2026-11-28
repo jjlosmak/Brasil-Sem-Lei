@@ -15,7 +15,7 @@ python -m http.server 8765
 
 e abra http://localhost:8765
 
-**Controles:** WASD andar/dirigir · Mouse câmera · Shift correr/nitro · Espaço pular/freio · F entrar/sair do carro · E falar/usar/entrar · Clique atacar/atirar · Botão direito mirar · 1-8 armas · R recarregar · H buzina · T acelerar o tempo · Y mudar clima · Esc pausar. Nos diálogos: clique/Espaço avança, 1-4 escolhe resposta.
+**Controles:** WASD andar/dirigir · Mouse câmera · Shift correr/nitro · Espaço pular/freio · F entrar/sair do carro · E falar/usar/entrar · Clique atacar/atirar · Botão direito mirar · 1-8 armas · R recarregar · H buzina · T acelerar o tempo · Y mudar clima · Esc pausar. Nos diálogos: clique/Espaço revela ou avança manualmente, 1-4 escolhe resposta. Nas cutscenes: Espaço/Enter avança um plano; o plano espera confirmação.
 
 ## Estrutura
 
@@ -101,3 +101,5 @@ Veja [RELATO-JOGADORES.md](RELATO-JOGADORES.md) para mudanças e limitações.
 
 - **C** abre o celular: Mensagens, Chamadas, Navega Brasil (GPS), VaiJá, Garagem, Eon Charge e Mercado Automotivo. **E** atende ligação e **X** recusa.
 - Para pedir uma corrida, escolha o destino no Navega Brasil, abra o VaiJá e escolha o tipo. Quando o motorista chegar, aperte E perto do carro.
+
+Veja a revisão cinematográfica em [PEDIDOS.md](PEDIDOS.md) e [FEITO.md](FEITO.md).
