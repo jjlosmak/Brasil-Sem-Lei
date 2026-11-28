@@ -421,3 +421,10 @@ A branch fix/integracao-narrativa incorpora a narrativa sobre a main 1d2c38b sem
 - Oficina do Antônio refeita: galpão aberto com piso, paredes, telhado, letreiro, bancada, painel de ferramentas, pneus, tambores, compressor e luzes. Três boxes com elevadores (colunas azuis e braços amarelos).
 - Missão de conserto: os 3 carros esperam erguidos (1,15 m) nos elevadores, dentro da oficina, longe da calçada e dos pedestres. Cada carro desce quando é consertado.
 - Testes: 7 cenários em tests/realism.scenarios.js. Suíte total de 178 testes, duas vezes seguidas sem falha, mais os 7 testes de cinemática.
+- Câmera dos diálogos refeita (js/dialogcam.js) como plano e contraplano de cinema:
+  - eixo fixo entre os dois personagens, regra dos 180°, lado escolhido pelo espaço livre;
+  - corte seco a cada fala, em vez da câmera voando de um rosto a outro, e leve aproximação durante a fala;
+  - "por cima do ombro" sem a cabeça de quem ouve tampar a cena;
+  - close de 3/4 fora do eixo, nunca entre os dois, com lente mais fechada;
+  - plano de conjunto com os dois inteiros;
+  - antes de cada corte, a câmera testa paredes, postes, colunas, carros e outras pessoas. Se o plano ficar bloqueado, troca de lado, chega mais perto ou muda o tipo de plano.
