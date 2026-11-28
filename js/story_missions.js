@@ -23,7 +23,7 @@ const MDEFS=[
 {n:1,ch:1,name:'O retorno',at:'rodov',auto:true,steps:[
   {t:'env',time:17.67,weather:1},CH(1,'De volta para casa'),
   {t:'arrivalBus',at:'rodov'},
-  {t:'cut',at:'rodov',shots:[[5,[160,60,160],[90,40,90],[0,8,-40],[0,4,0],'Cinco anos longe de Porto Dourado.','SANTA ESPERANÇA'],[4,[10,4,15],[5,3,8],[0,1.6,5],[0,1.6,0],'Rodoviária de Porto Dourado — 17h40.']]},
+  {t:'cut',at:'rodov',shots:[[5,[160,60,160],[90,40,90],[0,8,-40],[0,4,0],'Cinco anos longe de Porto Dourado.','SANTA ESPERANÇA'],[4,[10,4,15],[5,3,8],[-1,1.6,7],[0,1.6,0],'Rodoviária de Porto Dourado — 17h40.']]},
   SC([],[['lucas','Finalmente. Minhas costas estavam pedindo socorro.','tired'],['lucas','Cinco anos... até o cheiro de chuva é o mesmo.','nostalgic'],['lucas','Dezessete e quarenta. O Gabriel disse que o Rafael vinha me buscar.','doubt',{gesture:'watch',shot:'close'}],['lucas','Vou esperar aqui na saída. Não quero que ele fique me procurando.','calm']],{tp:{at:'rodov',dx:0,dz:0,face:Math.PI}}),
   GO('rodov','Aguarde Rafael na saída da rodoviária',{r:3,foot:true}),
   {t:'arriveFriend',at:'rodov'},
