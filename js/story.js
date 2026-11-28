@@ -59,10 +59,25 @@ function spawnHunters(n,type,hp){const f=focusPos(),out=[];let pts;
 
 // ---------- passos ----------
 const STEP={
+  arrivalBus:{start(m,s){
+    const p=P(s);if(player.car)exitCar();player.vel.set(0,0,0);player.storyMotion=true;player.group.visible=true;m.data.arrivalDone=false;
+    const v=m.data.bus=spawnVehicle({x:p.x-18,z:p.z+2,heading:-Math.PI/2,mode:'parked',type:'rodoviario',color:0x315c91});
+    const seat=()=>{player.pos.set(v.pos.x+2,1.25,v.pos.z+0.62);player.group.rotation.y=v.heading;animPerson(player,0.1,{pose:'sit'});};seat();
+    const world=(x,y,z)=>[p.x+x,y,p.z+z];
+    playCutscene([
+      {dur:5,from:world(10,5,-9),to:world(7,4,-7),look:world(-8,1.7,2),look2:world(-5,1.7,2),title:'PORTO DOURADO — 17h40',text:'Cinco anos longe. Será que ainda vou me sentir em casa?',onUpdate(dt,k){v.pos.x=lerp(p.x-18,p.x-5,k);seat();}},
+      {dur:4,from:world(-1.5,3.05,2.1),look:world(-3,2.95,2.62),text:'O Gabriel disse que o Rafael vinha me buscar. Tomara que a mãe esteja bem.',onUpdate(){seat();}},
+      {dur:4,from:world(8,3.5,3),to:world(7,3,-2),look:world(2,1.2,3.6),look2:world(0,1.2,0),text:'Próxima parada: rodoviária. Hora de descer.',onUpdate(dt,k){
+        const door=busDoor(v,0.2);const q=Math.min(1,k*2);player.pos.set(lerp(door.x,p.x+3,q),lerp(1.25,groundY(p.x,p.z),q),lerp(door.z,p.z+3.6,q));
+        if(k>0.5){const t=(k-0.5)*2;player.pos.x=lerp(p.x+3,p.x,t);player.pos.z=lerp(p.z+3.6,p.z,t);}
+        player.group.rotation.y=k<0.5?-Math.PI/2:0;animPerson(player,Math.min(dt,0.05),{speed:k<1?2:0});}}
+    ],()=>{player.storyMotion=false;player.pos.set(p.x,groundY(p.x,p.z),p.z);player.vel.set(0,0,0);m.data.arrivalDone=true;});
+  },update(m){return m.data.arrivalDone;}},
+  arriveFriend:{start(m,s){const p=P(s);m.data.arrivalT=0;m.data.cars.rafa=spawnVehicle({x:p.x+18,z:p.z-3,heading:Math.PI/2,mode:'parked',type:'fusca',color:0x8a6a3a});},update(m,s,dt){const p=P(s),v=m.data.cars.rafa;m.obj='Espere Rafael chegar';m.data.arrivalT+=dt;v.pos.x=lerp(p.x+18,p.x+6,ss2(Math.min(1,m.data.arrivalT/4)));return m.data.arrivalT>=4;}},
   chapter:{start(m,s){ST.chapter=s.n;m.data.t=0;showBig('CAPÍTULO '+s.n,'#ffb347');setTimeout(()=>showMsg(s.title),400);},update(m,s,dt){m.data.t+=dt;return m.data.t>3;}},
   env:{start(m,s){if(s.time!=null)tod=s.time;if(s.weather!=null)setWeather(s.weather,true);},update(){return true;}},
   cut:{start(m,s){m.data.cutDone=false;const b=loc(s.at);const r=a=>[b.x+a[0],a[1],b.z+a[2]];
-    playCutscene(s.shots.map(sh=>({dur:sh[0],from:r(sh[1]),to:r(sh[2]),look:r(sh[3]),look2:r(sh[4]||sh[3]),text:sh[5]||'',title:sh[6]||''})),()=>{m.data.cutDone=true;});},update(m){return m.data.cutDone;}},
+    playCutscene(s.shots.map(sh=>({dur:sh[0],from:r(sh[1]),to:r(sh[2]),look:r(sh[3]),look2:r(sh[4]||sh[3]),text:sh[5]||'',title:sh[6]||''})),()=>{if(m.data.bus){removeVehicle(m.data.bus);m.data.bus=null;}m.data.cutDone=true;});},update(m){return m.data.cutDone;}},
   scene:{start(m,s){m.data.opened=false;m.data.reply=null;m.data.fadeAfter=null;},
     update(m,s){if(!m.data.opened){if(uiMode)return false;m.data.opened=true;
         if(s.tp){const p=P(s.tp);if(!player.car){player.pos.set(p.x,groundY(p.x,p.z),p.z);player.group.rotation.y=p.face;player.vel.set(0,0,0);}}
@@ -162,7 +177,7 @@ function storyDoorCheck(t){return !!(mission&&mission.kind==='story'&&mission.da
 function storyDef(d){return{name:String(d.n).padStart(2,'0')+' · '+d.name,ch:d.ch,at:d.at,auto:d.auto,story:true,src:d,
   start(m){m.data={i:-1,actors:{},cars:{},foes:[]};nextStep(m,d);},
   update(m,dt){const s=d.steps[m.data.i];if(!s)return;const h=STEP[s.t];if(!h||!h.update||h.update(m,s,dt))nextStep(m,d);},
-  cleanup(m,ok){const k=m.data;for(const id in k.actors)if(!(ok&&d.keep&&d.keep.includes(id)))removePed(k.actors[id]);
+  cleanup(m,ok){const k=m.data;if(k.bus){player.storyMotion=false;removeVehicle(k.bus);}for(const id in k.actors)if(!(ok&&d.keep&&d.keep.includes(id)))removePed(k.actors[id]);
     for(const id in k.cars){const v=k.cars[id];if(v&&!v.dead&&player.car!==v&&!(ok&&d.keepCars))removeVehicle(v);}
     (k.hunt||[]).forEach(v=>{if(!v.dead)removeVehicle(v);});(k.foes||[]).forEach(f=>removePed(f));(k.vans||[]).forEach(v=>{if(!v.dead&&player.car!==v)removeVehicle(v);});
     (k.items||[]).forEach(i=>{if(i.g.parent)i.g.parent.remove(i.g);});if(k.rep)k.rep.forEach(r=>{if(player.car!==r.v)removeVehicle(r.v);});}};}

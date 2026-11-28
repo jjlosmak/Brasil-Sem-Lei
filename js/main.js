@@ -53,6 +53,7 @@ function getInteraction(){if(uiMode||!started)return null;if(indoor)return inter
 
 // ---------- jogador ----------
 function updatePlayer(dt){
+  if(player.storyMotion)return;
   const k=c=>keys[c],w=WEAPONS[player.weapon];
   if(player.fireCD>0)player.fireCD-=dt;player.recoil=Math.max(0,player.recoil-dt*8);if(player.flashT>0)player.flashT-=dt;if(knockT>0)knockT-=dt;
   if(player.reload>0){player.reload-=dt;if(player.reload<=0){const i=player.weapon,n=Math.min(WEAPONS[i].clipSize-player.clip[i],player.ammo[i]);player.clip[i]+=n;player.ammo[i]-=n;beep(700,0.04,'square',0.06);}}
@@ -230,9 +231,9 @@ function drawMinimap(){
 let dragging=false;
 addEventListener('keydown',e=>{keys[e.code]=true;
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.code))e.preventDefault();if(e.repeat)return;
-  if(uiMode==='cutscene'){if(['Enter','Escape','Space'].includes(e.code))endCutscene();return;}
+  if(uiMode==='cutscene'){if(['Enter','Space'].includes(e.code)){keys[e.code]=false;advanceCutscene();}return;}
   if(e.code==='KeyV'&&!uiMode&&player.car){carCamInt=!carCamInt;if(carCamInt){camYaw=player.car.heading;camPitch=0.03;}$('btnCam').textContent='🎥 Câmera do carro: '+(carCamInt?'Interna':'Externa');return;}
-  if(uiMode==='dialog'){if(['Space','Enter','KeyE'].includes(e.code))dialogAdvance();const n=['Digit1','Digit2','Digit3','Digit4'].indexOf(e.code);if(n>=0&&dlg&&dlg.choiceOn&&dlg.choices[n])closeDialog(dlg.choices[n].fn);return;}
+  if(uiMode==='dialog'){if(['Space','Enter','KeyE'].includes(e.code)){keys[e.code]=false;dialogAdvance();}const n=['Digit1','Digit2','Digit3','Digit4'].indexOf(e.code);if(n>=0&&dlg&&dlg.choiceOn&&dlg.choices[n])closeDialog(dlg.choices[n].fn);return;}
   if(uiMode==='menu'){if(['Escape','KeyE','Backspace'].includes(e.code))closeShop();else if(e.code==='Enter')buySelected();return;}
   if(!started||paused)return;
   if(e.code==='KeyF')interact();if(e.code==='KeyE'){const it=getInteraction();if(it&&it.fn)it.fn();}
@@ -248,7 +249,7 @@ cvs.addEventListener('mousedown',e=>{if(!started)return;if(stage.active){stageDr
 addEventListener('mouseup',e=>{if(stage.drag)stageDragEnd();dragging=false;if(e.button===0)mouseL=false;if(e.button===2)mouseR=false;});
 cvs.addEventListener('wheel',e=>{if(stage.active){stageZoom(e.deltaY);return;}if(started&&!paused&&!uiMode)cycleWeapon(e.deltaY>0?1:-1);},{passive:true});
 $('dialog').addEventListener('click',()=>{if(uiMode==='dialog'&&!(dlg&&dlg.choiceOn))dialogAdvance();});
-$('skip').addEventListener('click',e=>{e.stopPropagation();endCutscene();});
+$('skip').addEventListener('click',e=>{e.stopPropagation();advanceCutscene();});
 $('shopClose').addEventListener('click',e=>{e.stopPropagation();closeShop();});
 $('shopBuyBtn').addEventListener('click',e=>{e.stopPropagation();buySelected();});
 $('shopUndo').addEventListener('click',e=>{e.stopPropagation();undoPreview();});
@@ -306,7 +307,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(0.05,(now-last)
   if(stage.active){updateStage(dt);renderer.render(stage.scene,stage.cam);}else renderer.render(scene,camera);drawMinimap();}
 init();requestAnimationFrame(loop);
 function tick(n){for(let i=0;i<n;i++){const dt=1/60;T+=dt;step(dt);updateDialog(dt);if(uiMode==='cutscene')updateCutscene(dt);else updateCamera(dt);}placeSky();glowT=0;updateLampGlow(0.016);updateHUD(0.016);renderer.render(scene,camera);}
-window.__game={tick,get player(){return player;},vehicles,peds,props,keys,startGame,interact,attack,giveWeapon,selectWeapon,openShop,closeShop,talkTo,STORY,SIDE,startMission,endCutscene,dialogAdvance,closeDialog,
+window.__game={tick,get player(){return player;},vehicles,peds,props,keys,startGame,interact,attack,giveWeapon,selectWeapon,openShop,closeShop,talkTo,STORY,SIDE,startMission,endCutscene,advanceCutscene,dialogAdvance,closeDialog,get cut(){return cut;},
   explode,damageCar,setWeather(i){setWeather(i,true);updateWeather(0.016,false);updateEnv();},setTime(h){tod=h;updateEnv();},get uiMode(){return uiMode;},get mission(){return mission;},
   get money(){return money;},set money(v){money=v;},get story(){return story;},set story(v){story=v;},get wanted(){return wanted;},set wanted(v){wanted=v;},get heat(){return heat;},setAim(v){mouseR=v;},setCam(y,p){camYaw=y;camPitch=p;},
   lightState,npcEnt,SHOPS_AT,INTERIORS,enterInterior,exitInterior,get indoor(){return indoor;},get sideDone(){return sideDone;},sideFor,HOTDOGS,getInteraction,get dlg(){return dlg;},get menu(){return menu;},renderShop};

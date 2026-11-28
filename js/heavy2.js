@@ -37,7 +37,7 @@ function makeHeavy2(type,color){const H=HEAVY2[type],g=new THREE.Group(),bg=new 
   const chassis=(z0,z1)=>add(W-0.5,0.3,z1-z0,TRIM,0,0.72,(z0+z1)/2);
   let C,top;
   if(type==='micro'||type==='rodoviario'){const coach=type==='rodoviario',Ht=coach?3.55:2.95,wb=coach?1.15:0.75;
-    add(W,wb,L-0.1,body,0,0.45+wb/2,0,bg,true);add(W,coach?1.25:1.1,L-0.3,GLASS_DARK,0,0.45+wb+(coach?0.62:0.55),0.1);add(W,Ht-(0.45+wb+(coach?1.25:1.1)),L-0.1,body,0,(Ht+0.45+wb+(coach?1.25:1.1))/2,0,bg,true);
+    add(W,wb,L-0.1,body,0,0.45+wb/2,0,bg,true);for(const side of [-1,1])add(0.025,coach?1.25:1.1,L-0.3,GLASS_DARK,side*(hw-0.015),0.45+wb+(coach?0.62:0.55),0.1);add(W-0.06,coach?1.25:1.1,0.025,GLASS_DARK,0,0.45+wb+(coach?0.62:0.55),r-0.06);add(W,Ht-(0.45+wb+(coach?1.25:1.1)),L-0.1,body,0,(Ht+0.45+wb+(coach?1.25:1.1))/2,0,bg,true);
     for(let z=f+1.6;z<r-0.6;z+=coach?1.6:1.25)for(const s of[-1,1])add(0.06,coach?1.25:1.1,0.09,body,s*hw,0.45+wb+(coach?0.62:0.55),z);
     const ws=add(W-0.1,coach?1.6:1.35,0.06,GLASS_MAT,0,coach?2.1:1.75,f+0.05);ws.rotation.x=coach?-0.08:0;
     add(W+0.02,0.14,L-0.2,M(coach?0x1d4fa0:0xf2c230),0,0.45+wb-0.1,0,det);for(const s of[-1,1]){const hl=plane(0.44,0.18,lightMat('h','slim'),s*(hw-0.34),0.85,f-0.006,Math.PI);hl.scale.x=s;}
