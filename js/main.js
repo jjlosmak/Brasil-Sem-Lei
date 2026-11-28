@@ -92,7 +92,8 @@ function updatePlayer(dt){
   if(player.hitPending>0){player.hitPending-=dt;if(player.hitPending<=0)meleeHit();}
   let pose='none';
   if(player.talking||player.emo)pose=emoPose(player.emo,player.talking);else if(w.melee)pose=player.weapon===1?'bat':(player.act>0?'punch':'none');else if(w.throw)pose=player.act>0?'throw':'none';else if(aiming||player.faceT>0)pose=w.pose;
-  if(player.down<=0&&player.getup<=0)animPerson(player,dt,{speed:player.onGround?hs:0,air:!player.onGround,run:hs>6,pose,act:player.act,aimPitch:(camPitch-0.12)*0.9,recoil:player.recoil});}
+  if(player.down<=0&&player.getup<=0)animPerson(player,dt,{speed:player.onGround?hs:0,air:!player.onGround,run:hs>6,pose,act:player.act,aimPitch:(camPitch-0.12)*0.9,recoil:player.recoil});
+  if(typeof phoneArm==='function')phoneArm(dt);}
 
 // ---------- câmera ----------
 const camRay=new THREE.Raycaster(),tmpV=new THREE.Vector3(),tgtV=new THREE.Vector3(),smF=new THREE.Vector3(),camGoal=new THREE.Vector3(),lookGoal=new THREE.Vector3(),lookCur=new THREE.Vector3();

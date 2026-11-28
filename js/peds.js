@@ -90,6 +90,13 @@ function tryTask(p){const cand=[];
   if(poi.type==='bench')poi.bench.used=p;if(poi.type==='hotdog')poi.hd.busy=p;
   p.task={poi,phase:'go',t:0};p.state='task';p.tgt={x:poi.x,z:poi.z};return true;}
 
+// ---------- desvio: quem vem de frente na calçada faz cada um ir para um lado ----------
+const _av={x:0,z:0};
+function pedAvoid(p,ux,uz){let ax=0,az=0;const chk=(ox,oz,w)=>{const rx=ox-p.pos.x,rz=oz-p.pos.z;if(Math.abs(rx)>2||Math.abs(rz)>2)return;const ah=rx*ux+rz*uz;if(ah<=0.05||ah>1.9)return;
+    const lat=rx*uz-rz*ux;if(Math.abs(lat)>0.75)return;const side=lat>=0?-1:1,k=(1-ah/1.9)*w;ax+=uz*side*k;az+=-ux*side*k;};
+  for(const o of peds){if(o===p||o.inside||o.inCar||o.down>0||!o.group.visible)continue;chk(o.pos.x,o.pos.z,1.3);}
+  if(!player.car)chk(player.pos.x,player.pos.z,1.5);
+  const nx=ux+ax,nz=uz+az,l=Math.hypot(nx,nz)||1;_av.x=nx/l;_av.z=nz/l;return _av;}
 // ---------- atualização ----------
 let chatTimer=1;
 function updatePeds(dt){
@@ -117,7 +124,7 @@ function updatePeds(dt){
     let sp=0,pose='none';
     if(p.state==='handsup'){p.timer-=dt;pose='handsup';if(p.timer<=0){p.state='walk';p.flee=7;if(!p.line)assignPedPath(p);}}
     else if(p.state==='static'){const h=p.home,dx=h.x-p.pos.x,dz=h.z-p.pos.z,d=Math.hypot(dx,dz);
-      if(d>0.4){sp=1.6;p.pos.x+=dx/d*sp*dt;p.pos.z+=dz/d*sp*dt;p.group.rotation.y+=wrapAng(Math.atan2(-dx,-dz)-p.group.rotation.y)*Math.min(1,dt*8);}
+      if(d>0.4){sp=1.6;const av=d>1.2&&near?pedAvoid(p,dx/d,dz/d):{x:dx/d,z:dz/d};p.pos.x+=av.x*sp*dt;p.pos.z+=av.z*sp*dt;p.group.rotation.y+=wrapAng(Math.atan2(-dx,-dz)-p.group.rotation.y)*Math.min(1,dt*8);}
       else{p.group.rotation.y+=wrapAng((p.faceOverride!=null?p.faceOverride:h.face)-p.group.rotation.y)*Math.min(1,dt*5);pose=p.handsup?'handsup':p.emo?emoPose(p.emo,p.talking):p.talking?'talk':(p.wave?'wave':'none');}}
     else if(p.state==='waitCross'){if(pedCanCross(p.cross.alongX))p.state='walk';else{const dx=p.tgt.x-p.pos.x,dz=p.tgt.z-p.pos.z;p.group.rotation.y+=wrapAng(Math.atan2(-dx,-dz)-p.group.rotation.y)*Math.min(1,dt*5);}}
     else if(p.state==='chat'){p.talkT-=dt;pose='talk';if(p.chat){const o=p.chat;p.group.rotation.y+=wrapAng(Math.atan2(-(o.pos.x-p.pos.x),-(o.pos.z-p.pos.z))-p.group.rotation.y)*Math.min(1,dt*6);}
@@ -138,7 +145,7 @@ function updatePeds(dt){
           else if(tk.poi.type==='hotdog'){say(p,mpick(LINES.hotdogAsk));}
           else{p.inside=true;p.group.visible=false;tk.dur=5+Math.random()*6;}}
         else pedArrive(p);}
-      else{sp=p.flee>0?4.8:p.speed*(Wc.rain>0.4&&!p.umb?1.8:1)*(p.cross?1.3:1);p.pos.x+=dx/d*sp*dt;p.pos.z+=dz/d*sp*dt;
+      else{sp=p.flee>0?4.8:p.speed*(Wc.rain>0.4&&!p.umb?1.8:1)*(p.cross?1.3:1);const av=near&&!p.cross?pedAvoid(p,dx/d,dz/d):{x:dx/d,z:dz/d};p.pos.x+=av.x*sp*dt;p.pos.z+=av.z*sp*dt;
         p.group.rotation.y+=wrapAng(Math.atan2(-dx,-dz)-p.group.rotation.y)*Math.min(1,dt*8);}}
     if(p.state!=='sit')p.pos.y=groundY(p.pos.x,p.pos.z);
     // esbarrão com o jogador

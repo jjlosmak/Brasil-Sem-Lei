@@ -13,7 +13,7 @@ Este é o mapa para continuar o projeto (em casa ou em outra sessão).
 
 1. Baixar/atualizar o projeto: `git clone https://github.com/jjlosmak/Brasil-Sem-Lei.git` (ou `git pull` se já tiver a pasta).
 2. Rodar: `python -m http.server 8765` dentro da pasta e abrir http://localhost:8765 (precisa de internet para o Three.js).
-3. Ao mudar arquivos `.js`, aumentar o número `?v=` nas tags `<script>` do `index.html` (hoje `v=29`), senão o navegador usa a versão antiga.
+3. Ao mudar arquivos `.js`, aumentar o número `?v=` nas tags `<script>` do `index.html` (hoje `v=30`), senão o navegador usa a versão antiga.
 4. Para pedir ao Claude que continue: "Leia PEDIDOS.md, FEITO.md e PLANO.md e faça a próxima etapa".
 
 ### Mapa rápido do código
@@ -135,3 +135,4 @@ Obra evolutiva com Marcos, padaria com o Seu Jorge, 10 moradores na Vila + Seu F
 | 7 | `55609be` | Celular com 7 apps, ligações, GPS no minimapa, VaiJá, Garagem, Eon Charge, Mercado Automotivo |
 | 8 | `9fc5d21` | Concessionárias (3), test-drive, financiamento, venda, garagem múltipla, rodas/suspensão/película/placa |
 | 8.5 | (este commit) | Carros realistas low-poly: 10 modelos com perfil de carro de verdade |
+| correções | (este commit) | Desvio entre pedestres, VaiJá no semáforo, Lucas segurando o celular |

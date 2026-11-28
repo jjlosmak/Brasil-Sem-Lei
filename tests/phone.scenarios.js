@@ -1,10 +1,10 @@
 (() => {
  const results=[];function check(name,fn){try{const value=fn();if(value===false)throw Error('false');results.push({name,ok:true});}catch(e){results.push({name,ok:false,error:e.stack});}}
- function reset(){if(player.car)exitCar();if(ride)cancelRide();if(call)endCall(false);closeCell();mission=null;story=42;wanted=0;crimeCD=0;policeAlertUntil=0;uiMode=null;indoor=null;setMap('porto');player.hp=100;player.vel.set(0,0,0);player.pos.set(0,0,-140);gps.target=null;psubQ.length=0;psubCur=null;}
+ function reset(){paused=false;if(player.car)exitCar();if(ride)cancelRide();if(call)endCall(false);closeCell();mission=null;story=42;wanted=0;crimeCD=0;policeAlertUntil=0;uiMode=null;indoor=null;setMap('porto');player.hp=100;player.vel.set(0,0,0);player.pos.set(0,0,-140);gps.target=null;psubQ.length=0;psubCur=null;}
  const run=(sec,fn,dt)=>{dt=dt||1/30;for(let i=0;i<sec/dt;i++){T+=dt;step(dt);if(fn&&fn())return true;}return false;};
  const key=code=>dispatchEvent(new KeyboardEvent('keydown',{code}));
  reset();
- check('C opens the phone with the seven apps and closes it again',()=>{reset();key('KeyC');if(!cell.open||uiMode!=='phone')throw Error('not open');const apps=$('cellScreen').querySelectorAll('.ph-app').length;key('KeyC');return apps===7&&!cell.open&&uiMode===null;});
+ check('C opens the phone with the seven apps and closes it again',()=>{reset();key('KeyC');if(!cell.open||uiMode!=='phone')throw Error('not open: uiMode='+uiMode+' paused='+paused+' started='+started+' open='+cell.open+' indoor='+indoor);const apps=$('cellScreen').querySelectorAll('.ph-app').length;key('KeyC');return apps===7&&!cell.open&&uiMode===null;});
  check('Number keys open apps and Escape goes back home',()=>{reset();openCell();key('Digit3');if(cell.app!=='gps')throw Error(cell.app);key('Escape');const home=cell.app==='home';closeCell();return home;});
  check('Every story message is kept in the Messages history with unread badge',()=>{reset();const n=LIFE.phone.msgs.length;phoneMsg('Rafael','Teste de mensagem',2);if(LIFE.phone.msgs.length!==n+1||LIFE.phone.msgs[0].read)throw Error('not stored');
    openCell();const badge=!!$('cellScreen').querySelector('.ph-ic i');cellGo('msgs');const shown=$('cellScreen').textContent.includes('Teste de mensagem');closeCell();return badge&&shown&&LIFE.phone.msgs[0].read;});
@@ -29,14 +29,20 @@
  check('Used car market: same ads all day, new ads the next day, and the car can be bought',()=>{reset();money=99999;const a1=JSON.stringify(marketAds());if(JSON.stringify(marketAds())!==a1)throw Error('ads changed');LIFE.day++;const a2=JSON.stringify(marketAds());LIFE.day--;if(a1===a2)throw Error('no new ads');
    const ad=marketAds().find(a=>a.map==='porto');showAdCar(ad);if(!adCar)throw Error('no car');player.pos.set(adCar.pos.x+1.5,0,adCar.pos.z);const it=adInteraction(player.pos);it.fn();return myCar&&myCar.owned&&myCar.type===ad.type&&!adCar;});
  check('Ride car cannot be stolen and a for-sale car cannot be driven away',()=>{reset();const v=spawnVehicle({x:5,z:-140,type:'popular',mode:'parked',fixed:true});v.rideCar=true;enterCar(v);const a=player.car!==v;v.rideCar=false;v.forSale={};enterCar(v);const b=player.car!==v;removeVehicle(v);return a&&b&&wanted===0;});
- check('PRONTO QUANDO: wake up at home, get a message, call an electric VaiJá and reach the GPS destination',()=>{reset();money=500;LIFE.phone.wakeDay=0;const h=SHOPS_AT.house;player.pos.set(h.x+1.2,0,h.z+2.5);tod=8;phoneWake();
+ check('PRONTO QUANDO: wake up at home, get a message, call an electric VaiJá and reach the GPS destination',()=>{reset();const msgs=[];const sm=window.showMsg;window.showMsg=function(t){msgs.push(t);return sm.apply(this,arguments);};money=500;LIFE.phone.wakeDay=0;const h=SHOPS_AT.house;player.pos.set(h.x+1.2,0,h.z+2.5);tod=8;phoneWake();
    if(!LIFE.phone.msgs[0]||LIFE.phone.msgs[0].from!==CAST.marta.name)throw Error('no wake-up message');
    const dest=gpsPlaces().find(p=>p.name==='Hospital Municipal');setGps(dest);requestRide('ev',gps.target);if(!ride||!CATALOG[ride.v.type].ev)throw Error('no electric ride');const m0=money;
    if(!run(150,()=>ride&&ride.state==='waiting'))throw Error('driver never arrived: '+rideStatus());player.pos.set(ride.v.pos.x-2,0,ride.v.pos.z);rideInteraction(player.pos).fn();
    if(!player.car||!player.car.autopilot)throw Error('not riding');if(!run(200,()=>!ride))throw Error('never arrived: '+rideStatus()+' at '+Math.round(focusDist(dest.x,dest.z))+'m');
-   const d=focusDist(dest.x,dest.z);if(!(!player.car&&d<30&&money<m0))throw Error('car='+!!player.car+' d='+Math.round(d)+' money '+m0+'->'+money);return true;});
+   window.showMsg=sm;const d=focusDist(dest.x,dest.z);if(!(!player.car&&d<30&&money<m0))throw Error('car='+!!player.car+' d='+Math.round(d)+' money '+m0+'->'+money+' msgs='+msgs.slice(-5).join(' / '));return true;});
  check('VaiJá also works in Vila Aurora (mototáxi)',()=>{reset();setMap('vila');money=500;player.pos.set(-60,0,VZ+13.4);const dest={x:40,z:VZ+26.9,name:'Mototáxi teste',map:'vila'};gps.target=dest;requestRide('moto',dest);
    if(!run(120,()=>ride&&ride.state==='waiting'))throw Error('no pickup: '+rideStatus());player.pos.set(ride.v.pos.x,0,ride.v.pos.z+1.5);boardRide();const ok=run(120,()=>!ride);const info=ride?rideStatus()+' v='+[ride.v.pos.x|0,(ride.v.pos.z-VZ)|0,ride.v.ri,ride.v.mode,ride.v.speed.toFixed(1)]+' route='+JSON.stringify(ride.v.route.map(p=>[p.x|0,(p.z-VZ)|0])):'';const d=focusDist(dest.x,dest.z);setMap('porto');if(!ok||d>=25)throw Error('ok='+ok+' d='+(d|0)+' '+info);return true;});
  check('Phone history survives save and load',()=>{reset();phoneMsg('Helena','Guarda isso',2);saveGame(true);LIFE.phone.msgs=[];applySave(readSave());return LIFE.phone.msgs.some(m=>m.text==='Guarda isso');});
+ check('Lucas holds the phone: in front when the app is open, at the ear during a call, put away after',()=>{reset();openCell();for(let i=0;i<20;i++){T+=1/30;updatePlayer(1/30);}const look=phoneMesh.visible&&player.armL.rotation.x>1;closeCell();
+   incomingCall('marta',[['marta','Oi, filho. Tudo bem por aí?']]);answerCall();for(let i=0;i<20;i++){T+=1/30;updatePlayer(1/30);}const ear=phoneMesh.visible&&player.armL.rotation.x>2.3;endCall(false);for(let i=0;i<30;i++){T+=1/30;updatePlayer(1/30);}return look&&ear&&!phoneMesh.visible;});
+ check('VaiJá driver stops at a red light and goes again on green',()=>{reset();const v=spawnVehicle({x:-60,z:28+LANE,heading:-Math.PI/2,type:'popular',mode:'route',fixed:true});v.rideCar=true;v.driver=true;v.route=[{x:-10,z:28+LANE},{x:60,z:28+LANE}];v.ri=0;v.routeSpeed=11;
+   for(const o of vehicles)if(o!==v&&Math.abs(o.pos.z-30)<6&&o.pos.x>-70&&o.pos.x<10)o.pos.z+=40;for(const p of peds)if(Math.abs(p.pos.z-30)<4&&p.pos.x>-70&&p.pos.x<10)p.pos.z+=12;
+   TL.t=1;let stopped=false,minS=1e9;for(let i=0;i<300;i++){T+=1/30;TL.t=1;step(1/30);const s=-28-v.pos.x;if(s<minS)minS=s;if(Math.abs(v.speed)<0.3&&s>10)stopped=true;}
+   if(!stopped||minS<9)throw Error('did not stop (closest '+minS.toFixed(1)+' m)');TL.t=11;run(4,()=>v.pos.x>-20);const went=v.pos.x>-25;removeVehicle(v);return went;});
  reset();return results;
 })()

@@ -248,3 +248,13 @@ O plano detalhado, em ordem, está em [PLANO.md](PLANO.md).
 - Ainda no modelo antigo: Besouro, Lotação (Kombi), esportivos, van e veículos pesados.
 
 **Validação:** testes de montagem, pintura, rodas, porta e interior de todos os modelos novos; presença nas lojas e no trânsito; reaproveitamento da geometria. Suíte total: 101 testes. Capturas conferidas de todos os modelos (frente, traseira, lateral) e da câmera interna.
+
+---
+
+## Correções menores (27/11/2026, noite) ✅
+
+- **Pedestres e moradores desviam uns dos outros:** quem vem de frente na calçada (inclusive o Lucas) faz cada um ir um pouco para o seu lado, em vez de trombar e ser empurrado. Vale para os moradores andando pela rotina e para os pedestres comuns.
+- **Motorista do VaiJá respeita semáforo:** em Porto Dourado, o carro de aplicativo para antes da faixa no amarelo e no vermelho e segue no verde, como o resto do trânsito.
+- **Lucas segurando o celular:** com um app aberto, o celular aparece na mão esquerda, com a tela acesa, na frente do corpo. Numa ligação, a mão vai até a orelha. Ao fechar, o celular some. Dentro do carro nada muda.
+
+**Validação:** 3 testes novos (dois moradores vindo de frente nunca chegam a menos de 62 cm e chegam ao destino; VaiJá para no vermelho a mais de 9 m do cruzamento e sai no verde; celular na mão e na orelha). Os testes de tiro agora tiram o trânsito do caminho na hora do disparo, para não falharem por azar. Suíte total: 104 testes, cinco vezes seguidas sem falha. Capturas conferidas das duas poses do celular.

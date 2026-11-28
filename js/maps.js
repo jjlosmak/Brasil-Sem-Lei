@@ -138,7 +138,11 @@ function aiRoute(v,dt){const r=v.route,t=r[v.ri%r.length],dx=t.x-v.pos.x,dz=t.z-
   const fx=-Math.sin(v.heading),fz=-Math.cos(v.heading);let block=1e9;const chk=(x,z,w)=>{const rx=x-v.pos.x,rz=z-v.pos.z,ah=rx*fx+rz*fz;if(ah>0&&ah<10&&Math.abs(rx*fz-rz*fx)<w)block=Math.min(block,ah);};
   if(!player.car)chk(player.pos.x,player.pos.z,1.6);if(!(v.passT>T))for(const o of vehicles)if(o!==v&&Math.abs(o.pos.z-v.pos.z)<12&&Math.abs(o.pos.x-v.pos.x)<12)chk(o.pos.x,o.pos.z,2.2);   // passT: contornando um carro parado
   for(const p of peds)if(p.down<=0&&Math.abs(p.pos.z-v.pos.z)<10&&Math.abs(p.pos.x-v.pos.x)<10)chk(p.pos.x,p.pos.z,1.4);
-  if(block<1e9)ts=Math.min(ts,Math.max(0,(block-4.5)*1.3));driveCar(v,clamp((ts-v.speed)*0.5,-1,1),clamp(diff*2.5,-1,1),false,dt);}
+  if(block<1e9)ts=Math.min(ts,Math.max(0,(block-4.5)*1.3));
+  // carro de aplicativo em Porto Dourado: para antes da faixa quando o sinal do seu eixo não está verde
+  if(v.rideCar&&regionOf(v.pos.x,v.pos.z)==='porto'){const ew=Math.abs(fx)>Math.abs(fz),st=lightState(ew?'EW':'NS');v.atLight=false;
+    if(st!=='G')for(const n of NODES){const rx=n.x-v.pos.x,rz=n.z-v.pos.z,s=rx*fx+rz*fz;if(s<13||s>36||Math.abs(rx*fz-rz*fx)>6)continue;if(st==='R'||s>19){ts=Math.min(ts,Math.max(0,(s-15)*1.1));v.atLight=s<20;}break;}}
+  driveCar(v,clamp((ts-v.speed)*0.5,-1,1),clamp(diff*2.5,-1,1),false,dt);}
 function spawnPoliceMap(minD,mode){const M2=MAPS[curMap];if(!M2||!M2.police)return null;const f=focusPos();const c=M2.police.filter(p=>Math.hypot(p.x-f.x,p.z-f.z)>minD*0.6);if(!c.length)return null;
   const p=mpick(c);if(!freeSpot(p.x,p.z,6))return null;const v=spawnVehicle({x:p.x,z:p.z,heading:p.h,mode:mode==='civ'?'route':mode,type:'police'});v.driver=true;if(mode==='civ'){v.route=M2.route;v.ri=0;}return v;}
 function spawnMapLife(){

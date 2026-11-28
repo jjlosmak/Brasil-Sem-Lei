@@ -226,3 +226,13 @@ function updatePhone(dt){updateCall(dt);updateGps(dt);updateRide(dt);
   if(cell.open){cell.rt=(cell.rt||0)-dt;if(cell.rt<=0){cell.rt=1;if(['home','vaija','eon','garage'].includes(cell.app))renderCell();}}
   const P=LIFE.phone,h=gameHours();if(!P.nextCallH||P.nextCallH<h-30)P.nextCallH=h+3+Math.random()*6;
   if(h>=P.nextCallH&&tod>=8.5&&tod<21&&!mission&&!uiMode&&!call&&!indoor){if(P.lastCallDay!==LIFE.day&&ambientCall())P.lastCallDay=LIFE.day;P.nextCallH=h+10+Math.random()*10;}}
+
+// ---------- Lucas segurando o celular: olhando a tela (app aberto) ou no ouvido (ligação) ----------
+let phoneMesh=null,phoneBlend=0;
+function phoneArm(dt){if(!phoneMesh){phoneMesh=new THREE.Group();addMesh(G(0.09,0.17,0.025),M(0x15171c),0,0,0,false,false,phoneMesh);
+    addMesh(new THREE.PlaneGeometry(0.075,0.15),M(0x6aa8ff,'paint',{emissive:0x2a6ad0,emissiveIntensity:0.9}),0,0,-0.014,false,false,phoneMesh).rotation.y=Math.PI;
+    phoneMesh.position.set(0,-0.04,-0.06);phoneMesh.rotation.x=-0.3;player.handL.add(phoneMesh);}
+  const mode=player.car||player.down>0?null:call&&call.state==='talk'?'ear':cell.open?'look':null;phoneBlend=clamp(phoneBlend+(mode?dt:-dt)*5,0,1);phoneMesh.visible=phoneBlend>0.05;
+  if(phoneBlend<=0)return;const ear=mode==='ear'||(!mode&&phoneMesh.userData.ear);phoneMesh.userData.ear=ear;
+  const lx=ear?2.75:1.15,lz=ear?0.28:0.3;player.armL.rotation.x=lerp(player.armL.rotation.x,lx,phoneBlend);player.armL.rotation.z=lerp(player.armL.rotation.z,lz,phoneBlend);
+  phoneMesh.rotation.y=ear?1.3:0;if(!ear)player.neck.rotation.x+=0.3*phoneBlend;}
