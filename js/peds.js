@@ -165,6 +165,6 @@ function updatePeds(dt){
   // conversas aleatórias
   chatTimer-=dt;if(chatTimer<=0){chatTimer=1.2;const a=mpick(peds);
     if(a&&a.state==='walk'&&a.role==='civ'&&a.flee<=0&&a.group.visible){const b=peds.find(o=>o!==a&&o.state==='walk'&&o.role==='civ'&&o.flee<=0&&Math.hypot(o.pos.x-a.pos.x,o.pos.z-a.pos.z)<3);
-      if(b){const tm=5+Math.random()*3;a.state=b.state='chat';a.chat=b;b.chat=a;a.talkT=b.talkT=tm;say(a,mpick(LINES.chatA));setTimeout(()=>say(b,mpick(LINES.chatB)),1400);}}
+      if(b){if(typeof startPedChat==='function')startPedChat(a,b);else{const tm=5+Math.random()*3;a.state=b.state='chat';a.chat=b;b.chat=a;a.talkT=b.talkT=tm;say(a,mpick(LINES.chatA));setTimeout(()=>say(b,mpick(LINES.chatB)),1400);}}}
     if(Wc.rain>0.5&&Math.random()<0.1){const r=mpick(peds);if(r&&r.group.visible&&r.role==='civ')say(r,mpick(LINES.rain));}}
   updateBubbles(dt);}

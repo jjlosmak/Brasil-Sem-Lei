@@ -120,6 +120,7 @@ Obra evolutiva com Marcos, padaria com o Seu Jorge, 10 moradores na Vila + Seu F
 ## Pendências e ajustes conhecidos (fazer quando passar por perto)
 - Jogar a campanha inteira à mão e ajustar posições, ritmo e dificuldade das 42 missões.
 - Figurantes sem rosto animado (decisão de desempenho; reavaliar se o PC aguentar).
+- Conversas dos figurantes: 25 roteiros por contexto (ver FEITO.md, "Mundo mais vivo"); dá para ampliar com as notícias da Etapa 12.
 - Circulação de figurantes ganhou sentidos, faixas, pausas e trechos variados; navegação completa dos moradores persistentes continua na Etapa 6.
 - Trânsito com ônibus/caminhões pode cortar esquinas.
 - Trilha sonora e dublagem inexistentes (legendas usam tempo estimado).
@@ -143,3 +144,4 @@ Obra evolutiva com Marcos, padaria com o Seu Jorge, 10 moradores na Vila + Seu F
 | 9 | (este commit) | Som de motor por veículo, híbrido, amassados, queda da moto, colisão de longos, passageiros comentando, linha de ônibus 230, 7 pesados novos, Besouro/Lotação/van em bloco |
 | 10 | (este commit) | Marina, navio, açude, 4 barcos pilotáveis, pesca com 14 espécies, app Pesca, "A última pescaria" e pescaria com o Gabriel |
 | 11 | (este commit) | Sítio Boa Esperança, trator/colheitadeira/basculante, 5 culturas com irrigação e dias, Cooperativa, AgroGestão, trabalhadores, final D |
+| mundo vivo | (este commit) | Conversas com pergunta e resposta por contexto, moradores conversando pelo nome, bichos, vendedores, dominó, corredores, crianças com bola, detalhes e aspersores do sítio |

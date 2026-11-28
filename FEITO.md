@@ -335,3 +335,60 @@ O plano detalhado, em ordem, está em [PLANO.md](PLANO.md).
 **Validação:** 13 testes novos (`tests/farm.scenarios.js`): sítio montado, sem cactos nos talhões, compra na porteira liberando as máquinas, arar com o trator, plantar cobrando a semente uma vez só, crescimento só com irrigação ou chuva, colheita só com a colheitadeira, caminhão carregando no silo e vendendo na Cooperativa com a caçamba levantando, venda na porteira a 70%, trabalhadores fazendo o ciclo e recebendo, trabalhador sem salário pedindo as contas, app AgroGestão e final D. Um teste pegou um erro de verdade: a semente era cobrada várias vezes enquanto o trator entrava no talhão. Suíte total: 154 testes, três vezes seguidas sem falha. Capturas conferidas do sítio à venda, da visão geral com as culturas, do galpão com as máquinas e do trator arando.
 
 **Limites:** colheita sem animação de grãos saindo; não há gado ou outros animais no sítio.
+
+---
+
+## Mundo mais vivo (pedido de 28/11/2026, antes da Etapa 12) ✅
+
+- **Conversas com sentido** (`js/life2.js`): antes, um pedestre falava uma frase sorteada e o outro respondia outra frase sorteada, sem ligação ("Tudo bem?" → "Dizem que é perigoso…"). Agora cada conversa é um **roteiro de pergunta e resposta** (3 a 4 falas, alternando), escolhido pelo **contexto**:
+  - **hora do dia** (bom dia e padaria de manhã, "vou pra casa" à noite);
+  - **clima** (guarda-chuva esquecido na chuva, calor no sol);
+  - **dia da semana** (o jogo de ontem na segunda, planos de fim de semana);
+  - **cidade** (praia, navio e ônibus 230 em Porto; açude seco e missa em São Bento; obra e padaria na Vila);
+  - **o que aconteceu no jogo** (sirenes depois de uma perseguição, gangue do Vulto ou Grupo Ferraz conforme a história, o barco do Seu Francisco depois da pescaria, o rapaz que comprou o Sítio Boa Esperança, a obra subindo ou pronta).
+  
+  São 25 roteiros, vários com variações.
+- **Moradores conversam entre si pelo nome** quando estão parados no mesmo lugar (bar, praça, padaria…). Eles se viram um para o outro e têm falas próprias: pedir café ao Zeca, pão ao Jorge, perguntar da obra ao Marcos, falar do Lucas, do tempo, pedir açúcar emprestado.
+- **Pedestres reagem ao Lucas:** cumprimentam quando você passa a pé ("Bom dia!", "Boa tarde!") e reclamam de quem passa voando de carro ("Isso aqui não é autódromo!").
+- **Bichos:**
+  - **passarinhos** em bando circulando sobre parques, praia e praças durante o dia;
+  - **pombos** ciscando nas praças, que voam quando você chega perto e voltam depois;
+  - **cachorros de rua** que latem quando você corre ou passa de carro perto;
+  - **gatos** pela cidade.
+- **No sítio:**
+  - **galinhas** que se espalham quando você chega e um **galo** que canta de madrugada;
+  - **três cabras** no curral com cocho de água;
+  - a **cachorra Pipoca**, que acompanha o Lucas pelo sítio quando ele é o dono.
+- **Vendedores com carrinho e horário:**
+  - **pipoca** no parque de Porto (9h–21h);
+  - **picolé** na orla, com sininho (9h–17h, sem chuva);
+  - **espetinho** na praça da Vila à noite, com fumaça da brasa (18h–23h30);
+  - **tapioca** na praça de São Bento de manhã (6h–11h).
+  
+  Cada um anuncia o que vende quando você passa perto, e comprar (E) recupera um pouco de vida.
+- **Gente fazendo coisas:**
+  - **dominó dos senhores** na praça de São Bento ("Bati!", "Passo.", barulho das pedras);
+  - **leitores de jornal** nos bancos dos parques de Porto;
+  - **corredores** na orla de manhã cedo e no fim da tarde;
+  - **crianças jogando bola** no campo da Vila no fim de semana à tarde (a bola vai de um para outro).
+- **Detalhes do sítio:**
+  - espantalho de chapéu de palha;
+  - fardos de feno ao lado do galpão;
+  - carrinho de mão e galinheiro;
+  - curral das cabras;
+  - varal com roupa balançando;
+  - **aspersores** em cada talhão, que giram e jogam água nos talhões irrigados de manhã.
+- **Varais** com roupa colorida atrás das casas de São Bento, balançando mais quando chove.
+
+**Validação:** 10 testes novos (`tests/life2.scenarios.js`):
+- conversa completa em ordem, com cada fala no roteiro certo;
+- contexto (sem "bom dia" à noite, papo de chuva quando chove, sirenes só depois de perseguição);
+- moradores conversando com os nomes;
+- pombos voando e voltando, cachorro latindo e galinhas fugindo;
+- vendedor no horário vendendo e fechado à noite;
+- reclamação do carro em alta velocidade;
+- dominó, jornal e corredores nos horários certos;
+- bola das crianças só no fim de semana;
+- detalhes e aspersores do sítio.
+
+Suíte total: 164 testes, três vezes seguidas sem falha. O teste do ônibus ganhou mais tempo para o trecho mais longo do circuito.
