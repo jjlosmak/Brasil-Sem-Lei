@@ -73,7 +73,10 @@ Veja [PLANO.md](PLANO.md): etapas em ordem, o que fazer em cada uma, onde mexer 
 ## Atualização dos jogadores (27/11/2026)
 
 - **V** alterna câmera interna/externa no carro ou na moto. O mouse permite olhar em volta.
-- **Entregas iFood:** procure a placa ao lado do Mercadinho 24H em Porto Dourado ou do Bar do Zeca na Vila Aurora. A pé, aperte **E** para trabalhar, retirar e entregar. São três pedidos em cinco minutos, com pagamento de $180 mais bônus pelo tempo restante.
+- **Entregas RangoJá:** procure a placa ao lado do Mercadinho 24H em Porto Dourado ou do Bar do Zeca na Vila Aurora (E, a pé) ou abra o app **RangoJá** no celular e fique online. No mesmo app dá para **pedir comida**: o motoboy leva até você e o lanche recupera a vida.
+- **Missões no celular:** missão nova chega como mensagem (aperte **C**). Em **Mensagens** ou no app **Missões**, use **Marcar no GPS**.
+- **VaiJá Motorista:** dentro de um carro, abra o app **VaiJá** e fique online para buscar passageiros e ganhar por corrida.
+- **Conserto na oficina:** perto do carro, aperte **E** e jogue o mini game (Espaço na faixa verde, setas na ordem dos fios ou Espaço repetido para desamassar).
 - Morte: alta na entrada do Hospital Municipal de Porto Dourado. Prisão: liberação na entrada da delegacia.
 - Os veículos mantêm marcas fictícias e estilo em blocos; foram incluídos hatch popular, sedã compacto e picape pequena.
 

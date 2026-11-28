@@ -4,8 +4,8 @@
  const run=(sec,fn,dt)=>{dt=dt||1/30;for(let i=0;i<sec/dt;i++){T+=dt;step(dt);if(fn&&fn())return true;}return false;};
  const key=code=>dispatchEvent(new KeyboardEvent('keydown',{code}));
  reset();
- check('C opens the phone with the seven apps and closes it again',()=>{reset();key('KeyC');if(!cell.open||uiMode!=='phone')throw Error('not open: uiMode='+uiMode+' paused='+paused+' started='+started+' open='+cell.open+' indoor='+indoor);const apps=$('cellScreen').querySelectorAll('.ph-app').length;key('KeyC');return apps===7&&!cell.open&&uiMode===null;});
- check('Number keys open apps and Escape goes back home',()=>{reset();openCell();key('Digit3');if(cell.app!=='gps')throw Error(cell.app);key('Escape');const home=cell.app==='home';closeCell();return home;});
+ check('C opens the phone with the nine apps and closes it again',()=>{reset();key('KeyC');if(!cell.open||uiMode!=='phone')throw Error('not open: uiMode='+uiMode+' paused='+paused+' started='+started+' open='+cell.open+' indoor='+indoor);const apps=$('cellScreen').querySelectorAll('.ph-app').length;key('KeyC');return apps===9&&!cell.open&&uiMode===null;});
+ check('Number keys open apps and Escape goes back home',()=>{reset();openCell();key('Digit4');if(cell.app!=='gps')throw Error(cell.app);key('Escape');const home=cell.app==='home';closeCell();return home;});
  check('Every story message is kept in the Messages history with unread badge',()=>{reset();const n=LIFE.phone.msgs.length;phoneMsg('Rafael','Teste de mensagem',2);if(LIFE.phone.msgs.length!==n+1||LIFE.phone.msgs[0].read)throw Error('not stored');
    openCell();const badge=!!$('cellScreen').querySelector('.ph-ic i');cellGo('msgs');const shown=$('cellScreen').textContent.includes('Teste de mensagem');closeCell();return badge&&shown&&LIFE.phone.msgs[0].read;});
  check('Incoming call rings; E answers and it plays as "TELEFONE" subtitles while walking',()=>{reset();incomingCall('marta',[['marta','Oi filho'],['lucas','Oi mãe']]);if(!$('callCard').classList.contains('on'))throw Error('no card');
@@ -41,8 +41,8 @@
  check('Lucas holds the phone: in front when the app is open, at the ear during a call, put away after',()=>{reset();openCell();for(let i=0;i<20;i++){T+=1/30;updatePlayer(1/30);}const look=phoneMesh.visible&&player.armL.rotation.x>1;closeCell();
    incomingCall('marta',[['marta','Oi, filho. Tudo bem por aí?']]);answerCall();for(let i=0;i<20;i++){T+=1/30;updatePlayer(1/30);}const ear=phoneMesh.visible&&player.armL.rotation.x>2.3;endCall(false);for(let i=0;i<30;i++){T+=1/30;updatePlayer(1/30);}return look&&ear&&!phoneMesh.visible;});
  check('VaiJá driver stops at a red light and goes again on green',()=>{reset();const v=spawnVehicle({x:-60,z:28+LANE,heading:-Math.PI/2,type:'popular',mode:'route',fixed:true});v.rideCar=true;v.driver=true;v.route=[{x:-10,z:28+LANE},{x:60,z:28+LANE}];v.ri=0;v.routeSpeed=11;
-   for(const o of vehicles)if(o!==v&&Math.abs(o.pos.z-30)<6&&o.pos.x>-70&&o.pos.x<10)o.pos.z+=40;for(const p of peds)if(Math.abs(p.pos.z-30)<4&&p.pos.x>-70&&p.pos.x<10)p.pos.z+=12;
+   const moved=vehicles.concat(peds).filter(o=>o!==v);moved.forEach(o=>o.pos.z+=900);try{
    TL.t=1;let stopped=false,minS=1e9;for(let i=0;i<300;i++){T+=1/30;TL.t=1;step(1/30);const s=-28-v.pos.x;if(s<minS)minS=s;if(Math.abs(v.speed)<0.3&&s>10)stopped=true;}
-   if(!stopped||minS<9)throw Error('did not stop (closest '+minS.toFixed(1)+' m)');TL.t=11;run(4,()=>v.pos.x>-20);const went=v.pos.x>-25;removeVehicle(v);return went;});
+   if(!stopped||minS<9)throw Error('did not stop (closest '+minS.toFixed(1)+' m)');TL.t=11;run(4,()=>v.pos.x>-20);const went=v.pos.x>-25;removeVehicle(v);return went;}finally{moved.forEach(o=>o.pos.z-=900);}});
  reset();return results;
 })()

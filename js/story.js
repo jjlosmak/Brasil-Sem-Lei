@@ -159,7 +159,7 @@ function blackText(text,s){const f=$('fade'),tt=$('travelTxt');f.style.opacity=1
 function storyDoorCheck(t){return !!(mission&&mission.kind==='story'&&mission.data.door===t)||(t==='penthouse'&&ST.chapter>=5);}
 
 // ---------- missões como definições do motor ----------
-function storyDef(d){return{name:String(d.n).padStart(2,'0')+' · '+d.name,ch:d.ch,at:d.at,auto:d.auto,story:true,
+function storyDef(d){return{name:String(d.n).padStart(2,'0')+' · '+d.name,ch:d.ch,at:d.at,auto:d.auto,story:true,src:d,
   start(m){m.data={i:-1,actors:{},cars:{},foes:[]};nextStep(m,d);},
   update(m,dt){const s=d.steps[m.data.i];if(!s)return;const h=STEP[s.t];if(!h||!h.update||h.update(m,s,dt))nextStep(m,d);},
   cleanup(m,ok){const k=m.data;for(const id in k.actors)if(!(ok&&d.keep&&d.keep.includes(id)))removePed(k.actors[id]);

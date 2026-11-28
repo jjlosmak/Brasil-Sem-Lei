@@ -108,6 +108,13 @@ canvas{display:block}
 #loading{color:#fff;font-size:18px}
 .keys{display:grid;grid-template-columns:repeat(3,auto);gap:5px 22px;margin-top:26px;color:#eee;font-size:13px;background:rgba(0,0,0,.45);padding:12px 18px;border:2px solid rgba(255,255,255,.3);animation:fadein 1s 1.6s backwards}
 .keys b{display:inline-block;min-width:54px;background:#fff;color:#000;padding:0 6px;margin-right:6px;text-align:center;border-bottom:3px solid #888}
+#repairMG{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:60;background:rgba(0,0,0,.35);font-family:'Segoe UI',Arial;color:#fff;touch-action:none}
+#repairMG.on{display:flex}.rmg-box{width:min(520px,92vw);background:#16191f;border:3px solid #3a3f4a;border-radius:16px;padding:18px 22px;box-shadow:0 18px 50px rgba(0,0,0,.6);text-align:center;transition:border-color .1s}
+.rmg-box.good{border-color:#39d353}.rmg-box.bad{border-color:#ff4b3a}.rmg-step{font-size:12px;color:#9aa4b0;letter-spacing:1px;text-transform:uppercase}.rmg-t{font-size:22px;font-weight:700;margin:4px 0}
+.rmg-s{font-size:14px;color:#cfd6df;margin-bottom:14px}.rmg-bar{position:relative;height:38px;background:#2a2e36;border-radius:10px;overflow:hidden;cursor:pointer}
+.rmg-zone{position:absolute;top:0;bottom:0;background:#2fae4a}.rmg-needle{position:absolute;top:2px;font-size:26px;transform:translateX(-50%)}.rmg-fill{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#f0a020,#ffd000)}
+.rmg-seq{display:flex;gap:12px;justify-content:center}.rmg-seq span{width:58px;height:58px;line-height:58px;font-size:30px;background:#2a2e36;border-radius:12px;cursor:pointer;border:2px solid transparent}
+.rmg-seq span.cur{border-color:#ffd000}.rmg-seq span.ok{background:#2fae4a}.rmg-esc{margin-top:12px;font-size:12px;color:#7d8794}
 </style>
 </head>
 <body>
@@ -143,35 +150,37 @@ canvas{display:block}
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>if(!window.THREE)document.getElementById('loading').textContent='Erro: não foi possível carregar o Three.js (precisa de internet).';</script>
-<script src="js/core.js?v=30"></script>
-<script src="js/textures.js?v=30"></script>
-<script src="js/maps.js?v=30"></script>
-<script src="js/world.js?v=30"></script>
-<script src="js/sertao.js?v=30"></script>
-<script src="js/porto.js?v=30"></script>
-<script src="js/env.js?v=30"></script>
-<script src="js/characters.js?v=30"></script>
-<script src="js/faces.js?v=30"></script>
-<script src="js/vehicles.js?v=30"></script>
-<script src="js/carmodels.js?v=30"></script>
-<script src="js/heavy.js?v=30"></script>
-<script src="js/peds.js?v=30"></script>
-<script src="js/combat.js?v=30"></script>
-<script src="js/police.js?v=30"></script>
-<script src="js/missions.js?v=30"></script>
-<script src="js/shops.js?v=30"></script>
-<script src="js/stage.js?v=30"></script>
-<script src="js/interiors.js?v=30"></script>
-<script src="js/life.js?v=30"></script>
-<script src="js/story_int.js?v=30"></script>
-<script src="js/story.js?v=30"></script>
-<script src="js/story_missions.js?v=30"></script>
-<script src="js/delivery.js?v=30"></script>
-<script src="js/cops.js?v=30"></script>
-<script src="js/vila6.js?v=30"></script>
-<script src="js/phone.js?v=30"></script>
-<script src="js/dealers.js?v=30"></script>
-<script src="js/carmodels2.js?v=30"></script>
-<script src="js/main.js?v=30"></script>
+<script src="js/core.js?v=31"></script>
+<script src="js/textures.js?v=31"></script>
+<script src="js/maps.js?v=31"></script>
+<script src="js/world.js?v=31"></script>
+<script src="js/sertao.js?v=31"></script>
+<script src="js/porto.js?v=31"></script>
+<script src="js/env.js?v=31"></script>
+<script src="js/characters.js?v=31"></script>
+<script src="js/faces.js?v=31"></script>
+<script src="js/vehicles.js?v=31"></script>
+<script src="js/carmodels.js?v=31"></script>
+<script src="js/heavy.js?v=31"></script>
+<script src="js/peds.js?v=31"></script>
+<script src="js/combat.js?v=31"></script>
+<script src="js/police.js?v=31"></script>
+<script src="js/missions.js?v=31"></script>
+<script src="js/shops.js?v=31"></script>
+<script src="js/stage.js?v=31"></script>
+<script src="js/interiors.js?v=31"></script>
+<script src="js/life.js?v=31"></script>
+<script src="js/story_int.js?v=31"></script>
+<script src="js/story.js?v=31"></script>
+<script src="js/story_missions.js?v=31"></script>
+<script src="js/delivery.js?v=31"></script>
+<script src="js/cops.js?v=31"></script>
+<script src="js/vila6.js?v=31"></script>
+<script src="js/phone.js?v=31"></script>
+<script src="js/apps.js?v=31"></script>
+<script src="js/dealers.js?v=31"></script>
+<script src="js/carmodels2.js?v=31"></script>
+<script src="js/carmodels3.js?v=31"></script>
+<script src="js/main.js?v=31"></script>
 </body>
 </html>

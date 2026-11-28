@@ -1,6 +1,6 @@
 {
   "name": "brasil-sem-lei",
-  "version": "0.9.5",
+  "version": "0.9.6",
   "private": true,
   "scripts": {
     "test": "node tests/player-feedback.cjs",

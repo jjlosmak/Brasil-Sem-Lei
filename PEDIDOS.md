@@ -105,3 +105,10 @@ Implementação e validação: [RELATO-JOGADORES.md](RELATO-JOGADORES.md) e [FEI
 
 ## Pedido do Jerônimo — 27/11/2026, noite
 83. Modelos de carro mais próximos da realidade (low-poly, mas com cara de carro de verdade, como no GTA): populares tipo Uno/Mobi, elétricos tipo BYD, sedãs e carros grandes off-road. Sons ficam para depois.
+
+## Pedido do Jerônimo — 27/11/2026, madrugada
+84. Policiais descem da viatura quando o jogador está a pé e perto, deixando o carro.
+85. Lucas pega o celular para ver as mensagens, que são as missões.
+86. Apps de motorista (tipo Uber) e de entregas para trabalhar e para pedir.
+87. Carros no estilo das fotos de referência (mods de carro em blocos, com detalhes em pixel).
+88. Mini game simples no conserto de carros, melhor do que só apertar E.

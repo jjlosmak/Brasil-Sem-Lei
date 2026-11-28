@@ -140,6 +140,7 @@ function aiChase(v,dt){
   if(!v.direct&&Math.hypot(aim.x-v.pos.x,aim.z-v.pos.z)<18)ts=Math.min(ts,11);
   const tgtSpeed=v.target?Math.abs(v.target.speed):player.car?Math.abs(player.car.speed):0,onFoot=!v.target&&!player.car;
   if(dist<12)ts=Math.min(ts,tgtSpeed>3?tgtSpeed+7:Math.max(0,dist-(onFoot?3.5:6))*1.5);
+  if(onFoot&&v.police&&dist<34)ts=Math.min(ts,Math.max(0,(dist-8)*1.15));   // a pé: freia antes e encosta para a dupla descer
   driveCar(v,clamp((ts-v.speed)*0.4,-1,1),clamp(diff*2.2,-1,1),Math.abs(diff)>1.4&&v.speed>12,dt);
   if(ts>3&&Math.abs(v.speed)<1.2)v.stuck+=dt;else v.stuck=0;
   if(v.stuck>1.1){v.rev=1.1;v.stuck=0;}

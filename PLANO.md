@@ -68,8 +68,8 @@ Obra evolutiva com Marcos, padaria com o Seu Jorge, 10 moradores na Vila + Seu F
 - [ ] Veículos comprados ficam salvos na propriedade do Lucas (hoje só um "meu carro" é salvo).
 - [ ] Oficina com rodas, suspensão, película, placa personalizada e reparo.
 
-### Etapa 8.5 — Remodelagem realista dos carros 🟡 (primeira leva feita — ver FEITO.md)
-- Falta: Besouro, Lotação, esportivos, van, motos e pesados no novo estilo; sons de motor por veículo (Etapa 9).
+### Etapa 8.5 — Remodelagem dos carros ✅ (estilo bloco com detalhes em pixel — ver FEITO.md)
+- Falta: Besouro, Lotação, van, motos e pesados no estilo bloco; sons de motor por veículo (Etapa 9).
 - Carros com silhueta de carro de verdade, low-poly, marcas fictícias: hatch popular quadrado, subcompacto urbano, elétrico moderno, sedã médio, SUV off-road, picape média.
 
 ### Etapa 9 — Veículos (continuação)
@@ -136,3 +136,4 @@ Obra evolutiva com Marcos, padaria com o Seu Jorge, 10 moradores na Vila + Seu F
 | 8 | `9fc5d21` | Concessionárias (3), test-drive, financiamento, venda, garagem múltipla, rodas/suspensão/película/placa |
 | 8.5 | (este commit) | Carros realistas low-poly: 10 modelos com perfil de carro de verdade |
 | correções | (este commit) | Desvio entre pedestres, VaiJá no semáforo, Lucas segurando o celular |
+| pedidos 84–88 | (este commit) | Carros estilo bloco, polícia desce perto do jogador a pé, missões por mensagem, RangoJá e VaiJá Motorista, mini game do conserto |

@@ -97,7 +97,13 @@ function updateCops(dt){const f=worldFocus();
     if(v.dismountT>0){v.dismountT-=dt;if(v.dismountT<=0&&v.driver&&!v.dead&&Math.abs(v.speed)<6)dismountPolice(v);else if(v.dismountT<=0&&v.driver)v.dismountT=0.15;}
     // perseguição: viatura que encosta perto do jogador a pé (ou do carro parado) desembarca a dupla
     if(wanted>0&&v.mode==='chase'&&!v.target&&v.driver&&!v.dead&&v.burn<=0){const d=Math.hypot(v.pos.x-f.x,v.pos.z-f.z);
-      if(Math.abs(v.speed)<3.5&&(player.car?(Math.abs(player.car.speed)<1.5&&d<10):d<14))dismountPolice(v);}
+      if(player.car){if(Math.abs(v.speed)<3.5&&Math.abs(player.car.speed)<1.5&&d<10)dismountPolice(v);v.footT=0;}
+      else{// jogador a pé: a viatura encosta e a dupla desce, deixando o carro parado ali
+        v.footT=d<45?(v.footT||0)+dt:0;
+        if(d<26&&Math.abs(v.speed)<6||v.footT>4&&Math.abs(v.speed)<11)dismountPolice(v);}}
+    // viatura de patrulha que passa perto do procurado a pé também para e desembarca
+    if(wanted>0&&!player.car&&v.driver&&!v.dead&&v.burn<=0&&!v.dismountT&&(v.mode==='civ'||v.mode==='route')&&!v.rideCar&&v!==player.car){const d=Math.hypot(v.pos.x-f.x,v.pos.z-f.z);
+      if(d<22){v.dismountT=0.5;v.mode='parked';}}
     // equipe que ficou muito longe ou noutra cidade volta para a viatura sem ninguém ver
     if(v.crewOut&&!v.dead&&v!==player.car&&wanted===0&&T>policeAlertUntil){const far=v.crewOut.every(p=>!peds.includes(p)||Math.hypot(p.pos.x-f.x,p.pos.z-f.z)>90||p.cop.map!==curMap);
       if(far&&focusDist(v.pos.x,v.pos.z)>70){v.crewOut.forEach(p=>{if(peds.includes(p))removePed(p);});remountCar(v);}}}
