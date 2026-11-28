@@ -82,12 +82,13 @@ Obra evolutiva com Marcos, padaria com o Seu Jorge, 10 moradores na Vila + Seu F
 - [x] Passageiros comentando a direção (Rafael pedindo para acelerar, Helena reclamando, Dona Marta pedindo cuidado).
 - Falta também: motos no estilo bloco; linha de ônibus na Vila.
 
-### Etapa 10 — Mar, barcos e pesca
-- [ ] Píer e marina em Porto Dourado; açude em São Bento.
-- [ ] Canoa, barco de pesca, lancha e jet ski pilotáveis (flutuação, ondas, esteira).
-- [ ] Navio cargueiro como cenário no cais.
-- [ ] **Pesca**: lançar, esperar, fisgar e controlar a tensão da linha; espécies por lugar, horário e clima (tilápia, tucunaré, robalo, tainha…); vender, cozinhar, registrar ou soltar.
-- [ ] História "A última pescaria" com o Seu Francisco; pescaria com o Gabriel.
+### Etapa 10 — Mar, barcos e pesca ✅ (concluída em 28/11/2026 — ver FEITO.md)
+- [x] Píer e marina em Porto Dourado; açude em São Bento.
+- [x] Canoa, barco de pesca, lancha e jet ski pilotáveis (balanço nas ondas, esteira).
+- [x] Navio cargueiro como cenário no cais.
+- [x] **Pesca**: lançar, esperar, fisgar e controlar a tensão da linha; 14 espécies por lugar, horário e clima; vender, assar, registrar ou soltar.
+- [x] História "A última pescaria" com o Seu Francisco; pescaria com o Gabriel.
+- Falta: nadar; superfície do mar ondulando de verdade.
 
 ### Etapa 11 — Interior, agricultura e máquinas
 - [ ] Sítio comprável em São Bento; trator pequeno, colheitadeira e caminhão basculante.
@@ -139,3 +140,4 @@ Obra evolutiva com Marcos, padaria com o Seu Jorge, 10 moradores na Vila + Seu F
 | correções | (este commit) | Desvio entre pedestres, VaiJá no semáforo, Lucas segurando o celular |
 | pedidos 84–88 | (este commit) | Carros estilo bloco, polícia desce perto do jogador a pé, missões por mensagem, RangoJá e VaiJá Motorista, mini game do conserto |
 | 9 | (este commit) | Som de motor por veículo, híbrido, amassados, queda da moto, colisão de longos, passageiros comentando, linha de ônibus 230, 7 pesados novos, Besouro/Lotação/van em bloco |
+| 10 | (este commit) | Marina, navio, açude, 4 barcos pilotáveis, pesca com 14 espécies, app Pesca, "A última pescaria" e pescaria com o Gabriel |

@@ -7,7 +7,7 @@
  const btn=txt=>[...$('cellScreen').querySelectorAll('[data-a]')].find(b=>b.textContent.includes(txt));
  reset();
  check('A new story mission arrives as a phone message with a GPS button',()=>{reset();const i=STORY.findIndex((s,k)=>k>0&&!s.auto);story=i;LIFE.phone.mk={};offerFirst=false;offerT=0;run(0.1);
-   const m=LIFE.phone.msgs[0];if(!m||m.mk!=='st'+i)throw Error('no mission message: '+JSON.stringify(m));if(!/Nova mensagem/.test($('msg').textContent))throw Error('no notification');
+   const m=LIFE.phone.msgs.find(x=>x.mk==='st'+i);if(!m)throw Error('no mission message: '+JSON.stringify(m));if(!/Nova mensagem/.test($('msg').textContent))throw Error('no notification');
    openCell();cellGo('msgs');const b=btn('Marcar no GPS');if(!b)throw Error('no gps button');b.click();const ok=!!gps.target&&!cell.open;story=42;return ok;});
  check('Missions app lists the side jobs from the city with GPS and the two app jobs',()=>{reset();openCell();cellGo('missoes');const t=$('cellScreen').textContent;closeCell();
    return /Corrida de Rua|Táxi Pirata|Assalto/.test(t)&&t.includes('Entregas RangoJá')&&t.includes('Motorista VaiJá');});

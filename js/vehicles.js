@@ -166,7 +166,7 @@ function updateVehicles(dt){
     const sp=Math.abs(v.speed);v.mesh.visible=v===player.car||Math.abs(v.pos.x-cx)<160&&Math.abs(v.pos.z-cz)<160;
     if(sp>3&&!v.dead){const cs=carCircles(v),hx=-Math.sin(v.heading)*Math.sign(v.speed),hz=-Math.cos(v.heading)*Math.sign(v.speed);
       for(const p of peds){if(p.down>0||p.inside||p.inCar||Math.abs(p.pos.x-v.pos.x)>5||Math.abs(p.pos.z-v.pos.z)>5)continue;if(sp>3.5&&cs.some(c=>Math.hypot(p.pos.x-c.x,p.pos.z-c.z)<1.45)){
-        knockPed(p,hx*sp*0.6,hz*sp*0.6,3+sp*0.15);v.speed*=0.85;if(v===player.car){crime(1,'Atropelamento!');scare(p.pos.x,p.pos.z,20);}}}
+        knockPed(p,hx*sp*0.6,hz*sp*0.6,3+sp*0.15);v.speed*=0.85;if(v===player.car&&!v.autopilot){crime(1,'Atropelamento!');scare(p.pos.x,p.pos.z,20);}}}
       for(const pr of props){if(pr.state!=='idle'||Math.abs(pr.home.x-v.pos.x)>4||Math.abs(pr.home.z-v.pos.z)>4)continue;
         if(cs.some(c=>Math.hypot(pr.home.x-c.x,pr.home.z-c.z)<1.1+pr.r)){knockProp(pr,hx*sp*0.8+(Math.random()-0.5)*3,hz*sp*0.8+(Math.random()-0.5)*3,sp);v.speed*=0.93;if(v===player.car)shake=Math.max(shake,0.15);}}
       if(!player.car&&player.down<=0&&sp>5&&cs.some(c=>Math.hypot(player.pos.x-c.x,player.pos.z-c.z)<1.5)){

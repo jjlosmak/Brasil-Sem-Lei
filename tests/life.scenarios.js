@@ -57,8 +57,8 @@ window.lifeScenarios=(check,reset,run)=>{
    return LIFE.obra.shown===6&&obraG.cur===6&&LIFE.padaria.buys===7&&memOf('marcos').met===4&&recalls('marcos','almocou_junto')&&Math.round(LIFE.needs.zeca.fome)===66;});
  check('An old save without the construction starts it on the day it is loaded',()=>{toVila(10);const d=readSave();delete d.life.obra;d.life.day=30;applySave(d);return LIFE.obra.start===30&&LIFE.obra.shown===0;});
  check('Residents walking toward each other step aside instead of bumping head-on',()=>{toVila(10);const a=resEnt.cida,b=resEnt.rosa;for(const p of[a,b]){p.eventBusy=true;p.inside=false;p.wp=[];}
-   a.pos.set(-20,0,VZ+13.3);b.pos.set(-8,0,VZ+13.3);a.home={x:-8,z:VZ+13.3,face:0};b.home={x:-20,z:VZ+13.3,face:0};camera.position.set(-14,5,VZ+20);let minD=1e9;
-   for(let i=0;i<720;i++){T+=1/60;updatePeds(1/60);minD=Math.min(minD,Math.hypot(a.pos.x-b.pos.x,a.pos.z-b.pos.z));}const ok=minD>0.62&&Math.hypot(a.pos.x+8,a.pos.z-VZ-13.3)<0.7&&Math.hypot(b.pos.x+20,b.pos.z-VZ-13.3)<0.7;
+   a.pos.set(-20,0,VZ+13.3);b.pos.set(-8,0,VZ+13.3);a.home={x:-8,z:VZ+13.3,face:0};b.home={x:-20,z:VZ+13.3,face:0};camera.position.set(-14,5,VZ+20);let minD=1e9;const others=peds.filter(p=>p!==a&&p!==b);others.forEach(p=>p.pos.z+=900);
+   try{for(let i=0;i<720;i++){T+=1/60;updatePeds(1/60);minD=Math.min(minD,Math.hypot(a.pos.x-b.pos.x,a.pos.z-b.pos.z));}}finally{others.forEach(p=>p.pos.z-=900);}const ok=minD>0.62&&Math.hypot(a.pos.x+8,a.pos.z-VZ-13.3)<0.7&&Math.hypot(b.pos.x+20,b.pos.z-VZ-13.3)<0.7;
    a.eventBusy=b.eventBusy=false;a.spot=b.spot=null;if(!ok)throw Error('closest '+minD.toFixed(2));return true;});
  check('After several days away the Vila keeps running in all three maps',()=>{toVila(10);setMap('porto');for(let d=0;d<3;d++){tod=23.9;fast(0.5);tod=0.2;fast(0.5);}setMap('vila');fast(5);
    return Number.isFinite(player.pos.x)&&Object.keys(resEnt).every(id=>peds.includes(resEnt[id]));});

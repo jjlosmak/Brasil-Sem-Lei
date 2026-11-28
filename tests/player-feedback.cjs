@@ -22,6 +22,7 @@ const root=path.resolve(__dirname,'..'),artifacts=path.join(__dirname,'artifacts
  if(fs.existsSync(__dirname+'/dealers.scenarios.js'))result=result.concat(await page.evaluate(fs.readFileSync(__dirname+'/dealers.scenarios.js','utf8')));
  if(fs.existsSync(__dirname+'/apps.scenarios.js'))result=result.concat(await page.evaluate(fs.readFileSync(__dirname+'/apps.scenarios.js','utf8')));
  if(fs.existsSync(__dirname+'/vehicles9.scenarios.js'))result=result.concat(await page.evaluate(fs.readFileSync(__dirname+'/vehicles9.scenarios.js','utf8')));
+ if(fs.existsSync(__dirname+'/sea.scenarios.js'))result=result.concat(await page.evaluate(fs.readFileSync(__dirname+'/sea.scenarios.js','utf8')));
  console.log(JSON.stringify(result.map(r=>r.ok?'ok   '+r.name:'FAIL '+r.name+'\n'+r.error),null,1));fs.writeFileSync(artifacts+'/results.json',JSON.stringify({result,errors},null,2));
  await page.screenshot({path:artifacts+'/overview.png'});
  if(process.argv.includes('--screenshots')){

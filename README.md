@@ -75,6 +75,8 @@ Veja [PLANO.md](PLANO.md): etapas em ordem, o que fazer em cada uma, onde mexer 
 - **V** alterna câmera interna/externa no carro ou na moto. O mouse permite olhar em volta.
 - **Entregas RangoJá:** procure a placa ao lado do Mercadinho 24H em Porto Dourado ou do Bar do Zeca na Vila Aurora (E, a pé) ou abra o app **RangoJá** no celular e fique online. No mesmo app dá para **pedir comida**: o motoboy leva até você e o lanche recupera a vida.
 - **Missões no celular:** missão nova chega como mensagem (aperte **C**). Em **Mensagens** ou no app **Missões**, use **Marcar no GPS**.
+- **Barcos:** na marina de Porto Dourado (ao lado do trapiche), aperte **E** perto da canoa, do barco de pesca, da lancha ou do jet ski. **W/S** acelera, **A/D** vira, e **E** perto de um píer desce.
+- **Pesca:** compre a vara na Loja do Pescador. Na ponta do trapiche, da marina, no deck do açude de São Bento ou de um barco parado, aperte **E**: **Espaço** lança (escolha a força), Espaço de novo quando a boia afundar, e na briga **segure Espaço** para recolher, soltando quando a tensão ficar vermelha. O app **Pesca** (tecla **0** no celular) mostra o álbum e o isopor.
 - **Ônibus da cidade (Linha 230):** em Porto Dourado, espere num ponto de ônibus. Quando o ônibus parar, aperte **E** na porta ($3). Ele segue pelos pontos e, quando parar, **E** desce.
 - **VaiJá Motorista:** dentro de um carro, abra o app **VaiJá** e fique online para buscar passageiros e ganhar por corrida.
 - **Conserto na oficina:** perto do carro, aperte **E** e jogue o mini game (Espaço na faixa verde, setas na ordem dos fios ou Espaço repetido para desamassar).

@@ -4,7 +4,7 @@
  const run=(sec,fn,dt)=>{dt=dt||1/30;for(let i=0;i<sec/dt;i++){T+=dt;step(dt);if(fn&&fn())return true;}return false;};
  const key=code=>dispatchEvent(new KeyboardEvent('keydown',{code}));
  reset();
- check('C opens the phone with the nine apps and closes it again',()=>{reset();key('KeyC');if(!cell.open||uiMode!=='phone')throw Error('not open: uiMode='+uiMode+' paused='+paused+' started='+started+' open='+cell.open+' indoor='+indoor);const apps=$('cellScreen').querySelectorAll('.ph-app').length;key('KeyC');return apps===9&&!cell.open&&uiMode===null;});
+ check('C opens the phone with the ten apps and closes it again',()=>{reset();key('KeyC');if(!cell.open||uiMode!=='phone')throw Error('not open: uiMode='+uiMode+' paused='+paused+' started='+started+' open='+cell.open+' indoor='+indoor);const apps=$('cellScreen').querySelectorAll('.ph-app').length;key('KeyC');return apps===10&&!cell.open&&uiMode===null;});
  check('Number keys open apps and Escape goes back home',()=>{reset();openCell();key('Digit4');if(cell.app!=='gps')throw Error(cell.app);key('Escape');const home=cell.app==='home';closeCell();return home;});
  check('Every story message is kept in the Messages history with unread badge',()=>{reset();const n=LIFE.phone.msgs.length;phoneMsg('Rafael','Teste de mensagem',2);if(LIFE.phone.msgs.length!==n+1||LIFE.phone.msgs[0].read)throw Error('not stored');
    openCell();const badge=!!$('cellScreen').querySelector('.ph-ic i');cellGo('msgs');const shown=$('cellScreen').textContent.includes('Teste de mensagem');closeCell();return badge&&shown&&LIFE.phone.msgs[0].read;});
