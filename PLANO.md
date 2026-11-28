@@ -145,3 +145,16 @@ Obra evolutiva com Marcos, padaria com o Seu Jorge, 10 moradores na Vila + Seu F
 | 10 | (este commit) | Marina, navio, açude, 4 barcos pilotáveis, pesca com 14 espécies, app Pesca, "A última pescaria" e pescaria com o Gabriel |
 | 11 | (este commit) | Sítio Boa Esperança, trator/colheitadeira/basculante, 5 culturas com irrigação e dias, Cooperativa, AgroGestão, trabalhadores, final D |
 | mundo vivo | (este commit) | Conversas com pergunta e resposta por contexto, moradores conversando pelo nome, bichos, vendedores, dominó, corredores, crianças com bola, detalhes e aspersores do sítio |
+| realismo | `0065f9b` `6122d32` `9bbb971` `c5afb3b` `b7f1043` `1bf579f` | Rodas no piso, ônibus maior com motorista/passageiros/portas, descida do ônibus, chuva com capa/guarda-chuva/pasta, oficina com elevadores, câmera de diálogo, casa da Dona Marta com cômodos, buracos/lombadas/remendos |
+
+### Pendente do pedido de realismo (para a próxima IA)
+1. **Ladeiras de verdade no Porto.** O chão da cidade é plano (`groundY` em world.js devolve 0 na rua e 0,15 na calçada).
+   - Para ter inclinação é preciso deformar a malha do chão, das ruas e das calçadas, e assentar prédios, postes e semáforos na nova altura.
+   - Sugestão: escolher 1 ou 2 quarteirões na borda (perto de `OUTER`) e criar uma rampa suave (no máximo 4 a 6%). A altura deve vir de uma função `hillY(x,z)` somada em `groundY`, usada também na geometria.
+   - O Vila já tem a ladeira da escadaria.
+2. **Cutscenes roteirizadas** (`playCutscene` com `from`/`to`/`look` em story*.js): os planos são posições fixas escritas à mão e não foram revisados.
+   - Os diálogos já usam a câmera nova (js/dialogcam.js).
+   - Revisar cada cutscene com captura de tela e evitar câmera atravessando parede.
+   - Rodar `npm run test:cinematics`.
+3. **Proporções gerais da cidade** (largura de calçada, altura de porta, tamanho de casas das fileiras genéricas `vHouse`): só a casa da Dona Marta e a oficina foram refeitas. As outras casas continuam caixas com textura de fachada.
+4. **Carros da IA não reduzem antes da lombada.** Hoje eles só sacodem ao passar. Falta limitar a velocidade de `aiCiv` quando houver lombada a menos de 12 m (lista em `TERR.bumps`).
