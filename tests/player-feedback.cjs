@@ -15,6 +15,7 @@ const root=path.resolve(__dirname,'..'),artifacts=path.join(__dirname,'artifacts
  console.log(await page.evaluate(()=>({ready:!started,vehicles:vehicles.length,peds:peds.length,hospital:!!SHOPS_AT.hospital})));
  await page.evaluate(()=>{started=true;paused=true;uiMode=null;ST.intro=true;document.querySelector('#title').style.display='none';});
  let result=[];
+ if(fs.existsSync(__dirname+'/cinematics.scenarios.js'))result=result.concat(await page.evaluate(fs.readFileSync(__dirname+'/cinematics.scenarios.js','utf8')));
  if(fs.existsSync(__dirname+'/player-feedback.scenarios.js'))result=result.concat(await page.evaluate(fs.readFileSync(__dirname+'/player-feedback.scenarios.js','utf8')));
  if(fs.existsSync(__dirname+'/life.scenarios.js'))await page.evaluate(fs.readFileSync(__dirname+'/life.scenarios.js','utf8'));
  if(fs.existsSync(__dirname+'/police-and-life.scenarios.js'))result=result.concat(await page.evaluate(fs.readFileSync(__dirname+'/police-and-life.scenarios.js','utf8')));
