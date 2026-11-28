@@ -439,3 +439,24 @@ A branch fix/integracao-narrativa incorpora a narrativa sobre a main 1d2c38b sem
   - remendos de asfalto, rachaduras, calçada quebrada e placas de calçada levantadas;
   - na chuva, os buracos enchem devagar e viram poças, que secam depois.
 - Suíte total: 181 testes, duas vezes seguidas sem falha, mais os 7 testes de cinemática.
+
+## Semáforos, lojas, pontos de ônibus e colisão — 28/11/2026
+- **Semáforos de braço projetado** em todos os cruzamentos, como os de verdade:
+  - coluna na esquina à direita de quem chega, braço por cima da pista e mão-francesa;
+  - um grupo focal pendurado sobre cada faixa, com anteparo preto e borda amarela e pala em cada luz;
+  - repetidor baixo na coluna;
+  - foco de pedestre (mão vermelha / bonequinho verde) seguindo o ciclo, com o vermelho piscando no fim da travessia.
+- **Lojas de rua maiores e mais realistas** (roupas, barbearia, arsenal, mercadinho):
+  - lote 24 × 20 com prédio mais alto;
+  - vitrine de ponta a ponta com caixilhos e o interior da loja aparecendo (araras, espelhos e cadeiras, armas, prateleiras), vidro com reflexo;
+  - porta dupla de vidro, porta de enrolar recolhida e toldo listrado inclinado com sanefa;
+  - letreiro em caixa iluminado com spots, placa bandeira, vasos e ar-condicionado.
+- **Pontos de ônibus** (js/busstop.js):
+  - abrigo maior (6,4 × 2,4 m), com vidro, painel iluminado e banco comprido de 4 lugares;
+  - quem espera senta no banco ou fica ao lado, mexendo no celular, lendo um livro ou olhando a rua;
+  - na chuva, quem está descoberto corre para debaixo do abrigo, entrando pela frente. Se não couber, vai para a árvore mais perto. Se não houver árvore, abre o guarda-chuva;
+  - quem embarca larga o celular ou o livro e libera o banco.
+- **Colisão de corpo:**
+  - pedestres não se atravessam, nem atravessam o jogador, lixeiras e hidrantes;
+  - quem está parado ou sentado não é empurrado.
+- Suíte: 185 testes. O teste do VaiJá no semáforo ganhou mais 2 s de folga, porque falhou uma vez em quatro rodadas.

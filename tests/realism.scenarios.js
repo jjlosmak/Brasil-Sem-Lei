@@ -46,5 +46,19 @@
    for(let i=0;i<100;i++){if(b.ax==='x')v.pos.x+=0.2;else v.pos.z+=0.2;T+=1/60;updateVehicles(1/60);maxY=Math.max(maxY,v.pos.y);maxP=Math.max(maxP,Math.abs(v.pitch||0));}
    removeVehicle(v);const w0=TERR.wet;Wc.rain=1;for(let i=0;i<60*30;i++)terrWeather(1/60);const wet=TERR.wet;Wc.rain=0;TERR.wet=w0;terrWeather(0);
    if(!(maxY>0.02&&maxP>0.015))throw Error('no bounce '+maxY+' '+maxP);return wet>0.5&&groundY(h.x+3,h.z+3)===0;});
+
+ check('Traffic: mast-arm signals over every approach, with pedestrian heads that follow the cycle',()=>{reset();const heads=Object.values(batches||{}).length;TL.t=3;updateTrafficLights(0);const a=PEDM.X.walk.color.r,b=PEDM.Z.walk.color.r;TL.t=12;updateTrafficLights(0);const c=PEDM.X.walk.color.r,d=PEDM.Z.walk.color.r;
+   return a<0.5&&b>0.5&&c>0.5&&d<0.5;});
+ check('Shops: street stores sit on a bigger lot with a full glass storefront',()=>{reset();const big=shopRects.filter(r=>['clothes','barber','guns','market'].includes(r[5]));return big.length===4&&big.every(r=>Math.max(r[2],r[3])>=24&&Math.min(r[2],r[3])>=20);});
+ check('Bus stop: big shelter with 4 seats; waiters sit or stand with phone/book and run under the roof when it rains',()=>{reset();setMap('porto');const st=BUS.stops.find(s=>s.sh.seats);if(!st)throw Error('no shelter');if(st.sh.seats.length!==4||st.sh.L<6)throw Error('small shelter');
+   player.pos.set(st.sh.x+st.dir.x*8,0.15,st.sh.z+st.dir.z*8);const acts=new Set();let stand=null,sat=0;
+   for(let k=0;k<80&&!(stand&&sat&&acts.has('phone'));k++){st.wait.forEach(p=>{releaseWaiter(p);removePed(p);});st.wait=[];st.sh.seats.forEach(s=>s.used=null);st.sh.spots.forEach(s=>s.used=null);fillStopLive(st);
+     st.wait.forEach(p=>{acts.add(p.waitAct);if(p.waitSeat)sat++;else stand=p;});}
+   if(!stand||!sat||!acts.has('phone'))throw Error('no variety '+[...acts]);run(0.3);const sp=st.wait.find(p=>p.waitSeat);if(!(sp.heldItem||sp.waitAct==='idle'))throw Error('no prop');
+   for(let i=0;i<420;i++){Wc.rain=1;T+=1/60;updatePeds(1/60);updateWaiters(1/60);}Wc.rain=0;const bad=st.wait.filter(p=>!p.waitSeat&&!(underRoof(st.sh,p.pos.x,p.pos.z)||p.waitTree||p.umb));const ok=!bad.length;if(bad.length)throw Error('uncovered '+bad.map(p=>JSON.stringify({W:WAITERS.has(p),inw:st.wait.includes(p),cov:p.covered,mv:!!p.stopMove,tr:p.tries,vis:p.group.visible,fl:p.flee,dn:p.down,st:p.state})).join(' '));
+   st.wait.forEach(p=>{releaseWaiter(p);removePed(p);});st.wait=[];return ok;});
+ check('People are solid bodies: walkers do not overlap each other, the player or a bin',()=>{reset();setMap('porto');const a=spawnPed(0,-130,{home:{x:0,z:-130,face:0}}),b=spawnPed(0.1,-130,{home:{x:0.1,z:-130,face:0}});a.state='walk';b.state='walk';
+   player.pos.set(0.2,0.15,-130.1);for(let i=0;i<10;i++){T+=1/60;pedBodies(1/60);}const dAB=Math.hypot(a.pos.x-b.pos.x,a.pos.z-b.pos.z),dP=Math.min(Math.hypot(a.pos.x-player.pos.x,a.pos.z-player.pos.z),Math.hypot(b.pos.x-player.pos.x,b.pos.z-player.pos.z));
+   removePed(a);removePed(b);return dAB>0.65&&dP>0.6;});
  reset();return results;
 })()

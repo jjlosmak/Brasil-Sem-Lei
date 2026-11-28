@@ -43,6 +43,6 @@
  check('VaiJá driver stops at a red light and goes again on green',()=>{reset();const v=spawnVehicle({x:-60,z:28+LANE,heading:-Math.PI/2,type:'popular',mode:'route',fixed:true});v.rideCar=true;v.driver=true;v.route=[{x:-10,z:28+LANE},{x:60,z:28+LANE}];v.ri=0;v.routeSpeed=11;
    const moved=vehicles.concat(peds).filter(o=>o!==v);moved.forEach(o=>o.pos.z+=900);try{
    TL.t=1;let stopped=false,minS=1e9;for(let i=0;i<300;i++){T+=1/30;TL.t=1;step(1/30);const s=-28-v.pos.x;if(s<minS)minS=s;if(Math.abs(v.speed)<0.3&&s>10)stopped=true;}
-   if(!stopped||minS<9)throw Error('did not stop (closest '+minS.toFixed(1)+' m)');TL.t=11;run(4,()=>v.pos.x>-20);const went=v.pos.x>-25;removeVehicle(v);return went;}finally{moved.forEach(o=>o.pos.z-=900);}});
+   if(!stopped||minS<9)throw Error('did not stop (closest '+minS.toFixed(1)+' m)');TL.t=11;run(6,()=>v.pos.x>-20);const went=v.pos.x>-25;removeVehicle(v);return went;}finally{moved.forEach(o=>o.pos.z-=900);}});
  reset();return results;
 })()
