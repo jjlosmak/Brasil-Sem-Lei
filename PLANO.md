@@ -5,7 +5,7 @@ Este é o mapa para continuar o projeto (em casa ou em outra sessão).
 - **O que já está pronto e testado:** [FEITO.md](FEITO.md)
 - **Este arquivo:** o que fazer a seguir, em que ordem, onde mexer e como saber que ficou pronto.
 
-Última atualização: 27/11/2026 · inclui a rodada de correções dos jogadores (ver RELATO-JOGADORES.md).
+Última atualização: 27/11/2026 · Etapa 6 concluída + 2ª rodada de relatos dos jogadores (ver RELATO-JOGADORES.md).
 
 ---
 
@@ -13,7 +13,7 @@ Este é o mapa para continuar o projeto (em casa ou em outra sessão).
 
 1. Baixar/atualizar o projeto: `git clone https://github.com/jjlosmak/Brasil-Sem-Lei.git` (ou `git pull` se já tiver a pasta).
 2. Rodar: `python -m http.server 8765` dentro da pasta e abrir http://localhost:8765 (precisa de internet para o Three.js).
-3. Ao mudar arquivos `.js`, aumentar o número `?v=` nas tags `<script>` do `index.html` (hoje `v=25`), senão o navegador usa a versão antiga.
+3. Ao mudar arquivos `.js`, aumentar o número `?v=` nas tags `<script>` do `index.html` (hoje `v=26`), senão o navegador usa a versão antiga.
 4. Para pedir ao Claude que continue: "Leia PEDIDOS.md, FEITO.md e PLANO.md e faça a próxima etapa".
 
 ### Mapa rápido do código
@@ -25,7 +25,10 @@ Este é o mapa para continuar o projeto (em casa ou em outra sessão).
 | Rostos | `js/faces.js` |
 | Carros (modelos e catálogo) | `js/carmodels.js` |
 | Motos, caminhões, física | `js/heavy.js` |
-| Moradores, memória, histórias secundárias | `js/life.js` |
+| Moradores, memória, histórias secundárias | `js/life.js` (base) + `js/vila6.js` (Etapa 6: obra, padaria, moradores novos, eventos, chuva) |
+| Policiais a pé, desembarque das viaturas | `js/cops.js` |
+| Marcas de tiro | `js/combat.js` (`bulletHole`) |
+| Testes automáticos | `npm test` → `tests/*.scenarios.js` |
 | Vila Aurora / São Bento / Porto | `js/maps.js` / `js/sertao.js` / `js/world.js` + `js/porto.js` |
 | Interiores | `js/interiors.js`, `js/story_int.js` |
 | Save | `js/shops.js` (`saveGame`, `applySave`) |
@@ -41,20 +44,11 @@ Este é o mapa para continuar o projeto (em casa ou em outra sessão).
 
 ## Etapas planejadas (na ordem recomendada)
 
-### Etapa 6 — Vila Aurora completa ("região pequena e detalhada")
-Objetivo: fechar o pedido de uma região viva e convincente antes de crescer.
-- [ ] **Obra evolutiva "O prédio da esquina"** perto do apê do Lucas (ou num terreno da Vila): 9 estágios (terreno → tapume → fundação → estrutura → andares → paredes/janelas → acabamento → paisagismo → inauguração), avançando por dias e capítulos, com troca de estágio só fora da vista do jogador.
-- [ ] **Marcos, o pedreiro**: horários de entrada, almoço e saída; falas por estágio ("Estamos no oitavo andar…"); depois da inauguração continua existindo (outro emprego, casa nova).
-- [ ] Operários, betoneira e guindaste durante a obra; moradores depois da inauguração.
-- [ ] **Padaria** com horário (abre cedo) e padeiro persistente.
-- [ ] Chegar a **10–15 moradores** com rotina (vizinhas, feirante, mototaxista, criança da bola, cachorro da praça).
-- [ ] **Necessidades simples** (fome, cansaço, social) influenciando a rotina.
-- [ ] **Eventos espontâneos** variados (carro quebrado, pedido de informação, bola no telhado, idoso atravessando) que outros NPCs resolvem se o Lucas não ajudar.
-- [ ] **Seu Francisco** (pescador no cais) com conversas e silêncios — a pesca vem na etapa 10.
-- [ ] Moradores abrindo guarda-chuva e procurando abrigo na chuva.
-- **Pronto quando:** voltar à Vila depois de vários dias mostra a obra em outro estágio, os moradores lembram do Lucas e tudo continua depois de salvar e carregar.
+### Etapa 6 — Vila Aurora completa ✅ (concluída em 27/11/2026)
+Obra evolutiva com Marcos, padaria com o Seu Jorge, 10 moradores na Vila + Seu Francisco no Porto, necessidades, Caramelo, eventos espontâneos, chuva e persistência. Detalhes em FEITO.md.
+- Pendências que ficaram para depois: moradores desviando uns dos outros em tempo real; interiores das casas novas; mais histórias secundárias da tabela (há 11 ideias no PEDIDOS.md, item 51).
 
-### Etapa 7 — Celular, apps e GPS
+### Etapa 7 — Celular, apps e GPS ← **próxima**
 - [ ] Celular abrindo na tela (tecla) com histórico de mensagens e chamadas (aceitar, recusar, perdidas, retornar).
 - [ ] Ligações com legenda "MARTA — TELEFONE" enquanto anda ou dirige.
 - [ ] **GPS**: rota desenhada no minimapa até o objetivo ou um lugar escolhido.
@@ -128,3 +122,5 @@ Objetivo: fechar o pedido de uma região viva e convincente antes de crescer.
 | 3 | `b1e6277`, `73eab24`, `0af1b26`, `f72b474` | Vila Aurora, São Bento, Porto brasileiro, história completa (42 missões, 4 finais) |
 | 4 | `d37de23` | Legendas cinematográficas, rostos animados, carros semirrealistas, Eon Charge, mundo vivo (Dona Lúcia, Mateus, Zeca) |
 | 5 | `5a79ddb` | Motos, caminhões, ônibus, carreta, ambulância e física por veículo |
+| relatos 1 | `63feef1` | Câmera, blindagem, prisão por cerco, hospital/delegacia, iFood, populares |
+| relatos 2 + 6 | (este commit) | Policiais a pé e desembarque, sem procura após a morte, câmera interna, marcas de tiro; Etapa 6 completa |

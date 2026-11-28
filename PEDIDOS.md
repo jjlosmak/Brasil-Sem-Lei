@@ -91,3 +91,14 @@ O que de fato foi implementado está em [FEITO.md](FEITO.md).
 75. Aplicar na pasta do projeto, fazer commit e enviar ao GitHub.
 
 Implementação e validação: [RELATO-JOGADORES.md](RELATO-JOGADORES.md).
+
+## Relatos de jogadores — 2ª rodada (27/11/2026, noite)
+76. Bug: das viaturas saíam pedestres comuns, e só quando o carro era destruído.
+77. Bug: a polícia passava a procurar o jogador depois que ele já tinha morrido, por causa de um carro que explodiu depois.
+78. Policiais transitando pela cidade também fora das viaturas.
+79. Ao atirar na viatura, os policiais descem e tentam prender o jogador.
+80. Ajustar a visão em primeira pessoa dentro dos carros.
+81. Tiros deixam buracos onde acertam.
+82. Continuar avançando com as etapas (Etapa 6).
+
+Implementação e validação: [RELATO-JOGADORES.md](RELATO-JOGADORES.md) e [FEITO.md](FEITO.md).

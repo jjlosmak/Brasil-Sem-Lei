@@ -82,3 +82,10 @@ Veja [PLANO.md](PLANO.md): etapas em ordem, o que fazer em cada uma, onde mexer 
 Com Node.js instalado: `npm ci` e `npm test`. No Windows usa Edge; em outros sistemas, instale o navegador com `npx playwright install chromium`. Opcional: variável `BROWSER_PATH` para outro Chromium. `npm run test:visual` grava capturas em `tests/artifacts/`. As dependências são só para testes: o jogo continua abrindo pelo HTML/servidor estático.
 
 Veja [RELATO-JOGADORES.md](RELATO-JOGADORES.md) para mudanças e limitações.
+
+## Atualização — Etapa 6 e 2ª rodada dos jogadores (27/11/2026)
+
+- **Vila Aurora viva:** a obra do Residencial Aurora avança um estágio por dia (só quando você não está olhando). O Marcos conta como está a obra. A Padaria Pão Dourado (5h–19h) vende pão e café por $4. Tem mais moradores com rotina, o Caramelo, eventos espontâneos e guarda-chuvas na chuva.
+- **Seu Francisco** pesca no novo trapiche do calçadão de Porto Dourado (perto de z=100).
+- **Polícia:** atirar na viatura faz a dupla descer para te prender; duplas patrulham a pé; ficar parado colado num policial com estrelas = preso.
+- **V** dentro do carro: câmera interna nova. Tiros deixam marcas.

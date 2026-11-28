@@ -14,7 +14,11 @@ const root=path.resolve(__dirname,'..'),artifacts=path.join(__dirname,'artifacts
  await page.waitForFunction(()=>document.querySelector('#loading').style.display==='none',null,{timeout:30000,polling:100});
  console.log(await page.evaluate(()=>({ready:!started,vehicles:vehicles.length,peds:peds.length,hospital:!!SHOPS_AT.hospital})));
  await page.evaluate(()=>{started=true;paused=true;uiMode=null;ST.intro=true;document.querySelector('#title').style.display='none';});
- if(fs.existsSync(__dirname+'/player-feedback.scenarios.js')){const result=await page.evaluate(fs.readFileSync(__dirname+'/player-feedback.scenarios.js','utf8'));console.log(JSON.stringify(result,null,2));fs.writeFileSync(artifacts+'/results.json',JSON.stringify({result,errors},null,2));}
+ let result=[];
+ if(fs.existsSync(__dirname+'/player-feedback.scenarios.js'))result=result.concat(await page.evaluate(fs.readFileSync(__dirname+'/player-feedback.scenarios.js','utf8')));
+ if(fs.existsSync(__dirname+'/life.scenarios.js'))await page.evaluate(fs.readFileSync(__dirname+'/life.scenarios.js','utf8'));
+ if(fs.existsSync(__dirname+'/police-and-life.scenarios.js'))result=result.concat(await page.evaluate(fs.readFileSync(__dirname+'/police-and-life.scenarios.js','utf8')));
+ console.log(JSON.stringify(result.map(r=>r.ok?'ok   '+r.name:'FAIL '+r.name+'\n'+r.error),null,1));fs.writeFileSync(artifacts+'/results.json',JSON.stringify({result,errors},null,2));
  await page.screenshot({path:artifacts+'/overview.png'});
  if(process.argv.includes('--screenshots')){
   await page.evaluate(fs.readFileSync(__dirname+'/visuals.js','utf8'));

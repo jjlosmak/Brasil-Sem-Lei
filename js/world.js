@@ -147,7 +147,8 @@ function addMansion(sp,cx,cz){
   colliders.push(aabb(cx+6,cz-11,3.2));colliders.push({minX:cx-w/2,maxX:cx+w/2,minZ:bz-d/2,maxZ:bz+d/2});shopRects.push([cx-w/2,bz-d/2,w,d,0xf0ece2,'mansion']);
   for(let i=0;i<6;i++)palm(cx+pick([-13,-11,11,13]),cz+rr(-12,12));
   SHOPS_AT.mansion={type:'mansion',name:'Mansão do Barão',x:cx,z:bz-d/2-1.2,face:0,clerk:null,col:0xf0ece2};}
-function busStop(cx,cz,side){const [dx,dz]=SIDE_DIR[side],tx=-dz,tz=dx,x=cx+dx*19+tx*-3,z=cz+dz*19+tz*-3,glass=M(0x9cc4dc,'paint',{emissive:0x101820});
+const SHELTERS=[];   // abrigos de chuva (pontos de ônibus, toldos)
+function busStop(cx,cz,side){const [dx,dz]=SIDE_DIR[side],tx=-dz,tz=dx,x=cx+dx*19+tx*-3,z=cz+dz*19+tz*-3,glass=M(0x9cc4dc,'paint',{emissive:0x101820});SHELTERS.push({x:x-dx*0.2,z:z-dz*0.2,n:0,map:'porto'});
   inst(MAT.post,x,2.6,z,tx?3.4:1.6,0.12,tx?1.6:3.4);inst(glass,x-dx*0.7,1.4,z-dz*0.7,tx?3.2:0.08,2.2,tx?0.08:3.2,false);
   inst(MAT.post,x+tx*1.6-dx*0.7,1.3,z+tz*1.6-dz*0.7,0.12,2.6,0.12);inst(MAT.post,x-tx*1.6-dx*0.7,1.3,z-tz*1.6-dz*0.7,0.12,2.6,0.12);
   inst(M(0x1a5fd0),x+tx*2.3,2.4,z+tz*2.3,tx?0.7:0.08,0.5,tx?0.08:0.7);inst(MAT.post,x+tx*2.3,1.2,z+tz*2.3,0.08,2.4,0.08);
@@ -240,8 +241,9 @@ function buildWorld(){
   for(let z=-340;z<=340;z+=16)lamp(149.2,z);
   for(let z=-336;z<=340;z+=12)palm(167.2,z);
   for(let z=-144;z<=144;z+=24)if(rnd()<.6&&Math.abs(z+6-70)>5&&Math.abs(z+6)>8)palm(150.8,z+6);
-  for(let z=-345;z<=345;z+=2.5)inst(MAT.stone,169.6,0.65,z,0.22,1.0,0.22);
-  inst(MAT.stone,169.6,1.2,0,0.3,0.14,700);inst(MAT.stone,169.6,0.7,0,0.12,0.1,700);
+  for(let z=-345;z<=345;z+=2.5)if(Math.abs(z-100)>1.7)inst(MAT.stone,169.6,0.65,z,0.22,1.0,0.22);
+  // guarda-corpo com passagem para o trapiche (z≈100)
+  for(const [z0,z1] of[[-350,98.6],[101.4,350]]){inst(MAT.stone,169.6,1.2,(z0+z1)/2,0.3,0.14,z1-z0);inst(MAT.stone,169.6,0.7,(z0+z1)/2,0.12,0.1,z1-z0);}
   for(let z=-130;z<=130;z+=40){bench(165.2,z,true,-Math.PI/2);addProp('bin',165.2,z+3,0);}
   for(let z=-140;z<=140;z+=70)addProp('hydrant',150.3,z+20,0);
   for(let x=-140;x<=140;x+=28){lamp(x,-149.2);lamp(x,149.2);}for(let z=-112;z<=112;z+=28)lamp(-149.2,z);

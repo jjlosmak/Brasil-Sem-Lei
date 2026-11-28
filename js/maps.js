@@ -83,7 +83,8 @@ function buildVila(){const g=mapGroups.vila,O=VZ;
     while(x<112){const w=ri(5,8),d=ri(4,6);const cx=x+w/2;if(Math.abs(cx)>5+w/2)vHouse(cx,north+d/2+0.3,w,d,ri(1,2),ri(0,9),base);x+=w+rr(0.2,1.5);}}
   // fileira sul (casas na frente da rua) e fundos
   for(const zs of[28,46]){let x=-116;while(x<114){const w=ri(6,9),d=ri(8,12),cx=x+w/2;x+=w+rr(0,1);
-    if(Math.abs(cx)<6+w/2)continue;if(zs===28&&cx>-74&&cx<-36)continue;if(zs===28&&cx>9&&cx<25)continue;vHouse(cx,O+zs+d/2,w,d,ri(1,3),ri(0,9),0);}}
+    if(Math.abs(cx)<6+w/2)continue;if(zs===28&&cx>-74&&cx<-36)continue;if(zs===28&&cx>9&&cx<25)continue;
+    if(zs===28&&cx+w/2>-35&&cx-w/2<-17)continue;if(zs===28&&cx+w/2>48.5&&cx-w/2<71.5)continue;   /* padaria e terreno da obra (Etapa 6) */ vHouse(cx,O+zs+d/2,w,d,ri(1,3),ri(0,9),0);}}
   // casa da Dona Marta
   vHouse(17,O+33,10,10,2,2,0);plane(g,1.4,2.4,M(0x6b4423,'trunk'),17,1.2,O+27.97,Math.PI);signPlane(g,'CASA 12',1.8,0.4,17,2.7,O+27.95,Math.PI,'#2a5a8a');
   DOORS.push({id:'marta_house',x:17,z:O+26.6,face:0,label:'Casa da Dona Marta',map:'vila'});MAPS.vila.respawn={x:17,z:O+25.5};
@@ -147,7 +148,7 @@ function spawnMapLife(){
   for(let i=0;i<16;i++){const z=O+(i%2?12.4:26.5)+rr(-0.55,0.55),x=rr(-100,100),left=Math.max(-108,x-rr(12,45)),right=Math.min(108,x+rr(12,45));
     const route=[{x:left,z},{x:(left+right)/2,z:z+rr(-0.3,0.3)},{x:right,z}];if(Math.random()<0.5)route.reverse();spawnPed(x,z,{route});}
   for(let i=0;i<5;i++){const z=O-15+rr(-12,12);spawnPed(rr(60,98),z,{route:[{x:rr(55,70),z:O+rr(-28,-2)},{x:rr(88,104),z:O+rr(-28,-2)}]});}
-  [[-68,O+35.6],[-60,O+35.6],[-52,O+35.6],[-44,O+35.6]].forEach(([x,z])=>spawnPed(x,z,{role:'vendor',home:{x,z,face:0}}));
+  [[-68,O+35.6],[-52,O+35.6],[-44,O+35.6]].forEach(([x,z])=>spawnPed(x,z,{role:'vendor',home:{x,z,face:0}}));   // a banca de -60 é do Tião (morador)
   [[-30,O+14.4,Math.PI],[-26.5,O+14.6,Math.PI*0.8],[-24,O+12.9,-Math.PI/2]].forEach(([x,z,f])=>spawnPed(x,z,{role:'vendor',home:{x,z,face:f}}));
   if(typeof spawnSertaoLife==='function')spawnSertaoLife();}
 

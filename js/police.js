@@ -2,9 +2,9 @@
 // ===================== POLÍCIA: estrelas por tempo de perseguição, patrulhas, outros criminosos =====================
 // segundos de perseguição ativa necessários para subir de N para N+1 estrelas
 const STAR_TIME=[0,45,60,75,95];
-let policeAlertUntil=0;
+let policeAlertUntil=0,crimeAmnestyUntil=0;
 let polTimer=0,patrolT=5,evT=40,ev=null;
-function crime(sev,text){if(crimeCD>0&&wanted>0)return;crimeCD=1.0;
+function crime(sev,text){if(T<crimeAmnestyUntil)return;if(crimeCD>0&&wanted>0)return;crimeCD=1.0;
   if(wanted===0){wanted=1;heat=0;evade=-8;showMsg('🚨 '+(text||'Crime!')+' Procurado ★');beep(660,0.1,'square',0.08);}
   else{heat+=sev*5;evade=Math.min(evade,0);if(text)showMsg('🚨 '+text);}}
 function spawnPoliceFar(minD,mode){if(curMap!=='porto')return spawnPoliceMap(minD,mode);const f=worldFocus();const far=NODES.map((n,i)=>({i,d:Math.hypot(n.x-f.x,n.z-f.z)})).filter(o=>o.d>minD&&o.d<minD+110);
@@ -14,11 +14,13 @@ function updateWanted(dt){
   if(crimeCD>0)crimeCD-=dt;
   const chase=vehicles.filter(v=>v.mode==='chase'&&!v.target&&!v.dead&&v.driver),want=wanted>0?Math.max(2,wanted):0;
   polTimer-=dt;
-  if(chase.length<want&&polTimer<=0){polTimer=2.5;const patrol=vehicles.find(v=>v.police&&v.mode==='civ'&&!v.dead&&v.driver);
+  const crews=typeof activeCrews==='function'?activeCrews():0;
+  if(chase.length+crews<want&&polTimer<=0){polTimer=2.5;const patrol=vehicles.find(v=>v.police&&v.mode==='civ'&&!v.dead&&v.driver);
     if(patrol){patrol.mode='chase';patrol.target=null;patrol.B=null;}else spawnPoliceFar(70,'chase');}
   if(chase.length>want)chase.slice(want).forEach(setCivRoute);
   if(wanted>0){const f=worldFocus();let near=false;
     for(const v of chase){const d=Math.hypot(v.pos.x-f.x,v.pos.z-f.z);if(d<70)near=true;}
+    if(!near&&typeof copsChasing==='function'&&copsChasing(f,45))near=true;
     if(near){evade=Math.min(evade,0);heat+=dt;
       if(wanted<5&&heat>=STAR_TIME[wanted]){wanted++;heat=0;showMsg('🚨 A perseguição esquentou! '+'★'.repeat(wanted));beep(520,0.15,'square',0.1);setTimeout(()=>beep(780,0.2,'square',0.1),160);}}
     else{evade+=dt;if(evade>10+wanted*3){wanted=0;heat=0;evade=0;showMsg('😎 Você despistou a polícia!');}}
@@ -28,7 +30,10 @@ function updateWanted(dt){
   updateCrimeEvents(dt);}
 // Arrest needs stopped, living officers on opposing sides, with unobstructed sight.
 function policeSurrounds(chase,f){
-  if(indoor||player.down>0||player.hp<=0||T<policeAlertUntil)return false;
+  if(indoor||player.down>0||player.hp<=0)return false;
+  // policial a pé colado no jogador dá voz de prisão mesmo durante o revide
+  if(typeof footArrest==='function'&&footArrest(f))return true;
+  if(T<policeAlertUntil)return false;
   if(player.car?Math.abs(player.car.speed)>2:Math.hypot(player.vel.x,player.vel.z)>1.5)return false;
   const angles=[];
   for(const v of chase){
@@ -46,7 +51,9 @@ function policeSurrounds(chase,f){
   return gap<=Math.PI+0.35;
 }
 function busted(){missionFail();showBig('PRESO!','#4aa3ff');const lost=Math.floor(money*0.2);money-=lost;showMsg('Você foi levado à delegacia e liberado após pagar $'+lost);
-  wanted=0;heat=0;evade=0;bustT=0;if(player.car)exitCar();vehicles.forEach(v=>{if(v.mode==='chase'&&!v.target)setCivRoute(v);});respawnService('police');}
+  wanted=0;heat=0;evade=0;bustT=0;clearPursuit();if(player.car)exitCar();vehicles.forEach(v=>{if(v.mode==='chase'&&!v.target)setCivRoute(v);});respawnService('police');}
+// depois de preso ou socorrido, nada do que já estava em andamento (carro pegando fogo, explosão) gera nova procura
+function clearPursuit(){crimeAmnestyUntil=T+12;policeAlertUntil=0;vehicles.forEach(v=>{v.byPlayer=false;});}
 // ---------- polícia x outros criminosos ----------
 function updateCrimeEvents(dt){
   if(ev){ev.t+=dt;const f=ev.fug,c=ev.cop;

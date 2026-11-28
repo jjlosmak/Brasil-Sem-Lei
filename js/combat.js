@@ -40,6 +40,22 @@ function spawnFx(type,x,y,z,vx,vy,vz,life,size,grow,grav){const p=FX[fxI];fxI=(f
 const tracers=[];for(let i=0;i<16;i++){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3));
   const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:0xfff2a0,transparent:true,opacity:0.9}));l.visible=false;l.frustumCulled=false;scene.add(l);tracers.push({l,t:0});}
 let trI=0;function tracer(a,b,col){const t=tracers[trI];trI=(trI+1)%tracers.length;const p=t.l.geometry.attributes.position;p.setXYZ(0,a.x,a.y,a.z);p.setXYZ(1,b.x,b.y,b.z);p.needsUpdate=true;t.l.material.color.set(col||0xfff2a0);t.l.visible=true;t.t=0.06;}
+const V6=new THREE.Vector3(),V7=new THREE.Vector3();
+// ---------- marcas de tiro (decalques reaproveitados; nos carros ficam presas à lataria) ----------
+const HOLE_TEX=(()=>{const c=makeCanvas(32,32),g=c.getContext('2d');g.clearRect(0,0,32,32);
+  const rg=g.createRadialGradient(16,16,1,16,16,15);rg.addColorStop(0,'rgba(8,8,8,1)');rg.addColorStop(0.28,'rgba(20,18,16,0.95)');rg.addColorStop(0.42,'rgba(70,64,58,0.55)');rg.addColorStop(1,'rgba(90,85,80,0)');
+  g.fillStyle=rg;g.beginPath();g.arc(16,16,15,0,7);g.fill();g.strokeStyle='rgba(30,28,26,0.6)';g.lineWidth=1;
+  for(let i=0;i<6;i++){const a=Math.random()*6.28,l=6+Math.random()*7;g.beginPath();g.moveTo(16+Math.cos(a)*4,16+Math.sin(a)*4);g.lineTo(16+Math.cos(a+0.2)*l,16+Math.sin(a+0.2)*l);g.stroke();}
+  const t=new THREE.CanvasTexture(c);t.magFilter=THREE.LinearFilter;return t;})();
+const holeMat=new THREE.MeshLambertMaterial({map:HOLE_TEX,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
+const holeGeo=new THREE.PlaneGeometry(1,1),HOLES=[];let holeI=0;const HOLE_MAX=140,_hn=new THREE.Vector3(),_hp=new THREE.Vector3();
+function bulletHole(point,normal,attachTo,size){let h=HOLES[holeI];if(!h){h=new THREE.Mesh(holeGeo,holeMat);h.renderOrder=2;HOLES[holeI]=h;}holeI=(holeI+1)%HOLE_MAX;
+  scene.add(h);_hn.copy(normal).normalize();h.position.copy(point).addScaledVector(_hn,0.012);_hp.copy(point).add(_hn);h.lookAt(_hp);h.rotateZ(Math.random()*6.28);
+  h.scale.setScalar((size||0.13)*(0.8+Math.random()*0.4));h.visible=true;if(attachTo)attachTo.attach(h);return h;}
+// marca no que o raio realmente acertou (parede, chão ou lataria)
+function holeFromHit(hit){if(!hit||!hit.face)return;_hn.copy(hit.face.normal).transformDirection(hit.object.matrixWorld);bulletHole(hit.point,_hn);}
+function holeOnCar(v,o,dir){const ms=v.parts.bodyMeshes;if(!ms||!ms.length)return;rayC.set(o,dir);rayC.far=200;const hs=rayC.intersectObjects(ms,false);
+  if(hs.length&&hs[0].face){_hn.copy(hs[0].face.normal).transformDirection(hs[0].object.matrixWorld);bulletHole(hs[0].point,_hn,v.parts.bg,0.1);}}
 function updateFX(dt){for(const p of FX){if(!p.m.visible)continue;p.life-=dt;if(p.life<=0){p.m.visible=false;continue;}p.vel.y-=p.grav*dt;p.m.position.addScaledVector(p.vel,dt);
     if(p.m.position.y<0.05&&p.grav>0){p.m.position.y=0.05;p.vel.multiplyScalar(0.4);}const t=p.life/p.max;p.m.scale.setScalar(Math.max(0.01,p.grow>0?p.size+p.grow*(1-t):p.size*t));}
   for(const t of tracers){if(t.t>0){t.t-=dt;if(t.t<=0)t.l.visible=false;}}}
@@ -47,13 +63,14 @@ function sparks(x,y,z,n){for(let i=0;i<n;i++)spawnFx('spark',x,y,z,(Math.random(
 function smokePuff(x,y,z,s){spawnFx('smoke',x,y,z,(Math.random()-0.5)*0.6,1.2+Math.random(),(Math.random()-0.5)*0.6,1.6,s||0.4,1.4,-0.2);}
 function shakeAt(x,z,s){shake=Math.max(shake,s*clamp(1-focusDist(x,z)/70,0,1));}
 function gunSound(vol,low){noiseHit(0,vol,low?1200:2400,0.2,1.3);beep(low?70:110,0.08,'square',vol*0.4);}
-function explode(x,z,byPlayer){shakeAt(x,z,1.3);thunder(0,0.7);beep(48,0.6,'sawtooth',0.28);
+function explode(x,z,byPlayer){if(T<crimeAmnestyUntil)byPlayer=false;shakeAt(x,z,1.3);thunder(0,0.7);beep(48,0.6,'sawtooth',0.28);
   for(let i=0;i<30;i++){const a=Math.random()*6.28,s=2+Math.random()*6;spawnFx(Math.random()<.5?'fire':'fire2',x,1+Math.random(),z,Math.cos(a)*s,3+Math.random()*6,Math.sin(a)*s,0.5+Math.random()*0.5,0.5,1.3,-1);}
   for(let i=0;i<12;i++)spawnFx('smoke',x+(Math.random()-0.5)*3,1.5+Math.random()*2,z+(Math.random()-0.5)*3,(Math.random()-0.5)*2,2+Math.random()*2,(Math.random()-0.5)*2,2.4,1,2.6,-0.3);
   for(let i=0;i<10;i++){const a=Math.random()*6.28;spawnFx('dark',x,1.2,z,Math.cos(a)*8,6+Math.random()*6,Math.sin(a)*8,1.6,0.35,0,20);}
   for(const p of peds){if(p.down>0||p.inCar||p.inside)continue;const dx=p.pos.x-x,dz=p.pos.z-z,d=Math.hypot(dx,dz);if(d<7){const f=(7-d)*1.6/Math.max(d,0.3);knockPed(p,dx*f,dz*f,6+(7-d),byPlayer);}}
   for(const pr of props){if(pr.state!=='idle')continue;const dx=pr.home.x-x,dz=pr.home.z-z,d=Math.hypot(dx,dz);if(d<8&&d>0.1)knockProp(pr,dx/d*10,dz/d*10,10);}
   if(!player.car){const dx=player.pos.x-x,dz=player.pos.z-z,d=Math.hypot(dx,dz);if(d<7.5){damagePlayer(55*(1-d/7.5)+8);if(player.hp>0){player.down=1.6;player.vel.set(dx/Math.max(d,0.3)*8,6,dz/Math.max(d,0.3)*8);player.onGround=false;}}}
+  if(T<crimeAmnestyUntil)byPlayer=false;
   for(const v of vehicles){if(v.dead)continue;const d=Math.hypot(v.pos.x-x,v.pos.z-z);if(d<7&&d>0.5)damageCar(v,70*(1-d/7),byPlayer);}
   scare(x,z,45);if(byPlayer)crime(2,'Explosão!');}
 
@@ -66,13 +83,15 @@ function damagePlayer(n){if(n<=0||knockT>0||uiMode==='cutscene')return;if(player
   else{if(player.gear.helmet)n*=0.85;if(player.gear.vest&&player.armor>0){const a=Math.min(player.armor*2,n*0.85);player.armor-=a/2;n-=a;if(a>0)sparks(player.pos.x,player.pos.y+1.2,player.pos.z,3);}}
   player.hp-=n;player.lastHit=T;$('hurt').style.opacity=Math.min(1,0.35+n/25);hurtFade=0.5;if(player.hp<=0)knockout();}
 function knockout(){missionFail();showBig('NOCAUTE!','#ff4b3a');const lost=Math.floor(money*0.1);money-=lost;showMsg('Você recebeu alta no Hospital Municipal. Atendimento: $'+lost);
-  wanted=0;heat=0;evade=0;bustT=0;if(player.car)exitCar();vehicles.forEach(v=>{if(v.mode==='chase'&&!v.target)setCivRoute(v);});respawnService('hospital');knockT=1.5;}
+  wanted=0;heat=0;evade=0;bustT=0;clearPursuit();if(player.car)exitCar();vehicles.forEach(v=>{if(v.mode==='chase'&&!v.target)setCivRoute(v);});respawnService('hospital');knockT=1.5;}
 function policeShoot(v,tg,dist,dt){v.shootT-=dt;if(v.shootT>0)return;v.shootT=0.7+Math.random()*0.7;
   V1.set(v.pos.x,1.5,v.pos.z);V2.set(tg.x,player.car?1:tg.y+1.2,tg.z);const len=V1.distanceTo(V2);V3.copy(V2).sub(V1).normalize();rayC.set(V1,V3);rayC.far=len;
   if(rayC.intersectObjects(solid,false).length)return;const hit=Math.random()<0.3+wanted*0.03;if(!hit){V2.x+=(Math.random()-0.5)*3;V2.y+=Math.random()*1.5;V2.z+=(Math.random()-0.5)*3;}
-  tracer(V1,V2,0xffc080);gunSound(0.12*clamp(1-dist/40,0.25,1));if(hit)damagePlayer(5+wanted);else sparks(V2.x,V2.y,V2.z,3);
+  tracer(V1,V2,0xffc080);gunSound(0.12*clamp(1-dist/40,0.25,1));if(hit)damagePlayer(5+wanted);else{sparks(V2.x,V2.y,V2.z,3);missHole(V1,V2);}
   if(!policeWarned){policeWarned=true;showMsg('⚠ A polícia está atirando!');}}
 
+// tiro que erra continua até bater numa parede próxima e deixa a marca
+function missHole(a,b){V7.copy(b).sub(a).normalize();rayC.set(a,V7);rayC.far=a.distanceTo(b)+14;const hs=rayC.intersectObjects(solid,false);if(hs.length)holeFromHit(hs[0]);}
 // ---------- ataque ----------
 const rayC=new THREE.Raycaster();let policeWarned=false;
 function raySphere(o,d,c,r){const ox=o.x-c.x,oy=o.y-c.y,oz=o.z-c.z,b=ox*d.x+oy*d.y+oz*d.z,cc=ox*ox+oy*oy+oz*oz-r*r,h=b*b-cc;return h<0?-1:-b-Math.sqrt(h);}
@@ -87,15 +106,15 @@ function pedRayHit(o,dir,p){
   return best===Infinity?-1:best;
 }
 function startReload(){const i=player.weapon,w=WEAPONS[i];if(!w.clipSize||player.reload>0||player.car)return;if(player.clip[i]>=w.clipSize||player.ammo[i]<=0)return;player.reload=1.3;beep(420,0.05,'square',0.06);}
-function fireRay(o,dir,maxRange,w){let maxT=maxRange;rayC.set(o,dir);rayC.far=maxRange;const hs=rayC.intersectObjects(solid,false);if(hs.length)maxT=hs[0].distance;
-  if(dir.y<-0.001){const tg=-o.y/dir.y;if(tg>0&&tg<maxT)maxT=tg;}
+function fireRay(o,dir,maxRange,w){let maxT=maxRange,surf=null,ground=false;rayC.set(o,dir);rayC.far=maxRange;const hs=rayC.intersectObjects(solid,false);if(hs.length){maxT=hs[0].distance;surf=hs[0];}
+  if(dir.y<-0.001){const t0=-o.y/dir.y,gy=groundY(o.x+dir.x*t0,o.z+dir.z*t0),tg=(gy-o.y)/dir.y;if(tg>0&&tg<maxT){maxT=tg;surf=null;ground=true;}}
   const minT=0.05;let best=null,bt=maxT,kind=null;
   for(const p of peds){if(p.inCar||p.inside||!p.group.visible)continue;const t=pedRayHit(o,dir,p);if(t>minT&&t<bt){bt=t;best=p;kind='ped';}}
   for(const v of vehicles){if(v===player.car)continue;for(const c of carCircles(v)){V2.set(c.x,0.9,c.z);const t=raySphere(o,dir,V2,1.2);if(t>minT&&t<bt){bt=t;best=v;kind='car';}}}
   const hit=V3.copy(o).addScaledVector(dir,bt);player.wModels[player.weapon].userData.tip.getWorldPosition(V4);tracer(V4,hit);
-  if(kind==='ped'){knockPed(best,dir.x*4,dir.z*4,2.5,true);best.down=10+Math.random()*4;crime(best.role==='npc'?2:1,'Tiro em pedestre!');}
-  else if(kind==='car'){damageCar(best,w.dmg*0.55,true);sparks(hit.x,hit.y,hit.z,5);if(best.police){policeAlertUntil=T+30;crime(2,'Atirou na polícia!');}}
-  else sparks(hit.x,hit.y,hit.z,3);}
+  if(kind==='ped'){knockPed(best,dir.x*4,dir.z*4,2.5,true);best.down=10+Math.random()*4;if(best.role==='cop'){policeAlertUntil=T+30;crime(3,'Policial baleado!');}else crime(best.role==='npc'?2:1,'Tiro em pedestre!');}
+  else if(kind==='car'){const o2=o.clone(),d2=dir.clone();damageCar(best,w.dmg*0.55,true);sparks(hit.x,hit.y,hit.z,5);holeOnCar(best,o2,d2);if(best.police){policeAlertUntil=T+30;crime(2,'Atirou na polícia!');if(typeof policeCarShot==='function')policeCarShot(best);}}
+  else{sparks(hit.x,hit.y,hit.z,3);if(surf)holeFromHit(surf);else if(ground)bulletHole(hit,V6.set(0,1,0));}}
 function shoot(){const i=player.weapon,w=WEAPONS[i];
   if(player.clip[i]<=0){if(player.ammo[i]>0)startReload();else{beep(180,0.05,'square',0.08);showMsg('Sem munição! Compre no Arsenal');}player.fireCD=0.3;return;}
   if(vehicles.some(v=>v.police&&!v.dead&&v.driver&&focusDist(v.pos.x,v.pos.z)<80)){
@@ -109,7 +128,7 @@ function shoot(){const i=player.weapon,w=WEAPONS[i];
   scare(player.pos.x,player.pos.z,35);if(wanted===0)for(const p of peds)if(p.role==='civ'&&!p.inside&&p.down<=0&&Math.hypot(p.pos.x-player.pos.x,p.pos.z-player.pos.z)<22){crime(1,'Disparos na cidade!');break;}}
 function meleeHit(){const w=WEAPONS[player.weapon];if(!w.melee)return;const a=player.group.rotation.y,hx=-Math.sin(a),hz=-Math.cos(a);let hitAny=false;
   for(const p of peds){if(p.down>0||p.inCar||p.inside)continue;const rx=p.pos.x-player.pos.x,rz=p.pos.z-player.pos.z,d=Math.hypot(rx,rz);
-    if(d<w.range&&(rx*hx+rz*hz)/Math.max(d,0.01)>0.25){knockPed(p,hx*w.force,hz*w.force,2.5+w.force*0.2,true);hitAny=true;crime(1,'Agressão!');scare(p.pos.x,p.pos.z,18);if(player.weapon!==1)break;}}
+    if(d<w.range&&(rx*hx+rz*hz)/Math.max(d,0.01)>0.25){knockPed(p,hx*w.force,hz*w.force,2.5+w.force*0.2,true);hitAny=true;if(p.role==='cop'){p.cop.provoked=T+25;crime(2,'Agrediu um policial!');}else crime(1,'Agressão!');scare(p.pos.x,p.pos.z,18);if(player.weapon!==1)break;}}
   if(w.carDmg)for(const v of vehicles){if(v===player.car||v.dead)continue;if(carCircles(v).some(c=>Math.hypot(c.x-player.pos.x-hx*1.2,c.z-player.pos.z-hz*1.2)<1.7)){
     damageCar(v,w.carDmg,true);sparks(player.pos.x+hx*1.3,1,player.pos.z+hz*1.3,5);hitAny=true;if(v.police)crime(1,'Vandalismo na viatura!');}}
   for(const pr of props){if(pr.state!=='idle')continue;if(Math.hypot(pr.home.x-player.pos.x-hx*1.1,pr.home.z-player.pos.z-hz*1.1)<1.2){knockProp(pr,hx*6,hz*6,4);hitAny=true;}}

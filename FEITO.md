@@ -138,3 +138,64 @@ O plano detalhado, em ordem, está em [PLANO.md](PLANO.md).
 - Cache dos scripts atualizado para v25.
 
 **Validação:** 23 cenários automatizados no navegador Edge/Three.js r128, sem erros de JavaScript; inclui 540 passos da simulação nas três cidades, save/load, entregas completas e falhas. Capturas de tela inspecionadas para rosto, veículos, ocupantes, câmeras e hospital. Testes reproduzíveis em `npm test` / `npm run test:visual`. Detalhes e limites em [RELATO-JOGADORES.md](RELATO-JOGADORES.md).
+
+## Relatos dos jogadores — 2ª rodada (27/11/2026) ✅
+
+- **Viaturas soltam policiais, não pedestres [76].** Quando a viatura é destruída, roubada ou abandonada, desce uma dupla fardada (5 variações de policial), com pistola.
+- **Sem procura depois da morte [77].** Ao ser socorrido ou preso, começa um período de 12 s sem novos crimes. Carros que já pegavam fogo deixam de contar como "do jogador", explosões em cadeia não geram estrelas e o revide da polícia é cancelado.
+- **Policiais a pé [78].** Duplas patrulham as calçadas: 2 duplas no Porto, 1 na Vila e 1 em São Bento. O parceiro anda ao lado do líder e segue o rastro dele quando fica para trás. Policial não entra em loja nem senta em banco.
+- **Atirar na viatura faz a dupla descer [79].** A viatura freia, os dois descem e correm até o jogador. Viatura em perseguição que para perto do jogador a pé (ou do carro parado) também desembarca. Com 1 estrela vão só para prender; com 2+ ou depois de levarem tiro, sacam a arma e atiram com visão livre. Policial colado no jogador parado dá voz de prisão em 2,2 s, mesmo durante o revide; correndo, você escapa. Quando a perseguição acaba, a dupla volta para a viatura e segue a ronda. Atirar num policial a pé gera procura e alerta; agredir um policial também.
+- **Câmera interna dos carros [80].** O olho do motorista fica um pouco atrás do banco e na altura certa em relação à janela de cada modelo, então o volante não cobre a rua. Ao dirigir, a visão volta para a estrada (não para o painel), olhar para trás tem limite e a tecla V já entra olhando para a frente. A cabine ganhou forro de teto, painéis escuros e retrovisor interno; por dentro não aparece mais a lataria. Ônibus e caminhão receberam o mesmo acabamento e a posição de olho foi corrigida.
+- **Marcas de tiro [81].** Paredes, chão e calçada (na altura certa) ficam marcados. Na lataria, a marca fica presa ao carro e acompanha quando ele anda. Tiros da polícia e dos seguranças que erram também marcam a parede atrás. São até 140 marcas reaproveitadas, sem pesar.
+
+**Validação:** testes automáticos no navegador (`tests/police-and-life.scenarios.js`) para cada item: dupla fardada ao destruir, frear e descer ao levar tiro, desembarque na perseguição, prisão a pé, fuga correndo, volta à viatura, revide armado, policial baleado, patrulhas nas 3 cidades, parceiro acompanhando, explosão depois da morte, explosão em cadeia depois da prisão, crimes normais depois da carência, marcas em parede/chão/carro (inclusive acompanhando o carro), câmera dentro da cabine em 8 tipos de veículo e retorno da visão para a estrada. Capturas de tela conferidas da cabine de 6 veículos, das marcas e dos policiais.
+
+---
+
+## Etapa 6 — Vila Aurora completa [42–59] ✅
+
+### O prédio da esquina
+- Terreno na rua principal, de frente para o campo. **9 estágios:** terreno vendido com mato → tapume com placa da obra (Residencial Aurora, Eng.ª Paula Reis) → fundação com sapatas e ferragens → estrutura com laje e fôrmas → 8 andares com andaime → tijolo e tela verde → acabamento com vidro e pintura → paisagismo (muro, canteiros, árvores novas) → inauguração.
+- A obra avança **um estágio por dia de jogo**, e os capítulos da história adiantam o estágio mínimo. Ela só anda para a frente e **só muda quando o prédio está fora da vista do jogador** (fora do enquadramento da câmera, longe ou em outra cidade).
+- **Guindaste** girando e **betoneira** rodando só no horário de trabalho (7h–17h, com almoço; folga no domingo e na chuva forte). **Operários** carregando sacos de cimento durante a obra e jardineiros no paisagismo.
+- **Inauguração:** no dia, faixa, fita, balões e convidados na frente (8h–19h). Depois, moradores entram e saem do prédio e as janelas acendem à noite.
+- Cada estágio tem o seu obstáculo físico: cerca/tapume com portão, pilares, prédio sólido, muro.
+
+### Marcos, o pedreiro
+- Rotina: café na padaria às 6h, obra das 7h às 17h, marmita na calçada ao meio-dia, bar à noite, casa. Folga no domingo.
+- Uma fala sobre a obra em cada estágio ("Estamos no oitavo andar…"). Na hora do trabalho às vezes não pode parar.
+- Primeira conversa de apresentação. No almoço, oferece dividir a marmita, com uma conversa cheia de silêncios sobre o pai do Lucas.
+- **Continua existindo depois da inauguração:** muda para um apartamento do prédio e vai trabalhar na reforma da igreja.
+
+### Padaria Pão Dourado e o Seu Jorge
+- Prédio novo na calçada sul, com balcão e vitrine de vidro, prateleiras de pão, forno aceso, toldo listrado e letreiro. **Abre às 5h e fecha às 19h**; fora disso a porta de aço fica baixada.
+- Seu Jorge entra pela porta lateral, trabalha atrás do balcão e vai ao forno; à noite passa na praça e vai para casa.
+- **E — Comprar pão e café ($4, +15 de vida).** Depois de 3 compras ele já pergunta "O de sempre?".
+
+### Moradores com rotina e necessidades
+- Agora são **10 moradores na Vila mais 1 no Porto**: Dona Lúcia, Mateus, Zeca, **Marcos, Seu Jorge, Dona Cida** (varre a calçada, fica na janela, sabe de tudo), **Dona Rosa** (igreja cedo, feira, calçada à tarde), **Tião da Feira** (banca até 13h, bar à noite), **Biel** (escola de manhã, bola no campo à tarde), e **Seu Francisco**, pescador do novo **trapiche** no calçadão de Porto Dourado.
+- **Andam pela calçada** (não pelo meio da rua), **entram em casa** (somem de vista) e saem quando a rotina muda.
+- **Necessidades simples:** fome, cansaço e convivência sobem com o tempo e mudam a rotina. Com fome, a pessoa vai comer onde faz sentido (padaria só se estiver aberta); cansada, vai para casa mais cedo; sozinha demais, vai para a calçada, o bar ou a praça. Ninguém larga a escola ou o trabalho por um lanche. Dormindo, a fome cresce mais devagar. As conversas refletem isso ("Ainda nem almocei…").
+- Conversa livre com todos (como está, bairro, tempo, família, provocar), com falas próprias.
+- **Seu Francisco** se abre aos poucos: primeiro só silêncio ("Peixe não gosta de barulho, rapaz."), depois histórias do mar e da esposa. Na 5ª conversa promete levar o Lucas para pescar de barco, o gancho de "A última pescaria" na Etapa 10. Pesca de vara no trapiche de manhã e no fim da tarde e fica no quiosque nos intervalos.
+
+### Caramelo, o cachorro da Vila
+- Vira-lata caramelo que circula entre o bar, a padaria (pede pão de manhã), a feira e a obra. Dorme embaixo das mesas do bar e late para quem passa correndo ou de carro.
+- **E — Fazer carinho.** Se o Lucas comprou pão naquele dia: **E — Dar um pedaço de pão**, e o Caramelo acompanha o Lucas por 2 horas de jogo.
+
+### Eventos espontâneos (sem pontos na tela)
+- **Carro enguiçado** soltando fumaça, com o motorista aflito: olhar o motor, empurrar no tranco ou recusar. Se o Lucas não ajudar, Mateus, Marcos ou Tião aparecem e resolvem.
+- **Pedido de informação:** um visitante pergunta o caminho; se o Lucas ignora, ele pergunta para a Cida ou o Zeca.
+- **Bola no telhado da oficina:** o Biel pede ajuda; se ninguém ajuda, um morador traz uma escada.
+- **Idoso atravessando a rua:** o Lucas pode atravessar com ele; senão, a Dona Rosa (ou outra vizinha) ajuda.
+- Quem viu se lembra: "Vi você ajudando aquele senhor a atravessar", "Ontem você passou direto…". A informação se espalha entre amigos no dia seguinte.
+
+### Chuva
+- Na chuva, pedestres **abrem guarda-chuva** (6 cores) e andam normalmente, ou **correm para um abrigo** (pontos de ônibus, toldo da padaria) e esperam a chuva passar. Moradores usam guarda-chuva quando estão andando.
+
+### Persistência
+- Estágio da obra, dia da inauguração, memórias, necessidades, compras na padaria, conversas com o Seu Francisco e o Caramelo ficam no save. Save antigo sem a obra começa a obra no dia em que é carregado (não aparece pronta de repente).
+
+**Validação (Etapa 6):** 26 testes automáticos no navegador (`tests/life.scenarios.js`): 10+ moradores com rotina, 9 estágios com guindaste certo, obra que não muda à vista, volta depois de vários dias e adiantamento por capítulo, obstáculos por estágio, operários só no horário, inauguração e mudança do Marcos, dia de trabalho do Marcos, falas por estágio, entrar e sair de casa, horário da padaria, compra de pão, padeiro dentro do balcão, fome e cansaço mudando a rotina, eventos resolvidos por moradores, testemunhas lembrando, bola no telhado, chuva (guarda-chuva/abrigo) e moradores com guarda-chuva, Seu Francisco, Caramelo, save/load completo, save antigo, simulação de vários dias nas 3 cidades. Capturas de tela conferidas: os 9 estágios, placa, padaria aberta e fechada, padeiro, trapiche com o Seu Francisco pescando e guarda-chuvas. Custo da simulação praticamente igual ao anterior (≈2 ms por passo), +11 chamadas de desenho de frente para a obra.
+
+**Limites:** os moradores andam pela calçada em linha reta (sem desviar uns dos outros em tempo real); interiores das casas continuam fechados (exceto o da Dona Lúcia); a pesca jogável e "A última pescaria" são da Etapa 10; não foi medido FPS em Intel HD 630 de verdade.

@@ -92,7 +92,8 @@ function makeHeavy(type,color){const g=new THREE.Group(),bg=new THREE.Group(),de
     add(W*0.7,0.5,0.06,TRIM,0,0.95,z0-0.01);for(const s of[-1,1])add(0.36,0.2,0.06,MAT_HEAD,s*(hw-0.32),0.85,z0-0.02);add(W+0.04,0.3,0.25,TRIM,0,0.5,z0+0.05);
     const em=new THREE.Mesh(new THREE.PlaneGeometry(0.3,0.3),EMBLEMS.titan);em.position.set(0,1.32,z0-0.04);em.rotation.y=Math.PI;det.add(em);
     // interior simples
-    add(W-0.3,0.25,0.35,DASH,0,0.55+h*0.48,z0+0.35,det);for(const x of[-0.55,0.55])add(0.5,0.6,0.15,SEAT,x,0.55+h*0.45,z0+1.1,det);
+    add(W-0.3,0.25,0.35,DASH,0,0.55+h*0.58,z0+0.35,det);for(const x of[-0.55,0.55])add(0.5,0.6,0.15,SEAT,x,0.55+h*0.6,z0+1.35,det);
+    add(W-0.2,0.02,len-0.2,CABIN,0,0.55+h*0.55+0.012,z0+len/2,det);add(W-0.3,0.02,len-0.5,HEADLINER,0,0.55+h*0.99,z0+len/2+0.17,det);
     const sw=new THREE.Group();sw.position.set(-0.55,0.55+h*0.6,z0+0.6);sw.rotation.x=-0.9;det.add(sw);const ring=new THREE.Mesh(wheelTorus,TRIM);ring.scale.setScalar(1.4);sw.add(ring);return sw;};
   let steerW,trailer=null,seat;
   if(type==='bus'){L=11.5;const h=2.6,z0=-L/2;
@@ -103,17 +104,17 @@ function makeHeavy(type,color){const g=new THREE.Group(),bg=new THREE.Group(),de
     const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.9,0.3),new THREE.MeshBasicMaterial({map:canvasTex(96,16,gg=>{gg.fillStyle='#111';gg.fillRect(0,0,96,16);gg.fillStyle='#ffb000';gg.font='bold 11px Arial';gg.textAlign='center';gg.fillText(pick(['101 VILA AURORA','230 RODOVIÁRIA','045 CAIS DO PORTO','777 COSTA IMPERIAL']),48,12);},true)}));
     sign.position.set(0,2.75,z0-0.04);sign.rotation.y=Math.PI;det.add(sign);
     for(const z of[z0+1.2,z0+5.5])add(0.05,2.1,1.0,M(0x223344),hw+0.01,1.6,z,det);  // portas (lado da calçada)
-    add(W-0.4,0.3,0.4,DASH,0,1.5,z0+0.5,det);steerW=new THREE.Group();steerW.position.set(-0.6,1.75,z0+0.9);steerW.rotation.x=-1.0;det.add(steerW);const rg=new THREE.Mesh(wheelTorus,TRIM);rg.scale.setScalar(1.5);steerW.add(rg);
+    add(W-0.4,0.3,0.4,DASH,0,1.55,z0+0.5,det);add(W-0.1,0.02,L-0.4,CABIN,0,1.462,0,det);add(W-0.1,0.02,L-0.4,HEADLINER,0,2.54,0,det);steerW=new THREE.Group();steerW.position.set(-0.6,1.75,z0+0.9);steerW.rotation.x=-1.0;det.add(steerW);const rg=new THREE.Mesh(wheelTorus,TRIM);rg.scale.setScalar(1.5);steerW.add(rg);
     for(let z=z0+2.2;z<L/2-1;z+=1.1)for(const x of[-0.75,0.75])add(0.5,0.55,0.15,M(0x2a5a9a),x,1.3,z,det);
     wheels.push(mkWheel(g,-hw+0.25,0.5,z0+2.2,0.5,0.3),mkWheel(g,hw-0.25,0.5,z0+2.2,0.5,0.3),mkWheel(g,-hw+0.25,0.5,L/2-2.6,0.5,0.45),mkWheel(g,hw-0.25,0.5,L/2-2.6,0.5,0.45));
-    seat={x:-0.6,y:2.35,z:z0+1.3};}
+    seat={x:-0.6,y:2.1,z:z0+1.3};}
   else if(type==='truck'){L=7.4;const z0=-L/2;steerW=cab(z0,2.2,2.1);
     const box=add(W+0.1,2.6,L-2.3,M(0xf4f4f4),0,2.0,z0+2.25+(L-2.3)/2,bg,true);
     const logo=new THREE.Mesh(new THREE.PlaneGeometry(3,0.9),new THREE.MeshBasicMaterial({map:canvasTex(96,28,gg=>{gg.fillStyle='#fff';gg.fillRect(0,0,96,28);gg.fillStyle='#d62828';gg.font='bold 13px Arial';gg.fillText(pick(['MERCADÃO SANTA','TRANSPORTES AURORA','ENTREGA JÁ']),4,18);},true)}));
     for(const s of[-1,1]){const l=logo.clone();l.position.set(s*(hw+0.07),2.2,z0+2.25+(L-2.3)/2);l.rotation.y=s*Math.PI/2;det.add(l);}
     for(const s of[-1,1])add(0.36,0.22,0.06,MAT_TAIL,s*(hw-0.3),0.8,L/2+0.01);add(W,0.3,0.2,TRIM,0,0.55,L/2-0.05);
     wheels.push(mkWheel(g,-hw+0.25,0.5,z0+1.0,0.5,0.3),mkWheel(g,hw-0.25,0.5,z0+1.0,0.5,0.3),mkWheel(g,-hw+0.25,0.5,L/2-1.2,0.5,0.5),mkWheel(g,hw-0.25,0.5,L/2-1.2,0.5,0.5));
-    seat={x:-0.55,y:2.15,z:z0+1.0};}
+    seat={x:-0.55,y:2.15,z:z0+1.3};}
   else{// carreta: cavalo mecânico + reboque articulado
     L=6;const z0=-3;steerW=cab(z0,2.4,2.4);add(W-0.4,0.3,3.2,TRIM,0,0.75,z0+4.2);add(1.2,0.12,1.2,M(0x333333),0,0.95,z0+4.6);
     for(const s of[-1,1])add(0.18,1.6,0.18,CHROME,s*(hw-0.3),2.4,z0+2.5,det);
@@ -123,7 +124,7 @@ function makeHeavy(type,color){const g=new THREE.Group(),bg=new THREE.Group(),de
     const ch=new THREE.Mesh(G(W-0.3,0.3,TL),TRIM);ch.position.set(0,0.75,TL/2-0.8);trailer.add(ch);
     for(const z of[TL-3.2,TL-2.0])for(const s of[-1,1]){const w=mkWheel(trailer,s*(hw-0.25),0.5,z,0.5,0.5);wheels.push(w);}
     for(const s of[-1,1]){const t=new THREE.Mesh(G(0.36,0.22,0.06),MAT_TAIL);t.position.set(s*(hw-0.3),0.9,TL-0.79);trailer.add(t);}
-    trailer.userData.len=TL;seat={x:-0.55,y:2.3,z:z0+1.1};}
+    trailer.userData.len=TL;seat={x:-0.55,y:2.3,z:z0+1.4};}
   const b=baseParts(g,bg,det,L);
   return Object.assign(b,{group:g,bg,det,wheels,L,bodyMeshes,door:null,steerW,trailer,trailerYaw:0,seat,heavy:true});}
 

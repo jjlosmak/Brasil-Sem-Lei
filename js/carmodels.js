@@ -55,7 +55,7 @@ CAR_SPECS.utility={L:4.38,W:1.72,clr:0.34,bh:0.64,top:0.62,wf:-0.97,zf:-0.45,zr:
 CAR_SPECS.taxi=CAR_SPECS.police=CAR_SPECS.sedan;
 const GLASS_MAT=new THREE.MeshLambertMaterial({color:0x1d2c3a,transparent:true,opacity:0.28,depthWrite:false});
 const GLASS_DARK=new THREE.MeshLambertMaterial({color:0x10161d});
-const TIRE_MAT=M(0x161616),RIM_MAT=M(0xb8bcc2,'paint'),TRIM=M(0x1c1c1e),CHROME=M(0xd0d4d8,'paint'),SEAT=M(0x2a2622),DASH=M(0x18181a);
+const TIRE_MAT=M(0x161616),RIM_MAT=M(0xb8bcc2,'paint'),TRIM=M(0x1c1c1e),CHROME=M(0xd0d4d8,'paint'),SEAT=M(0x2a2622),DASH=M(0x18181a),CABIN=M(0x3a3734),HEADLINER=M(0x8c867c);
 const AMBER=0xffa020;
 const tireGeo=new THREE.CylinderGeometry(0.38,0.38,0.27,16).rotateZ(Math.PI/2),rimGeo=new THREE.CylinderGeometry(0.23,0.23,0.29,10).rotateZ(Math.PI/2),hubGeo=new THREE.CylinderGeometry(0.07,0.07,0.31,6).rotateZ(Math.PI/2);
 const wheelTorus=new THREE.TorusGeometry(0.17,0.028,6,14);
@@ -136,6 +136,11 @@ function makeCar(type,color){const S=CAR_SPECS[type]||CAR_SPECS.sedan,cat=CATALO
   // ---- interior ----
   const seatZ=S.zf+(S.zr-S.zf)*0.32,dashZ=S.wf+0.22;
   add(W-0.3,0.22,0.3,DASH,0,belt-0.02,dashZ,det);
+  // acabamento interno: forro do teto e painéis escuros (por dentro não se vê a lataria)
+  add(cw-0.1,0.02,S.zr-S.zf-0.04,HEADLINER,0,top-0.03,(S.zf+S.zr)/2,det);
+  add(cw-0.1,0.02,Math.max(0.2,S.zr-dashZ-0.1),CABIN,0,belt+0.012,(dashZ+0.15+S.zr)/2,det);
+  for(const sd of[-1,1])add(0.03,0.16,Math.max(0.2,S.zr-S.wf-0.1),CABIN,sd*(cw/2-0.06),belt+0.06,(S.wf+S.zr)/2,det);
+  add(0.06,0.025,0.13,M(0x2a2a2e),0.04,top-0.06,S.zf+0.12,det);                           // retrovisor interno
   for(const x of[-0.42,0.42]){add(0.46,0.14,0.48,SEAT,x,clr+0.42,seatZ,det);add(0.46,0.55,0.12,SEAT,x,clr+0.72,seatZ+0.26,det);add(0.24,0.14,0.08,SEAT,x,clr+1.06,seatZ+0.28,det);}
   if(cat.seats>2&&S.zr-S.zf>0.8){add(W-0.5,0.14,0.45,SEAT,0,clr+0.42,seatZ+0.95,det);add(W-0.5,0.5,0.12,SEAT,0,clr+0.7,seatZ+1.2,det);}
   const sw=new THREE.Group();sw.position.set(-0.42,belt+0.06,dashZ+0.28);sw.rotation.x=-0.45;det.add(sw);const ring=new THREE.Mesh(wheelTorus,TRIM);sw.add(ring);add(0.3,0.03,0.03,TRIM,0,0,0,sw);
@@ -152,7 +157,7 @@ function makeCar(type,color){const S=CAR_SPECS[type]||CAR_SPECS.sedan,cat=CATALO
   spoiler.visible=false;bg.add(spoiler);
   const neon=new THREE.Mesh(new THREE.PlaneGeometry(3.2,L+1.4).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:GLOW_TEX,color:0x00e5ff,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:0.95}));
   neon.position.y=0.06;neon.visible=false;neon.renderOrder=1;g.add(neon);
-  return {group:g,bg,det,wheels,L,beam,hood,exhaust,spoiler,neon,bodyMeshes,door,doorT:0,steerW:sw,wipers,indL:indMatL,indR:indMatR,seat:{x:-0.42,y:top-0.25,z:seatZ+0.05}};}
+  return {group:g,bg,det,wheels,L,beam,hood,exhaust,spoiler,neon,bodyMeshes,door,doorT:0,steerW:sw,wipers,indL:indMatL,indR:indMatR,seat:{x:-0.42,y:top-0.25,z:seatZ+0.05},belt,top};}
 
 // ---------- tráfego variado e nome do modelo ----------
 const _spawnVehicle=spawnVehicle;

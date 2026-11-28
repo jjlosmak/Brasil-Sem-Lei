@@ -62,7 +62,7 @@ function updateHostile(p,dt,near){
     p.group.rotation.y+=wrapAng(Math.atan2(-dx,-dz)-p.group.rotation.y)*Math.min(1,dt*8);
     if(p.role==='guard'){pose='pistol';if(d>6)sp=2.6;p.shootT-=dt;
       if(p.shootT<=0&&d<20){p.shootT=0.9+Math.random()*0.8;p.hand.getWorldPosition(V1);V2.set(player.pos.x,player.pos.y+1.2,player.pos.z);const hit=Math.random()<0.32;
-        if(!hit){V2.x+=(Math.random()-0.5)*2.5;V2.y+=Math.random();V2.z+=(Math.random()-0.5)*2.5;}tracer(V1,V2,0xffc080);gunSound(0.14);p.recoil=1;if(hit)damagePlayer(6);else sparks(V2.x,V2.y,V2.z,3);}}
+        if(!hit){V2.x+=(Math.random()-0.5)*2.5;V2.y+=Math.random();V2.z+=(Math.random()-0.5)*2.5;}tracer(V1,V2,0xffc080);gunSound(0.14);p.recoil=1;if(hit)damagePlayer(6);else{sparks(V2.x,V2.y,V2.z,3);missHole(V1,V2);}}}
     else{pose=p.act>0?'punch':'none';if(d>1.3)sp=3.4;else{p.atkT-=dt;if(p.atkT<=0){p.atkT=1.0;p.act=1;
       setTimeout(()=>{if(p.down<=0&&Math.hypot(player.pos.x-p.pos.x,player.pos.z-p.pos.z)<1.8){damagePlayer(9);player.vel.x+=dx/d*4;player.vel.z+=dz/d*4;beep(110,0.08,'square',0.12);}},170);}}}
     if(sp>0){p.pos.x+=dx/d*sp*dt;p.pos.z+=dz/d*sp*dt;for(const b of colliders){if(p.pos.x<b.minX-1||p.pos.x>b.maxX+1||p.pos.z<b.minZ-1||p.pos.z>b.maxZ+1)continue;const h=circleAABB(p.pos.x,p.pos.z,0.3,b);if(h){p.pos.x+=h.nx*h.pen;p.pos.z+=h.nz*h.pen;}}}}
@@ -74,9 +74,9 @@ function leaveTask(p){if(p.task&&p.task.poi.bench&&p.task.poi.bench.used===p)p.t
 
 // ---------- rotas ----------
 function pedArrive(p){if(p.route){p.ri=(p.ri+1)%p.route.length;p.tgt=p.route[p.ri];p.walkPause=Math.random()<0.35?1+Math.random()*3:0;return;}
-  if(p.line){p.tgt={x:p.line.x+(Math.random()-0.5),z:p.tgt.z===p.line.z1?p.line.z2:p.line.z1};if(Math.random()<0.25)tryTask(p);return;}
+  if(p.line){p.tgt={x:p.line.x+(Math.random()-0.5),z:p.tgt.z===p.line.z1?p.line.z2:p.line.z1};if(p.role!=='cop'&&Math.random()<0.25)tryTask(p);return;}
   if(p.cross){p.bi=p.cross.bi;p.bj=p.cross.bj;p.k=p.cross.k;p.cross=null;}
-  if(Math.random()<0.2&&tryTask(p))return;
+  if(p.role!=='cop'&&Math.random()<0.2&&tryTask(p))return;
   if(Math.random()<0.28){const k=p.k,opts=[],sx=(k===1||k===2)?1:-1,sz=k>=2?1:-1;
     if(p.bi+sx>=0&&p.bi+sx<BLOCKC.length)opts.push({bi:p.bi+sx,bj:p.bj,k:[1,0,3,2][k],alongX:true});
     if(p.bj+sz>=0&&p.bj+sz<BLOCKC.length)opts.push({bi:p.bi,bj:p.bj+sz,k:[3,2,1,0][k],alongX:false});
@@ -110,6 +110,7 @@ function updatePeds(dt){
     if(p.role==='guard'||p.role==='thug'){updateHostile(p,dt,near);continue;}
     if(p.getup>0){p.getup-=dt;p.group.rotation.x=lerp(p.group.rotation.x,0,Math.min(1,dt*7));p.pos.y=groundY(p.pos.x,p.pos.z);
       if(p.getup<=0){p.group.rotation.x=0;if(p.angry){p.angry=false;say(p,mpick(LINES.angry));}if(p.role==='civ'){p.flee=5;leaveTask(p);}}continue;}
+    if(p.role==='cop'&&updateCop(p,dt,near))continue;
     // reage a arma apontada
     if(aimDir&&p.role==='civ'&&p.state!=='handsup'&&!p.inside){const dx=p.pos.x-player.pos.x,dz=p.pos.z-player.pos.z,d=Math.hypot(dx,dz);
       if(d<25&&d>1&&(dx*aimDir.x+dz*aimDir.z)/d>0.96){leaveTask(p);p.state='handsup';p.timer=2.5;say(p,mpick(LINES.aim));}}
@@ -137,7 +138,7 @@ function updatePeds(dt){
           else if(tk.poi.type==='hotdog'){say(p,mpick(LINES.hotdogAsk));}
           else{p.inside=true;p.group.visible=false;tk.dur=5+Math.random()*6;}}
         else pedArrive(p);}
-      else{sp=p.flee>0?4.8:p.speed*(Wc.rain>0.4?1.8:1)*(p.cross?1.3:1);p.pos.x+=dx/d*sp*dt;p.pos.z+=dz/d*sp*dt;
+      else{sp=p.flee>0?4.8:p.speed*(Wc.rain>0.4&&!p.umb?1.8:1)*(p.cross?1.3:1);p.pos.x+=dx/d*sp*dt;p.pos.z+=dz/d*sp*dt;
         p.group.rotation.y+=wrapAng(Math.atan2(-dx,-dz)-p.group.rotation.y)*Math.min(1,dt*8);}}
     if(p.state!=='sit')p.pos.y=groundY(p.pos.x,p.pos.z);
     // esbarrão com o jogador

@@ -28,7 +28,7 @@ function nearestCar(r){let best=null,bd=r;for(const v of vehicles){if(v===player
 function enterCar(v){if(v.isBoss){showMsg('Esse é o carro do Vulto — destrua!');return;}
   if(v.driver){const p=ejectDriver(v);say(p,mpick(['Ei! Meu carro!','Ladrão!!','Socorro, roubaram meu carro!']));crime(v.police?2:1,v.police?'Viatura roubada!':'Carro roubado!');}
   else if(v.police)crime(1,'Viatura roubada!');
-  if(v.fleeing){v.fleeing=false;}v.mode='player';v.panic=0;v.target=null;player.car=v;camYaw=v.heading;camPitch=0.22;camInit=false;lastMouse=-10;player.group.visible=false;player.reload=0;mouseL=false;v.speed*=0.3;beep(300,0.05,'square',0.08);
+  if(v.fleeing){v.fleeing=false;}v.mode='player';v.panic=0;v.target=null;player.car=v;camYaw=v.heading;camPitch=carCamInt?0.03:0.22;camInit=false;lastMouse=-10;player.group.visible=false;player.reload=0;mouseL=false;v.speed*=0.3;beep(300,0.05,'square',0.08);
   if(v.owned)showMsg('🚗 Seu carro'+(v.nitroMax?' — Shift = nitro':''));}
 function exitCar(){const c=player.car;if(!c)return;if(c.mode==='player')c.mode='parked';player.car=null;player.group.visible=true;
   const lx=-Math.cos(c.heading),lz=Math.sin(c.heading);player.pos.set(c.pos.x+lx*2.1,groundY(c.pos.x,c.pos.z),c.pos.z+lz*2.1);
@@ -109,13 +109,16 @@ function updateCamera(dt){
     else{const a=player.group.rotation.y+Math.sin(T*0.4)*0.4,fx=-Math.sin(a),fz=-Math.cos(a);camGoal.set(player.pos.x+fx*3.2,player.pos.y+1.6,player.pos.z+fz*3.2);lookGoal.set(player.pos.x,player.pos.y+1.25,player.pos.z);}
     cineCam(dt,4);return;}
   cineOn=false;const inCar=!!player.car,f=focusPos();
-  if(inCar&&T-lastMouse>1.5&&Math.abs(player.car.speed)>1){camYaw+=wrapAng(player.car.heading-camYaw)*(1-Math.exp(-dt*3));camPitch=lerp(camPitch,0.22,1-Math.exp(-dt*2));}
+  if(inCar&&T-lastMouse>1.5&&Math.abs(player.car.speed)>1){camYaw+=wrapAng(player.car.heading-camYaw)*(1-Math.exp(-dt*3));camPitch=lerp(camPitch,carCamInt?0.03:0.22,1-Math.exp(-dt*2));}
+  if(inCar&&carCamInt){const rel=wrapAng(camYaw-player.car.heading);if(Math.abs(rel)>2.4)camYaw=player.car.heading+Math.sign(rel)*2.4;}
   if(inCar&&carCamInt){const c=player.car;
-    const sx=c.parts.seat?c.parts.seat.x:-0.42,sy=c.parts.seat?c.parts.seat.y:1.28,sz=c.parts.seat?c.parts.seat.z:0.15;
+    // Olho do motorista: um pouco atrás do banco e na altura certa em relação à janela (volante não cobre a rua).
+    const S=c.parts.seat||{x:-0.42,y:1.28,z:0.15},moto=isMoto(c.type),P=c.parts;
+    const sx=S.x,sy=moto?S.y:(P.belt!=null?Math.min(P.top-0.12,P.belt+0.44):S.y-0.04),sz=moto?S.z:S.z+0.12;
     // Transform the seat with suspension/lean, but keep the horizon level.
     c.parts.bg.updateWorldMatrix(true,false);tmpV.set(sx,sy,sz);c.parts.bg.localToWorld(tmpV);camera.position.copy(tmpV);
     const yaw=camYaw,pitch=clamp(camPitch,-0.7,0.7);
-    tmpV.set(-Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)).add(camera.position);camera.lookAt(tmpV);const fv=70;if(Math.abs(camera.fov-fv)>0.1){camera.fov=fv;camera.updateProjectionMatrix();}camInit=false;return;}
+    tmpV.set(-Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)).add(camera.position);camera.lookAt(tmpV);const fv=72;if(Math.abs(camera.fov-fv)>0.1){camera.fov=fv;camera.updateProjectionMatrix();}camInit=false;return;}
   else if(!inCar&&player.moving&&!aiming&&player.faceT<=0&&player.down<=0&&player.getup<=0&&T-lastMouse>0.5)camYaw+=wrapAng(player.group.rotation.y-camYaw)*Math.min(1,dt*2.6);
   if(!camInit||smF.distanceTo(f)>15){smF.copy(f);camInit=true;}
   const kxz=1-Math.exp(-dt*(inCar?9:16)),ky=1-Math.exp(-dt*(inCar?6:9));smF.x+=(f.x-smF.x)*kxz;smF.z+=(f.z-smF.z)*kxz;smF.y+=(f.y-smF.y)*ky;
@@ -221,7 +224,7 @@ let dragging=false;
 addEventListener('keydown',e=>{keys[e.code]=true;
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.code))e.preventDefault();if(e.repeat)return;
   if(uiMode==='cutscene'){if(['Enter','Escape','Space'].includes(e.code))endCutscene();return;}
-  if(e.code==='KeyV'&&!uiMode&&player.car){carCamInt=!carCamInt;$('btnCam').textContent='🎥 Câmera do carro: '+(carCamInt?'Interna':'Externa');return;}
+  if(e.code==='KeyV'&&!uiMode&&player.car){carCamInt=!carCamInt;if(carCamInt){camYaw=player.car.heading;camPitch=0.03;}$('btnCam').textContent='🎥 Câmera do carro: '+(carCamInt?'Interna':'Externa');return;}
   if(uiMode==='dialog'){if(['Space','Enter','KeyE'].includes(e.code))dialogAdvance();const n=['Digit1','Digit2','Digit3','Digit4'].indexOf(e.code);if(n>=0&&dlg&&dlg.choiceOn&&dlg.choices[n])closeDialog(dlg.choices[n].fn);return;}
   if(uiMode==='menu'){if(['Escape','KeyE','Backspace'].includes(e.code))closeShop();else if(e.code==='Enter')buySelected();return;}
   if(!started||paused)return;
@@ -271,7 +274,7 @@ function init(){
   for(let i=0;i<22;i++)spawnOnRoad('civ',Math.random()<.18?'taxi':Math.random()<.18?'pickup':Math.random()<.08?'sports':'sedan');
   for(let i=0;i<10;i++)spawnOnRoad('parked',Math.random()<.3?'pickup':Math.random()<.12?'muscle':'sedan');
   for(let i=0;i<3;i++)spawnOnRoad('civ','police');
-  spawnMapLife();installLife();
+  spawnMapLife();installLife();if(typeof installCops==='function')installCops();
   for(let i=0;i<44;i++){const bi=Math.floor(Math.random()*5),bj=Math.floor(Math.random()*5),k=Math.floor(Math.random()*4),a=cornerPos(bi,bj,k),b=cornerPos(bi,bj,(k+1)%4),t=Math.random();
     const p=spawnPed(lerp(a.x,b.x,t),lerp(a.z,b.z,t));p.bi=bi;p.bj=bj;p.dir=Math.random()<0.5?1:-1;p.k=p.dir===1?(k+1)%4:k;p.tgt=pedCorner(p,bi,bj,p.k);}
   for(let i=0;i<10;i++){const x=152+Math.random()*12;spawnPed(x,-140+Math.random()*280,{line:{x,z1:-145,z2:145}});}
@@ -281,7 +284,7 @@ function init(){
   respawnHome();updateEnv();
   if(readSave())$('btnCont').style.display='inline-block';
   $('btnNew').onclick=()=>startGame(false);$('btnCont').onclick=()=>startGame(true);$('loading').style.display='none';$('titleBtns').style.display='flex';}
-function step(dt){updateInteriors(dt);updateMaps(dt);updateTrafficLights(dt);updatePlayer(dt);updateVehicles(dt);updatePeds(dt);updateProps(dt);updateGrenades(dt);updatePickups(dt);updateWanted(dt);updateMission(dt);updateStory(dt);updatePSub(dt);updateCarsExtra(dt);updateHeavyExtra(dt);updateLife(dt);updateNPCs();updateFX(dt);}
+function step(dt){updateInteriors(dt);updateMaps(dt);updateTrafficLights(dt);updatePlayer(dt);updateVehicles(dt);updatePeds(dt);updateProps(dt);updateGrenades(dt);updatePickups(dt);updateWanted(dt);if(typeof updateCops==='function')updateCops(dt);updateMission(dt);updateStory(dt);updatePSub(dt);updateCarsExtra(dt);updateHeavyExtra(dt);updateLife(dt);updateNPCs();updateFX(dt);}
 let last=performance.now();
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(0.05,(now-last)/1000);last=now;T+=dt;
   if(started&&!paused&&uiMode!=='cutscene')tod=(tod+dt*24/DAY_LEN*(keys.KeyT&&!uiMode?40:1))%24;
