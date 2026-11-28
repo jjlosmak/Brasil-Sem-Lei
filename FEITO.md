@@ -433,3 +433,9 @@ A branch fix/integracao-narrativa incorpora a narrativa sobre a main 1d2c38b sem
   - Por dentro, ganhou cômodos: sala, cozinha conjugada, quarto do Lucas (com a cama de salvar), quarto do Gabriel (cama, guarda-roupa e escrivaninha) e banheiro (vaso, pia com espelho, box de vidro e chuveiro).
   - Paredes com portas (verga, batente, folha aberta e maçaneta), piso diferente em cada cômodo, janelas, luminárias de teto e tapetes. A placa de loja na parede saiu.
   - As posições das cenas da história continuam livres.
+- Imperfeições da cidade (js/terrain.js), com posições fixas e iguais em todo jogo:
+  - cerca de 50 buracos no asfalto: o chão afunda de verdade, a roda cai e o carro balança;
+  - 6 lombadas listradas atravessando a pista, com placa "LOMBADA" dos dois lados: o carro sobe e inclina o bico;
+  - remendos de asfalto, rachaduras, calçada quebrada e placas de calçada levantadas;
+  - na chuva, os buracos enchem devagar e viram poças, que secam depois.
+- Suíte total: 181 testes, duas vezes seguidas sem falha, mais os 7 testes de cinemática.

@@ -39,5 +39,12 @@
    const free=[[0,3.7],[0,4.6],[-3.5,0.6],[0.1,-0.7],[2.8,-0.8],[1.5,1.2],[5.4,0.75],[-5.9,-2.5],[-2,-2.5],[3,1.9],[-5.9,-3.1],[-2,-3.4],[4.5,0.8]].filter(([x,z])=>inWall(x,z));
    if(free.length)throw Error('blocked '+JSON.stringify(free));const walls=[[-4.5,-2.5],[-3.5,-4],[5,0.2],[3,4]].filter(([x,z])=>!inWall(x,z));if(walls.length)throw Error('missing wall '+JSON.stringify(walls));
    const sign=I.g.children.some(o=>o.isMesh&&o.geometry.type==='PlaneGeometry'&&o.position.y>I.h-1.2&&o.position.z<I.oz-I.d/2+0.5);return !sign;});
+
+ check('City imperfections: potholes dip the wheels, speed bumps lift the car and tilt it, rain fills the holes',()=>{reset();setMap('porto');const h=TERR.holes[0],b=TERR.bumps[0];
+   if(!(TERR.holes.length>20&&TERR.bumps.length>=5&&TERR.patches.length>10))throw Error('too few features');if(!(groundY(h.x,h.z)<-0.03))throw Error('hole flat');if(!(groundY(b.x,b.z)>0.08))throw Error('bump flat');
+   const v=spawnVehicle({x:b.ax==='x'?b.x-10:b.x+2.2,z:b.ax==='x'?b.z+2.2:b.z-10,heading:b.ax==='x'?-Math.PI/2:Math.PI,type:'popular',mode:'parked'});let maxY=0,maxP=0;
+   for(let i=0;i<100;i++){if(b.ax==='x')v.pos.x+=0.2;else v.pos.z+=0.2;T+=1/60;updateVehicles(1/60);maxY=Math.max(maxY,v.pos.y);maxP=Math.max(maxP,Math.abs(v.pitch||0));}
+   removeVehicle(v);const w0=TERR.wet;Wc.rain=1;for(let i=0;i<60*30;i++)terrWeather(1/60);const wet=TERR.wet;Wc.rain=0;TERR.wet=w0;terrWeather(0);
+   if(!(maxY>0.02&&maxP>0.015))throw Error('no bounce '+maxY+' '+maxP);return wet>0.5&&groundY(h.x+3,h.z+3)===0;});
  reset();return results;
 })()
