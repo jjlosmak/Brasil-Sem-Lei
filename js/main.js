@@ -26,6 +26,8 @@ function requestLock(){uiClosedAt=performance.now();if(!started)return;try{const
 // ---------- carros ----------
 function nearestCar(r){let best=null,bd=r;for(const v of vehicles){if(v===player.car||v.dead)continue;const d=Math.hypot(v.pos.x-player.pos.x,v.pos.z-player.pos.z);if(d<bd){bd=d;best=v;}}return best;}
 function enterCar(v){if(v.isBoss){showMsg('Esse é o carro do Vulto — destrua!');return;}
+  if(v.rideCar){if(ride&&ride.v===v&&ride.state==='waiting')boardRide();else showMsg('Esse carro é de um motorista de aplicativo.');return;}
+  if(v.forSale){showMsg('Esse carro está à venda — chegue perto e aperte E para comprar.');return;}
   if(v.driver){const p=ejectDriver(v);say(p,mpick(['Ei! Meu carro!','Ladrão!!','Socorro, roubaram meu carro!']));crime(v.police?2:1,v.police?'Viatura roubada!':'Carro roubado!');}
   else if(v.police)crime(1,'Viatura roubada!');
   if(v.fleeing){v.fleeing=false;}v.mode='player';v.panic=0;v.target=null;player.car=v;camYaw=v.heading;camPitch=carCamInt?0.03:0.22;camInit=false;lastMouse=-10;player.group.visible=false;player.reload=0;mouseL=false;v.speed*=0.3;beep(300,0.05,'square',0.08);
@@ -57,6 +59,7 @@ function updatePlayer(dt){
   if(hurtFade>0){hurtFade-=dt;if(hurtFade<=0)$('hurt').style.opacity=0;}
   updateWeaponModels();
   if(player.car){const c=player.car;aiming=false;
+    if(c.autopilot){player.pos.copy(c.pos);return;}   // passageiro do VaiJá: quem dirige é o motorista
     if(uiMode||c.burn>0||c.dead)driveCar(c,0,0,true,dt);
     else driveCar(c,(k('KeyW')||k('ArrowUp')?1:0)-(k('KeyS')||k('ArrowDown')?1:0),(k('KeyA')||k('ArrowLeft')?1:0)-(k('KeyD')||k('ArrowRight')?1:0),k('Space'),dt,k('ShiftLeft')||k('ShiftRight'));
     player.pos.copy(c.pos);return;}
@@ -206,6 +209,7 @@ function drawMinimap(){
   vehicles.forEach(v=>{if(v===player.car||!v.mesh.visible&&focusDist(v.pos.x,v.pos.z)>130)return;const own=v===myCar;
     mmc.fillStyle=v.dead?'#444':v.mode==='chase'?(Math.floor(T*6)%2?'#ff3030':'#3070ff'):own?'#39ff14':v.isBoss?'#ff00ff':'#eeeeee';const s=v.mode==='chase'||own||v.isBoss?9:5;mmc.fillRect(mx(v.pos.x)-s/2,mz(v.pos.z)-s/2,s,s);});
   if(mission&&mission.data.vans)mission.data.vans.forEach(v=>{if(!v.dead){mmc.fillStyle='#ff9020';mmc.fillRect(mx(v.pos.x)-7,mz(v.pos.z)-7,14,14);}});
+  if(typeof drawGpsRoute==='function')drawGpsRoute();
   mmc.restore();
   const zz=z*MAP_S,c=Math.cos(camYaw),sn=Math.sin(camYaw);
   const icon=(x,zp,txt,clampEdge,bg)=>{const dx=(x-f.x)*zz,dz=(zp-f.z)*zz;let sx=dx*c-dz*sn,sy=dx*sn+dz*c;const l=Math.hypot(sx,sy);if(l>84){if(!clampEdge)return;sx*=84/l;sy*=84/l;}
@@ -284,7 +288,7 @@ function init(){
   respawnHome();updateEnv();
   if(readSave())$('btnCont').style.display='inline-block';
   $('btnNew').onclick=()=>startGame(false);$('btnCont').onclick=()=>startGame(true);$('loading').style.display='none';$('titleBtns').style.display='flex';}
-function step(dt){updateInteriors(dt);updateMaps(dt);updateTrafficLights(dt);updatePlayer(dt);updateVehicles(dt);updatePeds(dt);updateProps(dt);updateGrenades(dt);updatePickups(dt);updateWanted(dt);if(typeof updateCops==='function')updateCops(dt);updateMission(dt);updateStory(dt);updatePSub(dt);updateCarsExtra(dt);updateHeavyExtra(dt);updateLife(dt);updateNPCs();updateFX(dt);}
+function step(dt){updateInteriors(dt);updateMaps(dt);updateTrafficLights(dt);updatePlayer(dt);updateVehicles(dt);updatePeds(dt);updateProps(dt);updateGrenades(dt);updatePickups(dt);updateWanted(dt);if(typeof updateCops==='function')updateCops(dt);if(typeof updatePhone==='function')updatePhone(dt);updateMission(dt);updateStory(dt);updatePSub(dt);updateCarsExtra(dt);updateHeavyExtra(dt);updateLife(dt);updateNPCs();updateFX(dt);}
 let last=performance.now();
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(0.05,(now-last)/1000);last=now;T+=dt;
   if(started&&!paused&&uiMode!=='cutscene')tod=(tod+dt*24/DAY_LEN*(keys.KeyT&&!uiMode?40:1))%24;

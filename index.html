@@ -57,6 +57,19 @@ canvas{display:block}
 #skip{position:fixed;right:24px;bottom:calc(11vh + 16px);z-index:7;display:none;font:800 14px "Segoe UI";background:rgba(0,0,0,.6);color:#fff;border:2px solid #fff;padding:6px 14px;cursor:pointer}
 #phone{position:fixed;left:20px;top:150px;width:320px;background:rgba(20,20,30,.9);border:3px solid #3a7bd5;color:#fff;padding:10px 14px;font-size:15px;line-height:1.4;transform:translateX(-120%);transition:transform .4s;pointer-events:none;z-index:4}
 #phone.on{transform:none}#phone b{color:#7fb3ff}
+#cell{position:fixed;right:28px;top:50%;width:300px;height:560px;margin-top:-280px;background:#101218;border:10px solid #22252e;border-radius:34px;box-shadow:0 18px 50px rgba(0,0,0,.6);color:#eef;font:14px 'Segoe UI',Arial;transform:translateX(140%);transition:transform .25s;z-index:30;display:flex;flex-direction:column;overflow:hidden}
+#cell.on{transform:none}#cellScreen{flex:1;overflow-y:auto;padding:8px 12px 10px;background:linear-gradient(#1b2a44,#0f1622 60%)}
+.ph-home{font-size:11px;text-align:center;color:#8a93a6;padding:6px;background:#0c0e13}
+.ph-top{display:flex;justify-content:space-between;font-size:12px;color:#c9d3e6;margin-bottom:6px}.ph-title{font-weight:700;font-size:17px;margin:4px 0 10px}
+.ph-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ph-b{display:block;width:100%;text-align:left;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);color:#eef;border-radius:12px;padding:9px 10px;margin:0 0 6px;font:13px 'Segoe UI',Arial;cursor:pointer}
+.ph-b:hover{background:rgba(127,179,255,.22)}.ph-app{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;font-size:12px;padding:12px 6px}
+.ph-ic{position:relative;font-size:28px}.ph-ic i{position:absolute;right:-10px;top:-4px;background:#e53935;color:#fff;font:bold 11px Arial;border-radius:9px;padding:1px 5px;font-style:normal}
+.ph-back{width:auto;display:inline-block;padding:4px 10px;margin-bottom:4px}.ph-s{width:auto;display:inline-block;padding:4px 10px;margin:4px 0 0}.ph-warn{background:rgba(229,57,53,.25)}.ph-dis{opacity:.45}
+.ph-msg,.ph-ad{background:rgba(255,255,255,.06);border-radius:12px;padding:8px 10px;margin-bottom:6px;line-height:1.35}.ph-msg small,.ph-row small,.ph-ad small{color:#9aa6bd}
+.ph-row{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,.08);padding:6px 0}.ph-empty{color:#9aa6bd;text-align:center;margin:14px 0}.ph-note{background:rgba(127,179,255,.15);border-radius:10px;padding:7px 9px;margin:6px 0;font-size:13px}.ph-price{color:#7dff9a}
+#callCard{position:fixed;right:28px;top:110px;min-width:230px;background:rgba(16,20,30,.94);border:2px solid #4caf50;border-radius:16px;color:#fff;padding:10px 14px;font:14px 'Segoe UI',Arial;transform:translateX(140%);transition:transform .25s;z-index:29}
+#callCard.on{transform:none}#callCard .cc-n{font-weight:700;font-size:16px}#callCard .cc-s{color:#9fd8a8;font-size:12px;margin:2px 0 6px}#callCard .cc-k{font-size:12px;color:#ccd}#callCard b{background:#2a2f3a;border-radius:4px;padding:0 5px}
+#gpsHud{position:fixed;left:20px;bottom:232px;max-width:300px;background:rgba(20,16,36,.85);border-left:4px solid #b45cff;color:#fff;font:bold 13px 'Segoe UI',Arial;padding:5px 10px;border-radius:6px;display:none;pointer-events:none}
 #shop{position:fixed;right:20px;top:50%;transform:translate(120%,-50%);width:min(420px,92vw);max-height:84vh;display:flex;flex-direction:column;background:rgba(14,14,22,.95);border:3px solid #fff;color:#fff;z-index:6;transition:transform .35s;box-shadow:10px 10px 0 rgba(0,0,0,.5)}
 #shop.on{transform:translate(0,-50%)}
 #shopHead{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:2px solid #333}
@@ -102,6 +115,9 @@ canvas{display:block}
 <div id="speed"><span id="kmh">0</span> <small>km/h</small><div id="carinfo" style="font:600 13px Segoe UI,Arial;letter-spacing:.5px;text-shadow:1px 1px 2px #000"></div><div id="nitro"><div id="nitrofill"></div></div></div>
 <div id="mission"><div class="t" id="mt"></div><div class="o" id="mo"></div><div class="tm" id="mtm"></div></div>
 <div id="phone"></div>
+<div id="cell"><div id="cellScreen"></div><div class="ph-home">C fecha · Esc volta · 1–9 escolhe</div></div>
+<div id="callCard"></div>
+<div id="gpsHud"></div>
 <div id="prompt"></div><div id="msg"></div><div id="big"></div><div id="cross"></div><div id="hurt"></div><div id="bubbles"></div>
 <canvas id="minimap" width="200" height="200"></canvas>
 <div class="lb" id="lbTop"></div><div class="lb" id="lbBot"></div>
@@ -121,37 +137,38 @@ canvas{display:block}
     <div><b>WASD</b>andar / dirigir</div><div><b>Mouse</b>câmera</div><div><b>Shift</b>correr / nitro</div>
     <div><b>Espaço</b>pular / freio</div><div><b>F</b>entrar/sair carro</div><div><b>E</b>falar / usar</div>
     <div><b>Clique</b>atacar / atirar</div><div><b>Btn dir.</b>mirar</div><div><b>1-8</b>armas</div>
-    <div><b>R</b>recarregar</div><div><b>H</b>buzina</div><div><b>T / Y</b>tempo / clima</div>
+    <div><b>R</b>recarregar</div><div><b>H</b>buzina</div><div><b>T / Y</b>tempo / clima</div><div><b>C</b>celular (GPS, VaiJá...)</div><div><b>E / X</b>atender / recusar ligação</div>
   </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>if(!window.THREE)document.getElementById('loading').textContent='Erro: não foi possível carregar o Three.js (precisa de internet).';</script>
-<script src="js/core.js?v=26"></script>
-<script src="js/textures.js?v=26"></script>
-<script src="js/maps.js?v=26"></script>
-<script src="js/world.js?v=26"></script>
-<script src="js/sertao.js?v=26"></script>
-<script src="js/porto.js?v=26"></script>
-<script src="js/env.js?v=26"></script>
-<script src="js/characters.js?v=26"></script>
-<script src="js/faces.js?v=26"></script>
-<script src="js/vehicles.js?v=26"></script>
-<script src="js/carmodels.js?v=26"></script>
-<script src="js/heavy.js?v=26"></script>
-<script src="js/peds.js?v=26"></script>
-<script src="js/combat.js?v=26"></script>
-<script src="js/police.js?v=26"></script>
-<script src="js/missions.js?v=26"></script>
-<script src="js/shops.js?v=26"></script>
-<script src="js/stage.js?v=26"></script>
-<script src="js/interiors.js?v=26"></script>
-<script src="js/life.js?v=26"></script>
-<script src="js/story_int.js?v=26"></script>
-<script src="js/story.js?v=26"></script>
-<script src="js/story_missions.js?v=26"></script>
-<script src="js/delivery.js?v=26"></script>
-<script src="js/cops.js?v=26"></script>
-<script src="js/vila6.js?v=26"></script>
-<script src="js/main.js?v=26"></script>
+<script src="js/core.js?v=27"></script>
+<script src="js/textures.js?v=27"></script>
+<script src="js/maps.js?v=27"></script>
+<script src="js/world.js?v=27"></script>
+<script src="js/sertao.js?v=27"></script>
+<script src="js/porto.js?v=27"></script>
+<script src="js/env.js?v=27"></script>
+<script src="js/characters.js?v=27"></script>
+<script src="js/faces.js?v=27"></script>
+<script src="js/vehicles.js?v=27"></script>
+<script src="js/carmodels.js?v=27"></script>
+<script src="js/heavy.js?v=27"></script>
+<script src="js/peds.js?v=27"></script>
+<script src="js/combat.js?v=27"></script>
+<script src="js/police.js?v=27"></script>
+<script src="js/missions.js?v=27"></script>
+<script src="js/shops.js?v=27"></script>
+<script src="js/stage.js?v=27"></script>
+<script src="js/interiors.js?v=27"></script>
+<script src="js/life.js?v=27"></script>
+<script src="js/story_int.js?v=27"></script>
+<script src="js/story.js?v=27"></script>
+<script src="js/story_missions.js?v=27"></script>
+<script src="js/delivery.js?v=27"></script>
+<script src="js/cops.js?v=27"></script>
+<script src="js/vila6.js?v=27"></script>
+<script src="js/phone.js?v=27"></script>
+<script src="js/main.js?v=27"></script>
 </body>
 </html>

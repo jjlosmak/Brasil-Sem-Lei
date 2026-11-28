@@ -225,7 +225,8 @@ Object.assign(RES,{
     eat:'quiosque',social:'quiosque',
     sched:()=>{if(Wc.rain>0.45)return 'casa';if(tod>=5&&tod<10.5)return 'pier';if(tod>=10.5&&tod<12)return 'quiosque';if(tod>=15&&tod<18)return 'pier';if(tod>=18&&tod<19.5)return 'quiosque';return 'casa';}},
 });
-RES.lucia.spots.casa.in=IN;RES.lucia.eat='feira';RES.lucia.social='praca';RES.mateus.eat='boteco';RES.mateus.social='boteco';RES.zeca.eat='bar';RES.zeca.social='bar';
+RES.lucia.spots.casa.in=IN;RES.lucia.spots.praca={x:-9.5,z:OV+13.8,face:0};   // antes ficava no meio da rua e travava o trânsito
+RES.lucia.eat='feira';RES.lucia.social='praca';RES.mateus.eat='boteco';RES.mateus.social='boteco';RES.zeca.eat='bar';RES.zeca.social='bar';
 for(const id in RES)if(!CAST[id])CAST[id]={name:RES[id].name,col:RES[id].col,look:RES[id].look};
 const resMap=id=>RES[id].map||'vila';
 

@@ -199,3 +199,24 @@ O plano detalhado, em ordem, está em [PLANO.md](PLANO.md).
 **Validação (Etapa 6):** 26 testes automáticos no navegador (`tests/life.scenarios.js`): 10+ moradores com rotina, 9 estágios com guindaste certo, obra que não muda à vista, volta depois de vários dias e adiantamento por capítulo, obstáculos por estágio, operários só no horário, inauguração e mudança do Marcos, dia de trabalho do Marcos, falas por estágio, entrar e sair de casa, horário da padaria, compra de pão, padeiro dentro do balcão, fome e cansaço mudando a rotina, eventos resolvidos por moradores, testemunhas lembrando, bola no telhado, chuva (guarda-chuva/abrigo) e moradores com guarda-chuva, Seu Francisco, Caramelo, save/load completo, save antigo, simulação de vários dias nas 3 cidades. Capturas de tela conferidas: os 9 estágios, placa, padaria aberta e fechada, padeiro, trapiche com o Seu Francisco pescando e guarda-chuvas. Custo da simulação praticamente igual ao anterior (≈2 ms por passo), +11 chamadas de desenho de frente para a obra.
 
 **Limites:** os moradores andam pela calçada em linha reta (sem desviar uns dos outros em tempo real); interiores das casas continuam fechados (exceto o da Dona Lúcia); a pesca jogável e "A última pescaria" são da Etapa 10; não foi medido FPS em Intel HD 630 de verdade.
+
+---
+
+## Etapa 7 — Celular, apps e GPS [30, 31, 37] ✅
+
+- **Celular na tela (tecla C)** com 7 apps: Mensagens, Chamadas, Navega Brasil, VaiJá, Garagem, Eon Charge e Mercado Automotivo. Funciona com mouse ou teclado (1–9 escolhe, Esc volta, C fecha). Ícones mostram mensagens não lidas e chamadas perdidas.
+- **Histórico de mensagens:** toda mensagem da história e dos personagens fica guardada, com dia e hora.
+- **Ligações** tocam enquanto você anda ou dirige: E atende, X recusa ou desliga. A conversa vira legenda "MARTA — TELEFONE" sem travar o jogador. Se você não atende em 14 s, vira chamada perdida, que dá pra retornar pelo app. Todo dia chega uma ligação espontânea (Dona Marta, Rafael, Helena a partir do capítulo 4, Marcos), nunca durante missão. Ao acordar em casa chega um bom-dia da Dona Marta.
+- **Navega Brasil (GPS):** rota desenhada no minimapa pelas ruas de Porto Dourado (busca de caminho na malha de ruas) e pela rua principal da Vila e do Sertão. Mostra nome e distância acima do minimapa, avisa a chegada e segue sozinho o objetivo da missão (rota amarela) quando você não escolheu destino (rota roxa). Destino em outra cidade leva até o ônibus ou a rodovia. Os lugares mudam conforme a cidade.
+- **VaiJá:** Econômico (popular), Elétrico (Eon Lumen) ou Mototáxi, com preço pela distância. O motorista sai de longe, vem pelas ruas, encosta, espera até 60 s e leva você até o destino do GPS. Desceu antes, paga só o trecho. Não tem motorista em São Bento, e o carro do app não pode ser "roubado". Se alguém parar na frente, o motorista buzina, a pessoa sai e ele contorna carros parados.
+- **Garagem:** traz o seu carro para uma vaga perto de você e marca no GPS.
+- **Eon Charge:** estações da mais perto para a mais longe, livre/ocupada, bateria do carro elétrico e rota até a estação.
+- **Mercado Automotivo:** 6 anúncios de usados por dia (mesmos anúncios o dia todo, novos no dia seguinte), com ano, km, vendedor e cidade. "Ver o carro" coloca o carro anunciado na rua e traça a rota. De perto, E compra, com o seu carro atual entrando como parte do pagamento. O carro à venda não dá pra levar sem pagar.
+- Histórico do celular salvo junto com o jogo.
+- Correção de quebra: a Dona Lúcia passava a tarde parada no meio da rua da Vila e travava o trânsito; agora fica na calçada.
+
+**Pronto quando (PLANO):** acordar em casa, receber mensagem, chamar um elétrico pelo app e ir até o destino pelo GPS. Esse roteiro inteiro é um teste automático que passa.
+
+**Validação:** 21 testes novos (`tests/phone.scenarios.js`): abrir e fechar, navegar por teclado, histórico com selo de não lida, ligação atendida a pé e dirigindo, perdida e retornada, recusada, GPS pelas ruas até o hospital com aviso de chegada, objetivo da missão, outra cidade, lugares por cidade, sem VaiJá no Sertão, sem saldo, Garagem, Eon Charge em ordem, Mercado (anúncios do dia, compra), proteção contra roubo, o roteiro "pronto quando", mototáxi na Vila e save/load. Suíte total: 85 testes, três vezes seguidas sem falha.
+
+**Limites:** o motorista de app não obedece semáforo; a fila de compra de usados troca o seu carro (a garagem com vários carros vem com as concessionárias, Etapa 8); o Lucas não aparece segurando o celular.

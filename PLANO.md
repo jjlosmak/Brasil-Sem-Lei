@@ -13,7 +13,7 @@ Este é o mapa para continuar o projeto (em casa ou em outra sessão).
 
 1. Baixar/atualizar o projeto: `git clone https://github.com/jjlosmak/Brasil-Sem-Lei.git` (ou `git pull` se já tiver a pasta).
 2. Rodar: `python -m http.server 8765` dentro da pasta e abrir http://localhost:8765 (precisa de internet para o Three.js).
-3. Ao mudar arquivos `.js`, aumentar o número `?v=` nas tags `<script>` do `index.html` (hoje `v=26`), senão o navegador usa a versão antiga.
+3. Ao mudar arquivos `.js`, aumentar o número `?v=` nas tags `<script>` do `index.html` (hoje `v=27`), senão o navegador usa a versão antiga.
 4. Para pedir ao Claude que continue: "Leia PEDIDOS.md, FEITO.md e PLANO.md e faça a próxima etapa".
 
 ### Mapa rápido do código
@@ -27,6 +27,7 @@ Este é o mapa para continuar o projeto (em casa ou em outra sessão).
 | Motos, caminhões, física | `js/heavy.js` |
 | Moradores, memória, histórias secundárias | `js/life.js` (base) + `js/vila6.js` (Etapa 6: obra, padaria, moradores novos, eventos, chuva) |
 | Policiais a pé, desembarque das viaturas | `js/cops.js` |
+| Celular, ligações, GPS, VaiJá, Garagem, Eon Charge, Mercado | `js/phone.js` |
 | Marcas de tiro | `js/combat.js` (`bulletHole`) |
 | Testes automáticos | `npm test` → `tests/*.scenarios.js` |
 | Vila Aurora / São Bento / Porto | `js/maps.js` / `js/sertao.js` / `js/world.js` + `js/porto.js` |
@@ -48,7 +49,7 @@ Este é o mapa para continuar o projeto (em casa ou em outra sessão).
 Obra evolutiva com Marcos, padaria com o Seu Jorge, 10 moradores na Vila + Seu Francisco no Porto, necessidades, Caramelo, eventos espontâneos, chuva e persistência. Detalhes em FEITO.md.
 - Pendências que ficaram para depois: moradores desviando uns dos outros em tempo real; interiores das casas novas; mais histórias secundárias da tabela (há 11 ideias no PEDIDOS.md, item 51).
 
-### Etapa 7 — Celular, apps e GPS ← **próxima**
+### Etapa 7 — Celular, apps e GPS ✅ (concluída em 27/11/2026 — ver FEITO.md)
 - [ ] Celular abrindo na tela (tecla) com histórico de mensagens e chamadas (aceitar, recusar, perdidas, retornar).
 - [ ] Ligações com legenda "MARTA — TELEFONE" enquanto anda ou dirige.
 - [ ] **GPS**: rota desenhada no minimapa até o objetivo ou um lugar escolhido.
@@ -58,7 +59,7 @@ Obra evolutiva com Marcos, padaria com o Seu Jorge, 10 moradores na Vila + Seu F
 - [ ] **Mercado Automotivo** (anúncios de carros usados).
 - **Pronto quando:** dá para acordar em casa, receber mensagem, chamar um carro elétrico pelo app e ir até um destino pelo GPS.
 
-### Etapa 8 — Concessionárias e oficinas
+### Etapa 8 — Concessionárias e oficinas ← **próxima**
 - [ ] Concessionária física (Eon/Aurora em Porto Dourado; União/Bravus na Vila) com carros expostos, preço e ficha técnica.
 - [ ] Test-drive com tempo e retorno automático.
 - [ ] Escolher cor, comprar, vender usado e pedir entrega na garagem.
@@ -123,4 +124,6 @@ Obra evolutiva com Marcos, padaria com o Seu Jorge, 10 moradores na Vila + Seu F
 | 4 | `d37de23` | Legendas cinematográficas, rostos animados, carros semirrealistas, Eon Charge, mundo vivo (Dona Lúcia, Mateus, Zeca) |
 | 5 | `5a79ddb` | Motos, caminhões, ônibus, carreta, ambulância e física por veículo |
 | relatos 1 | `63feef1` | Câmera, blindagem, prisão por cerco, hospital/delegacia, iFood, populares |
-| relatos 2 + 6 | (este commit) | Policiais a pé e desembarque, sem procura após a morte, câmera interna, marcas de tiro; Etapa 6 completa |
+| relatos 2 + 6 | `cbe4333` | Policiais a pé e desembarque, sem procura após a morte, câmera interna, marcas de tiro; Etapa 6 completa |
+
+| 7 | (este commit) | Celular com 7 apps, ligações, GPS no minimapa, VaiJá, Garagem, Eon Charge, Mercado Automotivo |

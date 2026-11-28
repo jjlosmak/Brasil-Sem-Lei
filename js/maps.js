@@ -136,7 +136,7 @@ function solidAdd(g,geo,mat,x,y,z){const m=addMesh(geo,mat,x,y,z,true,true,g);so
 function aiRoute(v,dt){const r=v.route,t=r[v.ri%r.length],dx=t.x-v.pos.x,dz=t.z-v.pos.z,d=Math.hypot(dx,dz);
   if(d<4){v.ri=(v.ri+1)%r.length;return;}const diff=wrapAng(Math.atan2(-dx,-dz)-v.heading);let ts=Math.abs(diff)>0.6?5:(v.routeSpeed||10);
   const fx=-Math.sin(v.heading),fz=-Math.cos(v.heading);let block=1e9;const chk=(x,z,w)=>{const rx=x-v.pos.x,rz=z-v.pos.z,ah=rx*fx+rz*fz;if(ah>0&&ah<10&&Math.abs(rx*fz-rz*fx)<w)block=Math.min(block,ah);};
-  if(!player.car)chk(player.pos.x,player.pos.z,1.6);for(const o of vehicles)if(o!==v&&Math.abs(o.pos.z-v.pos.z)<12&&Math.abs(o.pos.x-v.pos.x)<12)chk(o.pos.x,o.pos.z,2.2);
+  if(!player.car)chk(player.pos.x,player.pos.z,1.6);if(!(v.passT>T))for(const o of vehicles)if(o!==v&&Math.abs(o.pos.z-v.pos.z)<12&&Math.abs(o.pos.x-v.pos.x)<12)chk(o.pos.x,o.pos.z,2.2);   // passT: contornando um carro parado
   for(const p of peds)if(p.down<=0&&Math.abs(p.pos.z-v.pos.z)<10&&Math.abs(p.pos.x-v.pos.x)<10)chk(p.pos.x,p.pos.z,1.4);
   if(block<1e9)ts=Math.min(ts,Math.max(0,(block-4.5)*1.3));driveCar(v,clamp((ts-v.speed)*0.5,-1,1),clamp(diff*2.5,-1,1),false,dt);}
 function spawnPoliceMap(minD,mode){const M2=MAPS[curMap];if(!M2||!M2.police)return null;const f=focusPos();const c=M2.police.filter(p=>Math.hypot(p.x-f.x,p.z-f.z)>minD*0.6);if(!c.length)return null;

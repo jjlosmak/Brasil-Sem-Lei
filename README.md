@@ -89,3 +89,8 @@ Veja [RELATO-JOGADORES.md](RELATO-JOGADORES.md) para mudanças e limitações.
 - **Seu Francisco** pesca no novo trapiche do calçadão de Porto Dourado (perto de z=100).
 - **Polícia:** atirar na viatura faz a dupla descer para te prender; duplas patrulham a pé; ficar parado colado num policial com estrelas = preso.
 - **V** dentro do carro: câmera interna nova. Tiros deixam marcas.
+
+## Etapa 7 — celular (27/11/2026)
+
+- **C** abre o celular: Mensagens, Chamadas, Navega Brasil (GPS), VaiJá, Garagem, Eon Charge e Mercado Automotivo. **E** atende ligação e **X** recusa.
+- Para pedir uma corrida, escolha o destino no Navega Brasil, abra o VaiJá e escolha o tipo. Quando o motorista chegar, aperte E perto do carro.
