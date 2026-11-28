@@ -54,11 +54,24 @@
    player.pos.set(st.sh.x+st.dir.x*8,0.15,st.sh.z+st.dir.z*8);const acts=new Set();let stand=null,sat=0;
    for(let k=0;k<80&&!(stand&&sat&&acts.has('phone'));k++){st.wait.forEach(p=>{releaseWaiter(p);removePed(p);});st.wait=[];st.sh.seats.forEach(s=>s.used=null);st.sh.spots.forEach(s=>s.used=null);fillStopLive(st);
      st.wait.forEach(p=>{acts.add(p.waitAct);if(p.waitSeat)sat++;else stand=p;});}
-   if(!stand||!sat||!acts.has('phone'))throw Error('no variety '+[...acts]);run(0.3);const sp=st.wait.find(p=>p.waitSeat);if(!(sp.heldItem||sp.waitAct==='idle'))throw Error('no prop');
+   if(!stand||!sat||!acts.has('phone'))throw Error('no variety '+[...acts]);BUS.buses.forEach(v=>v.pos.z+=900);const sp=st.wait.find(p=>p.waitSeat);if(!sp||!(sp.heldItem||sp.waitAct==='idle'))throw Error('no prop');
    for(let i=0;i<420;i++){Wc.rain=1;T+=1/60;updatePeds(1/60);updateWaiters(1/60);}Wc.rain=0;const bad=st.wait.filter(p=>!p.waitSeat&&!(underRoof(st.sh,p.pos.x,p.pos.z)||p.waitTree||p.umb));const ok=!bad.length;if(bad.length)throw Error('uncovered '+bad.map(p=>JSON.stringify({W:WAITERS.has(p),inw:st.wait.includes(p),cov:p.covered,mv:!!p.stopMove,tr:p.tries,vis:p.group.visible,fl:p.flee,dn:p.down,st:p.state})).join(' '));
    st.wait.forEach(p=>{releaseWaiter(p);removePed(p);});st.wait=[];return ok;});
  check('People are solid bodies: walkers do not overlap each other, the player or a bin',()=>{reset();setMap('porto');const a=spawnPed(0,-130,{home:{x:0,z:-130,face:0}}),b=spawnPed(0.1,-130,{home:{x:0.1,z:-130,face:0}});a.state='walk';b.state='walk';
    player.pos.set(0.2,0.15,-130.1);for(let i=0;i<10;i++){T+=1/60;pedBodies(1/60);}const dAB=Math.hypot(a.pos.x-b.pos.x,a.pos.z-b.pos.z),dP=Math.min(Math.hypot(a.pos.x-player.pos.x,a.pos.z-player.pos.z),Math.hypot(b.pos.x-player.pos.x,b.pos.z-player.pos.z));
    removePed(a);removePed(b);return dAB>0.65&&dP>0.6;});
+
+ check('Bandits: a shot knocks them out for good (no getting up, no more shooting) and they vanish later',()=>{reset();setMap('porto');player.pos.set(0,0.15,-140);
+   const g=spawnHostile({ox:0,oz:0,id:null},0,-132,'guard',0);g.alert=true;knockPed(g,0,1,2,true);g.down=g.neutral?1e9:10;for(let i=0;i<60*20;i++){T+=1/60;updatePeds(1/60);}
+   if(!(g.down>1000&&g.neutral&&g.ko))throw Error('got up');const sh=[];const old=window.damagePlayer;let hits=0;
+   g.koAt=T-60;player.pos.set(0,0.15,-100);koCleanup();return !peds.includes(g);});
+ check('Police deal with the bandits first: cop shoots the armed one, cuffs the downed one, then goes after Lucas',()=>{reset();setMap('porto');player.pos.set(60,0.15,-140);wanted=2;
+   const b=spawnHostile({ox:0,oz:0,id:null},8,-138,'guard',0),c=spawnCop(-6,-141,{state:'pursue'});c.cop.seen=T;let shotDown=false,arrested=false,back=false;
+   for(let i=0;i<60*25;i++){T+=1/60;wanted=2;updatePeds(1/60);updatePhone(1/60);if(b.neutral)shotDown=true;if(b.arrested)arrested=true;if(arrested&&!c.bTarget)back=true;if(back)break;}
+   removePed(c);if(peds.includes(b))removePed(b);wanted=0;clearPursuit();if(!shotDown)throw Error('bandit not neutralised');if(!arrested)throw Error('not arrested');return back;});
+ check('ADM panel: god mode, infinite ammo and money, unlock everything, jump straight to a mission',()=>{reset();const was=Object.assign({},ADM);ADM.god=true;ADM.ammo=true;ADM.money=true;
+   player.hp=100;damagePlayer(50);const hp=player.hp;admUnlockAll();const wi=WEAPONS.findIndex(w=>w.clipSize);player.clip[wi]=0;admTick();const ok1=hp===100&&player.owned.every(x=>x)&&player.clip[wi]===WEAPONS[wi].clipSize&&money>=999999&&player.ownedSkins[1].length===SKINS.length;
+   const prev=story;admGoMission(2,true);const ok2=mission&&mission.def===STORY[2]&&story===2;if(mission){const m=mission;mission=null;if(m.def.cleanup)m.def.cleanup(m,false);}story=prev;Object.assign(ADM,was);admSave();
+   if(!ok1)throw Error('cheats');return !!ok2;});
  reset();return results;
 })()

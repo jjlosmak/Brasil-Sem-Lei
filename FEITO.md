@@ -460,3 +460,19 @@ A branch fix/integracao-narrativa incorpora a narrativa sobre a main 1d2c38b sem
   - pedestres não se atravessam, nem atravessam o jogador, lixeiras e hidrantes;
   - quem está parado ou sentado não é empurrado.
 - Suíte: 185 testes. O teste do VaiJá no semáforo ganhou mais 2 s de folga, porque falhou uma vez em quatro rodadas.
+
+## Bandidos, polícia e painel ADM — 28/11/2026
+- **Bandidos** (seguranças armados e capangas, js/bandits.js):
+  - tiro ou soco agora nocauteia de vez: o bandido cai, some a arma e ele para de atacar. Antes ele levantava depois de 10–14 s e voltava a atirar;
+  - sem polícia por perto, o nocauteado some depois de uns 35 s, quando o Lucas não está em cima dele.
+- **Polícia cuida dos bandidos primeiro:**
+  - a viatura que chega perto de bandidos na rua freia e a dupla desce;
+  - o policial atira em quem ainda está armado e algema quem está no chão. O bandido fica de pé com as mãos para trás e é levado ("🚔 A polícia prendeu um bandido");
+  - só depois o policial volta a perseguir o Lucas.
+- **Painel ADM** (F9 ou o botão ⚙ no canto, js/admin.js):
+  - vida infinita, bala infinita, dinheiro infinito e sem polícia, com as marcações salvas no navegador;
+  - botão que libera todas as armas, skins e equipamentos;
+  - curar e encher o colete;
+  - trocar dia/noite;
+  - lista das 42 missões para começar qualquer uma na hora ou só ir até o local.
+- Suíte: 188 testes.

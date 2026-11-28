@@ -112,7 +112,7 @@ function fireRay(o,dir,maxRange,w){let maxT=maxRange,surf=null,ground=false;rayC
   for(const p of peds){if(p.inCar||p.inside||!p.group.visible)continue;const t=pedRayHit(o,dir,p);if(t>minT&&t<bt){bt=t;best=p;kind='ped';}}
   for(const v of vehicles){if(v===player.car)continue;for(const c of carCircles(v)){V2.set(c.x,0.9,c.z);const t=raySphere(o,dir,V2,1.2);if(t>minT&&t<bt){bt=t;best=v;kind='car';}}}
   const hit=V3.copy(o).addScaledVector(dir,bt);player.wModels[player.weapon].userData.tip.getWorldPosition(V4);tracer(V4,hit);
-  if(kind==='ped'){knockPed(best,dir.x*4,dir.z*4,2.5,true);best.down=10+Math.random()*4;if(best.role==='cop'){policeAlertUntil=T+30;crime(3,'Policial baleado!');}else crime(best.role==='npc'?2:1,'Tiro em pedestre!');}
+  if(kind==='ped'){knockPed(best,dir.x*4,dir.z*4,2.5,true);best.down=best.neutral?1e9:10+Math.random()*4;if(best.role==='cop'){policeAlertUntil=T+30;crime(3,'Policial baleado!');}else crime(best.role==='npc'?2:1,'Tiro em pedestre!');}
   else if(kind==='car'){const o2=o.clone(),d2=dir.clone();damageCar(best,w.dmg*0.55,true);sparks(hit.x,hit.y,hit.z,5);holeOnCar(best,o2,d2);if(best.police){policeAlertUntil=T+30;crime(2,'Atirou na polícia!');if(typeof policeCarShot==='function')policeCarShot(best);}}
   else{sparks(hit.x,hit.y,hit.z,3);if(surf)holeFromHit(surf);else if(ground)bulletHole(hit,V6.set(0,1,0));}}
 function shoot(){const i=player.weapon,w=WEAPONS[i];
