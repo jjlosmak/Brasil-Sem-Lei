@@ -39,5 +39,11 @@
  check('Leaving the workshop without paying undoes the visual preview',()=>{reset();const v=spawnVehicle({x:0,z:-140,type:'hatch',mode:'parked'});enterCar(v);openShop('mechanic');menu.tab=SHOP_DEFS.mechanic.tabs.findIndex(t=>t.name==='Película e placa');
    const it=shopItems().find(i=>/escura/.test(i.label));it.preview();closeShop();let tinted=false;v.mesh.traverse(m=>{if(m.userData.glass0&&m.material===TINTS[3].m)tinted=true;});exitCar();removeVehicle(v);return !tinted&&v.up.tint===0;});
  check('Repair still works in the workshop',()=>{reset();const v=spawnVehicle({x:0,z:-140,type:'popular',mode:'parked'});enterCar(v);v.hp=v.maxHp*0.4;openShop('mechanic');menu.tab=0;money=50000;shopItems()[0].buy();closeShop();const ok=v.hp===v.maxHp;exitCar();removeVehicle(v);return ok;});
+ check('Realistic low-poly models: every new body builds with doors, wheels, interior and takes paint',()=>{reset();const bad=[];for(const t of Object.keys(REAL)){const v=spawnVehicle({x:0,z:-140,type:t,mode:'parked',fixed:true,color:0x27ae60});const P=v.parts;
+     if(!P.real||P.wheels.length!==4||!P.door||!P.steerW||P.belt==null||P.top<=P.belt||!P.bodyMeshes.length)bad.push(t);paintCar(v,0xb52b2b);if(P.bodyMeshes.some(m=>m.material.color.getHex()!==0xb52b2b))bad.push(t+' paint');
+     if(Math.abs(P.wheels[0].pv.position.y-REAL[t].R)>0.001)bad.push(t+' wheel');removeVehicle(v);}if(bad.length)throw Error(bad.join(','));
+   return dealerModels('dealer_vila').includes('mini')&&dealerModels('dealer_eon').includes('ev_hatch');});
+ check('New models show up in traffic and the same model reuses its body geometry',()=>{const a=spawnVehicle({x:0,z:-140,type:'mini',mode:'parked',fixed:true}),b=spawnVehicle({x:5,z:-140,type:'mini',mode:'parked',fixed:true});
+   const same=a.parts.bodyMeshes[0].geometry===b.parts.bodyMeshes[0].geometry;removeVehicle(a);removeVehicle(b);let seen=new Set();for(let i=0;i<60;i++){const v=spawnVehicle({x:0,z:-140,mode:'civ',type:'popular'});seen.add(v.type);removeVehicle(v);}return same&&seen.has('mini');});
  reset();return results;
 })()

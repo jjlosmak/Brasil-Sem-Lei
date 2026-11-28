@@ -237,3 +237,14 @@ O plano detalhado, em ordem, está em [PLANO.md](PLANO.md).
 **Validação:** 15 testes novos (`tests/dealers.scenarios.js`): lojas e vendedores, marcas certas e carros de exposição protegidos, menu com ficha técnica, compra com cor escolhida, segundo carro e escolha pela casa, Garagem no celular, garagem no save, test-drive (tempo e sair do carro, 1 por dia), financiamento (entrada, parcelas, quitação, multa), venda de usado, rodas, suspensão, película e placa aplicadas e salvas, prévia desfeita e reparo. Suíte total: 99 testes, três vezes seguidas sem falha. Capturas conferidas das três lojas e do pedestal.
 
 **Limites:** os carros ainda são os modelos atuais (a remodelagem mais realista é o próximo passo, a pedido); rodas, suspensão, película e placa valem só para carros (motos e pesados não).
+
+---
+
+## Carros realistas low-poly (pedido 83) 🟡 primeira leva
+
+- Novo montador (`js/carmodels2.js`): cada carro nasce do **perfil lateral de um carro de verdade** (frente, capô subindo até o para-brisa, teto, traseira de hatch, sedã ou picape), extrudado com **cantos chanfrados** e com as **caixas de roda recortadas**. A estufa (para-brisa, colunas A/B/C, teto, vidros laterais no formato certo) segue o mesmo perfil e é mais estreita que a carroceria, como num carro real. Também tem linhas de porta, maçanetas, retrovisores, friso, antena, para-choques escuros, faróis e lanternas por modelo, placa Mercosul e emblema.
+- **Modelos (marcas fictícias):** União Bairro 1.0 (hatch popular quadradinho), **União Cidade** (subcompacto urbano, novo), União Pixel (hatch moderno), União Lida (picape compacta com capota marítima), Aurora Caminho (sedã compacto), Aurora Brisa (sedã médio, base do táxi e da viatura), Eon Lumen (sedã elétrico fastback, grade fechada e barra de luz), **Eon Boto** (hatch elétrico com teto preto, novo), Bravus Serra (SUV off-road com estepe na traseira, para-lamas pretos, bagageiro e protetor) e Bravus Tropa (picape média cabine dupla com capota marítima).
+- Os novos aparecem no trânsito, nas concessionárias (Cidade no Feirão; Boto na Eon), no VaiJá (econômico e elétrico) e funcionam com oficina (rodas, suspensão, película, placa), câmera interna, porta abrindo, setas e limpadores. A geometria da carroceria é compartilhada entre carros iguais (não pesa mais que o modelo antigo).
+- Ainda no modelo antigo: Besouro, Lotação (Kombi), esportivos, van e veículos pesados.
+
+**Validação:** testes de montagem, pintura, rodas, porta e interior de todos os modelos novos; presença nas lojas e no trânsito; reaproveitamento da geometria. Suíte total: 101 testes. Capturas conferidas de todos os modelos (frente, traseira, lateral) e da câmera interna.

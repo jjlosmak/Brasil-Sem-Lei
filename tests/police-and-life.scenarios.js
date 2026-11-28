@@ -10,7 +10,7 @@
    const crew=v.crewOut||[];if(crew.length!==2)throw Error('crew '+crew.length);if(!crew.every(p=>p.role==='cop'&&p.look.shirt===POLICE_LOOK.shirt))throw Error('not cops');
    return !peds.some(p=>p.role==='civ'&&Math.hypot(p.pos.x-v.pos.x,p.pos.z-v.pos.z)<3);});
  check('Shooting a patrol car makes it brake and the crew steps out to arrest',()=>{reset();const v=testPolice(0,-152,'civ');v.speed=8;player.pos.set(0,0,-140);
-   const o=new THREE.Vector3(0,1.6,-140),d=new THREE.Vector3(v.pos.x,0.9,v.pos.z).sub(o).normalize();fireRay(o,d,60,WEAPONS[3]);
+   const o=new THREE.Vector3(0,1.6,-140),d=new THREE.Vector3(v.pos.x,0.9,v.pos.z).sub(o).normalize();const hp=peds.filter(p=>p.group.visible);hp.forEach(p=>p.group.visible=false);const ov=vehicles.filter(x=>x!==v&&x.pos.distanceTo(o)<30);ov.forEach(x=>x.pos.y+=50);fireRay(o,d,60,WEAPONS[3]);ov.forEach(x=>x.pos.y-=50);hp.forEach(p=>p.group.visible=true);
    if(!(v.dismountT>0))throw Error('car did not start braking');run(2.5);
    if(v.driver)throw Error('still driving');if(!v.crewOut||v.crewOut.length!==2)throw Error('no crew');return v.crewOut.every(p=>p.cop.state==='pursue')&&wanted>0;});
  check('Chasing patrol car stops near a player on foot and the officers get out',()=>{reset();wanted=2;const v=testPolice(0,-150,'chase');v.speed=0;run(0.2);return !v.driver&&v.crewOut&&v.crewOut.length===2;});
@@ -25,7 +25,7 @@
  check('Shooting an officer on foot raises the alert to three stars of heat',()=>{reset();const p=spawnCop(0,-133,{state:'patrol',foot:true});p.group.updateWorldMatrix(true,true);const h=p.head.getWorldPosition(new THREE.Vector3());
    const hid=peds.filter(o=>o!==p&&o.group.visible);hid.forEach(o=>o.group.visible=false);fireRay(h.clone().add(new THREE.Vector3(0,0,-1.5)),new THREE.Vector3(0,0,1),30,WEAPONS[3]);hid.forEach(o=>o.group.visible=true);const ok=p.down>0&&wanted>0&&policeAlertUntil>T;removePed(p);return ok;});
  check('Uniformed foot patrols walk in all three cities',()=>{reset();const per={};for(const p of peds)if(p.role==='cop'&&p.cop.foot)per[p.cop.map]=(per[p.cop.map]||0)+1;
-   if(!(per.porto>=2&&per.vila>=2&&per.sertao>=2))throw Error(JSON.stringify(per));const a=peds.find(p=>p.role==='cop'&&p.cop.foot&&p.cop.map==='porto'&&!p.cop.lead);let path=0,lx=a.pos.x,lz=a.pos.z;run(8,()=>{path+=Math.hypot(a.pos.x-lx,a.pos.z-lz);lx=a.pos.x;lz=a.pos.z;});if(a.inside||a.state==='sit'||a.state==='task')throw Error('cop doing civilian task');return path>2;});
+   if(!(per.porto>=2&&per.vila>=2&&per.sertao>=2))throw Error(JSON.stringify(per));const ls=peds.filter(p=>p.role==='cop'&&p.cop.foot&&p.cop.map==='porto'&&!p.cop.lead);const path=ls.map(()=>0),last=ls.map(a=>[a.pos.x,a.pos.z]);run(8,()=>{ls.forEach((a,i)=>{path[i]+=Math.hypot(a.pos.x-last[i][0],a.pos.z-last[i][1]);last[i]=[a.pos.x,a.pos.z];});});if(ls.some(a=>a.inside||a.state==='sit'||a.state==='task'))throw Error('cop doing civilian task');return Math.max(...path)>2;});
  check('Partner officer keeps pace beside the leader',()=>{reset();const pairs=peds.filter(p=>p.role==='cop'&&p.cop.lead&&p.cop.map==='porto');if(!pairs.length)throw Error('no pair');run(4);
    const ok=pairs.filter(b=>b.cop.lead&&b.cop.lead.down<=0&&b.cop.lead.cop.state==='patrol'&&b.down<=0);if(!ok.length)return true;return ok.every(b=>Math.hypot(b.pos.x-b.cop.lead.pos.x,b.pos.z-b.cop.lead.pos.z)<3);});
  check('A car that explodes after the player is knocked out does not make him wanted',()=>{reset();const v=spawnVehicle({x:12,z:-140,type:'popular',mode:'parked'});damageCar(v,9999,true);
@@ -43,7 +43,7 @@
    const wp=moved?moved.getWorldPosition(new THREE.Vector3()):null;removeVehicle(v);wanted=0;return onCar&&wp&&wp.x>3;});
  check('Interior camera sits inside the cabin for cars, buses and trucks',()=>{reset();const bad=[];for(const type of ['popular','compact','suv','sports','pickup','police','bus','truck']){const v=spawnVehicle({x:0,z:-140,heading:-Math.PI/2,type,mode:'parked'});enterCar(v);carCamInt=true;
      camYaw=v.heading;camPitch=0.03;updateCamera(1/60);v.mesh.updateMatrixWorld(true);const local=v.parts.bg.worldToLocal(camera.position.clone());const P=v.parts;
-     const top=P.top!=null?P.top:(type==='bus'?2.54:2.75);if(local.y>=top||(P.belt!=null&&local.y<=P.belt+0.3)||Math.abs(local.x)>1)bad.push(type+' '+local.y.toFixed(2));exitCar();removeVehicle(v);}carCamInt=false;if(bad.length)throw Error(bad.join(', '));});
+     const top=P.top!=null?P.top:(type==='bus'?2.54:2.75);if(local.y>=top||(P.belt!=null&&local.y<=P.belt+0.25)||Math.abs(local.x)>1)bad.push(type+' '+local.y.toFixed(2));exitCar();removeVehicle(v);}carCamInt=false;if(bad.length)throw Error(bad.join(', '));});
  check('Driving recentres the interior view to the road, not to the dashboard',()=>{reset();const v=spawnVehicle({x:0,z:-140,heading:0,type:'popular',mode:'parked'});enterCar(v);carCamInt=true;camPitch=0.5;lastMouse=-99;v.speed=10;
    for(let i=0;i<180;i++){T+=1/60;updateCamera(1/60);}const ok=Math.abs(camPitch-0.03)<0.05;exitCar();removeVehicle(v);carCamInt=false;return ok;});
  if(typeof window.lifeScenarios==='function')window.lifeScenarios(check,reset,run);

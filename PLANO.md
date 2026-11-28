@@ -13,7 +13,7 @@ Este é o mapa para continuar o projeto (em casa ou em outra sessão).
 
 1. Baixar/atualizar o projeto: `git clone https://github.com/jjlosmak/Brasil-Sem-Lei.git` (ou `git pull` se já tiver a pasta).
 2. Rodar: `python -m http.server 8765` dentro da pasta e abrir http://localhost:8765 (precisa de internet para o Three.js).
-3. Ao mudar arquivos `.js`, aumentar o número `?v=` nas tags `<script>` do `index.html` (hoje `v=28`), senão o navegador usa a versão antiga.
+3. Ao mudar arquivos `.js`, aumentar o número `?v=` nas tags `<script>` do `index.html` (hoje `v=29`), senão o navegador usa a versão antiga.
 4. Para pedir ao Claude que continue: "Leia PEDIDOS.md, FEITO.md e PLANO.md e faça a próxima etapa".
 
 ### Mapa rápido do código
@@ -29,6 +29,7 @@ Este é o mapa para continuar o projeto (em casa ou em outra sessão).
 | Policiais a pé, desembarque das viaturas | `js/cops.js` |
 | Celular, ligações, GPS, VaiJá, Garagem, Eon Charge, Mercado | `js/phone.js` |
 | Concessionárias, garagem com vários carros, oficina visual | `js/dealers.js` |
+| Carros realistas (perfil extrudado) | `js/carmodels2.js` (tabela `REAL`: para mexer na forma, mude os números do perfil) |
 | Marcas de tiro | `js/combat.js` (`bulletHole`) |
 | Testes automáticos | `npm test` → `tests/*.scenarios.js` |
 | Vila Aurora / São Bento / Porto | `js/maps.js` / `js/sertao.js` / `js/world.js` + `js/porto.js` |
@@ -67,7 +68,8 @@ Obra evolutiva com Marcos, padaria com o Seu Jorge, 10 moradores na Vila + Seu F
 - [ ] Veículos comprados ficam salvos na propriedade do Lucas (hoje só um "meu carro" é salvo).
 - [ ] Oficina com rodas, suspensão, película, placa personalizada e reparo.
 
-### Etapa 8.5 — Remodelagem realista dos carros ← **próxima** (pedido do Jerônimo)
+### Etapa 8.5 — Remodelagem realista dos carros 🟡 (primeira leva feita — ver FEITO.md)
+- Falta: Besouro, Lotação, esportivos, van, motos e pesados no novo estilo; sons de motor por veículo (Etapa 9).
 - Carros com silhueta de carro de verdade, low-poly, marcas fictícias: hatch popular quadrado, subcompacto urbano, elétrico moderno, sedã médio, SUV off-road, picape média.
 
 ### Etapa 9 — Veículos (continuação)
@@ -131,4 +133,5 @@ Obra evolutiva com Marcos, padaria com o Seu Jorge, 10 moradores na Vila + Seu F
 | relatos 2 + 6 | `cbe4333` | Policiais a pé e desembarque, sem procura após a morte, câmera interna, marcas de tiro; Etapa 6 completa |
 
 | 7 | `55609be` | Celular com 7 apps, ligações, GPS no minimapa, VaiJá, Garagem, Eon Charge, Mercado Automotivo |
-| 8 | (este commit) | Concessionárias (3), test-drive, financiamento, venda, garagem múltipla, rodas/suspensão/película/placa |
+| 8 | `9fc5d21` | Concessionárias (3), test-drive, financiamento, venda, garagem múltipla, rodas/suspensão/película/placa |
+| 8.5 | (este commit) | Carros realistas low-poly: 10 modelos com perfil de carro de verdade |

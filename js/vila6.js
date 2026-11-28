@@ -388,7 +388,8 @@ const EVENTS={
       const d=spawnPed(s.x+1.2,s.z,{home:{x:s.x+1.2,z:s.z,face:s.north?Math.PI:0}});d.state='static';d.emo='tired';say(d,'Ah, não… de novo não!',3);return{v,d,x:s.x,z:s.z,north:s.north,t:0,helper:null};},
     update(e,dt){e.smk=(e.smk||0)-dt;if(e.smk<=0&&!e.fixed){e.smk=0.35;e.v.parts.hood.getWorldPosition(V1);smokePuff(V1.x,V1.y+0.3,V1.z,0.35);}
       if(e.fixed){e.ft-=dt;if(e.ft<=0)return true;return false;}
-      if(e.t>70&&!e.helper){const h=helperFor(e.x,e.z,['mateus','marcos','tiao']);if(h){e.helper=h;sendHelper(h,e.x-1.2,e.z,e.d.home.face);say(resEnt[h],'Deixa que eu dou uma olhada!',3);}}
+      if(e.t>70&&!e.helper){const h=helperFor(e.x,e.z,['mateus','marcos','tiao']);if(h){e.helper=h;e.hT0=e.t;sendHelper(h,e.x-1.2,e.z,e.d.home.face);say(resEnt[h],'Deixa que eu dou uma olhada!',3);}}
+      if(e.helper&&e.t>e.hT0+40&&!e.fixed){fixCar(e,false);return false;}   // não conseguiu chegar: resolve do mesmo jeito
       if(e.helper&&Math.hypot(resEnt[e.helper].pos.x-(e.x-1.2),resEnt[e.helper].pos.z-e.z)<0.8){e.ht=(e.ht||0)+dt;if(e.ht>6){say(resEnt[e.helper],'Era só o cabo da bateria. Pronto!',3);say(e.d,'Deus te pague!',3);fixCar(e,false);}}
       return false;},
     interact(e){return{label:'E — Ajudar com o carro enguiçado',fn:()=>{openDialog(e.d,[['npc','Moço, desculpa. Esse carro me deixa na mão toda semana. Será que é a bateria?','sad']],[
@@ -426,7 +427,8 @@ const EVENTS={
       if(e.crossing){if(e.escortP){e.p.home={x:f.x+0.9,z:clamp(f.z,Math.min(e.z,e.toZ),Math.max(e.z,e.toZ)),face:e.p.home.face};if(Math.abs(e.p.pos.z-e.toZ)<1.2){e.escortP=false;say(e.p,'Deus te abençoe, meu filho. Hoje em dia ninguém para.',4);witness('idoso',true,e.x,e.z);e.done=true;e.dt=5;}}
         if(e.done){e.dt-=dt;if(e.dt<=0)return true;}return false;}
       if(!e.saidHi&&d<9){e.saidHi=true;e.near=true;say(e.p,'Ai, esses carros não param...',3);}
-      if(e.t>40&&!e.helper){const h=helperFor(e.x,e.z,['rosa','cida','jorge','lucia']);if(h){e.helper=h;sendHelper(h,e.x+0.9,e.z,e.p.home.face);}}
+      if(e.t>40&&!e.helper){const h=helperFor(e.x,e.z,['rosa','cida','jorge','lucia']);if(h){e.helper=h;e.hT0=e.t;sendHelper(h,e.x+0.9,e.z,e.p.home.face);}}
+      if(e.helper&&e.t>e.hT0+40&&!e.crossing){e.crossing=true;e.done=true;e.dt=6;e.p.home={x:e.x,z:e.toZ,face:e.p.home.face};}
       if(e.helper&&Math.hypot(resEnt[e.helper].pos.x-(e.x+0.9),resEnt[e.helper].pos.z-e.z)<0.8){e.crossing=true;e.done=true;e.dt=9;sendHelper(e.helper,e.x+0.9,e.toZ,e.p.home.face);e.p.home={x:e.x,z:e.toZ,face:e.p.home.face};
         say(resEnt[e.helper],'Vem, seu Benedito. Segura no meu braço.',3);if(e.near)witness('idoso',false,e.x,e.z);}
       return false;},

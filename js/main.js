@@ -119,7 +119,7 @@ function updateCamera(dt){
   if(inCar&&carCamInt){const c=player.car;
     // Olho do motorista: um pouco atrás do banco e na altura certa em relação à janela (volante não cobre a rua).
     const S=c.parts.seat||{x:-0.42,y:1.28,z:0.15},moto=isMoto(c.type),P=c.parts;
-    const sx=S.x,sy=moto?S.y:(P.belt!=null?Math.min(P.top-0.12,P.belt+0.44):S.y-0.04),sz=moto?S.z:S.z+0.12;
+    const sx=S.x,sy=moto?S.y:(P.belt!=null?Math.min(P.top-0.16,P.belt+0.44):S.y-0.04),sz=moto?S.z:S.z+0.12;
     // Transform the seat with suspension/lean, but keep the horizon level.
     c.parts.bg.updateWorldMatrix(true,false);tmpV.set(sx,sy,sz);c.parts.bg.localToWorld(tmpV);camera.position.copy(tmpV);
     const yaw=camYaw,pitch=clamp(camPitch,-0.7,0.7);
