@@ -1,0 +1,84 @@
+'use strict';
+// ===================== CASA DA DONA MARTA: fachada de casa de verdade + interior com cômodos =====================
+// Fachada: casa térrea com telhado de duas águas, barrado, janelas com grade, marquise na porta,
+// padrão de energia, vasos e luminária. Interior: sala, cozinha, quarto do Lucas, quarto do Gabriel e banheiro,
+// separados por paredes com portas (batente + folha aberta) e piso diferente em cada cômodo.
+function martaHouseExterior(g,O){
+  const X=17,Z0=O+28,W=10,D=10,H=3.4,wall=M(0xe9c793,'w_white'),band=M(0x9a6440,'w_white'),trim=M(0xf6f2e8,'w_white'),grade=M(0x2b2b2b),wood=M(0x6b4423,'trunk'),telha=M(0xffffff,'telha'),glass=new THREE.MeshLambertMaterial({color:0x2c4a5e,emissive:0x0c1a24});
+  const B=(w,h,d,m,x,y,z,cast)=>addMesh(G(w,h,d),m,x,y,z,cast!==false,true,g);
+  const body=addMesh(worldBox(W,H,D,2),wall,X,H/2,Z0+D/2,true,true,g);solid.push(body);
+  B(W+0.05,0.75,D+0.05,band,X,0.375,Z0+D/2,false);// barrado
+  // telhado de duas águas com beiral (cumeeira paralela à rua)
+  const a=0.42,R=(D/2)*Math.tan(a),ov=0.7,L=(D/2+ov)/Math.cos(a),cy=H+R-((D/2+ov)/2)*Math.tan(a);
+  for(const s of[-1,1]){const m=addMesh(worldBox(W+1.0,0.16,L,2),telha,X,cy+0.1,Z0+D/2+s*((D/2+ov)/2),true,true,g);m.rotation.x=s*a;solid.push(m);}
+  B(W+1.05,0.22,0.3,M(0x8a3a22,'telha'),X,H+R+0.12,Z0+D/2);// cumeeira
+  const tri=new THREE.Shape();tri.moveTo(-D/2,0);tri.lineTo(D/2,0);tri.lineTo(0,R);tri.lineTo(-D/2,0);const tg=new THREE.ShapeGeometry(tri);
+  for(const s of[-1,1]){const m=new THREE.Mesh(tg,new THREE.MeshLambertMaterial({color:0xe9c793,side:THREE.DoubleSide}));m.position.set(X+s*W/2,H,Z0+D/2);m.rotation.y=Math.PI/2;g.add(m);}// oitões
+  // porta: batente, soleira, degrau e marquise
+  B(0.14,2.55,0.1,trim,X-0.77,1.27,Z0-0.04);B(0.14,2.55,0.1,trim,X+0.77,1.27,Z0-0.04);B(1.68,0.14,0.1,trim,X,2.5,Z0-0.04);
+  B(1.9,0.16,0.55,M(0x9a9a9a,'f_concrete'),X,0.08,Z0-0.27);
+  B(2.8,0.12,1.2,trim,X,2.85,Z0-0.6);B(2.8,0.18,0.06,band,X,2.82,Z0-1.2);
+  const lamp=B(0.18,0.26,0.14,new THREE.MeshLambertMaterial({color:0xfff2c0,emissive:0xffd27a}),X+1.05,2.15,Z0-0.08,false);lamp.userData.lampGlow=true;
+  // janelas com grade (frente e laterais)
+  const win=(x,y,z,ry)=>{const grp=new THREE.Group();grp.position.set(x,y,z);grp.rotation.y=ry;g.add(grp);
+    const add=(w,h,d,m,px,py,pz)=>{const k=new THREE.Mesh(G(w,h,d),m);k.position.set(px,py,pz);k.castShadow=true;grp.add(k);};
+    add(1.5,1.15,0.04,glass,0,0,0.0);add(1.7,0.1,0.12,trim,0,0.62,0.04);add(1.7,0.1,0.22,trim,0,-0.62,0.09);add(0.1,1.25,0.12,trim,-0.8,0,0.04);add(0.1,1.25,0.12,trim,0.8,0,0.04);
+    add(0.05,1.15,0.05,trim,0,0,0.03);for(let i=-3;i<=3;i++)add(0.035,1.2,0.035,grade,i*0.2,0,0.14);add(1.5,0.035,0.035,grade,0,0.3,0.14);add(1.5,0.035,0.035,grade,0,-0.3,0.14);};
+  win(X-3,1.55,Z0-0.01,Math.PI);win(X+3,1.55,Z0-0.01,Math.PI);
+  win(X-W/2-0.01,1.55,Z0+3,-Math.PI/2);win(X-W/2-0.01,1.55,Z0+7,-Math.PI/2);win(X+W/2+0.01,1.55,Z0+3,Math.PI/2);win(X+W/2+0.01,1.55,Z0+7,Math.PI/2);
+  // padrão de energia com medidor, vasos e calha
+  B(0.12,2.6,0.12,M(0x8a8a8a),X+4.55,1.3,Z0-0.12);B(0.5,0.62,0.22,M(0xd8d8d8),X+4.55,1.55,Z0-0.24);B(0.3,0.2,0.04,M(0x223344),X+4.55,1.62,Z0-0.36,false);
+  for(const s of[-1,1]){B(0.5,0.45,0.5,M(0x9a4a2a,'trunk'),X+s*1.35,0.225,Z0-0.35);B(0.6,0.5,0.6,M(0xffffff,'leaves'),X+s*1.35,0.7,Z0-0.35);}
+  B(W+1.0,0.1,0.12,M(0x777777),X,H+0.02-ov*Math.tan(a)+0.05,Z0-ov+0.02);
+  colliders.push({minX:X-W/2,maxX:X+W/2,minZ:Z0,maxZ:Z0+D});if(typeof vilaRects!=='undefined')vilaRects.push([X-W/2,Z0,W,D,0]);
+  signPlane(g,'CASA 12',0.9,0.3,X+1.75,2.15,Z0-0.03,Math.PI,'#2a5a8a');}
+
+function martaHouseInterior(R){
+  const ox=R.ox,oz=R.oz,h=R.h,g=R.g,wm=M(0xffffff,'w_paper'),wb=M(0xdfe9ef,'w_kitchen'),wood=M(0x6b4423,'trunk'),trim=M(0xf6f2e8,'w_white');
+  // tira a placa de loja da parede do fundo (casa não tem letreiro)
+  g.children.filter(o=>o.isMesh&&o.geometry&&o.geometry.type==='PlaneGeometry'&&o.material&&o.material.map&&o.position.y>h-1.2&&o.position.z<oz-R.d/2+0.5).forEach(o=>g.remove(o));
+  const wallSeg=(x0,z0,x1,z1,mat)=>{const len=Math.hypot(x1-x0,z1-z0),alongX=Math.abs(z1-z0)<0.01,cx=(x0+x1)/2,cz=(z0+z1)/2,w=alongX?len:0.15,d=alongX?0.15:len;
+    const m=addMesh(worldBox(w,h,d,2),mat||wm,ox+cx,h/2,oz+cz,false,true,g);solid.push(m);colliders.push({minX:ox+cx-w/2,maxX:ox+cx+w/2,minZ:oz+cz-d/2,maxZ:oz+cz+d/2});return m;};
+  const DH=2.15;
+  // parede com vãos de porta: gaps = [[a,b],...] ao longo do eixo; porta aberta encostada na parede
+  const wallWithDoors=(axis,c,from,to,gaps,mat,openTo)=>{let p=from;const segs=[];gaps.sort((a,b)=>a[0]-b[0]).forEach(([a,b])=>{segs.push([p,a]);p=b;});segs.push([p,to]);
+    segs.forEach(([a,b])=>{if(b-a<0.05)return;axis==='x'?wallSeg(a,c,b,c,mat):wallSeg(c,a,c,b,mat);});
+    gaps.forEach(([a,b])=>{const mid=(a+b)/2,len=b-a;// verga, batentes e folha aberta
+      const lw=axis==='x'?len:0.15,ld=axis==='x'?0.15:len;const v=addMesh(worldBox(lw,h-DH,ld,2),mat||wm,ox+(axis==='x'?mid:c),DH+(h-DH)/2,oz+(axis==='x'?c:mid),false,true,g);solid.push(v);
+      for(const e of[a,b]){const px=axis==='x'?e:c,pz=axis==='x'?c:e;addMesh(G(axis==='x'?0.08:0.2,DH,axis==='x'?0.2:0.08),trim,ox+px,DH/2,oz+pz,false,true,g);}
+      addMesh(G(axis==='x'?len+0.16:0.2,0.08,axis==='x'?0.2:len+0.16),trim,ox+(axis==='x'?mid:c),DH+0.04,oz+(axis==='x'?c:mid),false,true,g);
+      const s=openTo||1,leafW=len-0.06;// folha aberta a 90°, encostada na parede do lado "s"
+      if(axis==='x')addMesh(G(0.05,DH-0.05,leafW),wood,ox+a+0.03,DH/2,oz+c+s*(leafW/2+0.08),true,true,g);
+      else addMesh(G(leafW,DH-0.05,0.05),wood,ox+c+s*(leafW/2+0.08),DH/2,oz+a+0.03,true,true,g);
+      addMesh(G(0.06,0.06,0.12),M(0xd4b04a),axis==='x'?ox+a+0.03:ox+c+s*(leafW-0.05),1.05,axis==='x'?oz+c+s*(leafW-0.05):oz+a+0.03,false,false,g);});};
+  // fundo-esquerda: quarto do Gabriel | banheiro, separados da sala por parede com duas portas
+  wallWithDoors('x',-2.5,-7,-1.0,[[-6.4,-5.4],[-2.45,-1.55]],wm,1);
+  wallSeg(-3.5,-5.5,-3.5,-2.5);wallSeg(-1.0,-5.5,-1.0,-2.5,wb);
+  // frente-direita: quarto do Lucas
+  wallSeg(3,0.2,7,0.2);wallWithDoors('z',3,0.2,5.5,[[1.4,2.4]],wm,-1);
+  // pisos: madeira na sala/corredor/quartos, cerâmica na cozinha (piso original), azulejo miúdo no banheiro
+  const floor=(x0,z0,x1,z1,mat)=>addMesh(worldBox(x1-x0,0.02,z1-z0,1.4),mat,ox+(x0+x1)/2,0.155,oz+(z0+z1)/2,false,true,g);
+  const fw=M(0xc79a6a,'f_wood');floor(-7,0.2,7,5.5,fw);floor(-7,-2.5,-1,0.2,fw);floor(-7,-5.5,-3.5,-2.5,M(0xb88a5c,'f_wood'));floor(-3.5,-5.5,-1,-2.5,M(0xcfe0ea,'f_tiles'));
+  // rodapé da sala e soleiras
+  addMesh(G(6,0.12,0.03),wood,ox-4,0.22,oz-2.41,false,false,g);
+  // banheiro: vaso, pia com espelho, box com vidro e chuveiro, azulejo até 1,6 m
+  const bx=-2.25,bz=-4;
+  addMesh(worldBox(2.35,1.6,0.02,1.4),wb,ox+bx,0.96,oz-5.28,false,true,g);addMesh(worldBox(0.02,1.6,2.85,1.4),wb,ox-3.41,0.96,oz+bz,false,true,g);
+  R.box(0.42,0.42,0.6,M(0xf6f6f6),-1.45,0.36,-5.1,true);R.box(0.45,0.5,0.18,M(0xf6f6f6),-1.45,0.62,-5.38);
+  R.box(0.55,0.15,0.42,M(0xf6f6f6),-3.1,0.95,-3.0,true);R.box(0.12,0.8,0.12,M(0xdddddd),-3.1,0.5,-3.0);R.plane(0.5,0.65,new THREE.MeshLambertMaterial({color:0xbfd7e2,emissive:0x203038}),-3.39,1.6,-3.0,Math.PI/2);
+  R.box(0.9,0.06,0.04,new THREE.MeshLambertMaterial({color:0xcfe8ff,transparent:true,opacity:0.35}),-2.95,1.05,-4.45);R.box(0.04,2,0.04,M(0xaaaaaa),-2.5,1,-4.45);
+  R.box(0.9,2.0,0.03,new THREE.MeshLambertMaterial({color:0xcfe8ff,transparent:true,opacity:0.3}),-2.95,1.15,-4.45);R.box(0.18,0.05,0.18,M(0xbbbbbb),-3.05,2.15,-5.1);
+  // quarto do Gabriel: cama de solteiro, guarda-roupa (a escrivaninha com livros já existe)
+  R.box(0.95,0.42,1.95,M(0x6b4423,'trunk'),-4.15,0.3,-4.45,true);R.box(0.88,0.18,1.88,M(0x3d6b9a),-4.15,0.6,-4.45);R.box(0.6,0.14,0.35,M(0xf4f4f4),-4.15,0.74,-5.15);
+  R.box(1.2,2.1,0.55,M(0x8a5a32,'trunk'),-6.3,1.2,-5.15,true);
+  // quarto do Lucas: guarda-roupa, mesinha, janela
+  R.box(0.6,2.1,1.3,M(0x8a5a32,'trunk'),3.42,1.2,4.6,true);R.box(0.5,0.5,0.45,M(0x6b4423,'trunk'),6.62,0.4,4.3,true);
+  const sky=new THREE.MeshLambertMaterial({color:0xbfe0ff,emissive:0x6a8aa8});
+  const window_=(x,y,z,ry,w)=>{R.plane(w,1.1,sky,x,y,z,ry);const fx=Math.abs(Math.sin(ry))<0.5?1:0;R.box(fx?w+0.16:0.06,0.08,fx?0.06:w+0.16,trim,x,y+0.59,z);R.box(fx?w+0.16:0.12,0.08,fx?0.12:w+0.16,trim,x,y-0.59,z);
+    for(let i=-1;i<=1;i++)R.box(fx?0.03:0.03,1.1,fx?0.03:0.03,M(0x2b2b2b),x+(fx?i*w/4:0),y,z+(fx?0:i*w/4));};
+  window_(6.78,1.7,3.2,-Math.PI/2,1.4);window_(4.8,1.9,-5.28,0,1.4);window_(-5.6,1.7,5.28,Math.PI,1.3);window_(-6.78,1.7,-4.0,Math.PI/2,1.0);
+  // luminárias no teto de cada cômodo
+  const lampM=new THREE.MeshLambertMaterial({color:0xfff6d8,emissive:0xfff0c0});
+  for(const [x,z] of[[-4,0.6],[2.5,-2.4],[5,3.1],[-5.2,-4],[-2.25,-4],[0,3.5]])addMesh(G(0.45,0.06,0.45),lampM,ox+x,h-0.04,oz+z,false,false,g);
+  // capacho na entrada e tapete na sala
+  R.box(1.1,0.02,0.6,M(0x7a5a3a),0,0.18,4.6);R.box(2.4,0.02,1.6,M(0x8e3b2b),-3.5,0.18,-0.2);}

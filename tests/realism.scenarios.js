@@ -34,5 +34,10 @@
      const S=k===0||k===1?p:null;if(S){const h=new THREE.Vector3(S.pos.x,S.pos.y+1.6,S.pos.z);dcamGather(player,p);if(dcamClear(h,c)!==Infinity)bad.push(k+':blocked');}
      if(k===1){const ax=Math.atan2(player.pos.x-p.pos.x,player.pos.z-p.pos.z),cam=Math.atan2(c.x-p.pos.x,c.z-p.pos.z);const off=Math.abs(wrapAng(cam-ax));if(off<0.35||off>1.3)bad.push('close angle '+off.toFixed(2));}}
    const before=camera.position.clone();dialogAdvance();dialogAdvance();closeDialog(null);removePed(p);if(bad.length)throw Error(bad.join(','));return true;});
+
+ check('Marta house: interior has separate rooms with doorways, story marks stay reachable and the shop sign is gone',()=>{reset();const I=INTERIORS.marta_house;const inWall=(x,z)=>colliders.some(b=>circleAABB(I.ox+x,I.oz+z,0.3,b));
+   const free=[[0,3.7],[0,4.6],[-3.5,0.6],[0.1,-0.7],[2.8,-0.8],[1.5,1.2],[5.4,0.75],[-5.9,-2.5],[-2,-2.5],[3,1.9],[-5.9,-3.1],[-2,-3.4],[4.5,0.8]].filter(([x,z])=>inWall(x,z));
+   if(free.length)throw Error('blocked '+JSON.stringify(free));const walls=[[-4.5,-2.5],[-3.5,-4],[5,0.2],[3,4]].filter(([x,z])=>!inWall(x,z));if(walls.length)throw Error('missing wall '+JSON.stringify(walls));
+   const sign=I.g.children.some(o=>o.isMesh&&o.geometry.type==='PlaneGeometry'&&o.position.y>I.h-1.2&&o.position.z<I.oz-I.d/2+0.5);return !sign;});
  reset();return results;
 })()

@@ -428,3 +428,8 @@ A branch fix/integracao-narrativa incorpora a narrativa sobre a main 1d2c38b sem
   - close de 3/4 fora do eixo, nunca entre os dois, com lente mais fechada;
   - plano de conjunto com os dois inteiros;
   - antes de cada corte, a câmera testa paredes, postes, colunas, carros e outras pessoas. Se o plano ficar bloqueado, troca de lado, chega mais perto ou muda o tipo de plano.
+- Casa da Dona Marta (js/house.js).
+  - Por fora, virou casa térrea de verdade: telhado de duas águas com beiral, cumeeira e oitões; barrado; janelas com grade nas três faces; batente, soleira e marquise na porta; luminária, padrão de energia, vasos e calha.
+  - Por dentro, ganhou cômodos: sala, cozinha conjugada, quarto do Lucas (com a cama de salvar), quarto do Gabriel (cama, guarda-roupa e escrivaninha) e banheiro (vaso, pia com espelho, box de vidro e chuveiro).
+  - Paredes com portas (verga, batente, folha aberta e maçaneta), piso diferente em cada cômodo, janelas, luminárias de teto e tapetes. A placa de loja na parede saiu.
+  - As posições das cenas da história continuam livres.

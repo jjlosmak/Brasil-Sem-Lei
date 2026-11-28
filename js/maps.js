@@ -86,7 +86,7 @@ function buildVila(){const g=mapGroups.vila,O=VZ;
     if(Math.abs(cx)<6+w/2)continue;if(zs===28&&cx>-74&&cx<-36)continue;if(zs===28&&cx>9&&cx<25)continue;
     if(zs===28&&cx+w/2>-35&&cx-w/2<-17)continue;if(zs===28&&cx+w/2>48.5&&cx-w/2<71.5)continue;   /* padaria e terreno da obra (Etapa 6) */ vHouse(cx,O+zs+d/2,w,d,ri(1,3),ri(0,9),0);}}
   // casa da Dona Marta
-  vHouse(17,O+33,10,10,2,2,0);plane(g,1.4,2.4,M(0x6b4423,'trunk'),17,1.2,O+27.97,Math.PI);signPlane(g,'CASA 12',1.8,0.4,17,2.7,O+27.95,Math.PI,'#2a5a8a');
+  martaHouseExterior(g,O);plane(g,1.4,2.4,M(0x6b4423,'trunk'),17,1.2,O+27.97,Math.PI);
   DOORS.push({id:'marta_house',x:17,z:O+26.6,face:0,label:'Casa da Dona Marta',map:'vila'});MAPS.vila.respawn={x:17,z:O+25.5};
   // fileira norte
   const skipN=[[-106,-84],[-36,-20],[12,34],[34,46],[46,114]];

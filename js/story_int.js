@@ -9,9 +9,9 @@ function buildStoryInteriors(){
     R.box(3,1,0.7,M(0xf4f4f4,'w_kitchen'),4.8,0.55,-4.9,true);R.box(0.9,2,0.8,M(0xe8e8e8),6.4,1,-4.9,true);R.box(0.8,0.9,0.7,M(0x333333),3,0.5,-4.9,true);
     sofa(R,-3.5,1.6,Math.PI,0x7a4a2a);R.box(1.8,0.9,0.4,M(0x3a2414,'trunk'),-3.5,0.5,-1.6,true);R.box(1.4,0.8,0.1,M(0x111111),-3.5,1.35,-1.6);
     R.box(1.6,0.75,0.8,M(0xffffff,'f_wood'),-5.8,0.4,-4.2,true);R.box(0.5,0.4,0.3,M(0xffffff,'books'),-5.6,1,-4.4);
-    R.plane(0.8,1,new THREE.MeshLambertMaterial({map:ART[0]}),-6.79,1.8,-1,Math.PI/2);plant(R,6,3);
+    R.plane(0.8,1,new THREE.MeshLambertMaterial({map:ART[0]}),-6.79,1.8,-1,Math.PI/2);plant(R,5.6,4.9);
     R.box(2,0.5,2.6,M(0x6b4423,'trunk'),5.4,0.35,2.6,true);R.box(1.8,0.25,2.4,M(0xf4f4f4),5.4,0.7,2.6);
-    R.spot(5.4,0.8,1.2,'E — Cama (dormir / salvar)',()=>openShop('house'));}
+    R.spot(5.4,0.85,1.2,'E — Cama (dormir / salvar)',()=>openShop('house'));martaHouseInterior(R);}
   // casa do Samuel (São Bento): rústica, com a caixa de lembranças
   {const R=makeRoom('samuel_house','CASA DO SAMUEL',290,11,9,3.4,'f_wood','w_brick');
     R.box(1.8,0.08,1,M(0x6b4423,'trunk'),0,0.85,-1.5,true);R.box(0.08,0.8,0.08,M(0x5a3418),-0.8,0.45,-1.5);R.box(0.08,0.8,0.08,M(0x5a3418),0.8,0.45,-1.5);
