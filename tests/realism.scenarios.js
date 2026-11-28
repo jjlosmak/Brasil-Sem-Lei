@@ -18,5 +18,11 @@
    const pasta=peds.find(p=>p.rainPlan==='pasta'&&p.group.visible);if(pasta){run(0.1);if(!(pasta.armR.rotation.x<-2))throw Error('arms not up');}
    const capa=peds.find(p=>p.rainPlan==='capa');setWeather(0);Wc.rain=0;rainT=0;updateRainLife(0.6);const cleared=!peds.some(p=>p.rainPlan);
    if(!seen.has('umb')||!seen.has('capa')||!seen.has('pasta'))throw Error([...seen].join(','));return cleared&&capa&&!capa.capa.visible;});
+
+ check('Repair mission in the Vila: cars wait raised on the lifts inside the workshop and come down once fixed',()=>{reset();setMap('vila');run(0.3);const s={t:'repair',at:'oficina',dz:6,n:3,obj:'Conserte'};
+   mission={def:{name:'t',update(){}},kind:'story',timer:0,timed:false,data:{actors:{},cars:{}},obj:'',target:null};STEP.repair.start(mission,s);const R=mission.data.rep;
+   const inside=R.every(r=>r.v.pos.x>14&&r.v.pos.x<32&&r.v.pos.z>VZ-14&&r.v.pos.z<VZ-2&&r.v.pos.y>1);if(!inside)throw Error('not on lifts '+R.map(r=>r.v.pos.x.toFixed(1)+','+(r.v.pos.z-VZ).toFixed(1)+','+r.v.pos.y.toFixed(2)));
+   run(0.5);if(!(R[0].v.pos.y>1))throw Error('fell off the lift');const r=R[0];player.pos.set(r.v.pos.x+1.2,0.15,r.v.pos.z+2.6);keys.KeyE=true;STEP.repair.update(mission,s,0.016);keys.KeyE=false;if(!RMG.on)throw Error('no mini game');
+   rmgClose(true);run(2.5);const ok=r.v.pos.y<0.05&&r.v.hp===r.v.maxHp&&!colliders.some(c=>c.minX===14&&c.maxX===32&&Math.abs(c.maxZ-(VZ-2))<0.01);R.forEach(x=>removeVehicle(x.v));mission=null;setMap('porto');return ok;});
  reset();return results;
 })()

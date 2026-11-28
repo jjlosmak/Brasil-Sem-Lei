@@ -152,7 +152,7 @@ function updateVehicles(dt){
     if(v.mode==='civ')aiCiv(v,dt);else if(v.mode==='chase')aiChase(v,dt);else if(v.mode==='parked')driveCar(v,0,0,true,dt);else if(v.mode==='wreck')v.speed=0;else if(v.mode==='route')aiRoute(v,dt);else if(v.mode==='hunt'){aiChase(v,dt);if(v.burn<=0&&v.driver){const tg=worldFocus(),hd=Math.hypot(tg.x-v.pos.x,tg.z-v.pos.z);if(hd<32)policeShoot(v,tg,hd,dt);}}
     resolveCar(v);{// rodas apoiadas no piso de verdade (calçada, meio-fio, ladeira): altura pelas pontas e pelo centro
       const fx=-Math.sin(v.heading),fz=-Math.cos(v.heading),o=v.parts.L*0.34,gy=Math.max(groundY(v.pos.x+fx*o,v.pos.z+fz*o),groundY(v.pos.x-fx*o,v.pos.z-fz*o),groundY(v.pos.x,v.pos.z));
-      v.pos.y=v.pos.z>4000?gy:v.pos.y+(gy-v.pos.y)*Math.min(1,dt*14);}}
+      v.pos.y=v.onLift?(v.liftY||0):v.pos.z>4000?gy:v.pos.y+(gy-v.pos.y)*Math.min(1,dt*14);}}
   for(let i=0;i<vehicles.length;i++)for(let j=i+1;j<vehicles.length;j++){const a=vehicles[i],b=vehicles[j];
     const R7=a.parts.L>6.5||a.parts.trailer||b.parts.L>6.5||b.parts.trailer?20:7;if(Math.abs(a.pos.x-b.pos.x)>R7||Math.abs(a.pos.z-b.pos.z)>R7)continue;const ca=carCircles(a),cb=carCircles(b);let hitAB=false;   // vários pontos podem encostar ao mesmo tempo: o impacto conta uma vez só
     for(const p of ca)for(const q of cb){const dx=p.x-q.x,dz=p.z-q.z,d=Math.hypot(dx,dz);if(d<2.1&&d>0.001){const nx=dx/d,nz=dz/d,pen=(2.1-d)/2;

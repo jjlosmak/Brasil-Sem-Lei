@@ -411,3 +411,13 @@ Suíte total: 164 testes, três vezes seguidas sem falha. O teste do ônibus gan
 
 ### Integração e validação de 28/11/2026
 A branch fix/integracao-narrativa incorpora a narrativa sobre a main 1d2c38b sem remover a vida urbana. Corrigidos viagem/desembarque, controle dos atores nos abraços, botas articuladas, duplicação de mão ao trocar roupa, cabine/vidros do ônibus e enquadramento da cabeça. Evidências, reprodução dos testes e limitações em AUDITORIA_NARRATIVA.md. Usar NOVO JOGO para rever a abertura; saves avançados não repetem essas cenas.
+
+## Realismo — 28/11/2026 (js/realism.js, js/workshop.js)
+- Rodas apoiadas no piso de verdade: altura do carro medida na frente, atrás e no centro, sem afundar em calçada, meio-fio ou ladeira.
+- Rodas com aro texturizado, banda e lateral, para o giro ficar visível.
+- Ônibus maior (10% mais largo, 16% mais alto, 8% mais comprido). Tem motorista NPC, passageiros sentados que seguem o embarque e o desembarque, e portas que deslizam no ponto.
+- Lucas aparece sentado como passageiro (ônibus ou carro). Ao descer do ônibus, caminha 1,25 s de dentro da porta, desce dois degraus e chega à calçada.
+- Chuva: cada pessoa escolhe um plano: guarda-chuva (38%), capa translúcida (20%), pasta na cabeça correndo com os braços erguidos (22%) ou abrigo.
+- Oficina do Antônio refeita: galpão aberto com piso, paredes, telhado, letreiro, bancada, painel de ferramentas, pneus, tambores, compressor e luzes. Três boxes com elevadores (colunas azuis e braços amarelos).
+- Missão de conserto: os 3 carros esperam erguidos (1,15 m) nos elevadores, dentro da oficina, longe da calçada e dos pedestres. Cada carro desce quando é consertado.
+- Testes: 7 cenários em tests/realism.scenarios.js. Suíte total de 178 testes, duas vezes seguidas sem falha, mais os 7 testes de cinemática.
