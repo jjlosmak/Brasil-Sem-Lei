@@ -26,6 +26,11 @@ const BLK={
   muscle:{L:4.75,W:1.96,R:0.35,tw:0.26,fa:-1.5,ra:1.4,clr:0.2,nose:0.76,belt:0.93,ws:-0.34,wt:0.3,top:1.32,rr:1.05,rw:1.55,deck:0.96,kind:'sedan',head:'quad',grille:'black',tail:'wide',rim:'spoke5',bump:'trim',scoop:1,stripes:1,doors:2},
 };
 BLK.taxi=BLK.sedan;
+Object.assign(BLK,{
+  fusca:{L:4.05,W:1.58,R:0.33,tw:0.18,fa:-1.2,ra:1.2,clr:0.3,nose:0.7,belt:0.95,ws:-0.6,wt:-0.08,top:1.5,rr:0.72,rw:1.36,deck:0.84,kind:'sedan',head:'round',grille:'closed',tail:'round',rim:'steel',rimCol:0xdfe2e5,bump:'chrome',beetle:1,step:1,doors:2},
+  kombi:{L:4.5,W:1.86,R:0.33,tw:0.2,fa:-1.25,ra:1.2,clr:0.3,nose:1.02,belt:1.12,ws:-2.02,wt:-1.92,top:1.98,rr:2.12,rw:2.2,kind:'hatch',head:'round',grille:'closed',tail:'round',rim:'steel',rimCol:0xdfe2e5,bump:'chrome',two:0xf4f2ec,van:1,doors:2},
+  van:{L:5.3,W:2.0,R:0.36,tw:0.24,fa:-1.75,ra:1.6,clr:0.32,nose:0.95,belt:1.15,ws:-1.85,wt:-1.28,top:2.3,rr:2.56,rw:2.62,kind:'hatch',head:'rect',grille:'bars',tail:'tall',rim:'steel',bump:'trim',van:1,cargo:1,doors:2}});
+BLK.ambulance=Object.assign({},BLK.van,{grille:'mesh'});
 // ---------------------------------------------------------------- texturas em pixel
 const PXT={};
 function pxTex(key,w,h,draw){return PXT[key]||(PXT[key]=canvasTex(w,h,draw));}
@@ -82,15 +87,16 @@ const blkGeo={};
 function makeBlock(type,color){const S=BLK[type],cat=CATALOG[type]||CATALOG.sedan;
   const g=new THREE.Group(),bg=new THREE.Group(),det=new THREE.Group();g.add(bg);bg.add(det);const body=M(color),bodyMeshes=[];
   const {L,W,R,tw,fa,ra,clr,nose,belt,ws,wt,top,rr,rw}=S,hw=W/2,f=-L/2,r=L/2,Wg=W-(S.kind==='suv'?0.12:0.18);
-  const rearTop=S.kind==='sedan'||S.kind==='coupe'?S.deck:belt,ar=R+0.07,archY=R+ar*0.92,bumpM=S.bump==='body'?body:BUMP_MAT;
+  const rearTop=S.kind==='sedan'||S.kind==='coupe'?S.deck:belt,ar=R+0.07,archY=R+ar*0.92,bumpM=S.bump==='body'?body:S.bump==='chrome'?CHROME:BUMP_MAT;
   const add=(w,h,d,m,x,y,z,par,cast)=>{const me=new THREE.Mesh(G(+w.toFixed(3),+h.toFixed(3),+d.toFixed(3)),m);me.position.set(x,y,z);me.castShadow=!!cast;(par||bg).add(me);if(m===body)bodyMeshes.push(me);return me;};
   const mesh=(geo,m,x,y,z,par,cast)=>{const me=new THREE.Mesh(geo,m);me.position.set(x||0,y||0,z||0);me.castShadow=!!cast;(par||bg).add(me);if(m===body)bodyMeshes.push(me);return me;};
   const slab=(z1,y1,z2,y2,w,t,m,par,x)=>{const dz=z2-z1,dy=y2-y1,len=Math.hypot(dz,dy);const me=add(w,t,len,m,x||0,(y1+y2)/2,(z1+z2)/2,par,m===body);me.rotation.x=Math.atan2(-dy,dz);return me;};
   const plane=(w,h,m,x,y,z,ry,par)=>{const me=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);me.position.set(x,y,z);me.rotation.y=ry||0;(par||det).add(me);return me;};
   let G0=blkGeo[type];
-  if(!G0){const side=[[ws+0.1,belt+0.03],[wt+0.04,top-0.05],[rr-0.04,top-0.05],[rw-0.08,rearTop+0.03]];
-    const bz=wt+(rr-wt)*(S.kind==='pick'?0.98:S.doors===2?0.7:0.46),doorZ0=ws+0.08,doorZ1=S.kind==='pick'?rw-0.04:bz;
-    G0=blkGeo[type]={side:sideGeo(side,0.02),bz,doorZ0,doorZ1,
+  if(!G0){const bz0=wt+(rr-wt)*(S.kind==='pick'?0.98:S.doors===2?0.7:0.46),cz=S.cargo?ws+1.25:0;
+    const side=S.cargo?[[ws+0.1,belt+0.03],[wt+0.04,top-0.05],[cz,top-0.05],[cz,belt+0.03]]:[[ws+0.1,belt+0.03],[wt+0.04,top-0.05],[rr-0.04,top-0.05],[rw-0.08,rearTop+0.03]];
+    const bz=S.cargo?cz+0.02:S.van?ws+1.2:wt+(rr-wt)*(S.kind==='pick'?0.98:S.doors===2?0.7:0.46),doorZ0=ws+0.08,doorZ1=S.kind==='pick'?rw-0.04:bz;
+    G0=blkGeo[type]={side:sideGeo(side,0.02),bz,bz0,doorZ0,doorZ1,
       doorGlass:sideGeo([[ws+0.1-doorZ0,belt+0.03],[wt+0.04-doorZ0,top-0.05],[Math.min(bz,doorZ1)-doorZ0-0.03,top-0.05],[Math.min(bz,doorZ1)-doorZ0-0.03,belt+0.03]],0.025),
       tire:new THREE.CylinderGeometry(R,R,tw,12).rotateZ(Math.PI/2),rimP:new THREE.PlaneGeometry(R*1.46,R*1.46).rotateY(Math.PI/2),rimN:new THREE.PlaneGeometry(R*1.46,R*1.46).rotateY(-Math.PI/2)};}
   // ---- carroceria de baixo em blocos, com as caixas de roda recortadas em retângulo ----
@@ -102,16 +108,19 @@ function makeBlock(type,color){const S=BLK[type],cat=CATALOG[type]||CATALOG.seda
   if(S.kind==='sedan'||S.kind==='coupe'){zone(ws,rw,belt);zone(rw,r-0.02,rearTop);}else zone(ws,r-0.02,belt);
   // capô: bloco inclinado (como as peças giradas dos mods) apoiado na frente reta
   const hz0=f+0.1,hoodY=z=>nose+(belt-nose)*clamp((z-hz0)/(ws-hz0),0,1),ht=belt-nose+0.06;
-  {const me=slab(hz0,nose-ht/2,ws,belt-ht/2,W-0.02,ht,body);me.castShadow=true;}
+  const dm={heads:[],tails:[]};{const me=slab(hz0,nose-ht/2,ws,belt-ht/2,W-0.02,ht,body);me.castShadow=true;dm.hood=me;}
   if(S.scoop)add(0.5,0.08,0.6,S.kind==='coupe'?TRIM:body,0,hoodY(ws-0.55)+0.03,ws-0.55,bg,true);
   // tampa traseira do hatch em degrau (caimento do vidro em bloco)
   if(S.kind==='hatch'||S.kind==='suv')add(W-0.04,0.05,0.18,body,0,belt+0.025,r-0.11,bg,true);
   // ---- estufa: para-brisa, vidro traseiro, teto, colunas e vidros laterais ----
   const roofM=S.two?M(S.two):body,rearGlassTo=S.kind==='pick'?belt:rearTop;
-  slab(ws+0.02,belt+0.01,wt,top-0.02,Wg-0.08,0.04,GLASS_MAT);slab(rr,top-0.02,rw,rearGlassTo+0.02,Wg-0.1,0.04,S.kind==='suv'?GLASS_DARK:GLASS_MAT);
+  slab(ws+0.02,belt+0.01,wt,top-0.02,Wg-0.08,0.04,GLASS_MAT);if(!S.cargo)slab(rr,top-0.02,rw,rearGlassTo+0.02,Wg-0.1,0.04,S.kind==='suv'?GLASS_DARK:GLASS_MAT);
+  if(S.cargo)add(Wg+0.01,top-belt-0.02,r-0.04-(G0.bz+0.06),body,0,(belt+top)/2,(G0.bz+0.06+r-0.04)/2,bg,true);
+  if(S.van&&!S.cargo)for(let z=G0.bz+0.75;z<rr-0.3;z+=0.75)for(const s2 of[-1,1])add(0.07,top-belt-0.02,0.08,S.two?M(S.two):body,s2*(Wg/2-0.02),(belt+top)/2,z);
   const roof=add(Wg,0.08,rr-wt+0.06,roofM,0,top+0.01,(wt+rr)/2,bg,true);if(roofM!==body)bodyMeshes.splice(bodyMeshes.indexOf(roof),1);
   for(const s of[-1,1]){const x=s*(Wg/2-0.02);slab(ws+0.02,belt,wt,top,0.08,0.08,roofM,bg,x);slab(rr,top,rw,rearGlassTo,0.1,0.08,roofM,bg,x);
     add(0.09,top-belt-0.02,0.1,roofM,x,(belt+top)/2,G0.bz);add(0.06,0.06,rr-wt,roofM,x,top-0.02,(wt+rr)/2);}
+  if(S.beetle){add(Wg-0.3,0.07,rr-wt-0.28,roofM,0,top+0.08,(wt+rr)/2,bg,true);add(Wg-0.7,0.05,rr-wt-0.6,roofM,0,top+0.13,(wt+rr)/2,bg,true);}
   mesh(G0.side,GLASS_MAT,Wg/2+0.005,0,0);const sideL=mesh(G0.side,GLASS_MAT,-Wg/2-0.005,0,0);
   add(Wg+0.02,0.04,rw-ws,TRIM,0,belt+0.012,(ws+rw)/2,det);
   // ---- porta do motorista (abre) com o vidro ----
@@ -123,7 +132,8 @@ function makeBlock(type,color){const S=BLK[type],cat=CATALOG[type]||CATALOG.seda
   // ---- para-lamas em bloco, soleiras, bagageiro, estepe ----
   for(const s of[-1,1]){const x=s*(hw+0.012);
     add(0.025,0.08,ra-ar-(fa+ar)-0.02,SKIRT_MAT,x,clr+0.04,(fa+ra)/2,det);
-    if(S.flares)for(const z of[fa,ra]){add(0.06,0.08,ar*2+0.1,TRIM,s*(hw+0.025),archY+0.03,z,det);for(const e of[-1,1])add(0.06,archY-clr,0.07,TRIM,s*(hw+0.025),(archY+clr)/2,z+e*(ar+0.02),det);}}
+    if(S.flares)for(const z of[fa,ra]){add(0.06,0.08,ar*2+0.1,TRIM,s*(hw+0.025),archY+0.03,z,det);for(const e of[-1,1])add(0.06,archY-clr,0.07,TRIM,s*(hw+0.025),(archY+clr)/2,z+e*(ar+0.02),det);}
+    if(S.beetle)for(const z of[fa,ra]){add(0.14,0.2,ar*2+0.22,body,s*(hw+0.06),archY+0.05,z,bg,true);add(0.12,0.12,ar*2+0.05,body,s*(hw+0.05),archY+0.2,z,bg,true);for(const e of[-1,1])add(0.14,archY-clr-0.12,0.12,body,s*(hw+0.06),(archY+clr+0.12)/2,z+e*(ar+0.05),bg,true);}}
   if(S.rails)for(const s of[-1,1]){add(0.05,0.07,rr-wt-0.3,M(0x2a2a2a),s*(Wg/2-0.12),top+0.1,(wt+rr)/2,det);for(const z of[wt+0.2,rr-0.2])add(0.05,0.09,0.05,M(0x2a2a2a),s*(Wg/2-0.12),top+0.07,z,det);}
   if(S.step)for(const s of[-1,1])add(0.12,0.05,ra-ar-(fa+ar)-0.1,M(0x2e2f31),s*(hw+0.06),clr+0.02,(fa+ra)/2,det);
   // ---- rodas: pneu de 12 faces com banda de rodagem em pixel e roda desenhada ----
@@ -134,9 +144,9 @@ function makeBlock(type,color){const S=BLK[type],cat=CATALOG[type]||CATALOG.seda
     const inn=new THREE.Mesh(p[0]>0?G0.rimN:G0.rimP,rimM);inn.position.x=(p[0]>0?-1:1)*(tw/2+0.004);w.add(inn);wheels.push({pv,w});});
   // ---- frente: para-choque, grade, faróis, entradas de ar e faróis de neblina (texturas) ----
   const fz=f+0.02-0.006,bumpTop=clr+0.26,faceH=nose-bumpTop;
-  add(W+0.02,0.24,0.16,bumpM,0,clr+0.14,f+0.04,bg,true);
+  dm.bf=add(W+0.02,0.24,0.16,bumpM,0,clr+0.14,f+0.04,bg,true);
   const hh=clamp(faceH*0.42,0.1,0.2),hy=nose-hh/2-0.05,hlw={rect:0.42,slim:0.44,twin:0.46,round:0.24,quad:0.4,led:0.3}[S.head];
-  const HM=lightMat('h',S.head);for(const s of[-1,1]){const hl=plane(hlw,hh,HM,s*(hw-hlw/2-0.07),hy,fz,Math.PI);hl.scale.x=s;}
+  const HM=lightMat('h',S.head);for(const s of[-1,1]){const hl=plane(hlw,hh,HM,s*(hw-hlw/2-0.07),hy,fz,Math.PI);hl.scale.x=s;dm.heads.push(hl);}
   if(S.head==='led')plane(W-0.5,0.035,lightMat('h','led'),0,nose-0.04,fz-0.001,Math.PI);
   if(S.grille!=='closed'){const gw=S.grille==='black'?W-0.14:S.grille==='big'?W-2*hlw-0.2:W-2*hlw-0.26,gh=S.grille==='big'?Math.min(faceH-0.06,0.38):S.grille==='smile'?0.13:Math.min(0.17,faceH*0.55);
     plane(gw,gh,grilleMat(S.grille),0,S.grille==='big'?bumpTop+faceH/2-0.02:hy-0.01,fz+(S.grille==='black'?0.003:0),Math.PI);}
@@ -145,11 +155,11 @@ function makeBlock(type,color){const S=BLK[type],cat=CATALOG[type]||CATALOG.seda
   if(S.push){for(const s of[-1,1])add(0.06,0.42,0.06,TRIM,s*0.42,clr+0.32,f-0.14,det);add(0.96,0.06,0.06,TRIM,0,clr+0.46,f-0.14,det);add(0.96,0.06,0.06,TRIM,0,clr+0.24,f-0.14,det);}
   // ---- traseira ----
   const rz=r-0.02+0.006,tY=rearTop-0.16,TM=lightMat('t',S.tail);
-  add(W+0.02,0.24,0.16,bumpM,0,clr+0.16,r-0.04,bg,true);
-  if(S.tail==='bar')plane(W-0.12,0.1,TM,0,tY+0.04,rz,0);
-  else if(S.tail==='tall')for(const s of[-1,1]){const t=plane(0.16,0.44,TM,s*(hw-0.1),belt-0.2,rz,0);t.rotation.z=Math.PI/2*0;}
-  else if(S.tail==='wide')plane(W-0.3,0.14,TM,0,tY,rz,0);
-  else for(const s of[-1,1]){const t=plane(0.42,0.17,TM,s*(hw-0.26),tY,rz,0);t.scale.x=-s;}
+  dm.br=add(W+0.02,0.24,0.16,bumpM,0,clr+0.16,r-0.04,bg,true);
+  if(S.tail==='bar')dm.tails.push(plane(W-0.12,0.1,TM,0,tY+0.04,rz,0));
+  else if(S.tail==='tall')for(const s of[-1,1]){const t=plane(0.16,0.44,TM,s*(hw-0.1),belt-0.2,rz,0);dm.tails.push(t);}
+  else if(S.tail==='wide')dm.tails.push(plane(W-0.3,0.14,TM,0,tY,rz,0));
+  else for(const s of[-1,1]){const t=plane(0.42,0.17,TM,s*(hw-0.26),tY,rz,0);t.scale.x=-s;dm.tails.push(t);}
   const indMatL=M(0x553300,'paint',{emissive:AMBER,emissiveIntensity:0}),indMatR=M(0x553300,'paint',{emissive:AMBER,emissiveIntensity:0});
   for(const z of[f+0.01,r-0.01]){add(0.09,0.06,0.04,indMatL,-hw+0.08,(z<0?clr+0.3:tY-0.12),z,det);add(0.09,0.06,0.04,indMatR,hw-0.08,(z<0?clr+0.3:tY-0.12),z,det);}
   const plate=new THREE.MeshBasicMaterial({map:PLATES[Math.floor(Math.random()*PLATES.length)]});
@@ -171,13 +181,14 @@ function makeBlock(type,color){const S=BLK[type],cat=CATALOG[type]||CATALOG.seda
   add(0.015,0.3,0.015,TRIM,0.3,top+0.15,rr-0.2,det);
   if(S.wing){for(const s of[-1,1])add(0.06,0.2,0.08,TRIM,s*0.55,rearTop+0.1,r-0.25,det);add(W-0.2,0.05,0.3,body,0,rearTop+0.22,r-0.23,bg,true);}
   // ---- interior ----
-  const seatZ=wt+(rr-wt)*(S.kind==='pick'?0.18:0.3),dashZ=ws+0.24,cw=Wg;
+  const seatZ=S.van?ws+0.75:wt+(rr-wt)*(S.kind==='pick'?0.18:0.3),dashZ=ws+0.24,cw=Wg;
   add(W-0.3,0.22,0.32,DASH,0,belt-0.02,dashZ,det);
   add(cw-0.12,0.02,Math.max(0.2,rr-wt-0.06),HEADLINER,0,top-0.035,(wt+rr)/2,det);add(cw-0.12,0.02,Math.max(0.2,rw-dashZ-0.15),CABIN,0,belt+0.012,(dashZ+0.15+rw)/2,det);
   for(const sd of[-1,1])add(0.03,0.16,Math.max(0.2,rw-ws-0.12),CABIN,sd*(cw/2-0.06),belt+0.06,(ws+rw)/2,det);
   add(0.06,0.025,0.13,M(0x2a2a2e),0.04,top-0.06,wt+0.1,det);
   const sFloor=clr+0.22;for(const x of[-0.42,0.42]){add(0.46,0.14,0.48,SEAT,x,sFloor+0.2,seatZ,det);add(0.46,0.6,0.12,SEAT,x,sFloor+0.55,seatZ+0.26,det);add(0.24,0.14,0.08,SEAT,x,sFloor+0.92,seatZ+0.28,det);}
-  if(cat.seats>2&&S.kind!=='pick'&&rr-wt>1.2){add(W-0.5,0.14,0.45,SEAT,0,sFloor+0.2,seatZ+0.95,det);add(W-0.5,0.55,0.12,SEAT,0,sFloor+0.52,seatZ+1.2,det);}
+  if(S.van&&!S.cargo)for(const z of[seatZ+1.1,seatZ+2.1]){add(W-0.4,0.14,0.45,SEAT,0,sFloor+0.2,z,det);add(W-0.4,0.55,0.12,SEAT,0,sFloor+0.52,z+0.25,det);}
+  if(cat.seats>2&&S.kind!=='pick'&&!S.van&&rr-wt>1.2){add(W-0.5,0.14,0.45,SEAT,0,sFloor+0.2,seatZ+0.95,det);add(W-0.5,0.55,0.12,SEAT,0,sFloor+0.52,seatZ+1.2,det);}
   const sw=new THREE.Group();sw.position.set(-0.42,belt+0.06,dashZ+0.3);sw.rotation.x=-0.45;det.add(sw);sw.add(new THREE.Mesh(wheelTorus,TRIM));add(0.3,0.03,0.03,TRIM,0,0,0,sw);
   const scr=new THREE.Mesh(new THREE.PlaneGeometry(S.ev?0.42:0.26,S.ev?0.24:0.14),S.ev||cat.price>150000?SCREEN_MAT:GAUGE_MAT);scr.position.set(S.ev?0.05:-0.42,belt+0.14,dashZ+0.17);scr.rotation.x=-0.35;scr.rotation.y=Math.PI;det.add(scr);
   // ---- luzes, fumaça, aerofólio, neon, táxi e viatura ----
@@ -190,7 +201,7 @@ function makeBlock(type,color){const S=BLK[type],cat=CATALOG[type]||CATALOG.seda
   const spoiler=new THREE.Group();addMesh(G(W-0.15,0.06,0.36),TRIM,0,(S.kind==='sedan'||S.kind==='coupe'?rearTop:top)+0.12,(S.kind==='sedan'||S.kind==='coupe'?r-0.25:rr-0.05),true,false,spoiler);spoiler.visible=false;bg.add(spoiler);
   const neon=new THREE.Mesh(new THREE.PlaneGeometry(3.2,L+1.4).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:GLOW_TEX,color:0x00e5ff,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:0.95}));
   neon.position.y=0.06;neon.visible=false;neon.renderOrder=1;g.add(neon);
-  return {group:g,bg,det,wheels,L,beam,hood,exhaust,spoiler,neon,bodyMeshes,door,doorT:0,steerW:sw,wipers,indL:indMatL,indR:indMatR,seat:{x:-0.42,y:top-0.27,z:seatZ+0.05},belt,top,real:true,blk:true,rimStyle:S.rim,rimCol:S.rimCol||0xc8ccd0,sideL};}
+  return {group:g,bg,det,wheels,L,beam,hood,exhaust,spoiler,neon,bodyMeshes,door,doorT:0,steerW:sw,wipers,indL:indMatL,indR:indMatR,seat:{x:-0.42,y:top-0.27,z:seatZ+0.05},belt,top,real:true,blk:true,dm,rimStyle:S.rim,rimCol:S.rimCol||0xc8ccd0,sideL};}
 const _makeCarReal=makeCar;
 makeCar=function(type,color){return BLK[type]?makeBlock(type,color):_makeCarReal(type,color);};
 // rodas da oficina: cada cor tem seu desenho em pixel

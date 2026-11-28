@@ -152,14 +152,15 @@ function updateVehicles(dt){
     if(v.mode==='civ')aiCiv(v,dt);else if(v.mode==='chase')aiChase(v,dt);else if(v.mode==='parked')driveCar(v,0,0,true,dt);else if(v.mode==='wreck')v.speed=0;else if(v.mode==='route')aiRoute(v,dt);else if(v.mode==='hunt'){aiChase(v,dt);if(v.burn<=0&&v.driver){const tg=worldFocus(),hd=Math.hypot(tg.x-v.pos.x,tg.z-v.pos.z);if(hd<32)policeShoot(v,tg,hd,dt);}}
     resolveCar(v);if(v.pos.z>4000)v.pos.y=vilaHeight(v.pos.x,v.pos.z);}
   for(let i=0;i<vehicles.length;i++)for(let j=i+1;j<vehicles.length;j++){const a=vehicles[i],b=vehicles[j];
-    if(Math.abs(a.pos.x-b.pos.x)>7||Math.abs(a.pos.z-b.pos.z)>7)continue;const ca=carCircles(a),cb=carCircles(b);
+    const R7=a.parts.L>6.5||a.parts.trailer||b.parts.L>6.5||b.parts.trailer?20:7;if(Math.abs(a.pos.x-b.pos.x)>R7||Math.abs(a.pos.z-b.pos.z)>R7)continue;const ca=carCircles(a),cb=carCircles(b);let hitAB=false;   // vários pontos podem encostar ao mesmo tempo: o impacto conta uma vez só
     for(const p of ca)for(const q of cb){const dx=p.x-q.x,dz=p.z-q.z,d=Math.hypot(dx,dz);if(d<2.1&&d>0.001){const nx=dx/d,nz=dz/d,pen=(2.1-d)/2;
       a.pos.x+=nx*pen;a.pos.z+=nz*pen;b.pos.x-=nx*pen;b.pos.z-=nz*pen;
       const rel=(-Math.sin(a.heading)*a.speed+Math.sin(b.heading)*b.speed)*nx+(-Math.cos(a.heading)*a.speed+Math.cos(b.heading)*b.speed)*nz;
-      if(rel<-0.5){const imp=Math.abs(rel);a.speed*=0.55;b.speed*=0.55;
-        if(imp>6){damageCar(a,(imp-6)*2.2,b===player.car);damageCar(b,(imp-6)*2.2,a===player.car);}
+      if(rel<-0.5&&!hitAB){hitAB=true;const imp=Math.abs(rel);a.speed*=0.55;b.speed*=0.55;
+        const pc=player.car&&!player.car.autopilot?player.car:null;   // passageiro de app/ônibus não responde pela batida
+        if(imp>6){damageCar(a,(imp-6)*2.2,b===pc);damageCar(b,(imp-6)*2.2,a===pc);}
         if(a===player.car||b===player.car){if(imp>5){shake=Math.max(shake,Math.min(1,imp/20));beep(70,0.18,'sawtooth',0.18);sparks((p.x+q.x)/2,0.8,(p.z+q.z)/2,6);}
-          const o=a===player.car?b:a;if(o.police&&imp>4)crime(1,'Bateu na viatura!');}}}}}
+          const o=a===player.car?b:a;if(o.police&&imp>4&&pc)crime(1,'Bateu na viatura!');}}}}}
   const cx=camera.position.x,cz=camera.position.z;
   for(const v of vehicles){
     const sp=Math.abs(v.speed);v.mesh.visible=v===player.car||Math.abs(v.pos.x-cx)<160&&Math.abs(v.pos.z-cz)<160;

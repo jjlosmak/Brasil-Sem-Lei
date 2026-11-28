@@ -69,17 +69,18 @@ Obra evolutiva com Marcos, padaria com o Seu Jorge, 10 moradores na Vila + Seu F
 - [ ] Oficina com rodas, suspensão, película, placa personalizada e reparo.
 
 ### Etapa 8.5 — Remodelagem dos carros ✅ (estilo bloco com detalhes em pixel — ver FEITO.md)
-- Falta: Besouro, Lotação, van, motos e pesados no estilo bloco; sons de motor por veículo (Etapa 9).
+- Falta: motos no estilo bloco (Besouro, Lotação, van, ambulância e pesados novos já estão).
 - Carros com silhueta de carro de verdade, low-poly, marcas fictícias: hatch popular quadrado, subcompacto urbano, elétrico moderno, sedã médio, SUV off-road, picape média.
 
-### Etapa 9 — Veículos (continuação)
-- [ ] Som de motor diferente por veículo (combustão, elétrico silencioso com assobio, moto, caminhão a diesel).
-- [ ] Híbridos; guincho, caminhão de lixo, bombeiros, micro-ônibus, ônibus rodoviário, caminhão-tanque e frigorífico.
-- [ ] Ônibus parando nos pontos e levando passageiros; o Lucas podendo pegar o ônibus dentro da cidade.
-- [ ] Colisão com vários pontos para os veículos longos e para o reboque da carreta.
-- [ ] Cair da moto em batidas; animação de subir na moto e porta abrindo para NPCs.
-- [ ] Amassados e peças soltas com o dano.
-- [ ] Passageiros comentando a direção (Rafael pedindo para acelerar, Helena reclamando, Dona Marta pedindo cuidado).
+### Etapa 9 — Veículos ✅ (concluída em 28/11/2026 — ver FEITO.md)
+- [x] Som de motor diferente por veículo (combustão com marchas, elétrico com assobio, moto, diesel, híbrido) e buzina por tipo.
+- [x] Híbrido; guincho, caminhão de lixo, bombeiros, micro-ônibus, ônibus rodoviário, caminhão-tanque e frigorífico.
+- [x] Ônibus parando nos pontos e levando passageiros; o Lucas podendo pegar o ônibus dentro da cidade.
+- [x] Colisão com vários pontos para os veículos longos e para o reboque da carreta.
+- [x] Cair da moto em batidas. Falta: animação de subir na moto e porta abrindo para NPCs.
+- [x] Amassados e peças soltas com o dano.
+- [x] Passageiros comentando a direção (Rafael pedindo para acelerar, Helena reclamando, Dona Marta pedindo cuidado).
+- Falta também: motos no estilo bloco; linha de ônibus na Vila.
 
 ### Etapa 10 — Mar, barcos e pesca
 - [ ] Píer e marina em Porto Dourado; açude em São Bento.
@@ -137,3 +138,4 @@ Obra evolutiva com Marcos, padaria com o Seu Jorge, 10 moradores na Vila + Seu F
 | 8.5 | (este commit) | Carros realistas low-poly: 10 modelos com perfil de carro de verdade |
 | correções | (este commit) | Desvio entre pedestres, VaiJá no semáforo, Lucas segurando o celular |
 | pedidos 84–88 | (este commit) | Carros estilo bloco, polícia desce perto do jogador a pé, missões por mensagem, RangoJá e VaiJá Motorista, mini game do conserto |
+| 9 | (este commit) | Som de motor por veículo, híbrido, amassados, queda da moto, colisão de longos, passageiros comentando, linha de ônibus 230, 7 pesados novos, Besouro/Lotação/van em bloco |
