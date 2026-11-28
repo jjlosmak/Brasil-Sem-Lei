@@ -59,6 +59,8 @@ function spawnHunters(n,type,hp){const f=focusPos(),out=[];let pts;
 
 // ---------- passos ----------
 const STEP={
+  arrivalBus:{start(m,s){const p=P(s);if(player.car)exitCar();player.pos.set(p.x,groundY(p.x,p.z),p.z);player.vel.set(0,0,0);m.data.bus=spawnVehicle({x:p.x-10,z:p.z+7,heading:-Math.PI/2,mode:'parked',type:'bus',color:0x315c91});m.data.arrivalT=0;},update(m,s,dt){m.data.arrivalT+=dt;const v=m.data.bus;if(v){v.pos.x+=dt*3;if(m.data.arrivalT>=3){removeVehicle(v);m.data.bus=null;}}return m.data.arrivalT>=3;}},
+  arriveFriend:{start(m,s){const p=P(s);m.data.arrivalT=0;m.data.cars.rafa=spawnVehicle({x:p.x+18,z:p.z-3,heading:Math.PI/2,mode:'parked',type:'fusca',color:0x8a6a3a});},update(m,s,dt){const p=P(s),v=m.data.cars.rafa;m.obj='Espere Rafael chegar';m.data.arrivalT+=dt;v.pos.x=lerp(p.x+18,p.x+6,ss2(Math.min(1,m.data.arrivalT/4)));return m.data.arrivalT>=4;}},
   chapter:{start(m,s){ST.chapter=s.n;m.data.t=0;showBig('CAPÍTULO '+s.n,'#ffb347');setTimeout(()=>showMsg(s.title),400);},update(m,s,dt){m.data.t+=dt;return m.data.t>3;}},
   env:{start(m,s){if(s.time!=null)tod=s.time;if(s.weather!=null)setWeather(s.weather,true);},update(){return true;}},
   cut:{start(m,s){m.data.cutDone=false;const b=loc(s.at);const r=a=>[b.x+a[0],a[1],b.z+a[2]];
@@ -162,7 +164,7 @@ function storyDoorCheck(t){return !!(mission&&mission.kind==='story'&&mission.da
 function storyDef(d){return{name:String(d.n).padStart(2,'0')+' · '+d.name,ch:d.ch,at:d.at,auto:d.auto,story:true,src:d,
   start(m){m.data={i:-1,actors:{},cars:{},foes:[]};nextStep(m,d);},
   update(m,dt){const s=d.steps[m.data.i];if(!s)return;const h=STEP[s.t];if(!h||!h.update||h.update(m,s,dt))nextStep(m,d);},
-  cleanup(m,ok){const k=m.data;for(const id in k.actors)if(!(ok&&d.keep&&d.keep.includes(id)))removePed(k.actors[id]);
+  cleanup(m,ok){const k=m.data;if(k.bus)removeVehicle(k.bus);for(const id in k.actors)if(!(ok&&d.keep&&d.keep.includes(id)))removePed(k.actors[id]);
     for(const id in k.cars){const v=k.cars[id];if(v&&!v.dead&&player.car!==v&&!(ok&&d.keepCars))removeVehicle(v);}
     (k.hunt||[]).forEach(v=>{if(!v.dead)removeVehicle(v);});(k.foes||[]).forEach(f=>removePed(f));(k.vans||[]).forEach(v=>{if(!v.dead&&player.car!==v)removeVehicle(v);});
     (k.items||[]).forEach(i=>{if(i.g.parent)i.g.parent.remove(i.g);});if(k.rep)k.rep.forEach(r=>{if(player.car!==r.v)removeVehicle(r.v);});}};}
