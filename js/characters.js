@@ -28,11 +28,11 @@ function makeRig(L){
   const pivot=(parent,x,y,z)=>{const p=new THREE.Group();p.position.set(x,y,z);parent.add(p);return p;};
   const lod=[];
   const legL=pivot(body,-0.13,0.78,0),legR=pivot(body,0.13,0.78,0);
-  [legL,legR].forEach(l=>{mk(legGeo,pants,l,0,0,0,true);lod.push(mk(G(0.27,0.14,0.3),shoes,l,0,-0.7,-0.02));});
+  const knees=[legL,legR].map(l=>{mk(G(0.25,0.39,0.25),pants,l,0,-0.19,0,true);const k=pivot(l,0,-0.375,0);mk(G(0.25,0.39,0.25),pants,k,0,-0.19,0,true);lod.push(mk(G(0.27,0.14,0.3),shoes,k,0,-0.325,-0.02));return k;});
   const upper=pivot(body,0,0.78,0);mk(G(0.52,0.72,0.28),[shirt,shirt,shirt,shirt,shirt,shirtF],upper,0,0.36,0,true);
   const armL=pivot(upper,-0.38,0.66,0),armR=pivot(upper,0.38,0.66,0);
-  [armL,armR].forEach(a=>{mk(armGeo,skin,a,0,0,0,true);lod.push(mk(sleeveGeo,shirt,a,0,0,0));});
-  const hand=pivot(armR,0,-0.62,0),handL=pivot(armL,0,-0.62,0);
+  const elbows=[armL,armR].map(a=>{mk(G(0.22,0.38,0.22),skin,a,0,-0.12,0,true);lod.push(mk(sleeveGeo,shirt,a,0,0,0));const el=pivot(a,0,-0.3,0);mk(G(0.21,0.32,0.21),skin,el,0,-0.15,0,true);return el;});
+  const hand=pivot(elbows[1],0,-0.32,0),handL=pivot(elbows[0],0,-0.32,0);mk(G(0.21,0.14,0.21),skin,hand,0,0.02,0,true);mk(G(0.21,0.14,0.21),skin,handL,0,0.02,0,true);
   const fr=new THREE.MeshLambertMaterial({map:faceTex(L,'front')}),sd=new THREE.MeshLambertMaterial({map:faceTex(L,'side')}),
         bk=new THREE.MeshLambertMaterial({map:faceTex(L,'back')}),tp=new THREE.MeshLambertMaterial({map:faceTex(L,'top')});
   const neck=pivot(upper,0,0.73,0),head=mk(G(0.5,0.5,0.5),[sd,sd,tp,skin,bk,fr],neck,0,0.25,0,true);
@@ -46,7 +46,7 @@ function makeRig(L){
     if(L.hat==='bone'){mk(G(0.55,0.14,0.55),cm,neck,0,0.55,0);mk(G(0.5,0.06,0.26),cm,neck,0,0.49,-0.37);}
     else if(L.hat==='chapeu'){mk(G(0.84,0.06,0.84),cm,neck,0,0.51,0);mk(G(0.52,0.26,0.52),cm,neck,0,0.66,0);mk(G(0.53,0.06,0.53),M(0x111111),neck,0,0.56,0);}
     else if(L.hat==='gorro'){mk(G(0.56,0.24,0.56),cm,neck,0,0.56,0);mk(G(0.14,0.12,0.14),M(0xffffff),neck,0,0.74,0);}}
-  return {body,upper,legL,legR,armL,armR,hand,handL,neck,head,lod,lodOn:true};}
+  return {body,upper,legL,legR,armL,armR,elbowL:elbows[0],elbowR:elbows[1],kneeL:knees[0],kneeR:knees[1],hand,handL,neck,head,lod,lodOn:true};}
 function makePerson(L){const g=new THREE.Group(),r=makeRig(L);g.add(r.body);
   return Object.assign({group:g,look:L,phase:Math.random()*6,amp:0,lean:0,roll:0,land:0,prevYaw:0},r);}
 function applyLook(p,L){const oldHand=p.hand;p.group.remove(p.body);const r=makeRig(L);p.group.add(r.body);
@@ -99,7 +99,19 @@ function animPerson(p,dt,o){
   if(p.acting&&p.acting.gesture==='watch'){lx=1.15;lz=-0.45;rx=0.5;p.neck.rotation.x+=0.42;}
   if(p.acting&&p.acting.gesture==='inspect'){rx=0.9;rz=0.18;p.neck.rotation.x+=0.4;}
   if(o.carry)lx=Math.max(lx,0.25);
-  p.armL.rotation.set(lx,0,lz);p.armR.rotation.set(rx,0,rz);}
+  p.armL.rotation.set(lx,0,lz);p.armR.rotation.set(rx,0,rz);
+  if(p.elbowL&&p.kneeL){let el=0,er=0,kl=0,kr=0;
+    if(pose==='sit'){kl=-1.35;kr=-1.35;el=er=0.3;}
+    else if(o.air){kl=-0.7;kr=-0.4;el=er=0.35;}
+    else{kl=-Math.max(0,-s)*a*0.8;kr=-Math.max(0,s)*a*0.8;el=Math.abs(s)*a*0.32;er=el;}
+    if(pose==='talk'){el=0.55+Math.sin(T*4.1)*0.15;er=0.6+Math.sin(T*5.2)*0.18;}
+    if(pose==='doubt'||pose==='watch'||(p.acting&&p.acting.gesture==='watch')){el=1.1;er=0.75;}
+    if(pose==='inspect'||(p.acting&&p.acting.gesture==='inspect')){el=0.6;er=0.8;}
+    if(pose==='cross'){el=er=1.25;}
+    if(pose==='hug'){el=er=0.8;p.armL.rotation.x=1.4;p.armR.rotation.x=1.4;p.armL.rotation.z=-0.28;p.armR.rotation.z=0.28;}
+    if(pose==='pistol'||pose==='smg'||pose==='bat'||pose==='throw'){el=er=0;}
+    p.elbowL.rotation.x=lerp(p.elbowL.rotation.x,el,k);p.elbowR.rotation.x=lerp(p.elbowR.rotation.x,er,k);p.kneeL.rotation.x=lerp(p.kneeL.rotation.x,kl,k);p.kneeR.rotation.x=lerp(p.kneeR.rotation.x,kr,k);
+  }}
 
 // emoções das falas -> poses (usadas nos diálogos da história)
 const EMO_POSE={sad:'sad',guilt:'sad',shame:'sad',cry:'sad',tired:'sad',angry:'angry',furious:'angry',cross:'cross',distrust:'cross',point:'point',threat:'point',scared:'scared',fear:'scared',hug:'hug',doubt:'doubt',confused:'doubt',concern:'inspect',remorse:'sad',grief:'sad',disappointment:'sad',anxious:'scared',shock:'scared',relief:'relief',determined:'cross',suspicion:'cross'};
