@@ -45,8 +45,8 @@ window.lifeScenarios=(check,reset,run)=>{
    const e=EVENTS.bola.start();if(!e)throw Error('no ball event');VEV={kind:'bola',e};EVENTS.bola.interact(e).fn();uiMode=null;fast(2);e.ball.visible=false;say(b,'',0.1);
    remember('biel','ajudou_bola',4);return recalls('biel','ajudou_bola');});
  check('Rain: people open umbrellas or run for shelter, and go back to normal afterwards',()=>{reset();setMap('porto');tod=12;Wc.rain=0.8;camera.position.set(0,5,-120);for(let i=0;i<4;i++){rainT=0;updateRainLife(0.5);}
-   const umb=peds.filter(p=>p.umb).length,sh=peds.filter(p=>p.shelter).length;if(umb+sh<3)throw Error('umbrellas '+umb+' shelter '+sh);Wc.rain=0;rainT=0;updateRainLife(0.5);
-   return peds.every(p=>!p.umb&&!p.shelter)&&sh>=0;});
+   const umb=peds.filter(p=>p.umb||p.rainPlan==='pasta').length,sh=peds.filter(p=>p.shelter).length;if(umb+sh<3)throw Error('umbrellas/capa/pasta '+umb+' shelter '+sh);Wc.rain=0;rainT=0;updateRainLife(0.5);
+   return peds.every(p=>!p.umb&&!p.shelter&&!p.rainPlan)&&sh>=0;});
  check('Residents carry umbrellas while walking in the rain',()=>{toVila(10);Wc.rain=0.8;const p=resEnt.tiao;p.spot='banca';p.pos.set(80,0,VZ+27.3);routeTo(p,RES.tiao.spots.banca);p.inside=false;lifeTick=0;updateLife(0.016);Wc.rain=0;return p.umb===true;});
  check('Seu Francisco opens up slowly and promises a fishing trip',()=>{reset();setMap('porto');const F=LIFE.francisco;F.talks=0;F.promised=false;const p=resEnt.francisco;
    for(let i=0;i<5;i++){franciscoTalk(p);closeDialog(null);}return F.promised&&recalls('francisco','prometeu_pescaria');});
