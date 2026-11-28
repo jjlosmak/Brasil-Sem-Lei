@@ -5,7 +5,7 @@ function buildStoryInteriors(){
   {const R=makeRoom('marta_house','CASA DA DONA MARTA',230,14,11,3.8,'f_tiles','w_paper');
     R.box(2,0.08,1.2,M(0x8a5a32,'trunk'),1.5,0.85,-2,true);R.box(0.08,0.8,0.08,M(0x6b4423),0.6,0.45,-2.5);R.box(0.08,0.8,0.08,M(0x6b4423),2.4,0.45,-1.5);
     for(const [x,z] of[[0.3,-2],[2.7,-2],[1.5,-3.1],[1.5,-0.9]])R.box(0.5,0.5,0.5,M(0x6b4423,'trunk'),x,0.3,z,true);
-    for(let i=0;i<4;i++)R.box(0.3,0.02,0.4,M(0xffffff),1.0+i*0.35,0.9,-2+(i%2)*0.2);
+    for(let i=0;i<4;i++){const tex=canvasTex(128,160,g=>{g.fillStyle='#f5f0df';g.fillRect(0,0,128,160);g.fillStyle='#283949';g.font='bold 15px Arial';g.fillText(['ENERGIA','ÁGUA','COBRANÇA','FARMÁCIA'][i],7,22);g.fillStyle='#555';for(let y=38;y<100;y+=12)g.fillRect(8,y,105,2);g.fillStyle=i===0||i===2?'#aa2929':'#333';g.font='bold 14px Arial';g.fillText(i===0||i===2?'VENCIDO':'TOTAL',8,119);for(let x=9;x<115;x+=4)g.fillRect(x,130,2,18);});const paper=R.box(0.3,0.02,0.4,M(0xffffff),1.0+i*0.35,0.9,-2+(i%2)*0.2);const tile=new THREE.Mesh(new THREE.PlaneGeometry(0.29,0.39),new THREE.MeshLambertMaterial({map:tex}));tile.rotation.x=-Math.PI/2;tile.position.set(R.ox+1.0+i*0.35,0.912,R.oz-2+(i%2)*0.2);scene.add(tile);}
     R.box(3,1,0.7,M(0xf4f4f4,'w_kitchen'),4.8,0.55,-4.9,true);R.box(0.9,2,0.8,M(0xe8e8e8),6.4,1,-4.9,true);R.box(0.8,0.9,0.7,M(0x333333),3,0.5,-4.9,true);
     sofa(R,-3.5,1.6,Math.PI,0x7a4a2a);R.box(1.8,0.9,0.4,M(0x3a2414,'trunk'),-3.5,0.5,-1.6,true);R.box(1.4,0.8,0.1,M(0x111111),-3.5,1.35,-1.6);
     R.box(1.6,0.75,0.8,M(0xffffff,'f_wood'),-5.8,0.4,-4.2,true);R.box(0.5,0.4,0.3,M(0xffffff,'books'),-5.6,1,-4.4);
