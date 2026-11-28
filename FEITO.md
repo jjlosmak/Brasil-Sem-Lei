@@ -345,3 +345,10 @@ O plano detalhado, em ordem, está em [PLANO.md](PLANO.md).
 - Validar em navegador: espera de legenda, avanço por tecla, última fala e escolhas, pausa no fim de plano, avanço de plano, início de jogo, chegada do Fusca, entrada na casa, interação com a mesa, salvamento e regressão da campanha. Não declarar testes de navegador executados sem evidência.
 
 **Validação:** análise estática de sintaxe JavaScript concluída; execução em navegador não realizada nesta sessão.
+
+### Complemento — articulação e atuação física
+- Referências conceituais consultadas: guia oficial de modelos Hytale (https://hytale.com/news/2025/12/an-introduction-to-making-models-for-hytale), tutorial de animação em Blockbench (https://www.youtube.com/watch?v=uE0OwuaSIHQ), rig Minecraft em Blender (https://www.katsbits.com/community/index.php?topic=1040.0). Não foram importados assets.
+- O rig agora possui pivôs independentes para cotovelos e joelhos, mãos parentadas aos antebraços, segmentos separados para coxas/canelas e braços/antebraços. Animação procedural de caminhada, corrida, salto, posição sentada e gestos; manter os pontos de encaixe das armas e revisar botas/equipamentos.
+- O quarto campo de atuação aceita {hug:'id',shot:'wide'}. O motor aproxima ambos, orienta os corpos, executa pose articulada e afasta após o contato; o avanço é bloqueado durante a ação. Aplicado aos reencontros com Rafael, Gabriel e Marta.
+- Limites: abraço procedural, sem IK de contato das mãos nem animação de dedos; a qualidade visual e colisões exigem teste no navegador. Referências foram consultadas em documentação/resultados de vídeos, não houve reprodução ou inspeção frame a frame dos vídeos. Não confundir com rig completo de Hytale.
+- Próximas melhorias: animações autorais em keyframes, aproximação com caminhada em vez de interpolação de posição, IK para mãos e pés, pegar objetos e movimentá-los fisicamente, desembarcar do ônibus, validar gestos, armas, poses sentadas, roupas e equipamentos.
