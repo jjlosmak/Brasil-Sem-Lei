@@ -19,7 +19,7 @@ function buildSertao(){const g=mapGroups.sertao,O=SZ;
   // casario colonial
   for(let i=0;i<4;i++){cHouse(-27,O-40.5+i*7,10,6,i%COLMATS.length);cHouse(27,O-40.5+i*7,10,6,(i+2)%COLMATS.length);}
   for(let x=-104;x<=104;x+=9){if(Math.abs(x)<22||Math.abs(x-60)<9)continue;cHouse(x,O-9,7.5,6,Math.abs(Math.round(x/9))%COLMATS.length);}
-  for(let x=-104;x<=96;x+=9){if(Math.abs(x+60)<9||Math.abs(x+10)<6)continue;cHouse(x,O+9,7.5,6,Math.abs(Math.round(x/9)+3)%COLMATS.length);}
+  for(let x=-104;x<=96;x+=9){if(Math.abs(x+60)<9||Math.abs(x+10)<6||Math.abs(x-40)<5)continue;cHouse(x,O+9,7.5,6,Math.abs(Math.round(x/9)+3)%COLMATS.length);}
   signPlane(g,'PADARIA SÃO BENTO',6,0.8,-41,3,O+5.97,Math.PI,'#8a4b2a','#ffe8b0');signPlane(g,'BAR DO SERTÃO',5,0.8,41,3,O+5.97,Math.PI,'#c0392b','#ffe600');
   // posto de gasolina
   inst(M(0xf4f4f4),112,5.2,O+14,15,0.5,10);inst(M(0xd62828),112,4.8,O+14,15.2,0.3,10.2);
@@ -48,7 +48,7 @@ function buildSertao(){const g=mapGroups.sertao,O=SZ;
   for(let i=0;i<8;i++)inst(M(0x8a8478,'stone'),-75+rr(-4,4),rr(0.3,1),O+rr(50,70),rr(1,2.5),rr(0.6,2),rr(1,2.5));
   MAPS.sertao.mina={x:-60,z:O+55};MAPS.sertao.praca={x:0,z:O-24};MAPS.sertao.posto={x:112,z:O+8};MAPS.sertao.fazenda={x:90,z:O-56};
   // vegetação seca
-  const okSpot=(x,z)=>Math.abs(z-O)>8&&Math.abs(x-60)>8&&Math.abs(x+60)>8&&!(Math.abs(x)<40&&z<O-14&&z>O-70)&&!(x>75&&x<130&&z<O-50)&&!(x>100&&z>O)&&!(x<-110&&z<O-30)&&!(Math.abs(x)<108&&Math.abs(z-O)<14);
+  const okSpot=(x,z)=>Math.abs(z-O)>8&&Math.abs(x-60)>8&&Math.abs(x+60)>8&&!(Math.abs(x)<40&&z<O-14&&z>O-70)&&!(x>75&&x<130&&z<O-50)&&!(x>100&&z>O)&&!(x<-110&&z<O-30)&&!(Math.abs(x)<108&&Math.abs(z-O)<14)&&!(x>10&&x<100&&z>O+12&&z<O+78)&&!(x>62&&x<82&&z<O-78);   // sítio e cooperativa (Etapa 11)
   for(let i=0,n=0;i<300&&n<38;i++){const x=rr(-148,148),z=O+rr(-96,76);if(okSpot(x,z)){cactus(x,z,rr(2,4));n++;}}
   for(let i=0,n=0;i<300&&n<20;i++){const x=rr(-148,148),z=O+rr(-96,76);if(okSpot(x,z)){dryTree(x,z);n++;}}
   for(let i=0;i<25;i++){const x=rr(-148,148),z=O+rr(-96,76);if(okSpot(x,z))inst(M(0x9a9286,'stone'),x,0.3,z,rr(0.6,1.6),rr(0.4,1),rr(0.6,1.6));}

@@ -28,7 +28,7 @@ const ENG_PROF={
   moto:{idle:48,span:125,gears:[0,7,13,19,26,34,46],lp0:700,lp1:2700,vol:0.045,sub:0.3},
   diesel:{idle:18,span:26,gears:[0,4,8,12,17,22,28,36],lp0:190,lp1:470,vol:0.07,sub:1,noise:0.05},
   dl:{idle:24,span:36,gears:[0,8,15,23,31,40,55],lp0:240,lp1:660,vol:0.055,sub:0.8,noise:0.022}};
-function engineKind(v){const t=v.type,c=CATALOG[t]||{};if(c.ev)return'ev';if(c.hybrid)return'hybrid';if(isMoto(t))return'moto';
+function engineKind(v){const t=v.type,c=CATALOG[t]||{};if(c.ev)return'ev';if(c.diesel)return'diesel';if(c.hybrid)return'hybrid';if(isMoto(t))return'moto';
   if(isHeavy(t)||t==='ambulance'||t==='van'||typeof HEAVY2!=='undefined'&&HEAVY2[t])return'diesel';if(t==='pickup'||t==='suv')return'dl';if(t==='sports'||t==='muscle')return'v8';return'car';}
 function engineRpm(v,P){const sp=Math.abs(v.speed),G_=P.gears;let g=0;while(g<G_.length-2&&sp>=G_[g+1])g++;const lo=G_[g],hi=G_[g+1],r=clamp((sp-lo)/(hi-lo),0,1);
   return{g,rpm:g===0?r*0.85:0.32+0.68*r};}

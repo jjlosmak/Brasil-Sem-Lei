@@ -313,3 +313,25 @@ O plano detalhado, em ordem, está em [PLANO.md](PLANO.md).
 **Validação:** 14 testes novos (`tests/sea.scenarios.js`): cenário montado, andar nos píeres sem andar na água, aluguel e navegação da lancha sem subir na praia, velocidades por barco, descer só perto do píer, ondas, sem vara só aparece a dica, pescaria completa até o isopor e o álbum, linha arrebentando, peixe fugindo ao perder a fisgada, espécies por lugar e horário, venda e peixe assado, "A última pescaria" do começo ao fim e a disputa com o Gabriel, app Pesca. O teste dos moradores que se cruzam agora tira os outros pedestres do caminho. Suíte total: 141 testes, três vezes seguidas sem falha. Capturas conferidas da marina, do navio, da lancha no mar, da briga com o peixe e do açude.
 
 **Limites:** não há natação (cair na água não acontece; só se desce do barco no píer); o mar é plano no desenho (as ondas balançam os barcos, mas a superfície não ondula).
+
+---
+
+## Etapa 11 — Interior, agricultura e máquinas (28/11/2026) ✅
+
+- **Sítio Boa Esperança** (`js/farm.js`), em São Bento, atrás das casas da rua principal (estrada de terra na altura da Padaria; uma casa saiu para abrir a entrada). À venda por **$6.000** na porteira, com **casa** (varanda; dá para dormir), **galpão** aberto, **silo**, **bomba d'água** com caixa elevada, cerca com porteira e **6 talhões**. Vem com o **trator Bravus Lavoura 75**. Os cactos não nascem mais na área do sítio nem na da Cooperativa.
+- **Ciclo da roça:**
+  1. **Arar**: passe com o trator sobre o mato. Cada quadradinho do talhão vira terra arada na hora; com 10 de 12, o talhão está arado.
+  2. **Plantar**: segunda passada do trator, com a semente escolhida no app (milho, feijão, mandioca, café ou cana). Cada uma tem dias de crescimento, preço da semente, produção e preço da saca.
+  3. **Irrigar**: a bomba ($10 de energia) molha todos os talhões do dia. A terra fica escura de molhada. Chuva conta como irrigação.
+  4. **Crescer**: cada dia irrigado avança um estágio (broto → médio → pronto, com espiga, vagem, grão vermelho de café, cana alta…). Dia sem água não cresce.
+  5. **Colher** com a colheitadeira (o trator avisa que não colhe). A safra vai para o silo e o talhão fica com palha, para arar de novo.
+  6. **Vender**: carregue o **caminhão basculante** no silo (até 60 sacas, a carga aparece na caçamba), leve até a **Cooperativa Agrícola** (norte da cidade) e descarregue (a caçamba levanta). A Cooperativa paga 10% a mais. Ou venda tudo **na porteira** pelo app, a 70%.
+- **Máquinas novas no estilo bloco:** trator (rodas traseiras grandes, santantônio com teto), **colheitadeira Safra 5000** (plataforma larga com molinete girando, cabine alta, esterça pelas rodas de trás; $3.000) e **caminhão basculante Caçamba 24** ($1.500), todas com motor a diesel. Ficam travadas até o sítio ser seu.
+- **Preços do dia:** as sacas variam até ±20% todo dia. O AgroGestão manda de manhã os preços e o que está pronto para colher.
+- **Trabalhadores:** **Seu Zé** (tratorista, $30/dia: ara e planta com a semente da vez), **Dona Rita** (irrigação, $20/dia) e **Toinho** (colheita, $30/dia: colhe e guarda no silo). Trabalham sozinhos toda manhã, aparecem andando entre os talhões durante o dia e pedem as contas por mensagem se faltar dinheiro para o salário.
+- **App 🚜 AgroGestão** (tecla **-** no celular): antes de comprar, mostra o sítio à venda e a rota. Depois, mostra cada talhão (fase, dias, se foi irrigado hoje), a irrigação, a semente da vez com custo e preço, o silo com o valor e a venda na porteira, a equipe, a compra de máquinas e as rotas.
+- **Final D:** se o Lucas tiver o sítio, o epílogo diz que ele "voltou a plantar no Sítio Boa Esperança".
+
+**Validação:** 13 testes novos (`tests/farm.scenarios.js`): sítio montado, sem cactos nos talhões, compra na porteira liberando as máquinas, arar com o trator, plantar cobrando a semente uma vez só, crescimento só com irrigação ou chuva, colheita só com a colheitadeira, caminhão carregando no silo e vendendo na Cooperativa com a caçamba levantando, venda na porteira a 70%, trabalhadores fazendo o ciclo e recebendo, trabalhador sem salário pedindo as contas, app AgroGestão e final D. Um teste pegou um erro de verdade: a semente era cobrada várias vezes enquanto o trator entrava no talhão. Suíte total: 154 testes, três vezes seguidas sem falha. Capturas conferidas do sítio à venda, da visão geral com as culturas, do galpão com as máquinas e do trator arando.
+
+**Limites:** colheita sem animação de grãos saindo; não há gado ou outros animais no sítio.

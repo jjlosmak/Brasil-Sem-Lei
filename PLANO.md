@@ -90,11 +90,12 @@ Obra evolutiva com Marcos, padaria com o Seu Jorge, 10 moradores na Vila + Seu F
 - [x] História "A última pescaria" com o Seu Francisco; pescaria com o Gabriel.
 - Falta: nadar; superfície do mar ondulando de verdade.
 
-### Etapa 11 — Interior, agricultura e máquinas
-- [ ] Sítio comprável em São Bento; trator pequeno, colheitadeira e caminhão basculante.
-- [ ] Ciclo simples: preparar, plantar, irrigar, colher e vender (milho, feijão, mandioca, café, cana).
-- [ ] App AgroGestão; trabalhadores contratados.
-- [ ] Liga com o final D (oficina/vida no interior).
+### Etapa 11 — Interior, agricultura e máquinas ✅ (concluída em 28/11/2026 — ver FEITO.md)
+- [x] Sítio comprável em São Bento; trator, colheitadeira e caminhão basculante.
+- [x] Ciclo: arar, plantar, irrigar, colher e vender (milho, feijão, mandioca, café, cana), com Cooperativa e venda na porteira.
+- [x] App AgroGestão; trabalhadores contratados (tratorista, irrigação, colheita).
+- [x] Liga com o final D (oficina/vida no interior).
+- Falta: animais no sítio; animação de grãos na colheita.
 
 ### Etapa 12 — Calendário, notícias e eventos
 - [ ] Feriados e festas: festa junina na praça da Vila (bandeirinhas, barracas, música), carnaval, jogo de futebol no domingo.
@@ -141,3 +142,4 @@ Obra evolutiva com Marcos, padaria com o Seu Jorge, 10 moradores na Vila + Seu F
 | pedidos 84–88 | (este commit) | Carros estilo bloco, polícia desce perto do jogador a pé, missões por mensagem, RangoJá e VaiJá Motorista, mini game do conserto |
 | 9 | (este commit) | Som de motor por veículo, híbrido, amassados, queda da moto, colisão de longos, passageiros comentando, linha de ônibus 230, 7 pesados novos, Besouro/Lotação/van em bloco |
 | 10 | (este commit) | Marina, navio, açude, 4 barcos pilotáveis, pesca com 14 espécies, app Pesca, "A última pescaria" e pescaria com o Gabriel |
+| 11 | (este commit) | Sítio Boa Esperança, trator/colheitadeira/basculante, 5 culturas com irrigação e dias, Cooperativa, AgroGestão, trabalhadores, final D |
