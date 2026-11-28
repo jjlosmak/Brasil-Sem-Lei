@@ -103,7 +103,7 @@ function updatePeds(dt){
   const f=focusPos(),cx=camera.position.x,cz=camera.position.z;
   const aimDir=aiming?camera.getWorldDirection(V5):null;
   for(const p of peds){
-    if(p.inCar)continue;
+    if(p.inCar||p.storyMotion)continue;
     const near=Math.abs(p.pos.x-cx)<65&&Math.abs(p.pos.z-cz)<65;p.group.visible=near&&!p.inside;
     if(near){const close=Math.abs(p.pos.x-cx)<30&&Math.abs(p.pos.z-cz)<30;if(close!==p.lodOn){p.lodOn=close;p.lod.forEach(m=>m.visible=close);}}
     if(p.bumpCD>0)p.bumpCD-=dt;
@@ -155,10 +155,10 @@ function updatePeds(dt){
         else if(p.bumpCD<=0&&ps>1){say(p,mpick(LINES.excuse),1.8);p.bumpCD=5;}}}
     if(near)animPerson(p,dt,{speed:sp,run:sp>4,pose,carry:p.bag.visible});}
   // separação entre pedestres próximos
-  for(let i=0;i<peds.length;i++){const a=peds[i];if(a.down>0||a.inside||a.inCar||a.state==='sit'||!a.group.visible)continue;
-    for(let j=i+1;j<peds.length;j++){const b=peds[j];if(b.down>0||b.inside||b.inCar||b.state==='sit')continue;const dx=a.pos.x-b.pos.x,dz=a.pos.z-b.pos.z;
+  for(let i=0;i<peds.length;i++){const a=peds[i];if(a.storyMotion||a.down>0||a.inside||a.inCar||a.state==='sit'||!a.group.visible)continue;
+    for(let j=i+1;j<peds.length;j++){const b=peds[j];if(b.storyMotion||b.down>0||b.inside||b.inCar||b.state==='sit')continue;const dx=a.pos.x-b.pos.x,dz=a.pos.z-b.pos.z;
       if(Math.abs(dx)>0.6||Math.abs(dz)>0.6)continue;const d=Math.hypot(dx,dz)||0.01,pen=(0.6-d)*0.5;if(pen>0){a.pos.x+=dx/d*pen;a.pos.z+=dz/d*pen;b.pos.x-=dx/d*pen;b.pos.z-=dz/d*pen;}}}
-  for(const p of peds){if(!p.group.visible||p.inside||p.inCar||p.down>0||p.state==='sit')continue;
+  for(const p of peds){if(p.storyMotion||!p.group.visible||p.inside||p.inCar||p.down>0||p.state==='sit')continue;
     for(const b of colliders){if(p.pos.x<b.minX-0.4||p.pos.x>b.maxX+0.4||p.pos.z<b.minZ-0.4||p.pos.z>b.maxZ+0.4)continue;
       const h=circleAABB(p.pos.x,p.pos.z,0.28,b);if(h){p.pos.x+=h.nx*h.pen;p.pos.z+=h.nz*h.pen;}}
   }

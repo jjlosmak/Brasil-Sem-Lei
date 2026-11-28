@@ -112,3 +112,20 @@ Implementação e validação: [RELATO-JOGADORES.md](RELATO-JOGADORES.md) e [FEI
 86. Apps de motorista (tipo Uber) e de entregas para trabalhar e para pedir.
 87. Carros no estilo das fotos de referência (mods de carro em blocos, com detalhes em pixel).
 88. Mini game simples no conserto de carros, melhor do que só apertar E.
+
+## Revisão cinematográfica — 28/11/2026
+- Diálogos bloqueantes: nenhuma página avança por tempo. Espaço/Enter/E ou clique revela a fala e depois avança; escolhas exigem seleção. Comentários ambientais/telefone continuam não bloqueantes.
+- Cutscenes: cada plano executa seu movimento, mantém o quadro final e espera confirmação. Espaço/Enter ou botão termina o movimento ou avança um plano; não encerra a cena inteira. Escape não pula.
+- Abertura: ônibus na rodoviária, Lucas confere o horário, espera Rafael (amigo de infância; Gabriel é o irmão biológico), chegada do carro em movimento, reencontro e percurso. Em casa: Gabriel primeiro, Marta depois, aproximação da mesa e contas visíveis motivam a conversa.
+- Direção de atuação: [personagem, fala, emoção, {gesture, shot, reaction}]; preserve o quarto campo string para etiquetas antigas. Emoções novas incluem dúvida, confusão, surpresa, alegria, alívio, nostalgia, preocupação, ansiedade, decepção, remorso, afeto, determinação, atenção, constrangimento, choque, luto, esperança, suspeita e gratidão. Use reações e gestos contextuais em novas cenas; Lucas é reservado, irônico e afetuoso com a família.
+- Preservar 42 missões, escolhas, finais, IDs e sistemas paralelos. O roteiro das missões 1 e 2 foi ampliado; demais missões herdam o motor manual, mas ainda precisam de revisão autoral individual. Ônibus e chegada têm encenação simplificada; não há animação completa de desembarque, relógio físico ou dublagem nova.
+- Validar em navegador: espera de legenda, avanço por tecla, última fala e escolhas, pausa no fim de plano, avanço de plano, início de jogo, chegada do Fusca, entrada na casa, interação com a mesa, salvamento e regressão da campanha. Não declarar testes de navegador executados sem evidência.
+
+### Complemento — articulação e atuação física
+- Referências conceituais consultadas: guia oficial de modelos Hytale (https://hytale.com/news/2025/12/an-introduction-to-making-models-for-hytale), tutorial de animação em Blockbench (https://www.youtube.com/watch?v=uE0OwuaSIHQ), rig Minecraft em Blender (https://www.katsbits.com/community/index.php?topic=1040.0). Não foram importados assets.
+- O rig agora possui pivôs independentes para cotovelos e joelhos, mãos parentadas aos antebraços, segmentos separados para coxas/canelas e braços/antebraços. Animação procedural de caminhada, corrida, salto, posição sentada e gestos; manter os pontos de encaixe das armas e revisar botas/equipamentos.
+- O quarto campo de atuação aceita {hug:'id',shot:'wide'}. O motor aproxima ambos, orienta os corpos, executa pose articulada e afasta após o contato; o avanço é bloqueado durante a ação. Aplicado aos reencontros com Rafael, Gabriel e Marta.
+- Limites: abraço procedural, sem IK de contato das mãos nem animação de dedos; a qualidade visual e colisões exigem teste no navegador. Referências foram consultadas em documentação/resultados de vídeos, não houve reprodução ou inspeção frame a frame dos vídeos. Não confundir com rig completo de Hytale.
+- Próximas melhorias: animações autorais em keyframes, aproximação com caminhada em vez de interpolação de posição, IK para mãos e pés, pegar objetos e movimentá-los fisicamente, desembarcar do ônibus, validar gestos, armas, poses sentadas, roupas e equipamentos.
+
+Integração narrativa: consultar AUDITORIA_NARRATIVA.md antes de editar estas cenas. Preservar storyMotion durante movimentos encenados, articulações em makeRig, scripts v36 e life2.js. Executar npm test e npm run test:cinematics após alterações.

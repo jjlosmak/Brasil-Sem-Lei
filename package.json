@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "test": "node tests/player-feedback.cjs",
-    "test:visual": "node tests/player-feedback.cjs --screenshots"
+    "test:visual": "node tests/player-feedback.cjs --screenshots",
+    "test:cinematics": "node tests/cinematics.cjs"
   },
   "devDependencies": {
     "playwright": "1.65.1",
