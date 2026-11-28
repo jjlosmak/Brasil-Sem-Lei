@@ -14,7 +14,7 @@
  check('RangoJá: going online starts the deliveries and going offline is not a failed mission',()=>{reset();const m0=money;openCell();cellGo('rango');btn('Ficar online').click();if(!mission||mission.def!==FOOD_MISSION)throw Error('not started');
    openCell();cellGo('rango');btn('Ficar offline').click();closeCell();return !mission&&money===m0&&!/FALHOU/.test($('big').textContent);});
  check('RangoJá: ordered food comes by moto and picking it up heals Lucas',()=>{reset();player.hp=40;const m0=money;orderFood(FOOD_MENU[1]);if(!food)throw Error('no courier');if(money!==m0-FOOD_MENU[1].p)throw Error('not charged');
-   const ok=run(120,()=>food&&food.state==='waiting');if(!ok)throw Error('courier never arrived: '+(food&&Math.round(focusDist(food.v.pos.x,food.v.pos.z))));
+   const ok=isolate([food.v],()=>run(120,()=>food&&food.state==='waiting'));if(!ok)throw Error('courier never arrived: '+(food&&Math.round(focusDist(food.v.pos.x,food.v.pos.z))));
    player.pos.set(food.v.pos.x+1.5,0,food.v.pos.z);const it=foodInteraction();if(!it)throw Error('no interaction');it.fn();return !food&&player.hp>=99;});
  check('VaiJá motorista: pick up a passenger, drive to the destination and get paid',()=>{reset();const v=spawnVehicle({x:0,z:-140,heading:0,type:'popular',mode:'parked'});enterCar(v);
    startMission(VAIJA_DRIVER,'side');const m0=money;if(!run(15,()=>mission.data.stage==='pickup'))throw Error('no call');const p=mission.data.ped;
