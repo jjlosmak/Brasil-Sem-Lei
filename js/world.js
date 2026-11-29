@@ -336,6 +336,11 @@ function buildWorld(){
     if(PARKS[key])addPark(cx,cz);else if(sp&&sp.type==='mansion')addMansion(sp,cx,cz);else if(sp&&sp.type==='rodoviaria')addRodoviaria(sp,cx,cz);else if(sp)addSpecial(sp,cx,cz);else if(!RUAS_LOTES.has(cx+','+cz))layoutBlock(cx,cz);
     blockFurniture(cx,cz,bi,sp);
     if(rnd()<0.4&&!RUAS_LOTES.has(cx+','+cz)){const sides=['N','S','E','W'].filter(s=>!sp||s!==sp.side);busStop(cx,cz,pick(sides));}}));
+  for(const [cx,cz,side] of [[-56,0,'E'],[0,0,'N'],[56,-56,'N'],[112,56,'S']]){
+    if(SHELTERS.filter(s=>Math.abs(s.x)<135&&Math.abs(s.z)<135).length>=8)break;
+    const [dx,dz]=SIDE_DIR[side],x=cx+dx*18.55+dz*3,z=cz+dz*18.55-dx*3;
+    if(!ruaReserva(x,z,4.5)&&!SHELTERS.some(s=>Math.hypot(s.x-x,s.z-z)<12))busStop(cx,cz,side);
+  }
   // calçadão da praia
   for(let z=-340;z<=340;z+=16)lamp(149.2,z);
   for(let z=-336;z<=340;z+=12)palm(167.2,z);

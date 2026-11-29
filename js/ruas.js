@@ -49,7 +49,8 @@ function ruaReserva(x,z,margin=0){
 }
 function ruaNaturalBase(x,z,base){
   const cx=BLOCKC[Math.round((x+112)/56)],cz=BLOCKC[Math.round((z+112)/56)];
-  if(Math.abs(x-cx)<20&&Math.abs(z-cz)<20&&RUAS_LOTES.has(cx+','+cz))return .012;
+  const edge=Math.max(Math.abs(x-cx),Math.abs(z-cz));
+  if(edge<17&&RUAS_LOTES.has(cx+','+cz))return .012;
   if(x<-120&&x>-205&&z>VZ-107&&z<VZ+15){
     const west=clamp((x+205)/19,0,1),east=clamp((-120-x)/32,0,1);
     const rise=clamp((VZ+5-z)*.117,0,11.8);
@@ -163,10 +164,29 @@ function ruaSign(group,road,i,side,label,bg,reverse=false){
   signPlane(group,label,label.length>12?2.25:1.7,.55,x,y+2.05,z,yaw,bg,'#fff');
   colliders.push(aabb(x,z,.12));
 }
+function ruaSidewalks(group){
+  for(const key of RUAS_LOTES.keys()){
+    const [x,z]=key.split(',').map(Number);
+    for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      for(let i=-18.5;i<=18.5;i+=1){
+        const u=x+dx*18.5-dz*i,v=z+dz*18.5+dx*i;
+        if(ruaReserva(u,v,.8))continue;
+        inst(MAT.sidewalk,u,.078,v,Math.abs(dx)?3:1.01,.15,Math.abs(dz)?3:1.01,false);
+      }
+    }
+  }
+}
 function ruaCircle(group,road,material){
   const p=road.points[road.points.length-1],radius=road.width*.72;
   const geo=new THREE.CircleGeometry(radius,24).rotateX(-Math.PI/2);
   const m=new THREE.Mesh(geo,material);m.position.set(p.x,p.y+.022,p.z);m.receiveShadow=true;group.add(m);
+  const {tx,tz}=ruaFrame(road,road.points.length-1);
+  for(const side of [-2.4,-1.2,0,1.2,2.4]){
+    const x=p.x+tx*(radius+.55)-tz*side,z=p.z+tz*(radius+.55)+tx*side;
+    const y=TERR.base(x,z);
+    inst(MAT.stone,x,y+.37,z,.31,.74,.31);
+    colliders.push(aabb(x,z,.17));
+  }
 }
 function ruaHouses(road,group){
   if(road.backbone)return;
@@ -269,6 +289,7 @@ function ruaVilaHillside(){
 
 function ruasBuild(){
   ruaVilaHillside();
+  ruaSidewalks(portoGroup);
   const asphalt=M(0xd1d1d4,'asphalt'),dirt=M(0xe6d1b6,'terra2');
   const verge=M(0xbdb5a9,'sidewalk');
   for(const map of Object.keys(RUAS)){

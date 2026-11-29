@@ -184,7 +184,10 @@ function updateCarSuspension(v,dt){
     wheelbase=Math.max(wheelbase,Math.abs(z));track=Math.max(track,Math.abs(x));
   }
   const n=v.roadWheels.length,center=groundY(v.pos.x,v.pos.z);
-  const limit=ladIn(v.pos.x,v.pos.z)?center-.045:peakBase-.24;
+  const onCurb=regionOf(v.pos.x,v.pos.z)==='porto'&&!isRoad(v.pos.x,v.pos.z)
+    &&!ruaReserva(v.pos.x,v.pos.z,1)&&!ladIn(v.pos.x,v.pos.z)&&!avIn(v.pos.x,v.pos.z)
+    &&center>.125&&center<.175;
+  const limit=onCurb?center:ladIn(v.pos.x,v.pos.z)?center-.045:peakBase-.24;
   const target=n?Math.max(limit,total/n):center;
   const pitch=frontN&&rearN?Math.atan2(front/frontN-rear/rearN,2*wheelbase):0;
   const roll=leftN&&rightN?Math.atan2(right/rightN-left/leftN,2*track):0;
