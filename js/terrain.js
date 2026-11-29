@@ -44,6 +44,7 @@ function terrPlan(){const R=terrRand(20261128),rr2=(a,b)=>a+R()*(b-a);
   const lanes=[-6,-2.2,2.2,6];
   for(const r of ROADS)for(let i=0;i<ROADS.length-1;i++){const a=ROADS[i]+HRW,b=ROADS[i+1]-HRW;
     for(const ax of['x','z']){// ax = direção em que a rua corre
+      if(ax==='z'&&praçaOcupaRua(r,(a+b)/2))continue;
       const P=(t,s)=>ax==='x'?{x:t,z:r+s}:{x:r+s,z:t};
       const nh=R()<0.55?1+(R()<0.35?1:0):0;for(let k=0;k<nh;k++){const p=P(rr2(a+7,b-7),lanes[R()*4|0]+rr2(-0.8,0.8)),rad=rr2(0.42,0.8);
         const f={t:'hole',x:p.x,z:p.z,r:rad,length:rad*1.08,tx:ax==='x'?1:0,tz:ax==='z'?1:0,d:rr2(0.1,0.19),ext:rad*1.08};terrAdd(f);TERR.holes.push(f);}

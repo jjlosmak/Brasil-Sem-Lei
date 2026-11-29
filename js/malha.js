@@ -32,12 +32,13 @@ function malhaPaint(){const PG=portoGroup;if(!MALHA.oneway.length)return;
   for(const st of MALHA.oneway){const along=st.ax==='z',ry=along?(st.dir>0?-Math.PI/2:Math.PI/2):(st.dir>0?Math.PI:0);
     const P=(t,o)=>along?[t,st.r+o]:[st.r+o,t];
     for(let i=0;i<ROADS.length-1;i++){const a=ROADS[i]+HRW,b=ROADS[i+1]-HRW,mid=(a+b)/2,L=b-a-7;
+      if(!along&&praçaOcupaRua(st.r,mid))continue;
       {const [x,z]=P(mid,0);inst(cover,x,0.024,z,along?L:0.7,0.04,along?0.7:L,false);}
       for(let t=a+5;t<b-6;t+=4){const [x,z]=P(t+1,0);inst(W,x,0.03,z,along?2:0.14,0.04,along?0.14:2,false);}
       for(const t of[a+9,mid,b-12])for(const o of[-6,-2.2,2.2,6]){const [x,z]=P(t,o);const m=new THREE.Mesh(geo,mat);m.position.set(x,0.035,z);m.rotation.y=ry;m.renderOrder=2;PG.add(m);}}
     // placas na saída de cada cruzamento, dos dois lados da rua
     const arrow=st.dir>0?(along?'→':'↓'):(along?'←':'↑');
-    for(let i=0;i<ROADS.length-1;i++){const t=st.dir>0?ROADS[i]+13:ROADS[i+1]-13;for(const s of[-1,1]){const [x,z]=P(t,s*8.8);
+    for(let i=0;i<ROADS.length-1;i++){const t=st.dir>0?ROADS[i]+13:ROADS[i+1]-13;if(!along&&praçaOcupaRua(st.r,t))continue;for(const s of[-1,1]){const [x,z]=P(t,s*8.8);
       inst(MAT.post,x,1.3,z,0.09,2.6,0.09,true);colliders.push(aabb(x,z,0.12));
       for(const f of[-1,1]){const ry2=along?(f>0?0:Math.PI):(f>0?Math.PI/2:-Math.PI/2),ox=along?0:f*0.03,oz=along?f*0.03:0;signPlane(PG,(st.dir>0?'SENTIDO ÚNICO '+arrow:arrow+' SENTIDO ÚNICO'),1.6,0.42,x+ox,2.45,z+oz,ry2,'#111','#fff');}}}}
   flushInst(PG);}

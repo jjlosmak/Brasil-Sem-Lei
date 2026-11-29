@@ -107,16 +107,23 @@ const MAT={
 // ---------- geometria ----------
 const geoCache={};
 function G(w,h,d){const k=w+','+h+','+d;return geoCache[k]||(geoCache[k]=new THREE.BoxGeometry(w,h,d));}
-function worldBox(sx,sy,sz,su,sv){su=su||1;sv=sv||su;const g=new THREE.BoxGeometry(sx,sy,sz);const uv=g.attributes.uv;
-  const dims=[[sz,sy],[sz,sy],[sx,sz],[sx,sz],[sx,sy],[sx,sy]];
-  for(let f=0;f<6;f++)for(let i=0;i<4;i++){const k=f*4+i;uv.setXY(k,uv.getX(k)*dims[f][0]/su,uv.getY(k)*dims[f][1]/sv);}
-  uv.needsUpdate=true;return g;}
+function worldBox(sx,sy,sz,su,sv){su=su||1;sv=sv||su;
+  const nx=Math.max(1,Math.ceil(sx/9)),nz=Math.max(1,Math.ceil(sz/9));
+  const g=new THREE.BoxGeometry(sx,sy,sz,nx,1,nz),uv=g.attributes.uv;
+  const faces=[[sz,sy,nz,1],[sz,sy,nz,1],[sx,sz,nx,nz],[sx,sz,nx,nz],[sx,sy,nx,1],[sx,sy,nx,1]];
+  let k=0;
+  for(const [w,h,u,v] of faces)for(let i=0;i<(u+1)*(v+1);i++,k++)uv.setXY(k,uv.getX(k)*w/su,uv.getY(k)*h/sv);
+  return g;
+}
 function addMesh(geo,mat,x,y,z,cast,recv,parent){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=cast!==false;m.receiveShadow=recv!==false;(parent||scene).add(m);return m;}
 const unitBox=new THREE.BoxGeometry(1,1,1);
+const unitBoxes=new Map([['1,1',unitBox]]);
 const batches={};
-function inst(mat,x,y,z,sx,sy,sz,cast,ry,rx){const k=mat.uuid+(cast===false?'0':'1');(batches[k]||(batches[k]={mat,cast:cast!==false,items:[]})).items.push([x,y,z,sx,sy,sz,ry||0,rx||0]);}
+function inst(mat,x,y,z,sx,sy,sz,cast,ry,rx){const nx=Math.max(1,Math.ceil(sx/9)),nz=Math.max(1,Math.ceil(sz/9)),size=nx+','+nz;
+  if(!unitBoxes.has(size))unitBoxes.set(size,new THREE.BoxGeometry(1,1,1,nx,1,nz));
+  const k=mat.uuid+(cast===false?'0':'1')+size;(batches[k]||(batches[k]={mat,geo:unitBoxes.get(size),cast:cast!==false,items:[]})).items.push([x,y,z,sx,sy,sz,ry||0,rx||0]);}
 function flushInst(parent){parent=parent||scene;const d=new THREE.Object3D();d.rotation.order='YXZ';
-  for(const k in batches){const b=batches[k];if(!b.items.length)continue;const im=new THREE.InstancedMesh(unitBox,b.mat,b.items.length);
+  for(const k in batches){const b=batches[k];if(!b.items.length)continue;const im=new THREE.InstancedMesh(b.geo,b.mat,b.items.length);
     b.items.forEach((it,i)=>{d.position.set(it[0],it[1],it[2]);d.rotation.set(it[7],it[6],0);d.scale.set(it[3],it[4],it[5]);d.updateMatrix();im.setMatrixAt(i,d.matrix);});
     im.instanceMatrix.needsUpdate=true;im.castShadow=b.cast;im.receiveShadow=true;im.frustumCulled=false;parent.add(im);b.items=[];}}
 // junta muitas caixas em uma única malha (2 materiais: fachada e telhado) = muito menos chamadas de desenho

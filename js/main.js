@@ -203,7 +203,12 @@ function buildMinimap(){const g=mapC.getContext('2d'),S=MAP_S;g.fillStyle='#3a3a
   g.fillStyle='#5fa04e';parkRects.forEach(r=>g.fillRect(mx(r[0]),mz(r[1]),r[2]*S,r[3]*S));
   g.fillStyle='#d8c59b';g.strokeStyle='#8a7a5a';g.lineWidth=1;buildRects.forEach(r=>{g.fillRect(mx(r[0]),mz(r[1]),r[2]*S,r[3]*S);g.strokeRect(mx(r[0])+.5,mz(r[1])+.5,r[2]*S-1,r[3]*S-1);});
   shopRects.forEach(r=>{g.fillStyle='#'+r[4].toString(16).padStart(6,'0');g.fillRect(mx(r[0]),mz(r[1]),r[2]*S,r[3]*S);});
-  g.fillStyle='#d9b23a';ROADS.forEach(r=>{g.fillRect(mx(-CITY),mz(r)-0.75,CITY*2*S,1.5);g.fillRect(mx(r)-0.75,mz(-CITY),1.5,CITY*2*S);});}
+  g.fillStyle='#d9b23a';ROADS.forEach(r=>{g.fillRect(mx(-CITY),mz(r)-0.75,CITY*2*S,1.5);if(r!==PRAÇA_PORTO.x)g.fillRect(mx(r)-.75,mz(-CITY),1.5,CITY*2*S);
+    else{
+      g.fillRect(mx(r)-.75,mz(-CITY),1.5,(CITY+PRAÇA_PORTO.start+HRW)*S);
+      g.fillRect(mx(r)-.75,mz(PRAÇA_PORTO.end-HRW),1.5,(CITY-PRAÇA_PORTO.end+HRW)*S);
+    }
+  });}
 const SHOP_ICON={house:'🏠',clothes:'👕',barber:'💈',guns:'🔫',mechanic:'🔧',hospital:'✚',police:'🚓',market:'🛒',rodoviaria:'🚌',club:'♫',ferraz:'F',penthouse:'P',apart:'🏢',mansion:'🏛'};
 function drawMinimap(){
   if(indoor){const R=INTERIORS[indoor];mmc.clearRect(0,0,200,200);mmc.save();mmc.beginPath();mmc.arc(100,100,98,0,7);mmc.clip();mmc.fillStyle='#2a2420';mmc.fillRect(0,0,200,200);
@@ -211,24 +216,27 @@ function drawMinimap(){
     mmc.fillStyle='#fff';mmc.beginPath();mmc.arc(100+(player.pos.x-R.ox)*s,100+(player.pos.z-R.oz)*s,5,0,7);mmc.fill();
     mmc.font='bold 11px Arial';mmc.textAlign='center';mmc.fillStyle='#ffd000';mmc.fillText(R.name,100,30);mmc.restore();return;}
   mmc.clearRect(0,0,200,200);mmc.save();mmc.beginPath();mmc.arc(100,100,98,0,Math.PI*2);mmc.clip();mmc.fillStyle='#3a3a3f';mmc.fillRect(0,0,200,200);
-  const f=focusPos(),z=player.car?0.55:0.8;mmc.translate(100,100);mmc.rotate(camYaw);mmc.scale(z,z);const reg=regionOf(f.x,f.z),MC=MAPC[reg]||{c:mapC,x0:MAP_X0,z0:MAP_Z0};MMX0=MC.x0;MMZ0=MC.z0;mmc.translate(-mx(f.x),-mz(f.z));mmc.drawImage(MC.c,0,0);
-  pickups.forEach(k=>{if(!k.active)return;mmc.fillStyle=k.type==='cash'?'#4dff4d':k.type==='weapon'?'#4dc8ff':'#ff5050';mmc.fillRect(mx(k.g.position.x)-4,mz(k.g.position.z)-4,8,8);});
-  vehicles.forEach(v=>{if(v===player.car||!v.mesh.visible&&focusDist(v.pos.x,v.pos.z)>130)return;const own=v===myCar;
-    mmc.fillStyle=v.dead?'#444':v.mode==='chase'?(Math.floor(T*6)%2?'#ff3030':'#3070ff'):own?'#39ff14':v.isBoss?'#ff00ff':'#eeeeee';const s=v.mode==='chase'||own||v.isBoss?9:5;mmc.fillRect(mx(v.pos.x)-s/2,mz(v.pos.z)-s/2,s,s);});
-  if(mission&&mission.data.vans)mission.data.vans.forEach(v=>{if(!v.dead){mmc.fillStyle='#ff9020';mmc.fillRect(mx(v.pos.x)-7,mz(v.pos.z)-7,14,14);}});
+  const f=focusPos(),z=player.car?0.55:0.8,reg=regionOf(f.x,f.z),yaw=direçãoTraçada(reg,f.x,f.z,camYaw);
+  const center=posiçãoTraçada(reg,f.x,f.z),MC=MAPC[reg]||{c:mapC,x0:MAP_X0,z0:MAP_Z0};
+  mmc.translate(100,100);mmc.rotate(yaw);mmc.scale(z,z);MMX0=MC.x0;MMZ0=MC.z0;
+  mmc.translate(-mx(center.x),-mz(center.z));mmc.drawImage(MC.c,0,0);
+  pickups.forEach(k=>{if(!k.active)return;const p=posiçãoTraçada(reg,k.g.position.x,k.g.position.z);mmc.fillStyle=k.type==='cash'?'#4dff4d':k.type==='weapon'?'#4dc8ff':'#ff5050';mmc.fillRect(mx(p.x)-4,mz(p.z)-4,8,8);});
+  vehicles.forEach(v=>{if(v===player.car||!v.mesh.visible&&focusDist(v.pos.x,v.pos.z)>130)return;const own=v===myCar,p=posiçãoTraçada(reg,v.pos.x,v.pos.z);
+    mmc.fillStyle=v.dead?'#444':v.mode==='chase'?(Math.floor(T*6)%2?'#ff3030':'#3070ff'):own?'#39ff14':v.isBoss?'#ff00ff':'#eeeeee';const s=v.mode==='chase'||own||v.isBoss?9:5;mmc.fillRect(mx(p.x)-s/2,mz(p.z)-s/2,s,s);});
+  if(mission&&mission.data.vans)mission.data.vans.forEach(v=>{if(!v.dead){const p=posiçãoTraçada(reg,v.pos.x,v.pos.z);mmc.fillStyle='#ff9020';mmc.fillRect(mx(p.x)-7,mz(p.z)-7,14,14);}});
   if(typeof drawGpsRoute==='function')drawGpsRoute();
   mmc.restore();
-  const zz=z*MAP_S,c=Math.cos(camYaw),sn=Math.sin(camYaw);
-  const icon=(x,zp,txt,clampEdge,bg)=>{const dx=(x-f.x)*zz,dz=(zp-f.z)*zz;let sx=dx*c-dz*sn,sy=dx*sn+dz*c;const l=Math.hypot(sx,sy);if(l>84){if(!clampEdge)return;sx*=84/l;sy*=84/l;}
+  const zz=z*MAP_S,c=Math.cos(yaw),sn=Math.sin(yaw);
+  const icon=(x,zp,txt,clampEdge,bg)=>{const p=posiçãoTraçada(reg,x,zp),dx=(p.x-center.x)*zz,dz=(p.z-center.z)*zz;let sx=dx*c-dz*sn,sy=dx*sn+dz*c;const l=Math.hypot(sx,sy);if(l>84){if(!clampEdge)return;sx*=84/l;sy*=84/l;}
     mmc.fillStyle=bg||'rgba(0,0,0,.65)';mmc.beginPath();mmc.arc(100+sx,100+sy,9,0,7);mmc.fill();mmc.font='11px "Segoe UI Emoji",Arial';mmc.textAlign='center';mmc.textBaseline='middle';mmc.fillStyle='#fff';mmc.fillText(txt,100+sx,100+sy+1);};
   for(const t in SHOPS_AT)icon(SHOPS_AT[t].x,SHOPS_AT[t].z,SHOP_ICON[t],t==='house',t==='house'?'rgba(30,120,40,.9)':null);
   for(const id in npcEnt){const j=npcHasJob(id);if(j)icon(npcEnt[id].pos.x,npcEnt[id].pos.z,j==='story'?'!':'$',j==='story',j==='story'?'#d4a000':'#2a7fd0');}
   {const sp=storyTargetPos();if(sp)icon(sp.x,sp.z,'!',true,'#d4a000');}
-  const tp=missionTargetPos();if(tp){const dx=(tp.x-f.x)*zz,dz=(tp.z-f.z)*zz;let sx=dx*c-dz*sn,sy=dx*sn+dz*c;const l=Math.hypot(sx,sy);if(l>84){sx*=84/l;sy*=84/l;}
+  const tp=missionTargetPos();if(tp){const p=posiçãoTraçada(reg,tp.x,tp.z),dx=(p.x-center.x)*zz,dz=(p.z-center.z)*zz;let sx=dx*c-dz*sn,sy=dx*sn+dz*c;const l=Math.hypot(sx,sy);if(l>84){sx*=84/l;sy*=84/l;}
     mmc.fillStyle='#ffd000';mmc.strokeStyle='#000';mmc.lineWidth=2;mmc.beginPath();mmc.arc(100+sx,100+sy,7+Math.sin(T*6),0,7);mmc.fill();mmc.stroke();}
-  mmc.save();mmc.translate(100,100);mmc.rotate(camYaw-(player.car?player.car.heading:player.group.rotation.y));
+  mmc.save();mmc.translate(100,100);mmc.rotate(yaw-direçãoTraçada(reg,f.x,f.z,player.car?player.car.heading:player.group.rotation.y));
   mmc.beginPath();mmc.moveTo(0,-9);mmc.lineTo(7,7);mmc.lineTo(0,3);mmc.lineTo(-7,7);mmc.closePath();mmc.fillStyle='#fff';mmc.fill();mmc.strokeStyle='#000';mmc.lineWidth=2;mmc.stroke();mmc.restore();
-  const nx=100+Math.sin(camYaw)*84,ny=100-Math.cos(camYaw)*84;mmc.fillStyle='#000';mmc.beginPath();mmc.arc(nx,ny,9,0,7);mmc.fill();mmc.fillStyle='#fff';mmc.font='bold 12px Arial';mmc.textAlign='center';mmc.textBaseline='middle';mmc.fillText('N',nx,ny+1);}
+  const nx=100+Math.sin(yaw)*84,ny=100-Math.cos(yaw)*84;mmc.fillStyle='#000';mmc.beginPath();mmc.arc(nx,ny,9,0,7);mmc.fill();mmc.fillStyle='#fff';mmc.font='bold 12px Arial';mmc.textAlign='center';mmc.textBaseline='middle';mmc.fillText('N',nx,ny+1);}
 
 // ---------- controles ----------
 let dragging=false;
@@ -277,7 +285,7 @@ function startGame(cont){if(started)return;$('title').classList.add('hide');setT
   if(cont){const d=readSave();if(d){applySave(d);if(story>=5&&npcEnt.dante){removePed(npcEnt.dante);delete npcEnt.dante;}}respawnHome();requestLock();showMsg('Bem-vindo de volta, Lucas!');}
   else{ST=JSON.parse(JSON.stringify(ST0));LIFE=JSON.parse(JSON.stringify(LIFE0));story=0;player.pos.set(MAPS.porto.rodov.x,0.15,MAPS.porto.rodov.z);tod=17.6;}}
 function init(){
-  ruasPlan();buildWorld();buildPortoTravel();buildPortoBrasil();buildVila();if(typeof buildSertao==='function')buildSertao();ruasBuild();terrPlanLocal();terrBuild();buildChargers();buildDeliveryPoints();installCarHooks();MMX0=MAP_X0;MMZ0=MAP_Z0;buildMinimap();buildMapCanvases();
+  instalarTraçado();ruasPlan();buildWorld();buildPortoTravel();buildPortoBrasil();buildVila();if(typeof buildSertao==='function')buildSertao();ruasBuild();terrPlanLocal();terrBuild();buildChargers();buildDeliveryPoints();installCarHooks();MMX0=MAP_X0;MMZ0=MAP_Z0;buildMinimap();buildMapCanvases();construirMapaTraçado();
   for(const hd of HOTDOGS)if(!hd.vendor)hd.ent=spawnPed(hd.vend.x,hd.vend.z,{role:'vendor',home:{x:hd.vend.x,z:hd.vend.z,face:hd.ry}});
   for(const t in SHOPS_AT){const s=SHOPS_AT[t];if(t==='house'||!s.clerk)continue;s.clerkEnt=spawnPed(s.clerk.x,s.clerk.z,{role:'clerk',home:{x:s.clerk.x,z:s.clerk.z,face:s.face}});}
   buildInteriors();buildStoryInteriors();for(const t in INTERIORS){if(SHOPS_AT[t]&&INTERIORS[t].clerk)SHOPS_AT[t].clerkEnt=INTERIORS[t].clerk;}
@@ -292,7 +300,7 @@ function init(){
   for(let i=0;i<14;i++)addPickup('cash');
   addPickup('weapon',{x:131,z:14},3);addPickup('weapon',{x:-6,z:46},1);addPickup('weapon',{x:73.6,z:73.6},5);addPickup('weapon',{x:-73.6,z:-17.6},2);
   addPickup('health',{x:152,z:-60});addPickup('health',{x:-73.6,z:17.6});addPickup('health',{x:17.6,z:73.6});addPickup('health',{x:56,z:-38.4});
-  respawnHome();updateEnv();
+  respawnHome();prepararLimitesTraçado();updateEnv();
   if(readSave())$('btnCont').style.display='inline-block';
   $('btnNew').onclick=()=>startGame(false);$('btnCont').onclick=()=>startGame(true);$('loading').style.display='none';$('titleBtns').style.display='flex';}
 function step(dt){updateInteriors(dt);updateMaps(dt);updateTrafficLights(dt);updatePlayer(dt);updateVehicles(dt);updatePeds(dt);updateProps(dt);updateGrenades(dt);updatePickups(dt);updateWanted(dt);if(typeof updateCops==='function')updateCops(dt);if(typeof updatePhone==='function')updatePhone(dt);if(typeof updateDealers==='function')updateDealers(dt);updateMission(dt);updateStory(dt);updatePSub(dt);updateCarsExtra(dt);updateHeavyExtra(dt);updateLife(dt);updateNPCs();updateFX(dt);}
@@ -304,12 +312,12 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(0.05,(now-last)
   updateDialog(dt);if(uiMode==='cutscene')updateCutscene(dt);else updateCamera(dt);placeSky();updateLampGlow(dt);
   const sc=started&&uiMode!=='cutscene'?focusPos():(camera.getWorldDirection(V2),V3.copy(camera.position).addScaledVector(V2,60));
   sun.position.set(sc.x+lightDir.x*160,Math.max(lightDir.y,0.05)*160,sc.z+lightDir.z*160);sun.target.position.set(sc.x,0,sc.z);
-  updateHUD(dt);updateAudio();
+  const renderCam=atualizarCameraTraçada();updateHUD(dt);updateAudio();
   TEX.water.offset.x+=dt*0.004;TEX.water.offset.y+=dt*0.002;clouds.forEach(c=>{c.position.x+=dt*2.5;if(c.position.x>850)c.position.x=-750;});
   boat.position.z-=dt*3;if(boat.position.z<-340)boat.position.z=300;
-  if(stage.active){updateStage(dt);renderer.render(stage.scene,stage.cam);}else renderer.render(scene,camera);drawMinimap();}
+  if(stage.active){updateStage(dt);renderer.render(stage.scene,stage.cam);}else renderer.render(scene,renderCam);drawMinimap();}
 init();requestAnimationFrame(loop);
-function tick(n){for(let i=0;i<n;i++){const dt=1/60;T+=dt;step(dt);updateDialog(dt);if(uiMode==='cutscene')updateCutscene(dt);else updateCamera(dt);}placeSky();glowT=0;updateLampGlow(0.016);updateHUD(0.016);renderer.render(scene,camera);}
+function tick(n){for(let i=0;i<n;i++){const dt=1/60;T+=dt;step(dt);updateDialog(dt);if(uiMode==='cutscene')updateCutscene(dt);else updateCamera(dt);}placeSky();glowT=0;updateLampGlow(0.016);const renderCam=atualizarCameraTraçada();updateHUD(0.016);renderer.render(scene,renderCam);}
 window.__game={tick,get player(){return player;},vehicles,peds,props,keys,startGame,interact,attack,giveWeapon,selectWeapon,openShop,closeShop,talkTo,STORY,SIDE,startMission,endCutscene,advanceCutscene,dialogAdvance,closeDialog,get cut(){return cut;},
   explode,damageCar,setWeather(i){setWeather(i,true);updateWeather(0.016,false);updateEnv();},setTime(h){tod=h;updateEnv();},get uiMode(){return uiMode;},get mission(){return mission;},
   get money(){return money;},set money(v){money=v;},get story(){return story;},set story(v){story=v;},get wanted(){return wanted;},set wanted(v){wanted=v;},get heat(){return heat;},setAim(v){mouseR=v;},setCam(y,p){camYaw=y;camPitch=p;},

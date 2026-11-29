@@ -34,7 +34,30 @@ function avBuild(){if(AVB.built)return;AVB.built=true;const PG=portoGroup,rnd=la
   for(const x of[AVB.BUSW,AVB.BUSE])inst(W,x,0.025,(AVB.ZS+AVB.ZE)/2,0.2,0.04,AVB.ZE-AVB.ZS,false);
   for(const x of[135.5,144.5])for(let z=AVB.ZS+2;z<AVB.ZE-2;z+=6)inst(W,x,0.025,z,0.14,0.04,3,false);
   for(const [a,b] of segs)for(const x of[AVB.CW-0.25,AVB.CE+0.25])inst(Y,x,0.025,(a+b)/2,0.14,0.04,b-a,false);
-  for(const zc of[200,290])for(let x=AVB.SB+0.6;x<AVB.NE;x+=1){if(x>AVB.CW-0.3&&x<AVB.CE+0.3)continue;inst(W,x,0.026,zc,0.5,0.04,3,false);}
+  const intertravado=M(0xb08478,'paver');
+  for(const zc of [200,290]){
+    for(const [left,right] of [[AVB.SB,AVB.CW],[AVB.CE,AVB.NE]]){
+      const w=right-left,center=(left+right)/2;
+      const crossing={t:'bump',x:center,z:zc,tx:0,tz:1,half:w/2,w:3.15,h:.065,ext:w/2+3.15};
+      terrAdd(crossing);
+      const deck=new THREE.PlaneGeometry(w,6.3,3,14).rotateX(-Math.PI/2),pos=deck.attributes.position;
+      for(let i=0;i<pos.count;i++){
+        const along=pos.getZ(i),rise=.065*Math.cos(Math.PI*along/6.3)**2;
+        pos.setY(i,.024+rise);
+      }
+      deck.computeVertexNormals();addMesh(deck,intertravado,center,0,zc,false,true,PG);
+      for(let x=left+.45;x<right-.35;x+=1)for(let i=-2;i<=2;i++){
+        const z=zc+i*.6,y=.026+.065*Math.cos(Math.PI*i*.6/6.3)**2;
+        inst(W,x,y,z,.50,.017,.605,false);
+      }
+      const x=left===AVB.SB?left-.52:right+.52;
+      for(const side of [-2.9,-2.1,2.1,2.9]){
+        inst(MAT.post,x,.48,zc+side,.15,.66,.15);
+        inst(M(0xe57842),x,.67,zc+side,.154,.085,.154,false);
+        colliders.push(aabb(x,zc+side,.08));
+      }
+    }
+  }
   // prédios de frente para o mar
   const towers=STYLES.map(()=>[]),shops=SHOPMATS.map(()=>[]);let z=AVB.ZS+3;
   while(z<AVB.ZE-8){const w=rr(16,26),d=rr(24,32),fl=ri(8,22),st=ri(0,STYLES.length-1),si=ri(0,SHOPMATS.length-1),x1=AVB.XB,x0=x1-d,cx=(x0+x1)/2,cz=z+w/2,gh=4.5,th=fl*3.2;

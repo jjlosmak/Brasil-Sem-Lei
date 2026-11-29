@@ -44,7 +44,7 @@ function paintCar(v,color,livery){v.color=color;if(livery!==undefined)v.livery=l
 // ---------- malha viária ----------
 const NODES=[];for(let j=0;j<ROADS.length;j++)for(let i=0;i<ROADS.length;i++)NODES.push({x:ROADS[i],z:ROADS[j],n:[]});
 const NR=ROADS.length;
-NODES.forEach((nd,idx)=>{const i=idx%NR,j=Math.floor(idx/NR);[[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const I=i+a,J=j+b;if(I>=0&&I<NR&&J>=0&&J<NR)nd.n.push(I+NR*J);});});
+NODES.forEach((nd,idx)=>{const i=idx%NR,j=Math.floor(idx/NR);[[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const I=i+a,J=j+b;if(I>=0&&I<NR&&J>=0&&J<NR&&!praçaFechaAresta(nd,NODES[I+NR*J]))nd.n.push(I+NR*J);});});
 const SEG_OFF=10;
 function segPt(A,B,lane,back){const a=NODES[A],b=NODES[B],dx=Math.sign(b.x-a.x),dz=Math.sign(b.z-a.z);
   return back?{x:b.x-dz*lane-dx*SEG_OFF,z:b.z+dx*lane-dz*SEG_OFF}:{x:a.x-dz*lane+dx*SEG_OFF,z:a.z+dx*lane+dz*SEG_OFF};}

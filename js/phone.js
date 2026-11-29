@@ -129,7 +129,7 @@ function updateGps(dt){gps.t-=dt;const auto=missionTargetPos()||storyTargetPos()
   const el=$('gpsHud');el.textContent=gps.label;el.style.display=gps.label&&!indoor?'block':'none';}
 function travelFor(t){const car=!!player.car,tr=TRAVEL.find(q=>q.map===curMap&&q.car===car)||TRAVEL.find(q=>q.map===curMap);return tr?{x:tr.x,z:tr.z,name:car?'Rodovia':'Ônibus',via:'Viaje para '+MAPS[t.map].name}:null;}
 function drawGpsRoute(){if(!gps.path.length||indoor)return;mmc.save();mmc.lineCap='round';mmc.lineJoin='round';
-  mmc.strokeStyle='rgba(0,0,0,.55)';mmc.lineWidth=9;mmc.beginPath();gps.path.forEach((p,i)=>i?mmc.lineTo(mx(p.x),mz(p.z)):mmc.moveTo(mx(p.x),mz(p.z)));mmc.stroke();
+  mmc.strokeStyle='rgba(0,0,0,.55)';mmc.lineWidth=9;mmc.beginPath();caminhoTraçado(gps.path,curMap,(p,i)=>i?mmc.lineTo(mx(p.x),mz(p.z)):mmc.moveTo(mx(p.x),mz(p.z)));mmc.stroke();
   mmc.strokeStyle=gps.auto?'#ffd000':'#b45cff';mmc.lineWidth=5;mmc.stroke();mmc.restore();}
 
 // =====================================================================================

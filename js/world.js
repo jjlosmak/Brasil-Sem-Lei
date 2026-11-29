@@ -3,6 +3,13 @@
 const BH=20,RW=16,HRW=8;
 const BLOCKC=[-112,-56,0,56,112],ROADS=[-140,-84,-28,28,84,140];
 const CITY=148,OUTER=154,SHORE=170;
+const PRAÇA_PORTO={x:-28,start:28,end:84,name:'Praça dos Navegantes'};
+function praçaOcupaRua(x,z){
+  return Math.abs(x-PRAÇA_PORTO.x)<HRW&&z>PRAÇA_PORTO.start+HRW&&z<PRAÇA_PORTO.end-HRW;
+}
+function praçaFechaAresta(a,b){
+  return a.x===PRAÇA_PORTO.x&&b.x===a.x&&Math.min(a.z,b.z)===PRAÇA_PORTO.start&&Math.max(a.z,b.z)===PRAÇA_PORTO.end;
+}
 const BOUND={minX:-153.5,maxX:168.8,minZ:-153.5,maxZ:153.5};
 const LANE=2.2,PLANE=6.6;
 const colliders=[],solid=[],buildRects=[],bdRects=[],lampPos=[],props=[],POIS=[],HOTDOGS=[],BENCHES=[],parkRects=[],shopRects=[];
@@ -14,7 +21,7 @@ const SPECIAL={'0,0':{type:'hospital',side:'S',name:'HOSPITAL MUNICIPAL',col:0x2
   '4,0':{type:'penthouse',side:'W',name:'EDIFÍCIO MIRANTE',col:0x8a8a90},'0,4':{type:'rodoviaria',side:'N',name:'RODOVIÁRIA',col:0x1a5fd0}};
 const SHOPS_AT={};
 const aabb=(x,z,r)=>({minX:x-r,maxX:x+r,minZ:z-r,maxZ:z+r});
-function isRoad(x,z){if(Math.abs(x)<=CITY&&Math.abs(z)<=CITY){for(const r of ROADS){if(Math.abs(x-r)<HRW||Math.abs(z-r)<HRW)return true;}}return false;}
+function isRoad(x,z){if(praçaOcupaRua(x,z))return false;if(Math.abs(x)<=CITY&&Math.abs(z)<=CITY){for(const r of ROADS){if(Math.abs(x-r)<HRW||Math.abs(z-r)<HRW)return true;}}return false;}
 function groundY(x,z){const r=regionOf(x,z);if(r==='vila')return vilaHeight(x,z);if(r==='sertao')return 0;return isRoad(x,z)?0:0.15;}
 function cornerPos(bi,bj,k){const cx=BLOCKC[bi],cz=BLOCKC[bj],o=17.6;return{x:cx+(k===1||k===2?o:-o),z:cz+(k>=2?o:-o)};}
 
@@ -79,7 +86,7 @@ function signalHead(ax,x,y,z,fx,fz,big){// fx,fz = para onde o foco olha
     inst(TLHOUSE,x+fx*0.26*s,y+dy*s+0.16*s,z+fz*0.26*s,along?0.22*s:0.32*s,0.03,along?0.32*s:0.22*s,false);});}
 function trafficMasts(X,Z){
   for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){// sentido de quem chega
-    const fromX=X-dx*30,fromZ=Z-dz*30;if(Math.abs(fromX)>CITY||Math.abs(fromZ)>CITY)continue;// não há rua chegando de fora
+    const fromX=X-dx*30,fromZ=Z-dz*30;if(Math.abs(fromX)>CITY||Math.abs(fromZ)>CITY||praçaOcupaRua(fromX,fromZ))continue;// não há rua chegando de fora
     const rx=-dz,rz=dx,ax=dx?'EW':'NS',c=HRW+1.5,px=X-dx*c+rx*c,pz=Z-dz*c+rz*c,H=5.9;
     inst(MAT.post,px,H/2,pz,0.26,H,0.26);inst(MAT.post,px,0.25,pz,0.5,0.5,0.5);// coluna e base
     const L=c-0.6,mx=px-rx*L/2,mz=pz-rz*L/2;inst(MAT.post,mx,H-0.12,mz,Math.abs(rx)?L:0.16,0.16,Math.abs(rz)?L:0.16);// braço sobre a pista
@@ -297,8 +304,44 @@ function markings(){const W=MAT.white,Y=MAT.yellow;
     inst(Y,mid,0.02,r-0.18,L,0.04,0.14,false);inst(Y,mid,0.02,r+0.18,L,0.04,0.14,false);inst(Y,r-0.18,0.02,mid,0.14,0.04,L,false);inst(Y,r+0.18,0.02,mid,0.14,0.04,L,false);
     for(let x=a+5;x<b-6;x+=4){inst(W,x+1,0.02,r-4,2,0.04,0.14,false);inst(W,x+1,0.02,r+4,2,0.04,0.14,false);inst(W,r-4,0.02,x+1,0.14,0.04,2,false);inst(W,r+4,0.02,x+1,0.14,0.04,2,false);}
     for(let k=-7;k<=7;k++){inst(W,a+1.5,0.02,r+k,2.6,0.04,0.5,false);inst(W,b-1.5,0.02,r+k,2.6,0.04,0.5,false);inst(W,r+k,0.02,a+1.5,0.5,0.04,2.6,false);inst(W,r+k,0.02,b-1.5,0.5,0.04,2.6,false);}
-    if(rnd()<0.6){const mh=M(0xffffff,'manhole'),o=rr(-14,14),l=pick([-6,-2.2,2.2,6]);inst(mh,mid+o,0.025,r+l,1.1,0.04,1.1,false);inst(mh,r+l,0.025,mid-o,1.1,0.04,1.1,false);}
+    if(rnd()<0.6){const mh=M(0xffffff,'manhole'),o=rr(-14,14),l=pick([-6,-2.2,2.2,6]);inst(mh,mid+o,0.025,r+l,1.1,0.04,1.1,false);if(!praçaOcupaRua(r+l,mid-o))inst(mh,r+l,0.025,mid-o,1.1,0.04,1.1,false);}
     inst(W,b-3.3,0.02,r+4,0.45,0.04,7.6,false);inst(W,a+3.3,0.02,r-4,0.45,0.04,7.6,false);inst(W,r-4,0.02,b-3.3,7.6,0.04,0.45,false);inst(W,r+4,0.02,a+3.3,7.6,0.04,0.45,false);}}
+
+function faixasCruzamentos(){
+  for(const [x,z] of [[28,28],[84,-84],[140,84]]){
+    const half=6.7,paint=M(0xd5a622);
+    for(const end of [-half,half]){
+      inst(paint,x+end,.024,z,.13,.022,2*half,false);
+      inst(paint,x,.024,z+end,2*half,.022,.13,false);
+    }
+    for(const offset of [-10,-5,0,5,10]){
+      const a=Math.max(-half,-half-offset),b=Math.min(half,half-offset),mid=(a+b)/2;
+      for(const side of [-1,1]){
+        inst(paint,x+mid,.024,z+side*(mid+offset),.11,.022,(b-a)*Math.SQRT2,false,side*Math.PI/4);
+      }
+    }
+  }
+}
+
+function construirPraçaPorto(){
+  const {x,start,end,name}=PRAÇA_PORTO;
+  const a=start+HRW,b=end-HRW,mid=(a+b)/2,L=b-a;
+  addMesh(worldBox(16,.155,L,2),MAT.paver,x,.0775,mid,false);
+  parkRects.push([x-8,a,16,L]);
+  for(const z of [a+.9,b-.9]){
+    for(let i=-7.2;i<=7.3;i+=1.45){
+      inst(MAT.stone,x+i,.48,z,.27,.69,.27);
+      colliders.push(aabb(x+i,z,.13));
+    }
+  }
+  for(const side of [-1,1]){
+    addMesh(worldBox(3.2,.19,L-8,2),MAT.grass,x+5*side,.095,mid,false,true);
+    for(const z of [a+9,mid,b-9])tree(x+5*side,z);
+    bench(x+2.9*side,mid,false,side*Math.PI/2);
+  }
+  signPlane(portoGroup,name,3.7,.62,x+5.7,2.65,a+2,Math.PI,'#1e5368','#fff');
+  inst(MAT.post,x+5.7,1.35,a+2,.08,2.7,.08);
+}
 
 function addPark(cx,cz){addMesh(worldBox(32,0.1,32,2),MAT.grass,cx,0.2,cz,false);addMesh(worldBox(32,0.12,3,2),MAT.sidewalk,cx,0.21,cz,false);addMesh(worldBox(3,0.12,32,2),MAT.sidewalk,cx,0.215,cz,false);
   [[0,-2.8,6,0.6],[0,2.8,6,0.6],[-2.8,0,0.6,6],[2.8,0,0.6,6]].forEach(b=>inst(MAT.cornice,cx+b[0],0.6,cz+b[1],b[2],0.9,b[3]));
@@ -322,7 +365,7 @@ let boat=null,water=null;
 function buildWorld(){
   // chão e calçadas
   addMesh(worldBox(CITY*2,0.3,CITY*2,4),MAT.asphalt,0,-0.15,0,false);
-  addMesh(new THREE.BoxGeometry(1400,0.1,1400),M(0x77736c),-560,-0.4,0,false);
+  addMesh(new THREE.BoxGeometry(1400,0.1,1400,88,1,88),M(0x77736c),-560,-0.4,0,false);
   BLOCKC.forEach(cx=>BLOCKC.forEach(cz=>{
     const mat=rnd()<0.3?MAT.paver:MAT.sidewalk;
     if(!RUAS_LOTES.has(cx+','+cz))addMesh(worldBox(40,0.15,40,2),mat,cx,0.075,cz,false);
@@ -331,11 +374,15 @@ function buildWorld(){
   addMesh(worldBox(302,0.15,6,2),MAT.sidewalk,-3,0.075,-151,false);addMesh(worldBox(302,0.15,6,2),MAT.sidewalk,-3,0.075,151,false);
   addMesh(worldBox(6,0.15,296,2),MAT.sidewalk,-151,0.075,0,false);
   addMesh(worldBox(22,1,700,4),new THREE.MeshLambertMaterial({map:TEX.calcadao}),159,-0.35,0,false);
-  markings();
+  markings();faixasCruzamentos();construirPraçaPorto();
   BLOCKC.forEach((cx,bi)=>BLOCKC.forEach((cz,bj)=>{const key=bi+','+bj,sp=SPECIAL[key];
     if(PARKS[key])addPark(cx,cz);else if(sp&&sp.type==='mansion')addMansion(sp,cx,cz);else if(sp&&sp.type==='rodoviaria')addRodoviaria(sp,cx,cz);else if(sp)addSpecial(sp,cx,cz);else if(!RUAS_LOTES.has(cx+','+cz))layoutBlock(cx,cz);
     blockFurniture(cx,cz,bi,sp);
-    if(rnd()<0.4&&!RUAS_LOTES.has(cx+','+cz)){const sides=['N','S','E','W'].filter(s=>!sp||s!==sp.side);busStop(cx,cz,pick(sides));}}));
+    if(rnd()<0.4&&!RUAS_LOTES.has(cx+','+cz)){const sides=['N','S','E','W'].filter(s=>{
+      const [dx,dz]=SIDE_DIR[s];
+      return (!sp||s!==sp.side)&&!praçaOcupaRua(cx+dx*28,cz+dz*28);
+    });
+    busStop(cx,cz,pick(sides));}}));
   for(const [cx,cz,side] of [[-56,0,'E'],[0,0,'N'],[56,-56,'N'],[112,56,'S']]){
     if(SHELTERS.filter(s=>Math.abs(s.x)<135&&Math.abs(s.z)<135).length>=8)break;
     const [dx,dz]=SIDE_DIR[side],x=cx+dx*18.55+dz*3,z=cz+dz*18.55-dx*3;
@@ -363,7 +410,7 @@ function buildWorld(){
   for(let i=0;i<34;i++){const w=4*ri(5,9);backdrop(rr(460,640),rr(-480,440),w,w,3.5*ri(12,46),pick([2,3,4,0,2]));}
   // água, ponte e barco
   TEX.water.repeat.set(400,400);
-  water=new THREE.Mesh(new THREE.PlaneGeometry(1600,1600),new THREE.MeshPhongMaterial({map:TEX.water,shininess:90,specular:0x7a5530}));
+  water=new THREE.Mesh(new THREE.PlaneGeometry(1600,1600,100,100),new THREE.MeshPhongMaterial({map:TEX.water,shininess:90,specular:0x7a5530}));
   water.rotation.x=-Math.PI/2;water.position.set(SHORE+800,-0.6,0);water.receiveShadow=true;scene.add(water);
   (function(){const z=-240;addMesh(worldBox(300,1.4,13,2),MAT.stone,320,13,z,false,false);
     inst(MAT.stone,320,14.3,z-6.2,300,1.2,0.3,false);inst(MAT.stone,320,14.3,z+6.2,300,1.2,0.3,false);

@@ -72,7 +72,7 @@ function ruaBase(x,z,base){
 function ruasPlan(){
   // Quadras comuns em vários setores. Cada uma conserva os acessos às avenidas.
   const plans=[
-    [112,-56,0,'Travessa do Mercado'],[56,-56,1,'Rua das Oficinas'],
+    [112,-56,0,'Travessa do Mercado'],[56,-56,4,'Rua das Oficinas'],
     [-112,0,2,'Beco do Cajueiro'],[-56,0,3,'Travessa das Mangueiras'],
     [0,0,0,'Rua dos Azulejos'],[112,56,1,'Travessa do Pescador'],
     [-56,112,2,'Viela da Pedreira'],[0,112,3,'Rua da Caixa-d’Água'],
@@ -83,8 +83,8 @@ function ruasPlan(){
     if(SPECIAL[key]||PARKS[key])continue;
     const flip=style%2?-1:1;
     const pt=([u,v,h])=>style%2?[cx+v,cz+u*flip,h]:[cx+u*flip,cz+v,h];
-    const one=style<2,dead=style===2;
-    const coords=dead?[[-28,-5,0],[-17,-5,.14],[-6,-1,.32],[4,2,.43],[9,8,.47]]
+    const one=style<2||style===4,dead=style===2;
+    const coords=style===4?[[-28,-15,0],[-17,-15,.14],[-7,-11,.38],[3,-7,.62],[15,-5,.46],[22,-5,.14],[28,-5,0]]:dead?[[-28,-5,0],[-17,-5,.14],[-6,-1,.32],[4,2,.43],[9,8,.47]]
       :[[-28,-5,0],[-17,-5,.14],[-7,-3,.38],[3,3,.62],[14,5,.46],[21,5,.14],[28,5,0]];
     const r=ruaAdd('porto',name,dead?'terra':'asfalto',dead?5.6:one?6.2:8,coords.map(pt),{oneway:one,end:dead});
     RUAS_LOTES.set(cx+','+cz,r);
