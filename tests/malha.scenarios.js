@@ -1,6 +1,6 @@
 (() => {
  const results=[];function check(name,fn){try{const value=fn();if(value===false)throw Error('false');results.push({name,ok:true});}catch(e){results.push({name,ok:false,error:e.stack});}}
- function reset(){paused=false;setWeather(0);Wc.rain=0;if(player.car)exitCar();mission=null;story=42;wanted=0;uiMode=null;indoor=null;setMap('porto');player.hp=100;player.down=0;player.vel.set(0,0,0);player.pos.set(0,0.15,-140);tod=11;vehicles.slice().forEach(v=>{if(v!==player.car&&ladIn(v.pos.x,v.pos.z))removeVehicle(v);});}
+ function reset(){paused=false;setWeather(0);Wc.rain=0;if(player.car)exitCar();mission=null;story=42;wanted=0;uiMode=null;indoor=null;setMap('porto');player.hp=100;player.down=0;player.vel.set(0,0,0);player.pos.set(0,0.15,-140);tod=11;vehicles.slice().forEach(v=>{if(v!==player.car&&ladIn(v.pos.x,v.pos.z)&&!(typeof VIDA!=='undefined'&&VIDA.cars.includes(v)))removeVehicle(v);});}
  const run=(sec,fn,dt)=>{dt=dt||1/30;for(let i=0;i<sec/dt;i++){T+=dt;step(dt);if(fn&&fn())return true;}return false;};
  const ow=MALHA.oneway;
  check('Mão única: binário escolhido sem ponto de ônibus do lado proibido',()=>{if(ow.length<1)throw Error('nenhuma rua de mão única');
@@ -19,7 +19,7 @@
      B=st.ax==='z'?NODES.findIndex(n=>n.z===st.r&&n.x===ROADS[b]):NODES.findIndex(n=>n.x===st.r&&n.z===ROADS[b]),na=NODES[A],nb=NODES[B],dx=Math.sign(nb.x-na.x),dz=Math.sign(nb.z-na.z),x=(na.x+nb.x)/2-dz*LANE,z=(na.z+nb.z)/2+dx*LANE;
      if(freeSpot(x,z,9))cars.push(spawnVehicle({x,z,heading:Math.atan2(-dx,-dz),mode:'civ',type:'sedan',fixed:true,A,B,wp:[segPt(A,B,LANE,true)]}));}
    let bad=null;for(let f=0;f<30*45&&!bad;f++){T+=1/30;step(1/30);if(f%10)continue;
-     for(const v of vehicles){if(v.mode!=='civ'||v.dead||v.panic>0||v===player.car)continue;const on=st.ax==='z'?Math.abs(v.pos.z-st.r)<HRW:Math.abs(v.pos.x-st.r)<HRW;if(!on||Math.abs(v.speed)<2)continue;
+     for(const v of vehicles){if(v.mode!=='civ'||v.dead||v.panic>0||v===player.car)continue;const on=st.ax==='z'?Math.abs(v.pos.z-st.r)<HRW:Math.abs(v.pos.x-st.r)<HRW;if(!on||v.speed<2)continue;/* ré para desenroscar não é contramão */
        const t=st.ax==='z'?v.pos.x:v.pos.z;if(ROADS.some(R=>Math.abs(t-R)<HRW+3))continue;const mv=st.ax==='z'?-Math.sin(v.heading)*v.speed:-Math.cos(v.heading)*v.speed;
        if(Math.sign(mv)!==st.dir&&Math.abs(mv)>1.5)bad=v.pos.x.toFixed(1)+','+v.pos.z.toFixed(1)+' mv '+mv.toFixed(1);}}
    cars.forEach(v=>{if(vehicles.includes(v))removeVehicle(v);});if(bad)throw Error('contramão em '+bad);return true;});

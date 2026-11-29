@@ -47,7 +47,7 @@ function malhaLane(S,i0,i1,off){const out=[],st=i1>=i0?1:-1;for(let i=i0;st>0?i<
   const p=S[i1],tx=p.tx*st,tz=p.tz*st;out.push({x:p.x-tz*off,z:p.z+tx*off});return out;}
 function malhaBalaoLoop(r){const S=LAD.road.S,B=LAD.balao,e=S[S.length-12],a0=Math.atan2(e.z-B.z,e.x-B.x),out=[];for(let k=0;k<=8;k++){const a=a0-0.6-k*(Math.PI*2-1.2)/8;out.push({x:B.x+Math.cos(a)*r,z:B.z+Math.sin(a)*r});}return out;}
 // percurso completo: entra por 'ladeira' (x=-84) ou 'lavadeiras' (x=-140), vai até o balão e sai por uma das duas
-function malhaHillPath(entry,exit){const S=LAD.road.S,Q=LAD.road2.S,j=LAD.road2.joinIdx,E=S.length-1,l=LANE;let pts=[];
+function malhaHillPath(entry,exit){const S=LAD.road.S,Q=LAD.road2.S,j=LAD.road2.joinIdx,E=S.length-1,l=1.9;/* faixa um pouco mais ao centro: carro estacionado na beira não fecha a passagem */let pts=[];
   if(entry==='ladeira'){pts.push({x:-84+l,z:-144});pts=pts.concat(malhaLane(S,0,E-12,l));}
   else{pts.push({x:-140+l,z:-144});pts=pts.concat(malhaLane(Q,0,Q.length-4,l),malhaLane(S,j+3,E-12,l));}
   pts=pts.concat(malhaBalaoLoop(5.5));

@@ -626,3 +626,15 @@ A branch fix/integracao-narrativa incorpora a narrativa sobre a main 1d2c38b sem
 - **GPS e aplicativo** chegam a qualquer ponto da avenida e saem dela pela pista certa.
 - Testes novos em `tests/beiramar.scenarios.js` (6 casos): níveis do chão, carro fazendo os dois retornos sem usar o corredor nem o canteiro, IA escolhendo descer sozinha, entrada a pé e limites, GPS indo e voltando, e o mapa.
 - Suíte: 216 testes sem falha, mais os 7 testes de cinemática. O teste "Residents walking toward each other", da Vila Aurora, às vezes falha sozinho e não tem relação com esta mudança.
+
+## Vida nos bairros novos — 29/11/2026 (js/vidabairros.js)
+- **Alto da Saudade:**
+  - 7 pedestres sobem a calçada da Ladeira da Saudade, contornam o balão e descem pelo outro lado (vão e voltam, sem atravessar a rua lá embaixo);
+  - 4 sobem e descem a Escadaria do Rosário inteira, passando entre os balizadores e atravessando as voltas da ladeira (os carros esperam);
+  - 2 andam na Rua das Lavadeiras;
+  - os percursos ficam longe dos postes, para ninguém ficar preso empurrando um poste.
+- **Beira-Mar:** 6 pessoas caminham no calçadão e 3 na calçada dos prédios.
+- A IA que sobe o morro anda um pouco mais ao centro da faixa (1,9 m do eixo).
+- **Pendente:** carros estacionados na ladeira. Testei meio em cima da calçada, mas nas curvas eles ainda travavam quem descia e prendiam pedestres, então saíram por enquanto.
+- Testes novos em `tests/vidabairros.scenarios.js` (2 casos), e testes de mão única e de morro mais firmes: ré para desenroscar não conta como contramão.
+- Suíte: 218 testes, duas vezes sem falha, mais os 7 testes de cinemática.

@@ -186,7 +186,8 @@ Falta. É uma reforma grande do gerador do mundo; fazer em blocos e commitar cad
    - `roadPath` do GPS (phone.js) precisa usar o grafo dirigido.
 3. ✅ **Feito em 29/11/2026: Avenida Beira-Mar** (js/beiramar.js, ver FEITO.md), na orla sul, continuando a x=140. Falta só colocar o ônibus 230 no corredor (bloco 4). Item original:
    **Avenidas:** pelo menos uma avenida com canteiro central, 3 faixas por sentido e retorno, como a Beira-Mar de Fortaleza ou a Paulista. Corredor de ônibus na faixa da direita.
-4. **Integração:**
+4. 🟡 **Em parte (29/11/2026):** minimapa/mapa M com morro e avenida ✅, pedestres no Alto da Saudade e na Beira-Mar ✅, IA nas duas áreas ✅. **Falta:** ônibus 230 passando no morro e no corredor da Beira-Mar; carros estacionados na ladeira (tentativa travava as curvas). Item original:
+   **Integração:**
    - minimapa e mapa M: desenhar ruas curvas em `MAPC.porto`;
    - linha de ônibus 230: incluir o bairro novo;
    - spawns de pedestres e carros no bairro novo;
