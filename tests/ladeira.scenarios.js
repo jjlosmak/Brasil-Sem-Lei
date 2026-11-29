@@ -47,6 +47,14 @@
  check('Entrada aberta pela rua x=-84 e limites do bairro seguram o jogador',()=>{reset();player.pos.set(LAD.EX+1,0,-145);player.group.rotation.y=0;camYaw=0;keys.KeyW=true;run(3);keys.KeyW=false;if(player.pos.z>-158)throw Error('não entrou '+player.pos.z);
    reset();player.pos.set(-110,groundY(-110,-157),-157);player.group.rotation.y=Math.PI;camYaw=Math.PI;keys.KeyW=true;run(2);keys.KeyW=false;if(player.pos.z>LAD.ZS)throw Error('passou o muro sul '+player.pos.z);
    reset();player.pos.set(-30,0.15,-150);player.group.rotation.y=0;camYaw=0;keys.KeyW=true;run(2);keys.KeyW=false;return player.pos.z>=BOUND.minZ-0.01;});
+ check('Segunda ligação: Rua das Lavadeiras sai da rua x=-140 e chega na ladeira de carro',()=>{const Q=LAD.road2.S;if(!Q)throw Error('sem rua');
+   let mg=0;for(let i=1;i<Q.length;i++)mg=Math.max(mg,Math.abs(Q[i].h-Q[i-1].h)/Math.hypot(Q[i].x-Q[i-1].x,Q[i].z-Q[i-1].z));if(mg>0.12)throw Error('inclinação '+mg);
+   if(Math.abs(groundY(-140,-150))>0.02)throw Error('entrada '+groundY(-140,-150));reset();
+   const pts=[{x:-138,z:-138}];for(let i=4;i<Q.length-6;i+=3){const p=Q[i];pts.push({x:p.x-p.tz*2.1,z:p.z+p.tx*2.1});}const MS=LAD.road.S,J=MS[LAD.road2.joinIdx+18];for(let i=LAD.road2.joinIdx+4;i<=LAD.road2.joinIdx+18;i+=4){const p=MS[i];pts.push({x:p.x-p.tz*2.1,z:p.z+p.tx*2.1});}
+   const v=spawnVehicle({x:-138,z:-132,heading:0,type:'sedan',mode:'route',fixed:true});v.route=pts;v.ri=0;v.routeSpeed=8;let sink=0,ok=false;
+   for(let i=0;i<30*40&&!ok;i++){T+=1/30;step(1/30);const fx=-Math.sin(v.heading),fz=-Math.cos(v.heading),o=v.parts.L*0.34,gy=Math.min(groundY(v.pos.x,v.pos.z),groundY(v.pos.x+fx*o,v.pos.z+fz*o),groundY(v.pos.x-fx*o,v.pos.z-fz*o));if(i>20)sink=Math.max(sink,gy-v.pos.y);if(Math.hypot(v.pos.x-J.x,v.pos.z-J.z)<5)ok=true;}
+   const info=v.pos.x.toFixed(1)+','+v.pos.z.toFixed(1)+' sink '+sink.toFixed(3);removeVehicle(v);if(!ok||sink>0.08)throw Error(info);
+   reset();player.pos.set(-140,0,-145);player.group.rotation.y=0;camYaw=0;keys.KeyW=true;run(2.5);keys.KeyW=false;return player.pos.z<-155;});
  check('Mapa de Porto Dourado mostra o morro e a câmera não entra no chão',()=>{if(!MAPC.porto||MAPC.porto.z0>LAD.Z0)throw Error('mapa');reset();
    const p=S[200];player.pos.set(p.x,groundY(p.x,p.z),p.z);camInit=false;camPitch=-0.6;for(let i=0;i<20;i++)updateCamera(1/30);camPitch=0.12;
    return camera.position.y>=ladMeshH(camera.position.x,camera.position.z)+0.5||!ladIn(camera.position.x,camera.position.z);});

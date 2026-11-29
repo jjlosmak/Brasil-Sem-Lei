@@ -6,12 +6,13 @@
 // - Rua curva gerada ao longo de uma THREE.CatmullRomCurve3, com meio-fio e calçada dos dois lados, inclinação máxima ~11,5%.
 // - Casas em degraus assentadas no terreno (base de pedra até o ponto mais baixo); colisão por caixa girada (OBB).
 // - Escadaria para pedestres (com balizadores, carro não passa), mirante no alto e balão de retorno no fim da rua sem saída.
-const LAD={X0:-157,X1:-49,Z0:-333,ZS:-154,ZE:-148,ZN:-385,EX:-84,GAP:6.9,HW:4.4,SW:2.2,BAND:7,CURB:0.15,MAXG:0.115,STEP:0.17,CELL:8,
+const LAD={GAPS:[-84,-140],roads:[],X0:-157,X1:-49,Z0:-333,ZS:-154,ZE:-148,ZN:-385,EX:-84,GAP:6.9,HW:4.4,SW:2.2,BAND:7,CURB:0.15,MAXG:0.115,STEP:0.17,CELL:8,
   road:null,segs:[],cells:{},balao:null,stairs:[],mirante:null,houses:[],hcells:{},trees:[],lamps:[],built:false,glow:null,B:null,BG:null};
 // pontos da Ladeira da Saudade (x,z): três curvas fechadas (oeste, leste, oeste), patamar do alto e balão no fim
 const LAD_PTS=[[-84,-146],[-84,-153],[-87,-159],[-96,-164],[-112,-172],[-128,-182],[-139,-191],[-145.4,-193.6],[-148,-200],[-145.4,-206.4],[-139,-209],
   [-120,-212],[-100,-219],[-82,-227],[-66,-232],[-58.9,-234.9],[-56,-242],[-58.9,-249.1],[-66,-252],[-84,-256],[-104,-263],[-122,-270],
   [-139,-276],[-145.4,-278.6],[-148,-285],[-145.4,-291.4],[-139,-294],[-120,-296],[-100,-296],[-84,-295.5],[-72,-295]];
+const LAD_PTS2=[[-140,-146],[-140,-152],[-136,-157.5],[-128,-160.5],[-119,-162.5],[-113.5,-165.5]],LAD_JOIN=[-109,-171];
 function ladSS(t){t=t<0?0:t>1?1:t;return t*t*(3-2*t);}
 function ladRand(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
 // relevo natural: quatro barrancos (subidas fortes) separados por patamares quase planos, e a serra além do bairro
@@ -20,7 +21,9 @@ function ladT(x,z){const d=LAD.ZE-z;let h=0.15+Math.max(0,d)*0.012;
   h+=ladSS(d/40)*(1.1*Math.sin(x*0.071+z*0.023)+0.7*Math.sin(x*0.031-z*0.057));
   if(d>192)h+=(d-192)*0.42+Math.sin(x*0.09)*ladSS((d-192)/20)*2;
   return h;}
-function ladIn(x,z){return z<LAD.ZE&&z>LAD.ZN-2&&x>LAD.X0-0.5&&x<LAD.X1+0.5&&(z<LAD.ZS||Math.abs(x-LAD.EX)<LAD.GAP);}
+// passagens abertas no limite norte da cidade: Ladeira da Saudade (x=-84) e Rua das Lavadeiras (x=-140)
+function ladGap(x){for(const g of LAD.GAPS)if(Math.abs(x-g)<LAD.GAP)return true;return false;}
+function ladIn(x,z){return z<LAD.ZE&&z>LAD.ZN-2&&x>LAD.X0-0.5&&x<LAD.X1+0.5&&(z<LAD.ZS||ladGap(x));}
 const ladCK=(x,z)=>Math.floor(x/LAD.CELL)+','+Math.floor(z/LAD.CELL);
 function ladCellAdd(map,minX,maxX,minZ,maxZ,item){const C=LAD.CELL;for(let cx=Math.floor(minX/C);cx<=Math.floor(maxX/C);cx++)for(let cz=Math.floor(minZ/C);cz<=Math.floor(maxZ/C);cz++){const k=cx+','+cz;(map[k]||(map[k]=[])).push(item);}}
 // rua mais próxima: distância ao eixo e altura do asfalto naquele ponto
@@ -49,10 +52,23 @@ function ladPlan(){
   // última passada sem achatar o balão de novo: a chegada no alto fica arredondada (sem quina onde o carro afunda)
   smooth();S.forEach(p=>{if(p.z>-152)p.h=0;});limit();LAD.balao.h=S[S.length-1].h;
   for(let i=0;i<S.length;i++){const a=S[Math.max(0,i-1)],b=S[Math.min(S.length-1,i+1)],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1;S[i].tx=dx/l;S[i].tz=dz/l;}
-  LAD.road={name:'Ladeira da Saudade',curve,len,S};
+  LAD.road={name:'Ladeira da Saudade',curve,len,S,ds};
+  // segunda ligação com a cidade: Rua das Lavadeiras, da rua x=-140 até a primeira volta da ladeira (encontro em T)
+  {let j=0,bd=1e9;S.forEach((p,i)=>{const d=Math.hypot(p.x-LAD_JOIN[0],p.z-LAD_JOIN[1]);if(d<bd){bd=d;j=i;}});const J=S[j];
+    const cv=new THREE.CatmullRomCurve3(LAD_PTS2.concat([[J.x,J.z]]).map(p=>new THREE.Vector3(p[0],0,p[1])),false,'centripetal');
+    const l2=cv.getLength(),n2=Math.max(2,Math.round(l2)),Q=cv.getSpacedPoints(n2).map((p,i)=>({x:p.x,z:p.z,s:i*l2/n2,h:0}));
+    const mainAt=(x,z)=>{let b=1e9,h=0;for(const q of S){const d=Math.hypot(q.x-x,q.z-z);if(d<b){b=d;h=q.h;}}return{d:b,h};};
+    Q.forEach(p=>{const m=mainAt(p.x,p.z);if(m.d<LAD.HW+0.6)p.pinH=m.h;});// dentro do asfalto da ladeira vale o nível dela (sem degrau no encontro)
+    const qd=Q.map((p,i)=>i?Math.hypot(p.x-Q[i-1].x,p.z-Q[i-1].z):0),pin=()=>{Q.forEach(p=>{if(p.z>-152)p.h=0;if(p.pinH!=null)p.h=p.pinH;});};
+    const lim=()=>{for(let it=0;it<3;it++){pin();const fx=i=>Q[i].pinH!=null||Q[i].z>-152;for(let i=1;i<Q.length;i++)if(!fx(i))Q[i].h=clamp(Q[i].h,Q[i-1].h-g*qd[i],Q[i-1].h+g*qd[i]);for(let i=Q.length-2;i>0;i--)if(!fx(i))Q[i].h=clamp(Q[i].h,Q[i+1].h-g*qd[i+1],Q[i+1].h+g*qd[i+1]);}pin();};// pontas presas: nível da cidade e nível da ladeira no encontro
+    Q.forEach(p=>{p.h=Math.max(0,ladT(p.x,p.z)-0.15);});pin();lim();
+    for(let pass=0;pass<3;pass++){const H=Q.map(p=>p.h);Q.forEach((p,i)=>{let a=0,c=0;for(let k=-4;k<=4;k++){const m=i+k;if(m<0||m>=Q.length)continue;a+=H[m];c++;}p.h=a/c;});pin();lim();}
+    for(let i=0;i<Q.length;i++){const a=Q[Math.max(0,i-1)],b=Q[Math.min(Q.length-1,i+1)],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1;Q[i].tx=dx/l;Q[i].tz=dz/l;}
+    LAD.road2={name:'Rua das Lavadeiras',curve:cv,len:l2,S:Q,ds:l2/n2,joinIdx:j};}
+  LAD.roads=[LAD.road,LAD.road2];
   const R=LAD.HW+LAD.SW+LAD.BAND+0.6;LAD.segs=[];LAD.cells={};
-  for(let i=0;i<S.length-1;i++){const a=S[i],b=S[i+1],s={ax:a.x,az:a.z,bx:b.x,bz:b.z,ha:a.h,hb:b.h,l2:Math.max(1e-6,(b.x-a.x)**2+(b.z-a.z)**2),i};LAD.segs.push(s);
-    ladCellAdd(LAD.cells,Math.min(a.x,b.x)-R,Math.max(a.x,b.x)+R,Math.min(a.z,b.z)-R,Math.max(a.z,b.z)+R,s);}
+  LAD.roads.forEach((rd,ri)=>{const S=rd.S;for(let i=0;i<S.length-1;i++){const a=S[i],b=S[i+1],s={ax:a.x,az:a.z,bx:b.x,bz:b.z,ha:a.h,hb:b.h,l2:Math.max(1e-6,(b.x-a.x)**2+(b.z-a.z)**2),i,road:ri};LAD.segs.push(s);
+    ladCellAdd(LAD.cells,Math.min(a.x,b.x)-R,Math.max(a.x,b.x)+R,Math.min(a.z,b.z)-R,Math.max(a.z,b.z)+R,s);}});
   const B=LAD.balao;ladCellAdd(LAD.cells,B.x-B.r-R,B.x+B.r+R,B.z-B.r-R,B.z+B.r+R,B);
   // mirante: plataforma ao sul do balão, olhando o bairro, a cidade e o mar
   LAD.mirante={minX:B.x-12,maxX:B.x+12,minZ:B.z+B.r+LAD.SW-0.6,maxZ:B.z+B.r+13.5,h:B.h+LAD.CURB};
@@ -70,7 +86,7 @@ function ladPlan(){
   const freeOf=(x,z,m)=>{for(const st of LAD.stairs)if(Math.abs(x-st.x)<st.hw+0.6+m&&z<st.zs+m&&z>st.ze-m)return false;const M2=LAD.mirante;
     if(x>M2.minX-m&&x<M2.maxX+m&&z>M2.minZ-m&&z<M2.maxZ+m)return false;if(Math.hypot(x-B.x,z-B.z)<B.r+LAD.SW+m)return false;return true;};
   const roadClear=(x,z,m)=>{const r=ladNear(x,z);return !r||r.d>=LAD.HW+LAD.SW+m;};
-  for(const side of[1,-1]){let s=7;while(s<len-4){const w=rr(5,8.5),d=rr(7,10.5),gap=rr(0.3,1.8),i=Math.min(S.length-1,Math.round((s+w/2)/ds)),c=S[i];
+  for(const rd of LAD.roads){const S=rd.S,len=rd.len,ds=rd.ds;for(const side of[1,-1]){let s=7;while(s<len-(rd===LAD.road?4:12)){const w=rr(5,8.5),d=rr(7,10.5),gap=rr(0.3,1.8),i=Math.min(S.length-1,Math.round((s+w/2)/ds)),c=S[i];
       const vx=-c.tz*side,vz=c.tx*side,fo=LAD.HW+LAD.SW+rr(0.4,1.2),cx=c.x+vx*(fo+d/2),cz=c.z+vz*(fo+d/2),ry=Math.atan2(vx,vz);
       const h={x:cx,z:cz,ry,hw:w/2,hd:d/2,w,d,side};const co=Math.cos(ry),si=Math.sin(ry),pts=[];
       for(const a of[-1,1])for(const b of[-1,1]){pts.push([cx+a*h.hw*co+b*h.hd*si,cz-a*h.hw*si+b*h.hd*co]);}
@@ -80,12 +96,12 @@ function ladPlan(){
       if(ok){let mn=1e9,mx=-1e9;for(const p of pts){const y=ladBase(p[0],p[1]);mn=Math.min(mn,y);mx=Math.max(mx,y);}
         if(mx-mn>6.5)ok=false;else{h.minY=mn;h.floorY=mx+0.06;const fr=ladBase(c.x+vx*(fo-0.2),c.z+vz*(fo-0.2));h.frontY=fr;h.floors=rnd()<0.2?3:rnd()<0.55?2:1;
           h.mat=rnd();h.roof=rnd()<0.55?'telha':'laje';h.caixa=rnd()<0.7;h.door=rnd();LAD.houses.push(h);const e=h.hw+h.hd+1.2;ladCellAdd(LAD.hcells,cx-e,cx+e,cz-e,cz+e,h);}}
-      s+=ok?w+gap:1.5;}}
+      s+=ok?w+gap:1.5;}}}
   // árvores nos barrancos (longe da rua, das casas, da escadaria e do mirante)
   LAD.trees=[];for(let k=0;k<420&&LAD.trees.length<70;k++){const x=rr(LAD.X0+2,LAD.X1-2),z=rr(LAD.Z0+2,LAD.ZS-6);
     if(!roadClear(x,z,1.3)||!freeOf(x,z,2)||ladOBBHit(x,z,1.6))continue;if(LAD.trees.some(t=>Math.hypot(t.x-x,t.z-z)<4.5))continue;LAD.trees.push({x,z,s:rr(0.8,1.3),k:rnd()});}
   // postes ao longo da ladeira, alternando os lados, em cima da calçada
-  LAD.lamps=[];let side=1;for(let s=10;s<len-8;s+=22){const c=S[Math.round(s/ds)],o=LAD.HW+LAD.SW-0.45,x=c.x-c.tz*side*o,z=c.z+c.tx*side*o;side=-side;
+  LAD.lamps=[];let side=1;for(const rd of LAD.roads)for(let s=10;s<rd.len-8;s+=22){const c=rd.S[Math.round(s/rd.ds)],o=LAD.HW+LAD.SW-0.45,x=c.x-c.tz*side*o,z=c.z+c.tx*side*o;side=-side;
     if(!freeOf(x,z,0.5)||ladOBBHit(x,z,0.6)||(ladNear(x,z)||{d:9}).d<LAD.HW+0.3)continue;LAD.lamps.push({x,z});}
   for(const st of LAD.stairs)for(let z=st.zs-6;z>st.ze+3;z-=11)LAD.lamps.push({x:st.x+st.hw+0.9,z});
   const M3=LAD.mirante;LAD.lamps.push({x:M3.minX+1,z:M3.maxZ-1},{x:M3.maxX-1,z:M3.maxZ-1});
@@ -117,10 +133,12 @@ function ladStrip(rows,mat,parent,uvS){// rows: lista de linhas de pontos [x,y,z
 function ladMeshH(x,z){let h=ladBase(x,z);const r=ladNear(x,z);if(r&&r.d<LAD.HW+LAD.SW+0.3)h=Math.min(h,r.h)-0.45;
   for(const st of LAD.stairs)if(Math.abs(x-st.x)<st.hw+0.6&&z<=st.zs+0.4&&z>=st.ze-0.4)h=Math.min(h,ladBase(st.x,z))-0.7;
   const m=LAD.mirante;if(x>m.minX-0.3&&x<m.maxX+0.3&&z>m.minZ-0.3&&z<m.maxZ+0.3)h=Math.min(h,m.h-0.6);return h;}
+// trechos entre as passagens (para calçada e muro do limite norte)
+function ladSpans(a,b){const out=[];let x=a;for(const g of LAD.GAPS.slice().sort((p,q)=>p-q)){out.push([x,g-LAD.GAP]);x=g+LAD.GAP;}out.push([x,b]);return out;}
 function ladBuild(){if(LAD.built)return;LAD.built=true;const PG=portoGroup,rnd=ladRand(777),S=LAD.road.S,A=LAD.HW,SW=LAD.SW,C=LAD.CURB;
   // calçada do limite norte da cidade: abre a passagem para a ladeira
   scene.children.slice().forEach(o=>{if(o.isMesh&&o.geometry&&o.geometry.parameters&&o.geometry.parameters.width===302&&Math.abs(o.position.z+151)<0.01){o.visible=false;
-    const L=LAD.EX-LAD.GAP+154,R=148-(LAD.EX+LAD.GAP);addMesh(worldBox(L,0.15,6,2),MAT.sidewalk,-154+L/2,0.075,-151,false,true,PG);addMesh(worldBox(R,0.15,6,2),MAT.sidewalk,148-R/2,0.075,-151,false,true,PG);}});
+    ladSpans(-154,148).forEach(([a,b])=>addMesh(worldBox(b-a,0.15,6,2),MAT.sidewalk,(a+b)/2,0.075,-151,false,true,PG));}});
   // terreno em pedaços (para a câmera e os tiros testarem só o pedaço perto)
   const tMat=new THREE.MeshLambertMaterial({map:TEX.grass,vertexColors:true}),SX=27,SZ=33;
   for(let x0=LAD.X0;x0<LAD.X1-0.01;x0+=SX)for(let z1=LAD.ZS;z1>LAD.ZN+0.01;z1-=SZ){const x1=Math.min(LAD.X1,x0+SX),z0=Math.max(LAD.ZN,z1-SZ),nx=Math.round(x1-x0),nz=Math.round(z1-z0);
@@ -132,22 +150,24 @@ function ladBuild(){if(LAD.built)return;LAD.built=true;const PG=portoGroup,rnd=l
     geo.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));geo.setIndex(I);geo.computeVertexNormals();const m=new THREE.Mesh(geo,tMat);m.receiveShadow=true;PG.add(m);solid.push(m);}
   // asfalto, faixa dupla amarela, meio-fio e calçada dos dois lados
   const onBalao=(x,z)=>Math.hypot(x-LAD.balao.x,z-LAD.balao.z)<LAD.balao.r+0.2;
-  const rowsRoad=S.map(p=>{const nx=-p.tz,nz=p.tx;return[[p.x+nx*A,p.h+0.006,p.z+nz*A],[p.x-nx*A,p.h+0.006,p.z-nz*A]];});
-  ladStrip(rowsRoad,MAT.asphalt,PG,4);
+  const mainS=LAD.road.S,nearMain=(x,z)=>{let b=1e9;for(const q of mainS){const d=(q.x-x)**2+(q.z-z)**2;if(d<b)b=d;}return Math.sqrt(b);};
   const yMat=new THREE.MeshLambertMaterial({color:0xf2c230,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
-  for(const o of[-0.14,0.14]){const rows=[];S.forEach(p=>{if(p.z>-149||onBalao(p.x,p.z))return;const nx=-p.tz,nz=p.tx;rows.push([[p.x+nx*(o-0.06),p.h+0.02,p.z+nz*(o-0.06)],[p.x+nx*(o+0.06),p.h+0.02,p.z+nz*(o+0.06)]]);});if(rows.length>1)ladStrip(rows,yMat,PG,1);}
+  for(const rd of LAD.roads){const S=rd.S,main=rd===LAD.road,yo=main?0.006:0.003;
+  const rowsRoad=S.map(p=>{const nx=-p.tz,nz=p.tx;return[[p.x+nx*A,p.h+yo,p.z+nz*A],[p.x-nx*A,p.h+yo,p.z-nz*A]];});
+  ladStrip(rowsRoad,MAT.asphalt,PG,4);
+  for(const o of[-0.14,0.14]){const rows=[];S.forEach(p=>{if(p.z>-149||onBalao(p.x,p.z)||(!main&&nearMain(p.x,p.z)<A+1.5))return;const nx=-p.tz,nz=p.tx;rows.push([[p.x+nx*(o-0.06),p.h+0.02,p.z+nz*(o-0.06)],[p.x+nx*(o+0.06),p.h+0.02,p.z+nz*(o+0.06)]]);});if(rows.length>1)ladStrip(rows,yMat,PG,1);}
   for(const side of[1,-1]){const top=[],curb=[],skirt=[];
     let po=null;S.forEach(p=>{const nx=-p.tz*side,nz=p.tx*side,ix=p.x+nx*A,iz=p.z+nz*A,ox=p.x+nx*(A+SW),oz=p.z+nz*(A+SW),y=p.h+C;
       const fold=po&&((ox-po[0])*p.tx+(oz-po[1])*p.tz)<0.05;po=[ox,oz];
       const bad=fold||iz>LAD.ZE||onBalao(ix,iz)||onBalao(ox,oz)||ladNear((ix+ox)/2,(iz+oz)/2).d<A-0.05;
       const t=[[ix,y,iz],[ox,y,oz]],c=[[ix,p.h,iz],[ix,y,iz]],k=[[ox,y,oz],[ox,p.h-0.8,oz]];t.skip=c.skip=k.skip=bad;top.push(t);curb.push(c);skirt.push(k);});
     const bad0=top.map(r=>r.skip);for(let i=0;i<top.length-1;i++)if(bad0[i+1])top[i].skip=curb[i].skip=skirt[i].skip=true;
-    ladStrip(top,MAT.sidewalk,PG,2);ladStrip(curb,MAT.cornice,PG,1);ladStrip(skirt,MAT.cornice,PG,1);}
+    ladStrip(top,MAT.sidewalk,PG,2);ladStrip(curb,MAT.cornice,PG,1);ladStrip(skirt,MAT.cornice,PG,1);}}
   // balão de retorno: disco de asfalto e anel de calçada (aberto onde a rua chega)
   {const B=LAD.balao,N=48,rows=[],ring=[],curb=[],skirt=[];
     const disc=new THREE.Mesh(new THREE.CircleGeometry(B.r,N).rotateX(-Math.PI/2),MAT.asphalt);disc.position.set(B.x,B.h+0.007,B.z);disc.receiveShadow=true;PG.add(disc);
     for(let k=0;k<=N;k++){const a=k/N*Math.PI*2,cx=Math.cos(a),cz=Math.sin(a),ix=B.x+cx*B.r,iz=B.z+cz*B.r,ox=B.x+cx*(B.r+SW),oz=B.z+cz*(B.r+SW),y=B.h+C;
-      let open=false;for(const sg of LAD.segs.slice(-24)){const vx=sg.bx-sg.ax,vz=sg.bz-sg.az;let t=((ix-sg.ax)*vx+(iz-sg.az)*vz)/sg.l2;t=clamp(t,0,1);if(Math.hypot(sg.ax+vx*t-ix,sg.az+vz*t-iz)<A+0.6){open=true;break;}}
+      let open=false;for(const sg of LAD.segs.filter(q=>q.road===0).slice(-24)){const vx=sg.bx-sg.ax,vz=sg.bz-sg.az;let t=((ix-sg.ax)*vx+(iz-sg.az)*vz)/sg.l2;t=clamp(t,0,1);if(Math.hypot(sg.ax+vx*t-ix,sg.az+vz*t-iz)<A+0.6){open=true;break;}}
       const t2=[[ix,y,iz],[ox,y,oz]],c2=[[ix,B.h,iz],[ix,y,iz]],k2=[[ox,y,oz],[ox,B.h-0.8,oz]];t2.skip=c2.skip=k2.skip=open;ring.push(t2);curb.push(c2);skirt.push(k2);}
     ladStrip(ring,MAT.sidewalk,PG,2);ladStrip(curb,MAT.cornice,PG,1);ladStrip(skirt,MAT.cornice,PG,1);}
   // casas em degraus
@@ -205,12 +225,13 @@ function ladBuild(){if(LAD.built)return;LAD.built=true;const PG=portoGroup,rnd=l
   skirt(edgeW.slice().reverse());skirt(edgeE);skirt(edgeN.slice().reverse());
   for(const [ex,s] of[[LAD.X0,1],[LAD.X1,-1]])for(let z=LAD.ZS-2;z>LAD.Z0;z-=4){const y=ladBase(ex+s*0.5,z);if(y<0.9)continue;inst(stoneM,ex+s*0.2,y+0.35,z,0.4,0.9+0.4,4.02,true);}
   for(let x=LAD.X0+2;x<LAD.X1-1;x+=4){const y=ladBase(x,LAD.Z0+0.4);inst(MAT.post,x,y+0.7,LAD.Z0+0.4,0.08,1.4,0.08,true);inst(MAT.post,x+2,y+1.2,LAD.Z0+0.4,4,0.05,0.05,false);inst(MAT.post,x+2,y+0.5,LAD.Z0+0.4,4,0.05,0.05,false);}
-  for(const [a,b] of[[LAD.X0,LAD.EX-LAD.GAP],[LAD.EX+LAD.GAP,LAD.X1]]){inst(M(0xe8dcc0,'paint'),(a+b)/2,0.75,LAD.ZS-0.4,b-a,1.2,0.3,true);inst(MAT.cornice,(a+b)/2,1.4,LAD.ZS-0.4,b-a,0.1,0.42,true);}
+  for(const [a,b] of ladSpans(LAD.X0,LAD.X1)){inst(M(0xe8dcc0,'paint'),(a+b)/2,0.75,LAD.ZS-0.4,b-a,1.2,0.3,true);inst(MAT.cornice,(a+b)/2,1.4,LAD.ZS-0.4,b-a,0.1,0.42,true);}
   colliders.push({minX:LAD.X0-3,maxX:LAD.X0,minZ:LAD.Z0-3,maxZ:LAD.ZS},{minX:LAD.X1,maxX:LAD.X1+3,minZ:LAD.Z0-3,maxZ:LAD.ZS},{minX:LAD.X0-3,maxX:LAD.X1+3,minZ:LAD.Z0-3,maxZ:LAD.Z0},
-    {minX:LAD.X0-3,maxX:LAD.EX-LAD.GAP,minZ:LAD.ZS-1.2,maxZ:LAD.ZS+0.05},{minX:LAD.EX+LAD.GAP,maxX:LAD.X1+3,minZ:LAD.ZS-1.2,maxZ:LAD.ZS+0.05});
+    ...ladSpans(LAD.X0-3,LAD.X1+3).map(([a,b])=>({minX:a,maxX:b,minZ:LAD.ZS-1.2,maxZ:LAD.ZS+0.05})));
   // placas: nome da rua, bairro e "RUA SEM SAÍDA" na entrada
   {const x=LAD.EX+LAD.HW+LAD.SW-0.5,z=-151.5;inst(MAT.post,x,1.5,z,0.1,3,0.1,true);signPlane(PG,'LADEIRA DA SAUDADE',2.6,0.45,x,2.85,z+0.06,0,'#1e4f9a','#fff');signPlane(PG,'RUA SEM SAÍDA',2.6,0.45,x,2.3,z+0.06,0,'#f4f4f4','#c0201a');
-    const x2=LAD.EX-LAD.HW-LAD.SW+0.5;inst(MAT.post,x2,1.7,z,0.1,3.4,0.1,true);signPlane(PG,'ALTO DA SAUDADE',3.2,0.6,x2,3.2,z+0.06,0,'#8a3a1a','#ffe9b0');colliders.push(aabb(x,z,0.12),aabb(x2,z,0.12));}
+    const x2=LAD.EX-LAD.HW-LAD.SW+0.5;inst(MAT.post,x2,1.7,z,0.1,3.4,0.1,true);signPlane(PG,'ALTO DA SAUDADE',3.2,0.6,x2,3.2,z+0.06,0,'#8a3a1a','#ffe9b0');colliders.push(aabb(x,z,0.12),aabb(x2,z,0.12));
+    const x3=-140+LAD.HW+LAD.SW-0.5;inst(MAT.post,x3,1.5,z,0.1,3,0.1,true);signPlane(PG,'RUA DAS LAVADEIRAS',2.6,0.45,x3,2.85,z+0.06,0,'#1e4f9a','#fff');colliders.push(aabb(x3,z,0.12));}
   flushInst(PG);
   if(glowAt.length&&typeof glowMat!=='undefined'){const g=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),glowMat,glowAt.length),D=new THREE.Object3D();
     glowAt.forEach((p,i)=>{D.position.set(p[0],p[1],p[2]);D.scale.set(10,1,10);D.updateMatrix();g.setMatrixAt(i,D.matrix);});g.renderOrder=1;g.frustumCulled=false;PG.add(g);LAD.glow=g;}}
@@ -218,8 +239,8 @@ function ladBuild(){if(LAD.built)return;LAD.built=true;const PG=portoGroup,rnd=l
 function ladMapCanvas(){if(typeof mapC==='undefined')return;const S=1.5,x0=-180,z0=LAD.ZN,c=makeCanvas(mapC.width,Math.round((180-z0)*S)),g=c.getContext('2d'),X=x=>(x-x0)*S,Z=z=>(z-z0)*S;
   g.fillStyle='#3a3a3f';g.fillRect(0,0,c.width,c.height);g.fillStyle='#55555c';bdRects.forEach(r=>g.fillRect(X(r[0]),Z(r[1]),r[2]*S,r[3]*S));g.drawImage(mapC,0,Z(-180));
   for(let z=LAD.ZN;z<LAD.ZS;z+=2)for(let x=LAD.X0;x<LAD.X1;x+=2){const h=ladT(x,z),k=clamp(h/34,0,1);g.fillStyle='rgb('+(96+50*k|0)+','+(128+28*k|0)+','+(78+12*k|0)+')';g.fillRect(X(x),Z(z),2*S+0.5,2*S+0.5);}
-  const S2=LAD.road.S;g.lineCap=g.lineJoin='round';g.strokeStyle='#b9b2a6';g.lineWidth=(LAD.HW+LAD.SW)*2*S;g.beginPath();S2.forEach((p,i)=>i?g.lineTo(X(p.x),Z(p.z)):g.moveTo(X(p.x),Z(p.z)));g.stroke();
-  g.strokeStyle='#2b2b30';g.lineWidth=LAD.HW*2*S;g.stroke();g.strokeStyle='#d9b23a';g.lineWidth=1.5;g.stroke();
+  g.lineCap=g.lineJoin='round';const path=S2=>{g.beginPath();S2.forEach((p,i)=>i?g.lineTo(X(p.x),Z(p.z)):g.moveTo(X(p.x),Z(p.z)));};
+  for(const [col,w] of[['#b9b2a6',(LAD.HW+LAD.SW)*2*S],['#2b2b30',LAD.HW*2*S],['#d9b23a',1.5]])for(const rd of LAD.roads){g.strokeStyle=col;g.lineWidth=w;path(rd.S);g.stroke();}
   const B=LAD.balao;g.fillStyle='#b9b2a6';g.beginPath();g.arc(X(B.x),Z(B.z),(B.r+LAD.SW)*S,0,7);g.fill();g.fillStyle='#2b2b30';g.beginPath();g.arc(X(B.x),Z(B.z),B.r*S,0,7);g.fill();
   const m=LAD.mirante;g.fillStyle='#c9b48a';g.fillRect(X(m.minX),Z(m.minZ),(m.maxX-m.minX)*S,(m.maxZ-m.minZ)*S);
   g.fillStyle='#d8d2c4';for(const st of LAD.stairs)g.fillRect(X(st.x-st.hw),Z(st.ze),st.hw*2*S,(st.zs-st.ze)*S);
@@ -230,7 +251,7 @@ function ladMapCanvas(){if(typeof mapC==='undefined')return;const S=1.5,x0=-180,
 // ---------- ganchos nas funções do jogo ----------
 // horizonte: não desenhar prédios de fundo em cima do morro; poste do meio da entrada sai
 {const bd0=backdrop;backdrop=function(x0,z0,w,d){if(x0<LAD.X1+3&&x0+w>LAD.X0-1&&z0<LAD.ZS+4&&z0+d>LAD.ZN-40)return;return bd0.apply(this,arguments);};}
-{const lp0=lamp;lamp=function(x,z){if(z<LAD.ZE&&Math.abs(x-LAD.EX)<LAD.GAP+0.5)return;return lp0.apply(this,arguments);};}
+{const lp0=lamp;lamp=function(x,z){if(z<LAD.ZE&&(ladGap(x-0.5)||ladGap(x+0.5)))return;return lp0.apply(this,arguments);};}
 {const bp0=buildPortoBrasil;buildPortoBrasil=function(){const r=bp0.apply(this,arguments);ladBuild();return r;};}
 {const mc0=buildMapCanvases;buildMapCanvases=function(){const r=mc0.apply(this,arguments);ladMapCanvas();return r;};}
 // chão: pedestres, jogador, tiros e objetos usam groundY; os carros usam TERR.base + terrOffset (rodas e inclinação)
@@ -238,7 +259,7 @@ function ladMapCanvas(){if(typeof mapC==='undefined')return;const S=1.5,x0=-180,
 if(typeof TERR!=='undefined'&&TERR.base){const b0=TERR.base;TERR.base=function(x,z){if(ladIn(x,z))return 0;return b0(x,z);};}
 if(typeof terrOffset==='function'){const t0=terrOffset;terrOffset=function(x,z){if(ladIn(x,z))return ladH(x,z);return t0(x,z);};}
 // limite do mapa: dentro do morro vale o retângulo do bairro; na entrada, a passagem fica aberta
-{const bf0=boundFor;boundFor=function(x,z){const r=bf0(x,z);if(r!==BOUND)return r;if(z<LAD.ZS+0.5&&x>LAD.X0-3&&x<LAD.X1+3)return LAD.B;if(z<LAD.ZE+2&&Math.abs(x-LAD.EX)<LAD.GAP)return LAD.BG;return r;};}
+{const bf0=boundFor;boundFor=function(x,z){const r=bf0(x,z);if(r!==BOUND)return r;if(z<LAD.ZS+0.5&&x>LAD.X0-3&&x<LAD.X1+3)return LAD.B;if(z<LAD.ZE+2&&ladGap(x))return LAD.BG;return r;};}
 // carros batem nas casas (caixas giradas)
 {const rc0=resolveCar;resolveCar=function(v){const r=rc0.apply(this,arguments);if(v.pos.z<LAD.ZE+3&&v.pos.z>LAD.ZN&&v.pos.x>LAD.X0-3&&v.pos.x<LAD.X1+3){
     const fx=-Math.sin(v.heading),fz=-Math.cos(v.heading),o=v.parts.L/2-0.9;let hit=null;

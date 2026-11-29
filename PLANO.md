@@ -170,6 +170,13 @@ Falta. É uma reforma grande do gerador do mundo; fazer em blocos e commitar cad
    - Casas e prédios em degraus, assentados na altura do terreno; o collider continua retangular.
    - Uma escadaria para pedestres, um mirante e uma rua sem saída com balão de retorno.
    - Para os próximos blocos: a ladeira está em `LAD.road.S` (pontos a cada ~1 m com `x,z,h,tx,tz`). O balão está em `LAD.balao`. `ladNear(x,z)` dá a distância até o eixo da rua. O teste "carro sobe e desce a ladeira" já existe e usa `mode:'route'`.
+**Decisões do Jerônimo (29/11/2026):**
+- a avenida é a **Beira-Mar**, na borda leste, ao lado do calçadão;
+- as ruas de mão única ficam por minha conta;
+- o Alto da Saudade ganha uma segunda ligação com a cidade. ✅ Feita: Rua das Lavadeiras, saindo da x=-140.
+- Ordem: segunda ligação → malha em grafo (mão única, IA no morro, GPS) → Beira-Mar → vida no bairro (ônibus 230, pedestres, carros estacionados).
+- Cada passo vai para a main só com os testes passando, para o jogo ficar sempre num estado bom se a sessão parar.
+
 2. **Malha viária com mão única e sem saída:**
    - Hoje `NODES` é uma grade e `segPt` assume segmentos alinhados ao eixo.
    - Proposta: grafo dirigido `EDGES[{a,b,oneway,lanes,curve}]`. A IA de carro (`aiCiv` em js/traffic.js) passa a seguir pontos da curva da aresta, em vez de `segPt`.

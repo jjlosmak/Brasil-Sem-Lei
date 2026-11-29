@@ -577,3 +577,13 @@ A branch fix/integracao-narrativa incorpora a narrativa sobre a main 1d2c38b sem
   - o GPS não traça rota até lá. Fica para a malha viária com grafo, no bloco 2.
 - Testes novos em `tests/ladeira.scenarios.js` (9 casos): o chão sobe, a inclinação fica abaixo de 12% e tem meio-fio, o carro sobe, faz o retorno no balão e desce sem afundar no chão, o carro inclina na subida, a escadaria tem degraus e o carro não passa, as casas são sólidas e assentadas, o mirante e o balão funcionam, a entrada e os limites funcionam, e o mapa e a câmera também.
 - Suíte: 202 testes sem falha, mais os 7 testes de cinemática. O teste "Bus stop" às vezes falha sozinho, e já falhava antes desta mudança.
+
+## Segunda ligação do Alto da Saudade — 29/11/2026
+- **Rua das Lavadeiras:**
+  - sai da rua x=-140, no canto noroeste da cidade, e sobe até a Ladeira da Saudade numa bifurcação com ilha de grama;
+  - tem asfalto, faixa amarela, meio-fio, calçada, casas e postes, com inclinação máxima de 11,5%;
+  - no encontro, a rua chega exatamente no nível do asfalto da ladeira, sem degrau;
+  - o limite norte da cidade agora tem duas passagens (x=-84 e x=-140), e há placa "RUA DAS LAVADEIRAS" na entrada.
+- O bairro deixou de ter uma saída só: dá para subir por uma rua e descer pela outra. A ladeira continua terminando no balão (rua sem saída).
+- Teste novo: a inclinação, a entrada no nível da cidade, o carro subindo da x=-140 até a ladeira sem afundar no encontro e o Lucas entrando a pé.
+- Suíte: 203 testes sem falha, mais os 7 testes de cinemática.
