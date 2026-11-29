@@ -487,3 +487,10 @@ A branch fix/integracao-narrativa incorpora a narrativa sobre a main 1d2c38b sem
   - por dentro, uma porta na sala com "E — Sair pela garagem", que sai direto na rua;
   - dá para entrar pela garagem também.
 - Suíte: 189 testes.
+- **Câmera dos diálogos sem corte seco:**
+  - todo plano agora mostra os dois personagens. A câmera fica do lado de quem ouve, mostrando o rosto de quem fala;
+  - quando a fala troca de dono, a câmera desliza em arco por fora do eixo até o outro lado, passando pelo plano lateral, em vez de cortar;
+  - quem fala ganha uma luz quente suave no rosto;
+  - no começo de cada fala a câmera procura um ângulo onde poste ou coluna não tape quem fala (cabeça, lados do rosto e peito). Se só houver ângulo bloqueado, ela gira para o outro lado;
+  - só paredes de verdade fazem a câmera chegar mais perto. Postes podem passar na frente durante o movimento.
+- Polícia só se ocupa de bandido ativo ou nocauteado há menos de 90 s, para não ficar presa em bandido antigo.

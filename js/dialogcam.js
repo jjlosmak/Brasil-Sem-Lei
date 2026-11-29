@@ -15,6 +15,9 @@ function dcamGather(a,b){// tudo que é visível e está perto da conversa (pare
 function dcamClear(from,to){// distância livre de 'from' até 'to' (Infinity se nada no caminho)
   const d=DCAM.v.copy(to).sub(from),len=d.length();if(len<0.01)return Infinity;DCAM.ray.set(from,d.divideScalar(len));DCAM.ray.near=0.25;DCAM.ray.far=len;
   const h=DCAM.ray.intersectObjects(DCAM_OCC.length?DCAM_OCC:solid,false);return h.length?h[0].distance:Infinity;}
+function dcamClearWalls(from,to){// só paredes de verdade (malhas grandes); postes, colunas e árvores (instanciados) podem passar na frente
+  const d=DCAM.v.copy(to).sub(from),len=d.length();if(len<0.01)return Infinity;DCAM.ray.set(from,d.divideScalar(len));DCAM.ray.near=0.25;DCAM.ray.far=len;
+  const h=DCAM.ray.intersectObjects(DCAM_OCC.length?DCAM_OCC:solid,false).filter(x=>!x.object.isInstancedMesh);return h.length?h[0].distance:Infinity;}
 function dcamPair(){// a = Lucas, b = interlocutor (ou o próprio Lucas se for monólogo)
   const fc=dlgFocus();const other=fc.se===player?fc.le:fc.se;return{fc,a:player,b:other&&other!==player?other:null};}
 function dcamPickSide(a,b){// lado do eixo com mais espaço livre
@@ -48,24 +51,61 @@ function dcamSolve(kind,fc,a,b){// escolhe lado e distância uma vez por plano (
   return{kind,side:DCAM.side,k:1,pull:free===Infinity?0:Math.max(0.7,free-0.3)};}
 function dcamBuild(ch,fc,a,b){const sh=dcamShot(ch.kind,fc,a,b,ch.side,ch.k);if(ch.k<1)sh.fov=2*Math.atan(Math.tan(sh.fov*Math.PI/360)/ch.k)*180/Math.PI;// mais perto = lente mais aberta, mesmo enquadramento
   if(ch.pull){sh.pos.sub(sh.look).setLength(ch.pull).add(sh.look);sh.fov=Math.min(62,sh.fov+12);}return sh;}
+// ---------- plano a dois em órbita (sem corte seco) ----------
+// Os dois personagens ficam sempre no quadro. A câmera fica do lado de quem ouve, mostrando o rosto de quem fala,
+// e quando a fala troca de dono ela desliza em arco por fora do eixo (passando pelo plano lateral) até o outro lado.
+// Quem fala ganha uma luz quente suave no rosto.
+const DLIGHT=new THREE.PointLight(0xffe2b8,0,4.5,2);scene.add(DLIGHT);
+function dorbitTarget(fc,a,b,kind){// ângulo (em volta do meio dos dois), raio, altura, viés do olhar e lente
+  const mx=(a.pos.x+b.pos.x)/2,mz=(a.pos.z+b.pos.z)/2,ux=b.pos.x-a.pos.x,uz=b.pos.z-a.pos.z,l=Math.hypot(ux,uz)||1,side=DCAM.side;
+  const nAng=Math.atan2(ux/l*side,-uz/l*side);// direção perpendicular ao eixo, do lado da câmera
+  if(kind==='wide'||!fc.se||fc.se===fc.le)return{mx,mz,ang:nAng,r:l*0.9+3.6,h:1.8,bias:0.5,fov:46,l};
+  const S=fc.se,F=S===a?b:a,toF=Math.atan2(F.pos.z-mz,F.pos.x-mx);// a câmera vai para o lado de quem ouve...
+  const off=kind==='close'||kind==='react'?0.62:0.78;// ...girada para fora do eixo (no lado escolhido)
+  let d=wrapAng(nAng-toF);const ang=toF+Math.sign(d||1)*off;
+  return{mx,mz,ang,r:l*0.5+(kind==='close'||kind==='react'?2.3:2.9),h:1.72,bias:kind==='react'?0.38:0.66,fov:kind==='close'||kind==='react'?40:44,l,S,F};}
+function dcamSeen(h,p){// cabeça, os dois lados do rosto e o peito livres (poste fino não pode esconder metade do personagem)
+  const vx=p.x-h.x,vz=p.z-h.z,l=Math.hypot(vx,vz)||1,sx=-vz/l*0.32,sz=vx/l*0.32;
+  for(const [ox,oy,oz] of[[0,0,0],[sx,0,sz],[-sx,0,-sz],[0,-0.55,0]]){if(dcamClear(new THREE.Vector3(h.x+ox,h.y+oy,h.z+oz),p)!==Infinity)return false;}return true;}
+function dorbitAdjust(o,fc,a,b,y0){// escolhe, no começo da fala, um ângulo onde poste/coluna não tape quem fala (e, se der, quem ouve)
+  const S=fc.se&&fc.se!==fc.le?fc.se:a,F=S===a?b:a,hs=new THREE.Vector3(S.pos.x,(S.pos.y||0)+1.55,S.pos.z),hf=new THREE.Vector3(F.pos.x,(F.pos.y||0)+1.55,F.pos.z);let fallback=null;
+  for(const dOff of[0,0.28,-0.28,0.55,-0.55,0.85,-0.85,Math.PI,Math.PI+0.3,Math.PI-0.3,Math.PI+0.6,Math.PI-0.6])for(const rs of[1,0.82,1.2]){const p=dorbitPos(o,o.ang+dOff,o.r*rs,o.h,y0);
+    if(!dcamSeen(hs,p))continue;const c={dOff,rs};if(dcamSeen(hf,p))return c;if(!fallback)fallback=c;}
+  return fallback||{dOff:0,rs:1};}
+function dorbitPos(o,ang,r,h,y0){return new THREE.Vector3(o.mx+Math.cos(ang)*r,y0+h,o.mz+Math.sin(ang)*r);}
 function dialogCamera(dt){
   const {fc,a,b}=dcamPair(),kind=fc.shot||'ots';
-  if(DCAM.dlg!==dlg){DCAM.dlg=dlg;DCAM.key='';DCAM.side=b?dcamPickSide(a,b):1;}
-  const key=dlg.i+'|'+kind;
-  if(key!==DCAM.key)DCAM.ch=dcamSolve(kind,fc,a,b);
-  const sh=dcamBuild(DCAM.ch,fc,a,b);
-  if(key!==DCAM.key){// corte seco
-    DCAM.key=key;DCAM.t=0;DCAM.pos.copy(sh.pos);DCAM.look.copy(sh.look);DCAM.fov=sh.fov;camera.position.copy(sh.pos);lookCur.copy(sh.look);}
-  else{DCAM.t+=dt;const f=1-Math.exp(-dt*4);DCAM.pos.lerp(sh.pos,f);DCAM.look.lerp(sh.look,f);DCAM.fov=lerp(DCAM.fov,sh.fov,f);}
-  // aproximação lenta durante a fala (até 6%), dá vida sem chamar atenção
-  const push=Math.min(0.06,DCAM.t*0.012);camera.position.copy(DCAM.pos).lerp(DCAM.look,push);if(camera.position.y<0.4)camera.position.y=0.4;
-  lookCur.copy(DCAM.look);camera.lookAt(lookCur);
-  if(Math.abs(camera.fov-DCAM.fov)>0.05){camera.fov=DCAM.fov;camera.updateProjectionMatrix();}
+  if(!b){// monólogo: meio primeiro plano suave
+    const sh=dcamShot('close',fc,a,null,1,1);const f=1-Math.exp(-dt*3);if(DCAM.dlg!==dlg){DCAM.dlg=dlg;DCAM.pos.copy(sh.pos);DCAM.look.copy(sh.look);DCAM.fov=sh.fov;}
+    DCAM.pos.lerp(sh.pos,f);DCAM.look.lerp(sh.look,f);DCAM.fov=lerp(DCAM.fov,sh.fov,f);camera.position.copy(DCAM.pos);lookCur.copy(DCAM.look);camera.lookAt(lookCur);
+    if(Math.abs(camera.fov-DCAM.fov)>0.05){camera.fov=DCAM.fov;camera.updateProjectionMatrix();}DLIGHT.intensity=0;cineOn=true;camInit=false;return;}
+  const y0=Math.min(a.pos.y||0,b.pos.y||0),o=dorbitTarget(fc,a,b,kind);
+  if(DCAM.dlg!==dlg){DCAM.dlg=dlg;DCAM.side=dcamPickSide(a,b);const o2=dorbitTarget(fc,a,b,kind);DCAM.ang=o2.ang;DCAM.r=o2.r;DCAM.h=o2.h;DCAM.bias=o2.bias;DCAM.fov=o2.fov;DCAM.pull=0;dcamGather(a,b);DCAM.key='';}
+  const key=dlg.i+'|'+kind;if(key!==DCAM.key){DCAM.key=key;DCAM.t=0;dcamGather(a,b);DCAM.adj=dorbitAdjust(o,fc,a,b,y0);}
+  o.ang+=DCAM.adj.dOff;o.r*=DCAM.adj.rs;
+  DCAM.t+=dt;
+  // desliza: ângulo pelo caminho de fora (sem cruzar o eixo), raio/altura/lente amaciados
+  const da=wrapAng(o.ang-DCAM.ang),k=1-Math.exp(-dt*2.6);DCAM.ang+=da*k;DCAM.r+=(o.r-DCAM.r)*k;DCAM.h+=(o.h-DCAM.h)*k;DCAM.bias+=(o.bias-DCAM.bias)*k;DCAM.fov+=(o.fov-DCAM.fov)*k;
+  const S=o.S||fc.se||a,F=o.F||(S===a?b:a);
+  const look=new THREE.Vector3(lerp(F.pos.x,S.pos.x,DCAM.bias),y0+1.45,lerp(F.pos.z,S.pos.z,DCAM.bias));
+  let pos=dorbitPos(o,DCAM.ang,DCAM.r,DCAM.h,y0);
+  // parede/poste no caminho: encosta a câmera antes do obstáculo (amaciado) e abre a lente
+  const free=dcamClearWalls(look,pos.clone().sub(look).setLength(look.distanceTo(pos)+0.45).add(look)),want=free===Infinity?0:Math.max(1.2,free-0.5);
+  DCAM.pull+=(want-DCAM.pull)*(1-Math.exp(-dt*(want&&(!DCAM.pull||want<DCAM.pull)?6:2.5)));
+  let fov=DCAM.fov;if(DCAM.pull>0.05&&DCAM.pull<look.distanceTo(pos)){const full=look.distanceTo(pos);pos.sub(look).setLength(DCAM.pull).add(look);fov=Math.min(70,2*Math.atan(Math.tan(fov*Math.PI/360)*full/DCAM.pull)*180/Math.PI);}
+  if(pos.y<0.4)pos.y=0.4;
+  // leve aproximação durante a fala
+  pos.lerp(look,Math.min(0.05,DCAM.t*0.01));
+  camera.position.copy(pos);lookCur.copy(look);camera.lookAt(lookCur);if(Math.abs(camera.fov-fov)>0.05){camera.fov=fov;camera.updateProjectionMatrix();}
+  // luz de destaque em quem fala (narrador: nenhuma)
+  const pg=dlg.pages[dlg.i],spk=pg&&pg.who!=='narrador'?fc.se:null;
+  if(spk){const fx=pos.x-spk.pos.x,fz=pos.z-spk.pos.z,fl=Math.hypot(fx,fz)||1;DLIGHT.position.set(spk.pos.x+fx/fl*0.9,(spk.pos.y||0)+1.9,spk.pos.z+fz/fl*0.9);DLIGHT.intensity+=((indoor?0.9:0.7)-DLIGHT.intensity)*Math.min(1,dt*6);}
+  else DLIGHT.intensity+=(0-DLIGHT.intensity)*Math.min(1,dt*6);
   cineOn=true;camInit=false;}
 addEventListener('DOMContentLoaded',()=>{
   const base=updateCamera;
   updateCamera=function(dt){
     if(uiMode==='dialog'&&dlg&&!player.car&&typeof dlgFocus==='function'){dialogCamera(dt);return;}
-    if(DCAM.dlg){DCAM.dlg=null;DCAM.key='';}
+    if(DCAM.dlg){DCAM.dlg=null;DCAM.key='';}if(DLIGHT.intensity>0)DLIGHT.intensity=Math.max(0,DLIGHT.intensity-dt*3);
     return base.apply(this,arguments);};
 });

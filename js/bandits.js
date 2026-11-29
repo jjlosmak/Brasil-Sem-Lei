@@ -24,7 +24,7 @@ function selfDefense(){for(const p of peds){if((p.role==='guard'||p.role==='thug
 // ---------- policial a pé: bandidos primeiro ----------
 function copBandit(p){if(!p.cop||p.down>0||p.cop.map!==curMap||indoor)return null;
   if(p.bTarget&&banditOutside(p.bTarget))return p.bTarget;p.bTarget=null;
-  let best=null,bd=BANDIT.radius;for(const b of peds){if(!banditOutside(b))continue;if(b.claim&&b.claim!==p&&peds.includes(b.claim)&&b.neutral)continue;
+  let best=null,bd=BANDIT.radius;for(const b of peds){if(!banditOutside(b))continue;if(b.neutral&&!(b.ko&&T-b.koAt<90))continue;if(!b.neutral&&!b.alert&&wanted===0&&T>policeAlertUntil)continue;if(b.claim&&b.claim!==p&&peds.includes(b.claim)&&b.neutral)continue;
     const d=Math.hypot(b.pos.x-p.pos.x,b.pos.z-p.pos.z);if(d<bd){bd=d;best=b;}}
   if(best){p.bTarget=best;if(best.neutral)best.claim=p;}return best;}
 function copVsBandit(p,b,dt,near){const c=p.cop,dx=b.pos.x-p.pos.x,dz=b.pos.z-p.pos.z,d=Math.hypot(dx,dz)||0.01;let sp=0,pose='none',run=false;
@@ -53,7 +53,7 @@ function carsVsBandits(){for(const v of vehicles){if(!v.police||!v.driver||v.dea
   for(const b of peds){if(!banditOutside(b))continue;if(Math.hypot(b.pos.x-v.pos.x,b.pos.z-v.pos.z)<24){if(typeof policeCarShot==='function')policeCarShot(v);else dismountPolice(v);break;}}}}
 // ---------- nocauteado some depois de um tempo, se a polícia não vier ----------
 function koCleanup(){for(const b of peds.slice()){if(!(isBandit(b)||b.copKO)||!b.ko||b.arrested||b.gone)continue;if(b.copKO){if(T-b.koAt>40&&focusDist(b.pos.x,b.pos.z)>25){b.gone=true;smokePuff(b.pos.x,0.6,b.pos.z,0.4);removePed(b);}continue;}
-  const copsNear=peds.some(c=>c.role==='cop'&&c.down<=0&&Math.hypot(c.pos.x-b.pos.x,c.pos.z-b.pos.z)<60);if(copsNear&&!b.interior)continue;
+  const copsNear=T-b.koAt<90&&peds.some(c=>c.role==='cop'&&c.down<=0&&Math.hypot(c.pos.x-b.pos.x,c.pos.z-b.pos.z)<60);if(copsNear&&!b.interior)continue;
   if(T-b.koAt>BANDIT.koLife&&(b.interior?indoor!==b.interior:focusDist(b.pos.x,b.pos.z)>8)){b.gone=true;smokePuff(b.pos.x,0.6,b.pos.z,0.4);removePed(b);}}}
 addEventListener('DOMContentLoaded',()=>{
   const kp=knockPed;knockPed=function(p){const r=kp.apply(this,arguments);if(p&&(p.role==='guard'||p.role==='thug'))koBandit(p);if(p&&p.copKO){p.down=1e9;p.neutral=true;}return r;};

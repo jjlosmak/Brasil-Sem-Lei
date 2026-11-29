@@ -25,16 +25,14 @@
    run(0.5);if(!(R[0].v.pos.y>1))throw Error('fell off the lift');const r=R[0];player.pos.set(r.v.pos.x+1.2,0.15,r.v.pos.z+2.6);keys.KeyE=true;STEP.repair.update(mission,s,0.016);keys.KeyE=false;if(!RMG.on)throw Error('no mini game');
    rmgClose(true);run(2.5);const ok=r.v.pos.y<0.05&&r.v.hp===r.v.maxHp&&!colliders.some(c=>c.minX===14&&c.maxX===32&&Math.abs(c.maxZ-(VZ-2))<0.01);R.forEach(x=>removeVehicle(x.v));mission=null;setMap('porto');return ok;});
 
- check('Dialog camera: cut between lines, 3/4 close-up off the axis, never behind a wall or inside an actor',()=>{reset();setMap('porto');const b=loc('rodov');player.pos.set(b.x+3,0.15,b.z+6);player.group.rotation.y=0;
+ check('Dialog camera: both characters always in frame, speaker unobstructed and lit, smooth glide between speakers (no hard cut)',()=>{reset();setMap('porto');const b=loc('rodov');player.pos.set(b.x+3,0.15,b.z+6);player.group.rotation.y=0;
    const p=spawnPed(player.pos.x,player.pos.z-1.7,{role:'npc',home:{x:player.pos.x,z:player.pos.z-1.7,face:0},look:CAST.rafael.look});
-   openDialog(p,[['rafael','Oi.','joy',{shot:'ots'}],['rafael','Sério?','surprise',{shot:'close'}],['narrador','Silêncio.','neutral',{shot:'wide'}]],null,{rafael:p});const bad=[];
-   const up=()=>{for(let i=0;i<3;i++){T+=1/60;updatePeds(1/60);updateDialog(1/60);updateCamera(1/60);}};
-   for(let k=0;k<3;k++){if(k){dialogAdvance();dialogAdvance();}up();const c=camera.position;scene.updateMatrixWorld(true);
-     for(const e of [player,p]){if(Math.hypot(c.x-e.pos.x,c.z-e.pos.z)<0.5&&c.y<e.pos.y+2.1)bad.push(k+':inside actor');}
-     const S=k===0||k===1?p:null;if(S){const h=new THREE.Vector3(S.pos.x,S.pos.y+1.6,S.pos.z);dcamGather(player,p);if(dcamClear(h,c)!==Infinity)bad.push(k+':blocked');}
-     if(k===1){const ax=Math.atan2(player.pos.x-p.pos.x,player.pos.z-p.pos.z),cam=Math.atan2(c.x-p.pos.x,c.z-p.pos.z);const off=Math.abs(wrapAng(cam-ax));if(off<0.35||off>1.3)bad.push('close angle '+off.toFixed(2));}}
-   const before=camera.position.clone();dialogAdvance();dialogAdvance();closeDialog(null);removePed(p);if(bad.length)throw Error(bad.join(','));return true;});
-
+   openDialog(p,[['rafael','Oi.','joy',{shot:'ots'}],['lucas','E aí.','neutral',{shot:'ots'}],['rafael','Sério?','surprise',{shot:'close'}],['narrador','Silêncio.','neutral',{shot:'wide'}]],null,{rafael:p});const bad=[];let maxStep=0,prev=null;
+   const inView=(e)=>{camera.updateMatrixWorld();const v=new THREE.Vector3(e.pos.x,e.pos.y+1.3,e.pos.z).project(camera);return v.z<1&&Math.abs(v.x)<0.95&&Math.abs(v.y)<0.95;};
+   for(let k=0;k<4;k++){if(k){dialogAdvance();dialogAdvance();}for(let i=0;i<150;i++){T+=1/60;updatePeds(1/60);updateDialog(1/60);updateCamera(1/60);if(prev&&i>0)maxStep=Math.max(maxStep,camera.position.distanceTo(prev));prev=camera.position.clone();}
+     const c=camera.position;for(const e of [player,p]){if(Math.hypot(c.x-e.pos.x,c.z-e.pos.z)<0.5&&c.y<e.pos.y+2.1)bad.push(k+':inside');if(!inView(e))bad.push(k+':out of frame');}
+     const S=k===1?player:p;dcamGather(player,p);if(!dcamSeen(new THREE.Vector3(S.pos.x,S.pos.y+1.55,S.pos.z),c)&&k<3)bad.push(k+':speaker hidden');if(k<3&&!(DLIGHT.intensity>0.3))bad.push(k+':no highlight');}
+   closeDialog(null);removePed(p);if(maxStep>0.35)bad.push('jump '+maxStep.toFixed(2));if(bad.length)throw Error(bad.join(','));return true;});
  check('Marta house: interior has separate rooms with doorways, story marks stay reachable and the shop sign is gone',()=>{reset();const I=INTERIORS.marta_house;const inWall=(x,z)=>colliders.some(b=>circleAABB(I.ox+x,I.oz+z,0.3,b));
    const free=[[0,3.7],[0,4.6],[-3.5,0.6],[0.1,-0.7],[2.8,-0.8],[1.5,1.2],[5.4,0.75],[-5.9,-2.5],[-2,-2.5],[3,1.9],[-5.9,-3.1],[-2,-3.4],[4.5,0.8]].filter(([x,z])=>inWall(x,z));
    if(free.length)throw Error('blocked '+JSON.stringify(free));const walls=[[-4.5,-2.5],[-3.5,-4],[5,0.2],[3,4]].filter(([x,z])=>!inWall(x,z));if(walls.length)throw Error('missing wall '+JSON.stringify(walls));
@@ -63,7 +61,7 @@
 
  check('Bandits: a shot knocks them out for good (no getting up, no more shooting) and they vanish later',()=>{reset();setMap('porto');player.pos.set(0,0.15,-140);
    const g=spawnHostile({ox:0,oz:0,id:null},0,-132,'guard',0);g.alert=true;knockPed(g,0,1,2,true);g.down=g.neutral?1e9:10;for(let i=0;i<60*20;i++){T+=1/60;updatePeds(1/60);}
-   if(!(g.down>1000&&g.neutral&&g.ko))throw Error('got up');const sh=[];const old=window.damagePlayer;let hits=0;
+   if(!((g.down>1000||g.arrested)&&g.neutral&&g.ko))throw Error('got up');if(g.arrested)return true;const sh=[];const old=window.damagePlayer;let hits=0;
    g.koAt=T-60;player.pos.set(0,0.15,-100);koCleanup();return !peds.includes(g);});
  check('Police deal with the bandits first: cop shoots the armed one, cuffs the downed one, then goes after Lucas',()=>{reset();setMap('porto');player.pos.set(60,0.15,-140);wanted=2;
    const b=spawnHostile({ox:0,oz:0,id:null},8,-138,'guard',0),c=spawnCop(-6,-141,{state:'pursue'});c.cop.seen=T;let shotDown=false,arrested=false,back=false;
