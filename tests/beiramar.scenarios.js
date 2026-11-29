@@ -3,8 +3,8 @@
  function reset(){paused=false;setWeather(0);Wc.rain=0;if(player.car)exitCar();mission=null;story=42;wanted=0;uiMode=null;indoor=null;setMap('porto');player.hp=100;player.down=0;player.vel.set(0,0,0);player.pos.set(0,0.15,-140);tod=11;
    vehicles.slice().forEach(v=>{if(v!==player.car&&avIn(v.pos.x,v.pos.z))removeVehicle(v);});}
  const run=(sec,fn,dt)=>{dt=dt||1/30;for(let i=0;i<sec/dt;i++){T+=dt;step(dt);if(fn&&fn())return true;}return false;};
- check('Beira-Mar: pista no nível da rua, canteiro e calçadas 15 cm acima, retornos abertos',()=>{
-   const road=[groundY(133.75,200),groundY(146.25,300),groundY(140,151)],side=[groundY(140,200),groundY(126,200),groundY(160,200)],gap=groundY(140,AVB.RET[0]);
+ check('Beira-Mar: pista no nível da rua fora das travessias, canteiro e calçadas 15 cm acima, retornos abertos',()=>{
+   const road=[groundY(133.75,194),groundY(146.25,300),groundY(140,151)],side=[groundY(140,200),groundY(126,200),groundY(160,200)],gap=groundY(140,AVB.RET[0]);
    if(road.some(y=>Math.abs(y)>0.01))throw Error('pista '+road);if(side.some(y=>Math.abs(y-0.15)>0.01))throw Error('canteiro/calçada '+side);return Math.abs(gap)<0.01;});
  check('Beira-Mar: carro desce, faz o retorno pelo canteiro e volta, sem usar o corredor de ônibus',()=>{reset();
    for(const ret of AVB.RET){const G=malhaNode(140,140),v=spawnVehicle({x:140-LANE,z:128,heading:Math.PI,mode:'civ',type:'sedan',fixed:true,A:malhaNode(140,84),B:G,wp:[]});avStartTrip(v,ret);
