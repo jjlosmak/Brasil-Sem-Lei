@@ -20,7 +20,7 @@ function say(ent,text,dur){if(!ent||!text)return;text=stripEmoji(text);if(!text)
   b.ent=ent;b.el.textContent=text;b.t=dur||2.6;b.el.style.display='block';}
 function updateBubbles(dt){for(const b of bubbles){if(b.t<=0)continue;b.t-=dt;const e=b.ent,p=e.pos||(e.group&&e.group.position);
     if(b.t<=0||!p||(e.group&&!e.group.visible&&!e.mesh)){b.t=0;b.el.style.display='none';continue;}
-    V1.set(p.x,p.y+(e.mesh?2.6:2.45),p.z);const d=V1.distanceTo(camera.position);projetarEntidade(V1);
+    V1.set(p.x,p.y+(e.mesh?2.6:2.45),p.z);const d=V1.distanceTo(camera.position);projetarEntidade(V1,e.group||e.mesh);
     if(V1.z>1||d>45){b.el.style.display='none';continue;}
     b.el.style.display='block';b.el.style.left=((V1.x*0.5+0.5)*innerWidth)+'px';b.el.style.top=((-V1.y*0.5+0.5)*innerHeight)+'px';b.el.style.opacity=Math.min(1,b.t*3)*(d>30?0.7:1);}}
 

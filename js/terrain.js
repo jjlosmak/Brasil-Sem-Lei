@@ -106,6 +106,26 @@ function terrPlanLocal(){
 // ---------- texturas ----------
 function terrTex(draw,n){const c=document.createElement('canvas');c.width=c.height=n||64;const g=c.getContext('2d');draw(g,c.width,terrRand(n*7+draw.length));const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearFilter;return t;}
 function blob(g,cx,cy,r,R,k){g.beginPath();for(let i=0;i<=24;i++){const a=i/24*Math.PI*2,rr=r*(1-k+R()*k*2);i?g.lineTo(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr):g.moveTo(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr);}g.closePath();g.fill();}
+function terrDecalPiso(root,list,mat,scale,order,clearance){
+  if(!list.length)return null;
+  const grid=new THREE.PlaneGeometry(1,1,4,4).rotateX(-Math.PI/2);
+  const points=grid.attributes.position,tex=grid.attributes.uv;
+  const pos=[],uv=[],index=[];
+  for(const f of list){
+    const [w,d,rot]=scale(f),co=Math.cos(rot),si=Math.sin(rot),offset=pos.length/3;
+    for(let i=0;i<points.count;i++){
+      const u=points.getX(i)*w,v=points.getZ(i)*d,x=f.x+u*co+v*si,z=f.z-u*si+v*co;
+      pos.push(x,TERR.base(x,z)+clearance(f),z);
+      uv.push(tex.getX(i),tex.getY(i));
+    }
+    for(const i of grid.index.array)index.push(i+offset);
+  }
+  grid.dispose();
+  const geo=new THREE.BufferGeometry();
+  geo.setIndex(index);geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.computeVertexNormals();
+  const mesh=new THREE.Mesh(geo,mat);mesh.renderOrder=order;mesh.receiveShadow=true;root.add(mesh);return mesh;
+}
 function terrBuild(){if(TERR.built||typeof ROADS==='undefined')return;TERR.built=true;const PG=(typeof portoGroup!=='undefined'&&portoGroup)||scene;
   const holeT=terrTex((g,n,R)=>{g.fillStyle='rgba(70,66,60,0.9)';blob(g,32,32,30,R,0.18);g.fillStyle='rgba(28,26,24,1)';blob(g,32,32,22,R,0.22);g.fillStyle='rgba(12,11,10,1)';blob(g,33,33,13,R,0.3);
     g.fillStyle='rgba(110,104,92,0.9)';for(let i=0;i<14;i++){g.fillRect(8+R()*48,8+R()*48,2,2);}});
@@ -144,8 +164,9 @@ function terrBuild(){if(TERR.built||typeof ROADS==='undefined')return;TERR.built
     many(root,own(TERR.cracks),matCrack,f=>height(f)+.046,f=>[f.s,f.s*.6,f.rot],2);
     const holes=own(TERR.holes);
     const holeScale=(f,k)=>[f.length*k,f.r*k,Math.atan2(-f.tz,f.tx)];
-    many(root,holes,matHole,f=>height(f)+.049,f=>holeScale(f,2.25),3);
-    const puddles=many(root,holes,TERR.puddleMat,f=>height(f)+.051,f=>holeScale(f,1.5),4);
+    const clearance=f=>root===PG&&!ladIn(f.x,f.z)?.011:.047;
+    terrDecalPiso(root,holes,matHole,f=>holeScale(f,2.25),3,clearance);
+    const puddles=terrDecalPiso(root,holes,TERR.puddleMat,f=>holeScale(f,1.5),4,f=>clearance(f)+.002);
     if(puddles){puddles.visible=false;TERR.puddles.push(puddles);}
     many(root,own(TERR.walks.filter(w=>!w.raise)),matWalk,()=>.158,f=>[f.s,f.s,f.rot],2);
   }

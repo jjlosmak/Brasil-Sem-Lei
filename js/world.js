@@ -328,6 +328,7 @@ function construirPraçaPorto(){
   const a=start+HRW,b=end-HRW,mid=(a+b)/2,L=b-a;
   addMesh(worldBox(16,.155,L,2),MAT.paver,x,.0775,mid,false);
   parkRects.push([x-8,a,16,L]);
+  registrarPisoPorto(x-8,x+8,a,b,()=>.155);
   for(const z of [a+.9,b-.9]){
     for(let i=-7.2;i<=7.3;i+=1.45){
       inst(MAT.stone,x+i,.48,z,.27,.69,.27);
@@ -349,7 +350,9 @@ function addPark(cx,cz){addMesh(worldBox(32,0.1,32,2),MAT.grass,cx,0.2,cz,false)
   colliders.push(aabb(cx,cz,3.2));
   for(let i=0;i<10;i++){let x,z;do{x=rr(-14,14);z=rr(-14,14);}while(Math.abs(x)<4||Math.abs(z)<4);tree(cx+x,cz+z);}
   bench(cx-7,cz-2.6,false,Math.PI);bench(cx+7,cz-2.6,false,Math.PI);bench(cx-7,cz+2.6,false,0);bench(cx+7,cz+2.6,false,0);
-  parkRects.push([cx-16,cz-16,32,32]);}
+  parkRects.push([cx-16,cz-16,32,32]);
+  registrarPisoPorto(cx-16,cx+16,cz-16,cz+16,()=>.27);
+  registrarPisoPorto(cx-1.5,cx+1.5,cz-16,cz+16,()=>.275);}
 
 function blockFurniture(cx,cz,bi,sp){
   const E=[{n:'N',f:t=>[cx+t,cz-19.2]},{n:'S',f:t=>[cx+t,cz+19.2]},{n:'W',f:t=>[cx-19.2,cz+t]},{n:'E',f:t=>[cx+19.2,cz+t]}];

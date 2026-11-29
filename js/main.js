@@ -87,7 +87,8 @@ function updatePlayer(dt){
   for(const pr of props){if(pr.state!=='idle')continue;const dx=player.pos.x-pr.home.x,dz=player.pos.z-pr.home.z;if(Math.abs(dx)>1.2||Math.abs(dz)>1.2)continue;const d=Math.hypot(dx,dz),r=pr.r+0.35;if(d<r&&d>0.001){player.pos.x+=dx/d*(r-d);player.pos.z+=dz/d*(r-d);}}
   if(!indoor){const B=boundFor(player.pos.x,player.pos.z);if(B){player.pos.x=clamp(player.pos.x,B.minX,B.maxX);player.pos.z=clamp(player.pos.z,B.minZ,B.maxZ);}}
   const gy=groundY(player.pos.x,player.pos.z)+(player.down>0?0.15:0),wasGround=player.onGround;
-  if(player.pos.y<=gy){player.pos.y=gy;if(!wasGround&&vy<-5)player.land=Math.min(1,-vy/14);player.vel.y=0;player.onGround=true;}else if(player.pos.y>gy+0.2)player.onGround=false;
+  const steppedDown=wasGround&&vy<=0&&player.down<=0&&player.getup<=0&&player.pos.y-gy<=.19;
+  if(player.pos.y<=gy||steppedDown){player.pos.y=gy;if(!wasGround&&vy<-5)player.land=Math.min(1,-vy/14);player.vel.y=0;player.onGround=true;}else if(player.pos.y>gy+0.2)player.onGround=false;
   const hs=Math.hypot(player.vel.x,player.vel.z);
   if(player.faceT>0)player.faceT-=dt;if(player.act>0)player.act=Math.max(0,player.act-dt/player.actDur);
   if(player.hitPending>0){player.hitPending-=dt;if(player.hitPending<=0)meleeHit();}

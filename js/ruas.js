@@ -47,10 +47,45 @@ function ruaNear(x,z){
 function ruaReserva(x,z,margin=0){
   const p=ruaNear(x,z);return p&&p.dist<p.road.width/2+margin;
 }
+const PISOS_PORTO=new Map(),PISO_CELULA=5;
+function registrarPisoPorto(minX,maxX,minZ,maxZ,altura){
+  const area={minX,maxX,minZ,maxZ,altura};
+  for(let i=Math.floor(minX/PISO_CELULA);i<=Math.floor(maxX/PISO_CELULA);i++)
+    for(let j=Math.floor(minZ/PISO_CELULA);j<=Math.floor(maxZ/PISO_CELULA);j++){
+      const key=i+','+j;
+      if(!PISOS_PORTO.has(key))PISOS_PORTO.set(key,[]);
+      PISOS_PORTO.get(key).push(area);
+    }
+}
+function registrarPisoPoligonal(geometry,ox=0,oy=0,oz=0){
+  const points=geometry.attributes.position,index=geometry.index.array;
+  for(let i=0;i<index.length;i+=3){
+    const a=index[i],b=index[i+1],c=index[i+2];
+    const ax=points.getX(a)+ox,az=points.getZ(a)+oz,ay=points.getY(a)+oy;
+    const bx=points.getX(b)+ox,bz=points.getZ(b)+oz,by=points.getY(b)+oy;
+    const cx=points.getX(c)+ox,cz=points.getZ(c)+oz,cy=points.getY(c)+oy;
+    const abx=bx-ax,abz=bz-az,acx=cx-ax,acz=cz-az,det=abx*acz-abz*acx;
+    if(Math.abs(det)<1e-8)continue;
+    registrarPisoPorto(Math.min(ax,bx,cx),Math.max(ax,bx,cx),Math.min(az,bz,cz),Math.max(az,bz,cz),(x,z)=>{
+      const px=x-ax,pz=z-az,u=(px*acz-pz*acx)/det,v=(abx*pz-abz*px)/det;
+      return u>=-1e-5&&v>=-1e-5&&u+v<=1.00001?ay+u*(by-ay)+v*(cy-ay):-Infinity;
+    });
+  }
+}
+function pisoPorto(x,z,base){
+  const local=PISOS_PORTO.get(Math.floor(x/PISO_CELULA)+','+Math.floor(z/PISO_CELULA));
+  if(!local)return base;
+  let y=base;
+  for(const p of local){
+    if(x>=p.minX-1e-6&&x<=p.maxX+1e-6&&z>=p.minZ-1e-6&&z<=p.maxZ+1e-6)
+      y=Math.max(y,p.altura(x,z));
+  }
+  return y;
+}
 function ruaNaturalBase(x,z,base){
   const cx=BLOCKC[Math.round((x+112)/56)],cz=BLOCKC[Math.round((z+112)/56)];
   const edge=Math.max(Math.abs(x-cx),Math.abs(z-cz));
-  if(edge<17&&RUAS_LOTES.has(cx+','+cz))return .012;
+  if(edge<=20&&RUAS_LOTES.has(cx+','+cz))return .011;
   if(x<-120&&x>-205&&z>VZ-107&&z<VZ+15){
     const west=clamp((x+205)/19,0,1),east=clamp((-120-x)/32,0,1);
     const rise=clamp((VZ+5-z)*.117,0,11.8);
@@ -60,6 +95,7 @@ function ruaNaturalBase(x,z,base){
 }
 function ruaBase(x,z,base){
   base=ruaNaturalBase(x,z,base);
+  if(z>-4000&&z<4000&&x<2500)return pisoPorto(x,z,base);
   const p=ruaNear(x,z);if(!p)return base;
   const half=p.road.width/2;
   if(p.dist<=half||(p.road.end&&p.dist<p.road.width*.72&&p.atEnd))return p.y;
@@ -155,6 +191,7 @@ function ruaRibbon(road,group,mat,side=0,shoulder){
   geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   geo.computeVertexNormals();
   const mesh=new THREE.Mesh(geo,shoulder?[mat,shoulder]:mat);mesh.receiveShadow=true;group.add(mesh);
+  if(road.map==='porto')registrarPisoPoligonal(geo);
 }
 function ruaSign(group,road,i,side,label,bg,reverse=false){
   const {p,tx,tz}=ruaFrame(road,i),offset=side*(road.width/2+0.95);
@@ -171,7 +208,9 @@ function ruaSidewalks(group){
       for(let i=-18.5;i<=18.5;i+=1){
         const u=x+dx*18.5-dz*i,v=z+dz*18.5+dx*i;
         if(ruaReserva(u,v,.8))continue;
-        inst(MAT.sidewalk,u,.078,v,Math.abs(dx)?3:1.01,.15,Math.abs(dz)?3:1.01,false);
+        const w=Math.abs(dx)?3:1.01,d=Math.abs(dz)?3:1.01;
+        inst(MAT.sidewalk,u,.078,v,w,.15,d,false);
+        registrarPisoPorto(u-w/2,u+w/2,v-d/2,v+d/2,()=>.153);
       }
     }
   }
@@ -180,6 +219,7 @@ function ruaCircle(group,road,material){
   const p=road.points[road.points.length-1],radius=road.width*.72;
   const geo=new THREE.CircleGeometry(radius,24).rotateX(-Math.PI/2);
   const m=new THREE.Mesh(geo,material);m.position.set(p.x,p.y+.022,p.z);m.receiveShadow=true;group.add(m);
+  if(road.map==='porto')registrarPisoPoligonal(geo,p.x,m.position.y,p.z);
   const {tx,tz}=ruaFrame(road,road.points.length-1);
   for(const side of [-2.4,-1.2,0,1.2,2.4]){
     const x=p.x+tx*(radius+.55)-tz*side,z=p.z+tz*(radius+.55)+tx*side;

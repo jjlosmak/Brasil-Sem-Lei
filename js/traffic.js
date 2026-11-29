@@ -10,11 +10,11 @@
 const TRAFFIC={shotAt:-99,sx:0,sz:0};
 const vLen=v=>(v.parts&&v.parts.L)||4.2;
 const vHalfW=v=>(['bus','truck','rodoviario','micro','lixo','caminhao','basculante','cegonha','tanque','betoneira'].includes(v.type)||vLen(v)>7)?1.45:1.05;
-function trafficGap(v,panic){const fx=-Math.sin(v.heading),fz=-Math.cos(v.heading),Lv=vLen(v)/2,range=12+Math.abs(v.speed)*2.2,wv=vHalfW(v);let gap=1e9;
+function trafficGap(v,panic,heading=v.heading){const fx=-Math.sin(heading),fz=-Math.cos(heading),Lv=vLen(v)/2,range=12+Math.abs(v.speed)*2.2,wv=vHalfW(v);let gap=1e9;
   for(const o of vehicles){if(o===v||o.dead&&o.burn<=0&&false)continue;const rx=o.pos.x-v.pos.x,rz=o.pos.z-v.pos.z;if(Math.abs(rx)>range+10||Math.abs(rz)>range+10)continue;
     const ah=rx*fx+rz*fz,Lo=vLen(o)/2;if(ah<=0||ah>range+Lo+Lv)continue;const lat=Math.abs(rx*fz-rz*fx);
     // largura do outro conforme o ângulo dele em relação a nós
-    const da=Math.abs(Math.sin(wrapAng(o.heading-v.heading))),wo=vHalfW(o)*(1-da)+Lo*da;if(lat<wo+wv+(panic?0:0.25))gap=Math.min(gap,ah-Lo*(1-da)-vHalfW(o)*da-Lv);}
+    const da=Math.abs(Math.sin(wrapAng(o.heading-heading))),wo=vHalfW(o)*(1-da)+Lo*da;if(lat<wo+wv+(panic?0:0.25))gap=Math.min(gap,ah-Lo*(1-da)-vHalfW(o)*da-Lv);}
   const ped=(x,z,r)=>{const rx=x-v.pos.x,rz=z-v.pos.z,ah=rx*fx+rz*fz;if(ah<=0||ah>range+Lv)return;if(Math.abs(rx*fz-rz*fx)<wv+r)gap=Math.min(gap,ah-Lv-r);};
   if(!player.car&&!indoor)ped(player.pos.x,player.pos.z,0.6);
   if(!panic)for(const p of peds)if(p.down<=0&&!p.inside&&!p.inCar&&Math.abs(p.pos.x-v.pos.x)<range+4&&Math.abs(p.pos.z-v.pos.z)<range+4)ped(p.pos.x,p.pos.z,0.5);
@@ -40,29 +40,83 @@ function pickAway(v,opts){if(!(v.panic>0)||T-TRAFFIC.shotAt>20)return mpick(opts
 function lightStop(v,ts){if(regionOf(v.pos.x,v.pos.z)!=='porto'||v.panic>0)return ts;const fx=-Math.sin(v.heading),fz=-Math.cos(v.heading),ew=Math.abs(fx)>Math.abs(fz),st=lightState(ew?'EW':'NS');v.atLight=false;if(st==='G')return ts;
   for(const n of NODES){const rx=n.x-v.pos.x,rz=n.z-v.pos.z,s=rx*fx+rz*fz;if(s<13||s>36||Math.abs(rx*fz-rz*fx)>6)continue;if(st==='R'||s>19){ts=Math.min(ts,Math.max(0,(s-15-vLen(v)/2+2.1)*1.1));v.atLight=s<20+vLen(v)/2;}break;}
   return ts;}
-function unstick(v,dt,ts){// parado atrás de algo que não sai: contorna; só vira fantasma depois de muito tempo
-  if(ts<0.5&&Math.abs(v.speed)<0.6&&!v.atLight){v.wait=(v.wait||0)+dt;if(v.wait>7&&!(v.side>0)){v.side=3.5;v.sideDir=1;}if(v.wait>25){v.ghost=2;v.wait=0;}}else if(Math.abs(v.speed)>2)v.wait=0;}
+function driveTraffic(v,target,angle,dt){
+  // Frear até parar mantém o carro na fila, sem alternar a cada quadro entre ré e aceleração.
+  const stop=target<.25&&Math.abs(v.speed)<.6;
+  if(stop)v.speed=0;
+  driveCar(v,stop?0:clamp((target-v.speed)*.5,-1,1),clamp(angle*2.5,-1,1),stop,dt);
+}
+function safeGridDetour(v){
+  const a=NODES[v.A],b=NODES[v.B];
+  if(!a||!b)return null;
+  const fx=Math.sign(b.x-a.x),fz=Math.sign(b.z-a.z),nx=-fz,nz=fx;
+  const remaining=(b.x-v.pos.x)*fx+(b.z-v.pos.z)*fz;
+  const progress=(v.pos.x-a.x)*fx+(v.pos.z-a.z)*fz;
+  if(progress<12||remaining<20)return null;
+  const x=v.pos.x+fx*8+nx*3.5,z=v.pos.z+fz*8+nz*3.5;
+  const goalHeading=Math.atan2(v.pos.x-x,v.pos.z-z),width=vHalfW(v)+.2;
+  const dx=x-v.pos.x,dz=z-v.pos.z,len=Math.hypot(dx,dz);
+  for(const t of [.25,.5,.75,1])for(const side of [-width,width]){
+    if(!isRoad(v.pos.x+dx*t-dz/len*side,v.pos.z+dz*t+dx/len*side))return null;
+  }
+  if(trafficGap(v,false,goalHeading)<10)return null;
+  return {x,z,expires:T+5};
+}
+function unstick(v,dt,ts){
+  if(ts>=.5||Math.abs(v.speed)>=.6||v.atLight){v.wait=0;return;}
+  v.wait=(v.wait||0)+dt;
+  if(v.wait<4||v.mode!=='civ'||v.hill||v.fleeing||v.panic>0||v.trafficDetour)return;
+  v.trafficDetour=safeGridDetour(v);
+  v.wait=0;
+}
+function pontosDeCurva(prev,A,B,lane){
+  const a=NODES[prev],b=NODES[A],c=NODES[B];
+  if(!a||!b||!c||prev===B)return [];
+  const ix=Math.sign(b.x-a.x),iz=Math.sign(b.z-a.z),ox=Math.sign(c.x-b.x),oz=Math.sign(c.z-b.z);
+  if(ix===ox&&iz===oz)return [];
+  const center={x:b.x-(iz+oz)*lane,z:b.z+(ix+ox)*lane};
+  const entry={x:b.x-ix*7-iz*lane,z:b.z-iz*7+ix*lane};
+  const exit={x:b.x+ox*7-oz*lane,z:b.z+oz*7+ox*lane};
+  return [.38,.72].map(t=>{
+    const u=1-t;
+    return {x:u*u*entry.x+2*u*t*center.x+t*t*exit.x,z:u*u*entry.z+2*u*t*center.z+t*t*exit.z};
+  });
+}
 function aiCiv(v,dt){
-  if(!v.wp||!v.wp.length){const prev=v.A;v.A=v.B;const opts=NODES[v.A].n.filter(n=>n!==prev);v.B=pickAway(v,opts.length?opts:NODES[v.A].n);v.wp=[segPt(v.A,v.B,v.lane,false),segPt(v.A,v.B,v.lane,true)];
+  if(!v.wp||!v.wp.length){const prev=v.A;v.A=v.B;const opts=NODES[v.A].n.filter(n=>n!==prev);v.B=pickAway(v,opts.length?opts:NODES[v.A].n);v.wp=pontosDeCurva(prev,v.A,v.B,v.lane).concat(segPt(v.A,v.B,v.lane,false),segPt(v.A,v.B,v.lane,true));
     const a=NODES[prev],b=NODES[v.A],c=NODES[v.B];v.turnL=false;if(a&&b&&c){const h1=Math.atan2(b.x-a.x,b.z-a.z),h2=Math.atan2(c.x-b.x,c.z-b.z);v.turnL=wrapAng(h2-h1)>0.5;}}
-  let t=v.wp[0];if(v.side>0){v.side-=dt;const fx=-Math.sin(v.heading),fz=-Math.cos(v.heading);t={x:t.x-fz*2.6*v.sideDir,z:t.z+fx*2.6*v.sideDir};}// contorno pela esquerda
-  const dx=t.x-v.pos.x,dz=t.z-v.pos.z,dist=Math.hypot(dx,dz);
-  if(dist<3.2&&!(v.side>0)){v.wp.shift();return aiCiv(v,dt);}
-  const diff=wrapAng(Math.atan2(-dx,-dz)-v.heading),heavy=vHalfW(v)>1.2;
-  let ts=v.wp.length===2?6.5:(heavy?9:11.5);if(Math.abs(diff)>0.6)ts=Math.min(ts,heavy?4:5);
+  const detour=v.trafficDetour;
+  if(detour&&(T>detour.expires||Math.hypot(detour.x-v.pos.x,detour.z-v.pos.z)<1.5))v.trafficDetour=null;
+  const t=v.trafficDetour||v.wp[0],dx=t.x-v.pos.x,dz=t.z-v.pos.z,dist=Math.hypot(dx,dz);
+  if(dist<(v.wp.length>2?1.8:3.2)&&!v.trafficDetour){v.wp.shift();return aiCiv(v,dt);}
+  const heading=Math.atan2(-dx,-dz),diff=wrapAng(heading-v.heading),heavy=vHalfW(v)>1.2;
+  let ts=v.wp.length>1?6.5:(heavy?9:11.5);if(Math.abs(diff)>0.6)ts=Math.min(ts,heavy?4:5);
   const panic=v.panic>0;
   if(v.fleeing)ts=Math.abs(diff)>0.6?9:(v.fleeSpeed||19);
   else if(panic){v.panic-=dt;ts=Math.abs(diff)>0.6?9:17;}
   else{const a=NODES[v.A],b=NODES[v.B];if(a&&b){const sx=Math.sign(b.x-a.x),sz=Math.sign(b.z-a.z),s=(b.x-v.pos.x)*sx+(b.z-v.pos.z)*sz,st=lightState(sz!==0?'NS':'EW');
       if(st!=='G'&&s>13&&s<36&&(st==='R'||s>19))ts=Math.min(ts,Math.max(0,(s-15)*1.1));v.atLight=st!=='G'&&s>13&&s<20;}}
   if(v.ghost>0)v.ghost-=dt;
-  else if(!v.fleeing){const gap=trafficGap(v,panic);if(gap<1e9)ts=Math.min(ts,Math.max(0,(gap-(panic?1.2:2.6))*(panic?1.5:0.95)));
+  else if(!v.fleeing){const gap=trafficGap(v,panic,v.trafficDetour?heading:v.heading);if(gap<1e9)ts=Math.min(ts,Math.max(0,(gap-(panic?1.2:2.6))*(panic?1.5:0.95)));
     if(!panic&&ts>0.5&&trafficYield(v))ts=Math.min(ts,Math.max(0,Math.abs(v.speed)-3));
     unstick(v,dt,ts);}
   ts=Math.min(ts,terrBumpAhead(v));
-  driveCar(v,clamp((ts-v.speed)*0.5,-1,1),clamp(diff*2.5,-1,1),false,dt);}
-function aiRoute(v,dt){const r=v.route,t=r[v.ri%r.length],dx=t.x-v.pos.x,dz=t.z-v.pos.z,d=Math.hypot(dx,dz);
-  if(d<(v.ruaLocal?2.35:4)){v.ri=(v.ri+1)%r.length;return;}const diff=wrapAng(Math.atan2(-dx,-dz)-v.heading),heavy=vHalfW(v)>1.2;let ts=Math.abs(diff)>0.6?(heavy?4:5):(v.routeSpeed||10);
+  if(v.trafficDetour)ts=Math.min(ts,4.5);
+  driveTraffic(v,ts,diff,dt);
+}
+function aiRoute(v,dt){
+  const r=v.route;
+  if(!r?.length){driveTraffic(v,0,0,dt);return;}
+  const i=v.ri%r.length,t=r[i],dx=t.x-v.pos.x,dz=t.z-v.pos.z,d=Math.hypot(dx,dz);
+  if(t.stop&&d<3.2){driveTraffic(v,0,0,dt);return;}
+  const next=r[(i+1)%r.length],previous=r[(i+r.length-1)%r.length];
+  const pathX=t.x-previous.x,pathZ=t.z-previous.z,pathSize=Math.hypot(pathX,pathZ);
+  const passed=v.ruaLocal&&!t.stop&&d<3.2&&pathSize>.01
+    &&(dx*pathX+dz*pathZ)<0&&Math.abs(dx*pathZ-dz*pathX)<1.4*pathSize;
+  if(passed||d<(v.ruaLocal?1.55:4)){v.ri=(v.ri+1)%r.length;return;}
+  const heading=Math.atan2(-dx,-dz),diff=wrapAng(heading-v.heading),heavy=vHalfW(v)>1.2;
+  let ts=Math.abs(diff)>0.6?(heavy?4:5):(v.routeSpeed||10);
+  if(v.ruaLocal&&d<7&&Math.abs(wrapAng(Math.atan2(t.x-next.x,t.z-next.z)-heading))>.45)ts=Math.min(ts,4.5);
   const panic=v.panic>0;if(panic){v.panic-=dt;ts=Math.max(ts,Math.abs(diff)>0.6?8:15);}
   if(v.ghost>0)v.ghost-=dt;
   else if(!(v.passT>T)){const gap=trafficGap(v,panic);if(gap<1e9)ts=Math.min(ts,Math.max(0,(gap-(panic?1.2:2.6))*(panic?1.5:0.95)));if(!panic&&ts>0.5&&trafficYield(v))ts=Math.min(ts,Math.max(0,Math.abs(v.speed)-3));}
@@ -70,7 +124,7 @@ function aiRoute(v,dt){const r=v.route,t=r[v.ri%r.length],dx=t.x-v.pos.x,dz=t.z-
   ts=lightStop(v,ts);// ônibus, aplicativo e ronda respeitam o sinal
   if(!(v.passT>T))unstick(v,dt,ts);
   ts=Math.min(ts,terrBumpAhead(v));
-  driveCar(v,clamp((ts-v.speed)*0.5,-1,1),clamp(diff*2.5,-1,1),false,dt);}
+  driveTraffic(v,ts,diff,dt);}
 addEventListener('DOMContentLoaded',()=>{
   // tiro (de quem for) assusta o trânsito em volta do jogador
   const gs=gunSound;gunSound=function(){const f=worldFocus();if(!indoor&&T-TRAFFIC.shotAt>0.4)panicNear(f.x,f.z,70);return gs.apply(this,arguments);};

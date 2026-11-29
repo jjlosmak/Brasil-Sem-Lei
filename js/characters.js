@@ -48,6 +48,7 @@ function makeRig(L){
     else if(L.hat==='gorro'){mk(G(0.56,0.24,0.56),cm,neck,0,0.56,0);mk(G(0.14,0.12,0.14),M(0xffffff),neck,0,0.74,0);}}
   return {body,upper,legL,legR,armL,armR,elbowL:elbows[0],elbowR:elbows[1],kneeL:knees[0],kneeR:knees[1],hand,handL,neck,head,lod,lodOn:true};}
 function makePerson(L){const g=new THREE.Group(),r=makeRig(L);g.add(r.body);
+  if(typeof registrarModeloRígido==='function')registrarModeloRígido(g);
   return Object.assign({group:g,look:L,phase:Math.random()*6,amp:0,lean:0,roll:0,land:0,prevYaw:0},r);}
 function applyLook(p,L){const oldHand=p.hand;p.group.remove(p.body);const r=makeRig(L);p.group.add(r.body);
   for(const child of [...oldHand.children])if(!child.userData.rigHand)r.hand.add(child);Object.assign(p,r);p.look=Object.assign({},L);if(p.gear)applyGear(p,p.gear);}

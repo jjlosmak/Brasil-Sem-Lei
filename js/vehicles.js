@@ -52,7 +52,7 @@ function nearestNode(x,z){let bi=0,bd=1e9;NODES.forEach((n,i)=>{const d=(n.x-x)*
 const vehicles=[];
 function spawnVehicle(o){
   const type=o.type||'sedan',color=type==='taxi'?0xf5c518:type==='police'?0xf2f2f2:(o.color||mpick(CAR_COLORS));
-  const parts=makeCar(type,color);scene.add(parts.group);parts.group.position.set(o.x,0,o.z);
+  const parts=makeCar(type,color);registrarModeloRígido(parts.group);scene.add(parts.group);parts.group.position.set(o.x,0,o.z);
   const v={mesh:parts.group,pos:parts.group.position,heading:o.heading||0,speed:0,steer:0,parts,type,color,mode:o.mode,driver:o.mode!=='parked',
     police:type==='police',A:o.A,B:o.B,wp:o.wp||null,lane:LANE,wait:0,ghost:0,stuck:0,rev:0,direct:false,baseSpeed:BASE_SPEED[type]||30,maxSpeed:BASE_SPEED[type]||30,
     hp:100,maxHp:100,dead:false,burn:0,deadT:0,smokeT:0,shootT:1,pitch:0,roll:0,prevSpeed:0,prevHeading:o.heading||0,

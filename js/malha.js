@@ -71,7 +71,7 @@ function malhaDrive(v,dt){if(!v.wp)malhaResume(v);if(!v.wp.length){v.hill=null;v
   if(!panic&&s>12&&s<34&&Math.abs(v.pos.x-G.x)<12&&v.wp.length<10){const st=lightState('NS');if(st!=='G'&&(st==='R'||s>19))ts=Math.min(ts,Math.max(0,(s-15)*1.1));v.atLight=st!=='G'&&s<20;}else v.atLight=false;
   if(v.ghost>0)v.ghost-=dt;else{const gap=trafficGap(v,panic);if(gap<1e9)ts=Math.min(ts,Math.max(0,(gap-(panic?1.2:2.6))*(panic?1.5:0.95)));
     if(!panic&&ts>0.5&&trafficYield(v))ts=Math.min(ts,Math.max(0,Math.abs(v.speed)-3));unstick(v,dt,ts);}
-  driveCar(v,clamp((ts-v.speed)*0.5,-1,1),clamp(diff*2.5,-1,1),false,dt);return true;}
+  ts=Math.min(ts,terrBumpAhead(v));driveTraffic(v,ts,diff,dt);return true;}
 {const ai0=aiCiv;aiCiv=function(v,dt){
     if(v.hill){if(v.mode!=='civ'){v.hill=null;v.wp=null;}else if(malhaDrive(v,dt))return;else{v.A=-1;v.B=v.hill?v.hill.exitNode:v.B;}}
     // chegou num cruzamento de entrada do morro e vai escolher a próxima rua: às vezes sobe

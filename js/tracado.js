@@ -81,7 +81,7 @@ function instalarTraçado(){
     #ifdef USE_INSTANCING
       mvPosition=instanceMatrix*mvPosition;
     #endif
-    #ifdef USE_FOG
+    #if defined(USE_FOG) && !defined(PORTO_RIGIDO)
       vec4 cityPosition=modelMatrix*mvPosition;
       if (abs(cityPosition.x)<${number(TRACADO_LIM_X[1])} && abs(cityPosition.z)<${number(TRACADO_LIM_Z[1])}) {
         cityPosition.xz=portoLayout(cityPosition.xz);
@@ -101,34 +101,113 @@ function instalarTraçado(){
   }
 }
 
-const cameraTraçada=new THREE.PerspectiveCamera(),visãoTraçada=new THREE.Vector3(),focoTraçado=new THREE.Vector3();
-let distânciaOlharTraçado=6;
-function olharCidade(target){
-  distânciaOlharTraçado=Math.max(.25,camera.position.distanceTo(target));
-  camera.lookAt(target);
+const raízesRígidas=new WeakSet(),matrizesRígidas=new WeakMap(),estadoRígido=new WeakMap();
+const materiaisRígidos=new WeakMap(),listaRígida=[];
+const origemRígida=new THREE.Vector3(),rotaçãoRígida=new THREE.Quaternion();
+const cameraTraçada=new THREE.PerspectiveCamera();
+function registrarModeloRígido(root){raízesRígidas.add(root);}
+function matrizModeloRígido(root){
+  let matrix=matrizesRígidas.get(root);
+  if(!matrix){matrix=new THREE.Matrix4();matrizesRígidas.set(root,matrix);}
+  const world=root.matrixWorld;
+  origemRígida.setFromMatrixPosition(world);
+  const heading=Math.atan2(world.elements[8],world.elements[10]);
+  const {x,z}=origemRígida,p=portoTraçado(x,z);
+  matrix.makeRotationY(direçãoTraçada('porto',x,z,heading)-heading);
+  origemRígida.applyMatrix4(matrix);
+  matrix.setPosition(p.x-origemRígida.x,0,p.z-origemRígida.z);
+  return matrix;
 }
+function materialModeloRígido(material){
+  let visual=materiaisRígidos.get(material);
+  if(!visual){
+    visual=material.clone();
+    visual.defines={...material.defines,PORTO_RIGIDO:1};
+    // A variante tem seu próprio programa e lê os valores do material original.
+    // Luz de freio, cor, transparência e textura continuam respondendo à animação.
+    for(const key of Object.keys(material)){
+      if(['id','uuid','defines','type','_listeners'].includes(key))continue;
+      Object.defineProperty(visual,key,{configurable:true,enumerable:true,get:()=>material[key]});
+    }
+    materiaisRígidos.set(material,visual);
+  }
+  return visual;
+}
+function antesDeDesenharRígido(...args){
+  const state=estadoRígido.get(this);
+  state.before.apply(this,args);
+  state.originalMatrix.copy(this.matrixWorld);
+  this.matrixWorld.premultiply(state.matrix);
+}
+function depoisDeDesenharRígido(...args){
+  const state=estadoRígido.get(this);
+  this.matrixWorld.copy(state.originalMatrix);
+  state.after.apply(this,args);
+}
+function prepararModelosRígidos(object){
+  if(!object.visible)return;
+  if(!raízesRígidas.has(object)){
+    for(const child of object.children)prepararModelosRígidos(child);
+    return;
+  }
+  const matrix=matrizModeloRígido(object);
+  object.traverseVisible(mesh=>{
+    if(!mesh.isMesh)return;
+    let state=estadoRígido.get(mesh);
+    if(!state){state={originalMatrix:new THREE.Matrix4()};estadoRígido.set(mesh,state);}
+    state.matrix=matrix;state.material=mesh.material;
+    state.before=mesh.onBeforeRender;state.after=mesh.onAfterRender;
+    if(state.source!==mesh.material){
+      state.source=mesh.material;
+      state.variant=Array.isArray(mesh.material)?mesh.material.map(materialModeloRígido):materialModeloRígido(mesh.material);
+    }
+    mesh.material=state.variant;
+    mesh.onBeforeRender=antesDeDesenharRígido;mesh.onAfterRender=depoisDeDesenharRígido;
+    listaRígida.push(mesh);
+  });
+}
+function restaurarModelosRígidos(){
+  for(const mesh of listaRígida){
+    const state=estadoRígido.get(mesh);
+    mesh.material=state.material;
+    mesh.onBeforeRender=state.before;mesh.onAfterRender=state.after;
+    state.matrix=null;
+  }
+  listaRígida.length=0;
+}
+function olharCidade(target){camera.lookAt(target);}
 function atualizarCameraTraçada(){
   camera.updateMatrixWorld();
   if(curMap!=='porto'||indoor)return camera;
-  const p=camera.position;
-  camera.getWorldDirection(visãoTraçada);
-  focoTraçado.copy(p).addScaledVector(visãoTraçada,distânciaOlharTraçado);
-  const eye=portoTraçado(p.x,p.z),target=portoTraçado(focoTraçado.x,focoTraçado.z);
+  // A rigidez da câmera preserva o ângulo, a lente e a distância ao personagem.
+  // Só transportamos o conjunto para a posição e o rumo correspondentes à rua.
+  const actor=player.car?.mesh||player.group;
+  const close=started&&camera.position.distanceToSquared(actor.position)<26*26;
+  const anchor=close?actor:camera;
+  anchor.updateWorldMatrix(true,false);
+  const matrix=matrizModeloRígido(anchor);
   cameraTraçada.near=camera.near;cameraTraçada.far=camera.far;
   cameraTraçada.fov=camera.fov;cameraTraçada.aspect=camera.aspect;
   cameraTraçada.layers.mask=camera.layers.mask;
   cameraTraçada.projectionMatrix.copy(camera.projectionMatrix);
   cameraTraçada.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
-  cameraTraçada.position.set(eye.x,p.y,eye.z);
-  // A inclinação das ruas altera a direção da visão, sem inclinar o horizonte.
-  cameraTraçada.lookAt(target.x,focoTraçado.y,target.z);
+  cameraTraçada.position.copy(camera.position).applyMatrix4(matrix);
+  rotaçãoRígida.setFromRotationMatrix(matrix);
+  cameraTraçada.quaternion.copy(camera.quaternion).premultiply(rotaçãoRígida);
   cameraTraçada.updateMatrixWorld();
   return cameraTraçada;
 }
-function projetarEntidade(p){
+function projetarEntidade(p,root){
   if(curMap==='porto'&&!indoor){
-    const q=portoTraçado(p.x,p.z);
-    p.x=q.x;p.z=q.z;
+    let actor=null;
+    for(let node=root;node;node=node.parent)if(raízesRígidas.has(node))actor=node;
+    if(actor){
+      actor.updateWorldMatrix(true,false);
+      p.applyMatrix4(matrizModeloRígido(actor));
+    }else{
+      const q=portoTraçado(p.x,p.z);
+      p.x=q.x;p.z=q.z;
+    }
     return p.project(cameraTraçada);
   }
   return p.project(camera);
@@ -138,6 +217,8 @@ function malhaNoQuadroPorto(frustum,object){
   const g=object.geometry;
   if(!g.boundingSphere)g.computeBoundingSphere();
   const sphere=esferaVisívelPorto.copy(g.boundingSphere).applyMatrix4(object.matrixWorld);
+  const rigid=estadoRígido.get(object)?.matrix;
+  if(rigid){sphere.applyMatrix4(rigid);return frustum.intersectsSphere(sphere);}
   const {x,z}=sphere.center;
   const fog=Array.isArray(object.material)?object.material.some(m=>m.fog):object.material.fog;
   if(fog&&Math.abs(x)-sphere.radius<TRACADO_LIM_X[1]&&Math.abs(z)-sphere.radius<TRACADO_LIM_Z[1]){
@@ -162,8 +243,15 @@ function renderizarMundo(renderCam){
     }
     return fromMatrix.call(this,matrix);
   };
-  try{renderer.render(scene,renderCam);}
+  const autoUpdate=scene.autoUpdate;
+  try{
+    scene.updateMatrixWorld();scene.autoUpdate=false;
+    prepararModelosRígidos(scene);
+    renderer.render(scene,renderCam);
+  }
   finally{
+    restaurarModelosRígidos();
+    scene.autoUpdate=autoUpdate;
     proto.setFromProjectionMatrix=fromMatrix;
     if(viewFrustum)delete viewFrustum.intersectsObject;
   }
