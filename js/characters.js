@@ -112,7 +112,9 @@ function animPerson(p,dt,o){
     p.elbowL.rotation.z=lerp(p.elbowL.rotation.z,pose==='hug'?1.0:0,k);p.elbowR.rotation.z=lerp(p.elbowR.rotation.z,pose==='hug'?-1.0:0,k);
     if(pose==='pistol'||pose==='smg'||pose==='bat'||pose==='throw'){el=er=0;}
     p.elbowL.rotation.x=lerp(p.elbowL.rotation.x,el,k);p.elbowR.rotation.x=lerp(p.elbowR.rotation.x,er,k);p.kneeL.rotation.x=lerp(p.kneeL.rotation.x,kl,k);p.kneeR.rotation.x=lerp(p.kneeR.rotation.x,kr,k);
-  }}
+  }
+  if(typeof animateDailyAction==='function')animateDailyAction(p,dt,o);
+}
 
 // emoções das falas -> poses (usadas nos diálogos da história)
 const EMO_POSE={sad:'sad',guilt:'sad',shame:'sad',cry:'sad',tired:'sad',angry:'angry',furious:'angry',cross:'cross',distrust:'cross',point:'point',threat:'point',scared:'scared',fear:'scared',hug:'hug',doubt:'doubt',confused:'doubt',concern:'inspect',remorse:'sad',grief:'sad',disappointment:'sad',anxious:'scared',shock:'scared',relief:'relief',determined:'cross',suspicion:'cross'};

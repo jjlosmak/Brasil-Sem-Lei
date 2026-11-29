@@ -525,3 +525,7 @@ A branch fix/integracao-narrativa incorpora a narrativa sobre a main 1d2c38b sem
 - Lista lateral por categoria, com a distância. A próxima missão aparece em destaque e diz em que cidade fica.
 - Roda do mouse dá zoom e arrastar move o mapa. M ou Esc fecham.
 - Suíte: 192 testes, duas vezes sem falha, mais os 7 testes de cinemática.
+
+## 29/11/2026 — Atuação cotidiana e identidade profissional
+- Camada compartilhada de animação para Lucas e pedestres: celular com feed fictício Conecta e mensagens desenhadas em textura atualizada, gesto de deslizar, postura de leitura, livro aberto com página móvel, chamada telefônica. Figurantes leitores existentes passam a usar o livro preso à mão. Uniformes para comércio, segurança e construção; preserva aparência autoral fornecida explicitamente. Não modifica roteiro ou sistema de missões.
+- Limites: movimentos procedurais sem IK/dedos; feed ilustrativo, não Instagram real; vestimentas de trabalho são perfis iniciais, não catálogo completo. Validar visualmente alinhamento de mãos/objetos, transições e desempenho. Teste de sintaxe não substitui teste no navegador.

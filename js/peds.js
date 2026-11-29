@@ -27,7 +27,7 @@ function updateBubbles(dt){for(const b of bubbles){if(b.t<=0)continue;b.t-=dt;co
 // ---------- criação ----------
 const bagGeo=G(0.3,0.36,0.14);
 function spawnPed(x,z,opt){opt=opt||{};
-  const p=makePerson(opt.look||randomLook());scene.add(p.group);
+  const p=makePerson(typeof professionalLook==='function'?professionalLook(opt.role,opt.look):opt.look||randomLook());scene.add(p.group);
   // desempenho: nos pedestres só o tronco projeta sombra
   p.group.traverse(m=>{if(m.isMesh)m.castShadow=false;});p.upper.children[0].castShadow=true;p.group.position.set(x,groundY(x,z),z);
   const ped=Object.assign(p,{pos:p.group.position,speed:1.2+Math.random()*0.6,down:0,getup:0,vel:new THREE.Vector3(),flee:0,cross:null,dir:Math.random()<.5?1:-1,
@@ -153,7 +153,7 @@ function updatePeds(dt){
       if(d<0.75&&d>0.001){const ps=Math.hypot(player.vel.x,player.vel.z),push=(0.75-d);p.pos.x+=dx/d*push;p.pos.z+=dz/d*push;
         if(ps>5.6&&p.state!=='sit'){knockPed(p,player.vel.x*0.5,player.vel.z*0.5,2,true);say(p,mpick(LINES.bump));p.bumpCD=4;}
         else if(p.bumpCD<=0&&ps>1){say(p,mpick(LINES.excuse),1.8);p.bumpCD=5;}}}
-    if(near)animPerson(p,dt,{speed:sp,run:sp>4,pose,carry:p.bag.visible});}
+    if(near)animPerson(p,dt,{speed:sp,run:sp>4,pose,carry:p.bag.visible,daily:typeof dailyPedActivity==='function'?dailyPedActivity(p,dt,sp,pose):null});}
   // separação entre pedestres próximos
   for(let i=0;i<peds.length;i++){const a=peds[i];if(a.storyMotion||a.down>0||a.inside||a.inCar||a.state==='sit'||!a.group.visible)continue;
     for(let j=i+1;j<peds.length;j++){const b=peds[j];if(b.storyMotion||b.down>0||b.inside||b.inCar||b.state==='sit')continue;const dx=a.pos.x-b.pos.x,dz=a.pos.z-b.pos.z;

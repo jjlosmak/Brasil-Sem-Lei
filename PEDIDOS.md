@@ -129,3 +129,7 @@ Implementação e validação: [RELATO-JOGADORES.md](RELATO-JOGADORES.md) e [FEI
 - Próximas melhorias: animações autorais em keyframes, aproximação com caminhada em vez de interpolação de posição, IK para mãos e pés, pegar objetos e movimentá-los fisicamente, desembarcar do ônibus, validar gestos, armas, poses sentadas, roupas e equipamentos.
 
 Integração narrativa: consultar AUDITORIA_NARRATIVA.md antes de editar estas cenas. Preservar storyMotion durante movimentos encenados, articulações em makeRig, scripts v36 e life2.js. Executar npm test e npm run test:cinematics após alterações.
+
+## 29/11/2026 — Atuação cotidiana e identidade profissional
+- Camada compartilhada de animação para Lucas e pedestres: celular com feed fictício Conecta e mensagens desenhadas em textura atualizada, gesto de deslizar, postura de leitura, livro aberto com página móvel, chamada telefônica. Figurantes leitores existentes passam a usar o livro preso à mão. Uniformes para comércio, segurança e construção; preserva aparência autoral fornecida explicitamente. Não modifica roteiro ou sistema de missões.
+- Limites: movimentos procedurais sem IK/dedos; feed ilustrativo, não Instagram real; vestimentas de trabalho são perfis iniciais, não catálogo completo. Validar visualmente alinhamento de mãos/objetos, transições e desempenho. Teste de sintaxe não substitui teste no navegador.

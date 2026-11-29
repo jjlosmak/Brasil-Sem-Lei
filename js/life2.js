@@ -139,7 +139,7 @@ function updateExtras(dt){const cx=camera.position.x,cz=camera.position.z;
       e.d=(e.d+dt*e.mps)%e.tot;let k=0,d=e.d;while(d>e.segL[k]){d-=e.segL[k];k++;}const a=P[k],b=P[(k+1)%L],t=d/e.segL[k];const nx=a.x+(b.x-a.x)*t,nz=a.z+(b.z-a.z)*t;e.p.group.rotation.y=Math.atan2(-(b.x-a.x),-(b.z-a.z));e.pos.set(nx,groundY(nx,nz),nz);
       animPerson(e.p,dt,{speed:e.run?4.2:1.3,run:!!e.run});continue;}
     if(e.kidBall){animPerson(e.p,dt,{speed:e.mv||0});continue;}
-    animPerson(e.p,dt,{speed:0,pose:e.pose});
+    animPerson(e.p,dt,{speed:0,pose:e.pose,daily:e.daily||null});
     if(e.vendor&&focusDist(e.pos.x,e.pos.z)<22&&T-(e.shoutT||-99)>16+Math.random()*6){e.shoutT=T;say(e,mpick(e.vendor.shout),2.6);if(e.vendor.bell)beep(1320,0.08,'triangle',0.04);}}
   // dominó: falas e barulho das pedras
   domT-=dt;if(domT<=0){domT=3+Math.random()*4;const d=DOMINO.filter(e=>e.p.group.visible);if(d.length&&focusDist(d[0].pos.x,d[0].pos.z)<25){const e=mpick(d);say(e,mpick(['Passo.','Bati!','Ô, carroça! Lá vem ele…','Essa é minha!','Embaralha aí, compadre.','Seis e seis! Toma!','Tá roubando, rapaz?']),2);beep(1800,0.03,'square',0.03);}}
@@ -208,7 +208,7 @@ function life2Build(){const O=SZ,V=VZ;
   // leitores de jornal nos bancos dos parques de Porto
   const pg=portoGroup;for(const [x,z,f] of[[-6,48,0],[8,66,Math.PI],[-48,-62,0]]){addMesh(G(1.8,0.1,0.5),M(0x8a5a33,'trunk'),x,0.5,z,true,false,pg);addMesh(G(1.8,0.5,0.1),M(0x8a5a33,'trunk'),x,0.8,z+(f?-0.25:0.25),true,false,pg);
     for(const s of[-0.7,0.7])addMesh(G(0.1,0.5,0.45),M(0x333333),x+s,0.25,z,true,false,pg);colliders.push({minX:x-0.9,maxX:x+0.9,minZ:z-0.3,maxZ:z+0.3});
-    const e=makeExtra(OLD(),'porto',x,z+(f?-0.05:0.05),f,{pose:'sit',hours:[7,18],noRain:1});e.p.group.position.y=0.02;const np=new THREE.Mesh(new THREE.PlaneGeometry(0.5,0.38),M(0xe8e4d8));np.position.set(0,1.15,-0.32);np.rotation.x=-0.3;e.p.group.add(np);}
+    const e=makeExtra(OLD(),'porto',x,z+(f?-0.05:0.05),f,{pose:'sit',hours:[7,18],noRain:1});e.p.group.position.y=0.02;e.daily='book';}
   // corredores na orla (manhã e fim de tarde)
   const orla=[{x:163,z:-140},{x:163,z:140}];for(const [h,s0] of[[[5.5,9],0],[[5.5,9],0.5],[[16.5,19],0.2]]){const e=makeExtra(Object.assign(randomLook(),{shirt:mpick([0xff6b6b,0x2ecc71,0x3498db,0xf1c40f]),pants:0x222222,shoes:0xffffff,hat:null}),'porto',163,0,0,{path:orla.concat([{x:164.5,z:140},{x:164.5,z:-140}]),mps:3.4,run:true,hours:h,noRain:1});e.s=s0;}
   // crianças jogando bola no campo da Vila (fim de semana à tarde)

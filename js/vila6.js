@@ -133,7 +133,7 @@ function updateObra(dt){const O=LIFE.obra,tgt=obraTarget();
   const want=O.shown>=1&&O.shown<=6&&obraWorkHours()&&curMap==='vila'?3:O.shown===7&&obraWorkHours()&&curMap==='vila'?2:0;
   while(obraWorkers.length>want){removePed(obraWorkers.pop());}
   while(obraWorkers.length<want){const i=obraWorkers.length,routes=[[{x:53,z:OV+30},{x:66,z:OV+30.2}],[{x:51,z:OV+31.5},{x:51,z:OV+35.5}],[{x:64,z:OV+40},{x:56.5,z:OV+40}]];
-    const r=routes[i%3].map(q=>({x:q.x,z:q.z})),p=spawnPed(r[0].x,r[0].z,{route:r,look:Object.assign(randomLook(),{hat:'bone',hatColor:mpick([0xf2c230,0xffffff,0xe67e22]),shirt:mpick([0x2e5a8a,0xe67e22,0x7a7a7a])})});
+    const r=routes[i%3].map(q=>({x:q.x,z:q.z})),p=spawnPed(r[0].x,r[0].z,{route:r,role:'construction'});
     p.worker=true;p.speed=0.9;p.bag.visible=i!==2;p.bag.material=M(0xbdb7aa);obraWorkers.push(p);}
   updateInaugCrowd();}
 // ---------- inauguração e moradores do prédio ----------
