@@ -476,3 +476,14 @@ A branch fix/integracao-narrativa incorpora a narrativa sobre a main 1d2c38b sem
   - trocar dia/noite;
   - lista das 42 missões para começar qualquer uma na hora ou só ir até o local.
 - Suíte: 188 testes.
+- **Vida dos bandidos e da polícia:**
+  - capanga aguenta 3 tiros de pistola, segurança armado também (mais vida), chefe uns 5; tiro na cabeça vale 2,5×;
+  - policial aguenta 3 tiros e, quando cai, fica nocauteado de vez: não levanta nem persegue mais. Some depois de um tempo, longe da câmera;
+  - tiro que não derruba dá um tranco e um grito;
+  - socos também contam: punho 24, faca 35, taco 45.
+- **Legítima defesa:** atirar ou bater num bandido que está atacando não vira crime, então a polícia não vem atrás do Lucas por isso. Atirar num bandido já caído continua sendo crime. O teste antigo "policial cai com 1 tiro" foi ajustado para a regra nova.
+- **Garagem na casa da Dona Marta** (missão 6, "Sem alternativas", e o resto do jogo):
+  - portão de enrolar no lugar da janela da esquerda, com rebaixo na calçada, luz e placa "GARAGEM";
+  - por dentro, uma porta na sala com "E — Sair pela garagem", que sai direto na rua;
+  - dá para entrar pela garagem também.
+- Suíte: 189 testes.

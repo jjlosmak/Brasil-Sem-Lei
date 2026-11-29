@@ -8,6 +8,19 @@ const isBandit=p=>p&&(p.role==='guard'||p.role==='thug')&&peds.includes(p);
 const banditOutside=p=>isBandit(p)&&!p.interior&&!p.arrested&&!p.gone;
 function koBandit(p){if(p.ko)return;p.ko=true;p.koAt=T;p.neutral=true;p.alert=false;p.down=1e9;if(p.gun)p.gun.visible=false;
   if(p.hand)p.hand.children.forEach(c=>{if(!c.userData.rigHand&&c.type==='Group')c.visible=false;});say(p,mpick(['Ai...','Para! Para!','Tá bom, tá bom...','💫']),2);}
+
+// ---------- vida: bandido aguenta 2 a 5 tiros, policial 3; cabeça vale 2,5x ----------
+const PED_HP={thug:70,guard:90,boss:160,cop:100};
+function pedTakeHit(p,dmg,dx,dz){const role=p.role;if(!(role==='guard'||role==='thug'||role==='cop'))return true;// civis caem como antes
+  if(p.down>0)return true;if(p.hpPool==null)p.hpPool=p.boss?PED_HP.boss:PED_HP[role];p.hpPool-=dmg;
+  if(p.hpPool<=0){if(role==='cop')koCop(p);return true;}
+  // ainda de pé: tranco, grito e fica esperto
+  p.pos.x+=dx*0.18;p.pos.z+=dz*0.18;p.flinch=0.25;if(role!=='cop')p.alert=true;else{p.cop.provoked=T+25;}
+  if(!p.hitSaid||T-p.hitSaid>1.2){p.hitSaid=T;say(p,mpick(['Ai!','Argh!','Desgraçado!','Tô ferido!']),1.2);}
+  if(typeof spawnFx==='function')spawnFx('dust',p.pos.x,1.2,p.pos.z,dx*0.6,0.6,dz*0.6,0.4,0.15,0.08,3);return false;}
+function koCop(p){p.neutral=true;p.ko=true;p.koAt=T;p.copKO=true;if(p.gun)p.gun.visible=false;if(p.cop)p.cop.state='down';say(p,mpick(['Policial ferido!','Ai... reforço...','💫']),2);}
+// legítima defesa: com bandido armado/atacando perto, atirar não vira crime de "disparos na cidade"
+function selfDefense(){for(const p of peds){if((p.role==='guard'||p.role==='thug')&&!p.neutral&&p.alert&&p.down<=0&&Math.hypot(p.pos.x-player.pos.x,p.pos.z-player.pos.z)<35)return true;}return false;}
 // ---------- policial a pé: bandidos primeiro ----------
 function copBandit(p){if(!p.cop||p.down>0||p.cop.map!==curMap||indoor)return null;
   if(p.bTarget&&banditOutside(p.bTarget))return p.bTarget;p.bTarget=null;
@@ -39,11 +52,11 @@ function carsVsBandits(){for(const v of vehicles){if(!v.police||!v.driver||v.dea
   if(v.mode==='civ'&&wanted===0&&T>policeAlertUntil)continue;
   for(const b of peds){if(!banditOutside(b))continue;if(Math.hypot(b.pos.x-v.pos.x,b.pos.z-v.pos.z)<24){if(typeof policeCarShot==='function')policeCarShot(v);else dismountPolice(v);break;}}}}
 // ---------- nocauteado some depois de um tempo, se a polícia não vier ----------
-function koCleanup(){for(const b of peds.slice()){if(!isBandit(b)||!b.ko||b.arrested||b.gone)continue;
+function koCleanup(){for(const b of peds.slice()){if(!(isBandit(b)||b.copKO)||!b.ko||b.arrested||b.gone)continue;if(b.copKO){if(T-b.koAt>40&&focusDist(b.pos.x,b.pos.z)>25){b.gone=true;smokePuff(b.pos.x,0.6,b.pos.z,0.4);removePed(b);}continue;}
   const copsNear=peds.some(c=>c.role==='cop'&&c.down<=0&&Math.hypot(c.pos.x-b.pos.x,c.pos.z-b.pos.z)<60);if(copsNear&&!b.interior)continue;
   if(T-b.koAt>BANDIT.koLife&&(b.interior?indoor!==b.interior:focusDist(b.pos.x,b.pos.z)>8)){b.gone=true;smokePuff(b.pos.x,0.6,b.pos.z,0.4);removePed(b);}}}
 addEventListener('DOMContentLoaded',()=>{
-  const kp=knockPed;knockPed=function(p){const r=kp.apply(this,arguments);if(p&&(p.role==='guard'||p.role==='thug'))koBandit(p);return r;};
+  const kp=knockPed;knockPed=function(p){const r=kp.apply(this,arguments);if(p&&(p.role==='guard'||p.role==='thug'))koBandit(p);if(p&&p.copKO){p.down=1e9;p.neutral=true;}return r;};
   const uc=updateCop;updateCop=function(p,dt,near){const b=copBandit(p);if(b)return copVsBandit(p,b,dt,near);return uc.apply(this,arguments);};
   const up=updatePhone;updatePhone=function(dt){carsVsBandits();koCleanup();poseArrested();return up.apply(this,arguments);};
 });

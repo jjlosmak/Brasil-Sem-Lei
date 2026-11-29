@@ -24,14 +24,23 @@ function martaHouseExterior(g,O){
     const add=(w,h,d,m,px,py,pz)=>{const k=new THREE.Mesh(G(w,h,d),m);k.position.set(px,py,pz);k.castShadow=true;grp.add(k);};
     add(1.5,1.15,0.04,glass,0,0,0.0);add(1.7,0.1,0.12,trim,0,0.62,0.04);add(1.7,0.1,0.22,trim,0,-0.62,0.09);add(0.1,1.25,0.12,trim,-0.8,0,0.04);add(0.1,1.25,0.12,trim,0.8,0,0.04);
     add(0.05,1.15,0.05,trim,0,0,0.03);for(let i=-3;i<=3;i++)add(0.035,1.2,0.035,grade,i*0.2,0,0.14);add(1.5,0.035,0.035,grade,0,0.3,0.14);add(1.5,0.035,0.035,grade,0,-0.3,0.14);};
-  win(X-3,1.55,Z0-0.01,Math.PI);win(X+3,1.55,Z0-0.01,Math.PI);
+  win(X+3,1.55,Z0-0.01,Math.PI);
+  // garagem: portão de enrolar no lugar da janela da esquerda, com rebaixo na calçada e luz
+  {const gx=X-3.05,gw=3.0,gh=2.55,roll=canvasTex(32,32,g=>{g.fillStyle='#8d9196';g.fillRect(0,0,32,32);g.fillStyle='#6d7176';for(let y=0;y<32;y+=3)g.fillRect(0,y,32,1);g.fillStyle='#b5b9be';for(let y=1;y<32;y+=3)g.fillRect(0,y,32,1);});
+   roll.wrapS=roll.wrapT=THREE.RepeatWrapping;roll.repeat.set(2,3);const gm=new THREE.MeshLambertMaterial({map:roll});
+   const gate=new THREE.Mesh(new THREE.PlaneGeometry(gw,gh),gm);gate.position.set(gx,0.15+gh/2,Z0-0.03);gate.rotation.y=Math.PI;g.add(gate);
+   B(0.16,gh+0.1,0.14,trim,gx-gw/2-0.08,0.15+gh/2,Z0-0.05);B(0.16,gh+0.1,0.14,trim,gx+gw/2+0.08,0.15+gh/2,Z0-0.05);B(gw+0.32,0.3,0.3,M(0x777b80),gx,0.15+gh+0.12,Z0-0.12);
+   B(0.4,0.05,0.04,M(0x333333),gx,0.55,Z0-0.06,false);B(gw+0.4,0.08,1.4,M(0xa5a5a5,'f_concrete'),gx,0.13,Z0-0.7,false);
+   B(0.16,0.2,0.12,new THREE.MeshLambertMaterial({color:0xfff2c0,emissive:0xffd27a}),gx,0.15+gh+0.45,Z0-0.08,false);
+   signPlane(g,'GARAGEM',1.0,0.24,gx,0.15+gh+0.45,Z0-0.32,Math.PI,'#333333');}
   win(X-W/2-0.01,1.55,Z0+3,-Math.PI/2);win(X-W/2-0.01,1.55,Z0+7,-Math.PI/2);win(X+W/2+0.01,1.55,Z0+3,Math.PI/2);win(X+W/2+0.01,1.55,Z0+7,Math.PI/2);
   // padrão de energia com medidor, vasos e calha
   B(0.12,2.6,0.12,M(0x8a8a8a),X+4.55,1.3,Z0-0.12);B(0.5,0.62,0.22,M(0xd8d8d8),X+4.55,1.55,Z0-0.24);B(0.3,0.2,0.04,M(0x223344),X+4.55,1.62,Z0-0.36,false);
-  for(const s of[-1,1]){B(0.5,0.45,0.5,M(0x9a4a2a,'trunk'),X+s*1.35,0.225,Z0-0.35);B(0.6,0.5,0.6,M(0xffffff,'leaves'),X+s*1.35,0.7,Z0-0.35);}
+  for(const s of[1]){B(0.5,0.45,0.5,M(0x9a4a2a,'trunk'),X+s*1.35,0.225,Z0-0.35);B(0.6,0.5,0.6,M(0xffffff,'leaves'),X+s*1.35,0.7,Z0-0.35);}
   B(W+1.0,0.1,0.12,M(0x777777),X,H+0.02-ov*Math.tan(a)+0.05,Z0-ov+0.02);
   colliders.push({minX:X-W/2,maxX:X+W/2,minZ:Z0,maxZ:Z0+D});if(typeof vilaRects!=='undefined')vilaRects.push([X-W/2,Z0,W,D,0]);
-  signPlane(g,'CASA 12',0.9,0.3,X+1.75,2.15,Z0-0.03,Math.PI,'#2a5a8a');}
+  signPlane(g,'CASA 12',0.9,0.3,X+1.75,2.15,Z0-0.03,Math.PI,'#2a5a8a');
+  DOORS.push({id:'marta_house',x:X-3.05,z:Z0-1.4,face:0,label:'Garagem da Dona Marta',map:'vila'});}
 
 function martaHouseInterior(R){
   const ox=R.ox,oz=R.oz,h=R.h,g=R.g,wm=M(0xffffff,'w_paper'),wb=M(0xdfe9ef,'w_kitchen'),wood=M(0x6b4423,'trunk'),trim=M(0xf6f2e8,'w_white');
@@ -76,7 +85,11 @@ function martaHouseInterior(R){
   const sky=new THREE.MeshLambertMaterial({color:0xbfe0ff,emissive:0x6a8aa8});
   const window_=(x,y,z,ry,w)=>{R.plane(w,1.1,sky,x,y,z,ry);const fx=Math.abs(Math.sin(ry))<0.5?1:0;R.box(fx?w+0.16:0.06,0.08,fx?0.06:w+0.16,trim,x,y+0.59,z);R.box(fx?w+0.16:0.12,0.08,fx?0.12:w+0.16,trim,x,y-0.59,z);
     for(let i=-1;i<=1;i++)R.box(fx?0.03:0.03,1.1,fx?0.03:0.03,M(0x2b2b2b),x+(fx?i*w/4:0),y,z+(fx?0:i*w/4));};
-  window_(6.78,1.7,3.2,-Math.PI/2,1.4);window_(4.8,1.9,-5.28,0,1.4);window_(-5.6,1.7,5.28,Math.PI,1.3);window_(-6.78,1.7,-4.0,Math.PI/2,1.0);
+  window_(6.78,1.7,3.2,-Math.PI/2,1.4);window_(4.8,1.9,-5.28,0,1.4);window_(-6.78,1.7,-4.0,Math.PI/2,1.0);
+  // porta para a garagem (sai direto no portão, do lado da rua)
+  R.plane(1.1,2.15,wood,-5.4,1.22,5.28,Math.PI);R.box(1.3,0.08,0.12,trim,-5.4,2.33,5.24);R.box(0.08,2.2,0.12,trim,-6.0,1.2,5.24);R.box(0.08,2.2,0.12,trim,-4.8,1.2,5.24);
+  R.plane(0.9,0.22,new THREE.MeshLambertMaterial({map:textTex('GARAGEM',128,32,'#333','#fff'),emissive:0x111111}),-5.4,2.55,5.27,Math.PI);
+  R.spot(-5.4,4.55,1.0,'E — Sair pela garagem',()=>{indoorReturn={x:17-3.05,z:VZ+28-1.6,face:0};exitInterior();});
   // luminárias no teto de cada cômodo
   const lampM=new THREE.MeshLambertMaterial({color:0xfff6d8,emissive:0xfff0c0});
   for(const [x,z] of[[-4,0.6],[2.5,-2.4],[5,3.1],[-5.2,-4],[-2.25,-4],[0,3.5]])addMesh(G(0.45,0.06,0.45),lampM,ox+x,h-0.04,oz+z,false,false,g);

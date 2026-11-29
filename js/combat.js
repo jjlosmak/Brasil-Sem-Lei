@@ -112,7 +112,10 @@ function fireRay(o,dir,maxRange,w){let maxT=maxRange,surf=null,ground=false;rayC
   for(const p of peds){if(p.inCar||p.inside||!p.group.visible)continue;const t=pedRayHit(o,dir,p);if(t>minT&&t<bt){bt=t;best=p;kind='ped';}}
   for(const v of vehicles){if(v===player.car)continue;for(const c of carCircles(v)){V2.set(c.x,0.9,c.z);const t=raySphere(o,dir,V2,1.2);if(t>minT&&t<bt){bt=t;best=v;kind='car';}}}
   const hit=V3.copy(o).addScaledVector(dir,bt);player.wModels[player.weapon].userData.tip.getWorldPosition(V4);tracer(V4,hit);
-  if(kind==='ped'){knockPed(best,dir.x*4,dir.z*4,2.5,true);best.down=best.neutral?1e9:10+Math.random()*4;if(best.role==='cop'){policeAlertUntil=T+30;crime(3,'Policial baleado!');}else crime(best.role==='npc'?2:1,'Tiro em pedestre!');}
+  if(kind==='ped'){const wasN=best.neutral,hostile=best.role==='guard'||best.role==='thug',head=hit.y>best.pos.y+1.45&&best.down<=0;
+    const ko=typeof pedTakeHit==='function'?pedTakeHit(best,(w.dmg||20)*(head?2.5:1),dir.x,dir.z):true;
+    if(ko){knockPed(best,dir.x*4,dir.z*4,2.5,true);best.down=best.neutral?1e9:10+Math.random()*4;}
+    if(best.role==='cop'){policeAlertUntil=T+30;crime(3,'Policial baleado!');}else if(hostile&&!wasN){/* legítima defesa: bandido armado/atacando */}else crime(best.role==='npc'?2:1,'Tiro em pedestre!');}
   else if(kind==='car'){const o2=o.clone(),d2=dir.clone();damageCar(best,w.dmg*0.55,true);sparks(hit.x,hit.y,hit.z,5);holeOnCar(best,o2,d2);if(best.police){policeAlertUntil=T+30;crime(2,'Atirou na polícia!');if(typeof policeCarShot==='function')policeCarShot(best);}}
   else{sparks(hit.x,hit.y,hit.z,3);if(surf)holeFromHit(surf);else if(ground)bulletHole(hit,V6.set(0,1,0));}}
 function shoot(){const i=player.weapon,w=WEAPONS[i];
@@ -125,10 +128,11 @@ function shoot(){const i=player.weapon,w=WEAPONS[i];
   for(let k=0;k<(w.pellets||1);k++){const sp=w.spread*(aiming?0.6:1.5)+moveSp;V5.copy(base);V5.x+=(Math.random()-0.5)*2*sp;V5.y+=(Math.random()-0.5)*2*sp;V5.z+=(Math.random()-0.5)*2*sp;V5.normalize();fireRay(camera.position,V5,w.range||140,w);}
   gunSound(0.22*w.snd,!!w.pellets);if(w.pellets)shake=Math.max(shake,0.25);
   if(indoor)for(const o of peds)if(o.interior===indoor&&(o.role==='guard'||o.role==='thug'))o.alert=true;
-  scare(player.pos.x,player.pos.z,35);if(wanted===0)for(const p of peds)if(p.role==='civ'&&!p.inside&&p.down<=0&&Math.hypot(p.pos.x-player.pos.x,p.pos.z-player.pos.z)<22){crime(1,'Disparos na cidade!');break;}}
+  scare(player.pos.x,player.pos.z,35);if(wanted===0&&!(typeof selfDefense==='function'&&selfDefense()))for(const p of peds)if(p.role==='civ'&&!p.inside&&p.down<=0&&Math.hypot(p.pos.x-player.pos.x,p.pos.z-player.pos.z)<22){crime(1,'Disparos na cidade!');break;}}
 function meleeHit(){const w=WEAPONS[player.weapon];if(!w.melee)return;const a=player.group.rotation.y,hx=-Math.sin(a),hz=-Math.cos(a);let hitAny=false;
   for(const p of peds){if(p.down>0||p.inCar||p.inside)continue;const rx=p.pos.x-player.pos.x,rz=p.pos.z-player.pos.z,d=Math.hypot(rx,rz);
-    if(d<w.range&&(rx*hx+rz*hz)/Math.max(d,0.01)>0.25){knockPed(p,hx*w.force,hz*w.force,2.5+w.force*0.2,true);hitAny=true;if(p.role==='cop'){p.cop.provoked=T+25;crime(2,'Agrediu um policial!');}else crime(1,'Agressão!');scare(p.pos.x,p.pos.z,18);if(player.weapon!==1)break;}}
+    if(d<w.range&&(rx*hx+rz*hz)/Math.max(d,0.01)>0.25){const wasN=p.neutral,hostile=p.role==='guard'||p.role==='thug',ko=typeof pedTakeHit==='function'?pedTakeHit(p,player.weapon===1?45:player.weapon===2?35:24,hx,hz):true;
+      if(ko)knockPed(p,hx*w.force,hz*w.force,2.5+w.force*0.2,true);hitAny=true;if(p.role==='cop'){p.cop.provoked=T+25;crime(2,'Agrediu um policial!');}else if(!(hostile&&!wasN))crime(1,'Agressão!');scare(p.pos.x,p.pos.z,18);if(player.weapon!==1)break;}}
   if(w.carDmg)for(const v of vehicles){if(v===player.car||v.dead)continue;if(carCircles(v).some(c=>Math.hypot(c.x-player.pos.x-hx*1.2,c.z-player.pos.z-hz*1.2)<1.7)){
     damageCar(v,w.carDmg,true);sparks(player.pos.x+hx*1.3,1,player.pos.z+hz*1.3,5);hitAny=true;if(v.police)crime(1,'Vandalismo na viatura!');}}
   for(const pr of props){if(pr.state!=='idle')continue;if(Math.hypot(pr.home.x-player.pos.x-hx*1.1,pr.home.z-player.pos.z-hz*1.1)<1.2){knockProp(pr,hx*6,hz*6,4);hitAny=true;}}

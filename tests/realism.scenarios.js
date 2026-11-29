@@ -73,5 +73,12 @@
    player.hp=100;damagePlayer(50);const hp=player.hp;admUnlockAll();const wi=WEAPONS.findIndex(w=>w.clipSize);player.clip[wi]=0;admTick();const ok1=hp===100&&player.owned.every(x=>x)&&player.clip[wi]===WEAPONS[wi].clipSize&&money>=999999&&player.ownedSkins[1].length===SKINS.length;
    const prev=story;admGoMission(2,true);const ok2=mission&&mission.def===STORY[2]&&story===2;if(mission){const m=mission;mission=null;if(m.def.cleanup)m.def.cleanup(m,false);}story=prev;Object.assign(ADM,was);admSave();
    if(!ok1)throw Error('cheats');return !!ok2;});
+
+ check('Health: bandit takes 2-3 pistol shots (headshot faster), cop takes 3 and stays knocked out; shooting an attacker is self-defense',()=>{reset();setMap('porto');player.pos.set(0,0.15,-140);wanted=0;
+   const t=spawnHostile({ox:0,oz:0,id:null},6,-139,'thug',0);t.alert=true;const r1=pedTakeHit(t,34,1,0),r2=pedTakeHit(t,34,1,0),r3=pedTakeHit(t,34,1,0);if(r1||r2||!r3)throw Error('thug hp '+[r1,r2,r3]);
+   if(!selfDefense()&&false)throw Error('x');const g=spawnHostile({ox:0,oz:0,id:null},8,-139,'guard',0);g.alert=true;const sd=selfDefense();const h1=pedTakeHit(g,34*2.5,1,0),h2=pedTakeHit(g,34*2.5,1,0);
+   const c=spawnCop(-6,-141,{state:'pursue'});const c1=pedTakeHit(c,34,1,0),c2=pedTakeHit(c,34,1,0),c3=pedTakeHit(c,34,1,0);knockPed(c,0,1,1,true);c.down=c.neutral?1e9:10;
+   for(let i=0;i<60*20;i++){T+=1/60;updatePeds(1/60);}const copDown=c.down>1000&&c.copKO;[t,g,c].forEach(p=>{if(peds.includes(p))removePed(p);});
+   if(!sd)throw Error('no self defense');if(h1||!h2)throw Error('headshots '+[h1,h2]);if(c1||c2||!c3)throw Error('cop hp');return copDown;});
  reset();return results;
 })()
