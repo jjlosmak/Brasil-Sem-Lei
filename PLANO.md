@@ -177,7 +177,8 @@ Falta. É uma reforma grande do gerador do mundo; fazer em blocos e commitar cad
 - Ordem: segunda ligação → malha em grafo (mão única, IA no morro, GPS) → Beira-Mar → vida no bairro (ônibus 230, pedestres, carros estacionados).
 - Cada passo vai para a main só com os testes passando, para o jogo ficar sempre num estado bom se a sessão parar.
 
-2. **Malha viária com mão única e sem saída:**
+2. ✅ **Feito em 29/11/2026** (js/malha.js, ver FEITO.md). Foi feito sem trocar `NODES` por um grafo novo: a mão única tira a aresta proibida de `NODES[i].n`, e o morro roda num percurso próprio (`v.hill`). Item original:
+   **Malha viária com mão única e sem saída:**
    - Hoje `NODES` é uma grade e `segPt` assume segmentos alinhados ao eixo.
    - Proposta: grafo dirigido `EDGES[{a,b,oneway,lanes,curve}]`. A IA de carro (`aiCiv` em js/traffic.js) passa a seguir pontos da curva da aresta, em vez de `segPt`.
    - Mão única: a aresta b→a não existe. Pintar setas no asfalto e pôr a placa "SENTIDO ÚNICO".
@@ -191,6 +192,6 @@ Falta. É uma reforma grande do gerador do mundo; fazer em blocos e commitar cad
    - semáforos só nos cruzamentos grandes, com preferência pela direita nos pequenos (a IA já cede a vez).
 5. **Testes a escrever:**
    - ✅ carro sobe e desce a ladeira sem atravessar o chão (`v.pos.y ≈ groundY`), feito em tests/ladeira.scenarios.js;
-   - IA nunca entra na contramão da rua de mão única;
-   - IA faz o retorno na rua sem saída;
-   - GPS acha rota respeitando a mão única.
+   - ✅ IA nunca entra na contramão da rua de mão única;
+   - ✅ IA faz o retorno na rua sem saída;
+   - ✅ GPS acha rota respeitando a mão única.

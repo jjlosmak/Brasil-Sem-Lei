@@ -587,3 +587,19 @@ A branch fix/integracao-narrativa incorpora a narrativa sobre a main 1d2c38b sem
 - O bairro deixou de ter uma saída só: dá para subir por uma rua e descer pela outra. A ladeira continua terminando no balão (rua sem saída).
 - Teste novo: a inclinação, a entrada no nível da cidade, o carro subindo da x=-140 até a ladeira sem afundar no encontro e o Lucas entrando a pé.
 - Suíte: 203 testes sem falha, mais os 7 testes de cinemática.
+
+## Malha viária: mão única, IA no morro e GPS — 29/11/2026 (js/malha.js)
+- **Mão única em binário:**
+  - **z=-84 só para o leste** e **z=84 só para o oeste**;
+  - o par é escolhido depois que a cidade monta os pontos de ônibus, para nenhum ponto ficar do lado proibido. Se algum ficar, o jogo tenta outro par;
+  - o sentido proibido sai da lista de vizinhos de cada cruzamento. Assim a IA, o GPS, o ônibus 230, o carro de aplicativo e a polícia respeitam a mão única sem mudança no código deles;
+  - pintura: setas brancas nas quatro faixas, faixa central recapeada com tracejado branco e placas "SENTIDO ÚNICO" dos dois lados, na saída de cada cruzamento.
+- **IA no Alto da Saudade:**
+  - o carro que chega na entrada da ladeira (x=-84) ou da Rua das Lavadeiras (x=-140) às vezes sobe o morro, seguindo a curva pela faixa da direita;
+  - faz o retorno no balão da rua sem saída e desce por uma das duas ruas;
+  - na volta para a cidade respeita o semáforo e continua o trajeto normal. Ônibus, caminhão e viatura não sobem;
+  - com tiroteio, o carro retoma o caminho do ponto onde estava;
+  - carro devolvido à IA dentro do morro (fim de fuga, carro largado pelo jogador) desce pela rua e não tenta ir em linha reta através das casas.
+- **GPS e aplicativo:** a rota até o morro (ou saindo dele) segue a ladeira de verdade. O jogo escolhe a entrada mais curta e respeita a mão única no caminho até ela.
+- Testes novos em `tests/malha.scenarios.js` (7 casos): binário sem conflito com ponto de ônibus e todo cruzamento com entrada e saída, GPS respeitando a mão única, IA nunca na contramão em 45 s de trânsito, IA subindo e fazendo o retorno no balão (pelas duas entradas), IA escolhendo subir sozinha, carro devolvido e carro em pânico descendo, e a rota do GPS até o mirante só por cima da rua.
+- Suíte: 210 testes sem falha, mais os 7 testes de cinemática.
