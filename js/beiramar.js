@@ -58,7 +58,6 @@ function avBuild(){if(AVB.built)return;AVB.built=true;const PG=portoGroup,rnd=la
     for(const off of[6,2.2]){inst(MAT.post,X+off,H-0.4,pz,0.06,0.5,0.06,false);signalHead('NS',X+off,H-1.3,pz,0,1,true);}signalHead('NS',px,3,pz+0.25,0,1,false);colliders.push(aabb(px,pz,0.25));}
   flushInst(PG);}
 // ---------- chão, limites e mapa ----------
-{const gy0=groundY;groundY=function(x,z){if(avIn(x,z))return avH(x,z);return gy0(x,z);};}
 if(typeof TERR!=='undefined'&&TERR.base){const b0=TERR.base;TERR.base=function(x,z){if(avIn(x,z))return avH(x,z);return b0(x,z);};}
 AVB.B={minX:AVB.XB+0.3,maxX:168.8,minZ:-153.5,maxZ:AVB.ZE+5};
 {const bf0=boundFor;boundFor=function(x,z){const r=bf0(x,z);if(r!==BOUND)return r;if(z>AVB.ZS-0.5&&x>AVB.XB-3)return AVB.B;if(z>AVB.ZC-2&&x>AVB.SB&&x<AVB.NE)return Object.assign({},BOUND,{maxZ:AVB.ZE+5});return r;};}

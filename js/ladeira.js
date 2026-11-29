@@ -254,10 +254,8 @@ function ladMapCanvas(){if(typeof mapC==='undefined')return;const S=1.5,x0=-180,
 {const lp0=lamp;lamp=function(x,z){if(z<LAD.ZE&&(ladGap(x-0.5)||ladGap(x+0.5)))return;return lp0.apply(this,arguments);};}
 {const bp0=buildPortoBrasil;buildPortoBrasil=function(){const r=bp0.apply(this,arguments);ladBuild();return r;};}
 {const mc0=buildMapCanvases;buildMapCanvases=function(){const r=mc0.apply(this,arguments);ladMapCanvas();return r;};}
-// chão: pedestres, jogador, tiros e objetos usam groundY; os carros usam TERR.base + terrOffset (rodas e inclinação)
-{const gy0=groundY;groundY=function(x,z){if(ladIn(x,z))return ladH(x,z);return gy0(x,z);};}
-if(typeof TERR!=='undefined'&&TERR.base){const b0=TERR.base;TERR.base=function(x,z){if(ladIn(x,z))return 0;return b0(x,z);};}
-if(typeof terrOffset==='function'){const t0=terrOffset;terrOffset=function(x,z){if(ladIn(x,z))return ladH(x,z);return t0(x,z);};}
+// Chão da ladeira, antes dos pequenos desníveis de cada pista.
+{const b0=TERR.base;TERR.base=function(x,z){return ladIn(x,z)?ladH(x,z):b0(x,z);};}
 // limite do mapa: dentro do morro vale o retângulo do bairro; na entrada, a passagem fica aberta
 {const bf0=boundFor;boundFor=function(x,z){const r=bf0(x,z);if(r!==BOUND)return r;if(z<LAD.ZS+0.5&&x>LAD.X0-3&&x<LAD.X1+3)return LAD.B;if(z<LAD.ZE+2&&ladGap(x))return LAD.BG;return r;};}
 // carros batem nas casas (caixas giradas)

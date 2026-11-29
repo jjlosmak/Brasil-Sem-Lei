@@ -1,0 +1,475 @@
+'use strict';
+// Ruas de bairro. Os mesmos eixos alimentam a geometria, o mapa e as rotas.
+const RUAS={porto:[],vila:[],sertao:[]}, RUAS_LOTES=new Map(), RUAS_CELULAS=new Map();
+const RUA_S=16;
+const ruaCell=(x,z)=>Math.floor(x/RUA_S)+','+Math.floor(z/RUA_S);
+const ruaKey=p=>p.x+','+p.z;
+
+function ruaAdd(map,name,kind,width,coords,options={}){
+  const axis=coords.map(([x,z,y=0])=>new THREE.Vector3(x,y,z+MAPS[map].oz));
+  const curve=axis.length>2
+    ?new THREE.CatmullRomCurve3(axis,false,'centripetal')
+    :new THREE.LineCurve3(axis[0],axis[1]);
+  const size=curve.getLength();
+  const points=curve.getSpacedPoints(Math.max(2,Math.ceil(size/1.4)));
+  points[0].copy(axis[0]);points[points.length-1].copy(axis[axis.length-1]);
+  const road={map,name,kind,width,size,points,oneway:!!options.oneway,end:!!options.end,
+    backbone:!!options.backbone,hidden:!!options.hidden,seed:RUAS[map].length+1};
+  road.from=ruaKey(axis[0]);road.to=ruaKey(axis[axis.length-1]);
+  RUAS[map].push(road);
+  if(road.hidden)return road;
+  points.forEach((a,i)=>{
+    const b=points[i+1];if(!b)return;
+    const r=width/2+8,dx=b.x-a.x,dz=b.z-a.z;
+    const seg={road,a,b,dx,dz,len2:dx*dx+dz*dz};
+    for(let x=Math.floor((Math.min(a.x,b.x)-r)/RUA_S);x<=Math.floor((Math.max(a.x,b.x)+r)/RUA_S);x++)
+      for(let z=Math.floor((Math.min(a.z,b.z)-r)/RUA_S);z<=Math.floor((Math.max(a.z,b.z)+r)/RUA_S);z++){
+        const k=x+','+z;if(!RUAS_CELULAS.has(k))RUAS_CELULAS.set(k,[]);
+        RUAS_CELULAS.get(k).push(seg);
+      }
+  });
+  return road;
+}
+function ruaProject(x,z,a,dx,dz,len2){
+  return clamp(((x-a.x)*dx+(z-a.z)*dz)/len2,0,1);
+}
+function ruaNear(x,z){
+  const cell=RUAS_CELULAS.get(ruaCell(x,z));if(!cell)return null;
+  let best=null,dist=Infinity;
+  for(const s of cell){
+    const t=ruaProject(x,z,s.a,s.dx,s.dz,s.len2);
+    const d=(x-s.a.x-t*s.dx)**2+(z-s.a.z-t*s.dz)**2;
+    if(d<dist){dist=d;best={road:s.road,y:lerp(s.a.y,s.b.y,t),atEnd:s.b===s.road.points[s.road.points.length-1]&&t>.94};}
+  }
+  best.dist=Math.sqrt(dist);
+  return best;
+}
+function ruaReserva(x,z,margin=0){
+  const p=ruaNear(x,z);return p&&p.dist<p.road.width/2+margin;
+}
+function ruaNaturalBase(x,z,base){
+  const cx=BLOCKC[Math.round((x+112)/56)],cz=BLOCKC[Math.round((z+112)/56)];
+  if(Math.abs(x-cx)<20&&Math.abs(z-cz)<20&&RUAS_LOTES.has(cx+','+cz))return .012;
+  if(x<-120&&x>-205&&z>VZ-107&&z<VZ+15){
+    const west=clamp((x+205)/19,0,1),east=clamp((-120-x)/32,0,1);
+    const rise=clamp((VZ+5-z)*.117,0,11.8);
+    return Math.max(base,rise*west*east);
+  }
+  return base;
+}
+function ruaBase(x,z,base){
+  base=ruaNaturalBase(x,z,base);
+  const p=ruaNear(x,z);if(!p)return base;
+  const half=p.road.width/2;
+  if(p.dist<=half||(p.road.end&&p.dist<p.road.width*.72&&p.atEnd))return p.y;
+  const verge=p.road.map==='porto'?1.75:6;
+  const t=clamp((p.dist-half)/verge,0,1);
+  const edge=p.road.kind==='asfalto'?0.075:0;
+  return lerp(p.y+edge*Math.min(1,(p.dist-half)/.8),base,t*t*(3-2*t));
+}
+
+function ruasPlan(){
+  // Quadras comuns em vários setores. Cada uma conserva os acessos às avenidas.
+  const plans=[
+    [112,-56,0,'Travessa do Mercado'],[56,-56,1,'Rua das Oficinas'],
+    [-112,0,2,'Beco do Cajueiro'],[-56,0,3,'Travessa das Mangueiras'],
+    [0,0,0,'Rua dos Azulejos'],[112,56,1,'Travessa do Pescador'],
+    [-56,112,2,'Viela da Pedreira'],[0,112,3,'Rua da Caixa-d’Água'],
+    [56,56,2,'Beco do Campinho']
+  ];
+  for(const [cx,cz,style,name] of plans){
+    const key=BLOCKC.indexOf(cx)+','+BLOCKC.indexOf(cz);
+    if(SPECIAL[key]||PARKS[key])continue;
+    const flip=style%2?-1:1;
+    const pt=([u,v,h])=>style%2?[cx+v,cz+u*flip,h]:[cx+u*flip,cz+v,h];
+    const one=style<2,dead=style===2;
+    const coords=dead?[[-28,-5,0],[-17,-5,.14],[-6,-1,.32],[4,2,.43],[9,8,.47]]
+      :[[-28,-5,0],[-17,-5,.14],[-7,-3,.38],[3,3,.62],[14,5,.46],[21,5,.14],[28,5,0]];
+    const r=ruaAdd('porto',name,dead?'terra':'asfalto',dead?5.6:one?6.2:8,coords.map(pt),{oneway:one,end:dead});
+    RUAS_LOTES.set(cx+','+cz,r);
+  }
+
+  const add=(map,name,kind,width,coords,options)=>ruaAdd(map,name,kind,width,coords,options);
+  const hidden={hidden:true,backbone:true},main={backbone:true};
+  const vilaMain=[-148,-124,-88,0,84,126];
+  vilaMain.slice(1).forEach((x,i)=>add('vila','Rua principal','asfalto',12,[[vilaMain[i],20],[x,20]],i===0||i===4?main:hidden));
+  add('vila','Rua da Escadaria','asfalto',10,[[0,-37],[0,20]],hidden);
+  add('vila','Rua da Escadaria','asfalto',10,[[0,20],[0,66]],hidden);
+  add('vila','Ladeira do Cruzeiro','asfalto',7,[[-148,20],[-151,1,.4],[-162,-13,2],[-177,-22,3.6],[-187,-36,5.3],[-184,-51,7],[-174,-62,8.5]],{oneway:true});
+  add('vila','Descida da Bica','terra',7,[[-174,-62,8.5],[-165,-72,9.2],[-151,-66,7.6],[-144,-52,5.8],[-140,-33,3.4],[-129,-17,1.4],[-124,-4,.2],[-124,20]],{oneway:true});
+  add('vila','Viela do Mirante','terra',6,[[-174,-62,8.5],[-183,-71,9.4],[-190,-82,10.6],[-184,-93,11.4]],{end:true});
+  add('vila','Rua do Campo','asfalto',7,[[126,20],[131,4],[140,-10,.7],[143,-27,1.4],[136,-45,2.4],[150,-65,4.2],[154,-84,5.1]],{end:true});
+  add('vila','Baixada da Feira','terra',7,[[0,66],[11,75,.45],[34,79,.6],[58,89,1.4],[84,81,.8],[111,75,.45],[125,58,.2],[126,37],[126,20]]);
+  add('vila','Beco da Caixa-d’Água','terra',5.4,[[0,66],[-15,79,.6],[-42,83,.8],[-64,93,1.6],[-89,91,2.3]],{end:true});
+
+  const sertMain=[-145,-138,-115,-60,60,135,147];
+  sertMain.slice(1).forEach((x,i)=>add('sertao','Rua da Matriz','terra',10,[[sertMain[i],0],[x,0]],hidden));
+  add('sertao','Acesso ao Cruzeiro','terra',10,[[-115,0],[-115,-39]],hidden);
+  add('sertao','Estrada da Mina','terra',10,[[-60,0],[-60,53]],hidden);
+  add('sertao','Estrada da Fazenda','terra',10,[[60,0],[60,-26]],hidden);
+  add('sertao','Estrada da Fazenda','terra',10,[[60,-26],[60,-89]],hidden);
+  add('sertao','Rua do Açude','asfalto',7,[[-138,0],[-142,-12,.25],[-134,-24,.7],[-122,-29,.45],[-115,-39]],{oneway:true});
+  add('sertao','Subida do Cruzeiro','terra',7,[[-115,-39],[-110,-52,1.3],[-98,-63,2.8],[-88,-80,4.7],[-69,-86,5.8]],{end:true});
+  add('sertao','Estrada do Riacho','terra',8,[[60,-26],[73,-30,.6],[94,-35,1],[113,-29,.85],[134,-26,.65],[144,-17,.3],[135,0]]);
+  add('sertao','Estrada da Várzea','terra',8,[[-60,53],[-76,46,.5],[-94,53,1.1],[-111,67,1.7],[-137,64,2.8]],{end:true});
+  add('sertao','Rua da Cerâmica','asfalto',7,[[135,0],[137,14,.15],[127,31,.3],[135,49,.65],[140,68,1.1]],{end:true});
+}
+
+function ruaSurface(x,z){
+  const p=ruaNear(x,z);
+  if(p&&p.dist<p.road.width/2+0.5)return p.road.kind;
+  if(regionOf(x,z)==='sertao'&&Math.abs(x)<148&&Math.abs(z-SZ)<98)return 'terra';
+  return 'asfalto';
+}
+function ruaFrame(road,i){
+  const p=road.points[i],a=road.points[Math.max(0,i-1)],b=road.points[Math.min(road.points.length-1,i+1)];
+  const len=Math.hypot(b.x-a.x,b.z-a.z);
+  return {p,tx:(b.x-a.x)/len,tz:(b.z-a.z)/len};
+}
+function ruaRibbon(road,group,mat,side=0,shoulder){
+  const vertices=[],uv=[],index=[],outer=[],half=road.width/2,steps=road.points.length;
+  const band=road.map==='porto'?1.75:6;
+  const offsets=side<0?[-half-band,-half-.8,-half]:side>0?[half,half+.8,half+band]:[-half,-half/3,half/3,half];
+  for(let i=0;i<steps;i++){
+    const {p,tx,tz}=ruaFrame(road,i);
+    for(let j=0;j<offsets.length;j++){
+      const offset=offsets[j],x=p.x-tz*offset,z=p.z+tx*offset;
+      const edge=Math.abs(offset)-half;
+      const base=ruaNaturalBase(x,z,TERR.original(x,z));
+      const curb=road.kind==='asfalto'?.075:0;
+      const blend=clamp(edge/band,0,1);
+      const y=side?lerp(p.y+Math.min(1,edge/.8)*curb,base,blend*blend*(3-2*blend))+.008:p.y+.026;
+      vertices.push(x,y,z);uv.push(offset/4,i*road.size/(steps-1)/5);
+      if(i&&j){
+        const q=i*offsets.length+j,r=q-offsets.length;
+        const faces=shoulder&&j===(side<0?1:2)?outer:index;
+        faces.push(r-1,q,q-1,r-1,r,q);
+      }
+    }
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setIndex(outer.length?index.concat(outer):index);
+  if(shoulder){geo.addGroup(0,index.length,0);geo.addGroup(index.length,outer.length,1);}
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  geo.computeVertexNormals();
+  const mesh=new THREE.Mesh(geo,shoulder?[mat,shoulder]:mat);mesh.receiveShadow=true;group.add(mesh);
+}
+function ruaSign(group,road,i,side,label,bg,reverse=false){
+  const {p,tx,tz}=ruaFrame(road,i),offset=side*(road.width/2+0.95);
+  const x=p.x-tz*offset,z=p.z+tx*offset,y=TERR.base(x,z);
+  const yaw=Math.atan2(reverse?tx:-tx,reverse?tz:-tz);
+  addMesh(G(.08,2.1,.08),MAT.post,x,y+1.05,z,true,true,group);
+  signPlane(group,label,label.length>12?2.25:1.7,.55,x,y+2.05,z,yaw,bg,'#fff');
+  colliders.push(aabb(x,z,.12));
+}
+function ruaCircle(group,road,material){
+  const p=road.points[road.points.length-1],radius=road.width*.72;
+  const geo=new THREE.CircleGeometry(radius,24).rotateX(-Math.PI/2);
+  const m=new THREE.Mesh(geo,material);m.position.set(p.x,p.y+.022,p.z);m.receiveShadow=true;group.add(m);
+}
+function ruaHouses(road,group){
+  if(road.backbone)return;
+  const random=terrRand(8201+road.seed*41+MAPS[road.map].oz);
+  const ruaRect=road.map==='porto'?buildRects:road.map==='vila'?vilaRects:sertRects;
+  for(let i=8;i<road.points.length-7;i+=8){
+    const {p,tx,tz}=ruaFrame(road,i);
+    for(const side of [-1,1]){
+      const w=4.2+random()*2.2,d=4.5+random()*2,offset=side*(road.width/2+4.1+d/2);
+      const x=p.x-tz*offset,z=p.z+tx*offset,b=boundFor(x,z);
+      if(!b||x-w/2<b.minX||x+w/2>b.maxX||z-d/2<b.minZ||z+d/2>b.maxZ)continue;
+      if(road.map==='porto'){
+        const cx=BLOCKC[Math.round((x+112)/56)],cz=BLOCKC[Math.round((z+112)/56)];
+        if(RUAS_LOTES.get(cx+','+cz)!==road||Math.abs(x-cx)+w/2>19||Math.abs(z-cz)+d/2>19)continue;
+      }
+      const box={minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2};
+      if(colliders.some(c=>box.minX<c.maxX+.8&&box.maxX>c.minX-.8&&box.minZ<c.maxZ+.8&&box.maxZ>c.minZ-.8))continue;
+      const corners=[[box.minX,box.minZ],[box.minX,box.maxZ],[box.maxX,box.minZ],[box.maxX,box.maxZ]];
+      if(corners.some(([a,b])=>ruaReserva(a,b,1.8)||(road.map==='porto'&&isRoad(a,b))))continue;
+      const levels=corners.map(([a,b])=>TERR.base(a,b)),floor=Math.max(...levels),foot=Math.min(...levels);
+      if(floor-foot>2.5)continue;
+      const height=2.8+(road.map!=='sertao'&&random()<.35?2.65:0);
+      const mats=road.map==='sertao'?COLMATS:FAVMATS;
+      solidAdd(group,worldBox(w,height,d,3),mats[Math.floor(random()*mats.length)],x,floor+height/2,z);
+      if(floor-foot>.08)addMesh(G(w,floor-foot,d),MAT.stone,x,(floor+foot)/2,z,false,true,group);
+      const roof=road.map==='vila'&&random()<.4?LAJE:M(0xa74e38,'telha');
+      inst(roof,x,floor+height+.14,z,w+.38,.28,d+.38);
+      if(road.map!=='sertao'&&random()<.6)inst(CAIXA,x+w*.22,floor+height+.62,z,1.05,.75,1.05);
+      const facing=Math.abs(tx)>Math.abs(tz)?[0,-Math.sign(tx)*side]:[Math.sign(tz)*side,0];
+      const [fx,fz]=facing,yaw=Math.atan2(fx,fz);
+      plane(group,.95,2.05,M(0x684c3a,'trunk'),x+fx*(w/2+.025),floor+1.025,z+fz*(d/2+.025),yaw);
+      colliders.push(box);ruaRect.push([box.minX,box.minZ,w,d,floor]);
+    }
+  }
+}
+function ruaArrows(road,group){
+  const outline=[[-1.55,-.18],[.35,-.18],[.35,-.48],[1.35,0],[.35,.48],[.35,.18],[-1.55,.18]];
+  const shape=outline.map(([x,z])=>new THREE.Vector2(x,z));
+  const triangles=THREE.ShapeUtils.triangulateShape(shape,[]).flat().reverse();
+  const positions=[],indices=[];
+  for(let i=18;i<road.points.length-9;i+=23){
+    const {p,tx,tz}=ruaFrame(road,i);
+    const start=positions.length/3;
+    for(const [forward,side] of outline){
+      const x=p.x+tx*forward-tz*side,z=p.z+tz*forward+tx*side;
+      positions.push(x,TERR.base(x,z)+.053,z);
+    }
+    indices.push(...triangles.map(j=>j+start));
+  }
+  if(!indices.length)return;
+  const geo=new THREE.BufferGeometry();geo.setIndex(indices);
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.computeVertexNormals();
+  const markings=new THREE.Mesh(geo,MAT.white);markings.receiveShadow=true;group.add(markings);
+}
+
+function ruaDetails(road,group){
+  const posts=[];
+  for(let i=12;i<road.points.length-6;i+=road.map==='porto'?9:13){
+    const {p,tx,tz}=ruaFrame(road,i),half=road.width/2;
+    const x=p.x+tz*(half+1.95),z=p.z-tx*(half+1.95);
+    if(ruaReserva(x,z,.9)||colliders.some(b=>x>b.minX-.3&&x<b.maxX+.3&&z>b.minZ-.3&&z<b.maxZ+.3))continue;
+    const y=TERR.base(x,z),wood=road.kind==='terra';
+    inst(wood?M(0x77634e,'trunk'):MAT.post,x,y+2.2,z,.13,4.4,.13);
+    inst(MAT.post,x-tz*.45,y+4.23,z+tx*.45,.95,.075,.08,true,Math.atan2(-tx,-tz));
+    inst(MAT.lamp,x-tz*.85,y+4.16,z+tx*.85,.27,.13,.31);
+    posts.push([x,y+3.9,z]);
+    colliders.push(aabb(x,z,.13));
+    if(wood){
+      const side=half-.2,u=p.x-tz*side,v=p.z+tx*side;
+      inst(M(0x776a57,'stone'),u,TERR.base(u,v)+.056,v,.45,.13,.26,false);
+    }
+  }
+  const segments=[];
+  for(let i=1;i<posts.length;i++){
+    const a=posts[i-1],b=posts[i];
+    const mid=[(a[0]+b[0])/2,(a[1]+b[1])/2-.42,(a[2]+b[2])/2];
+    segments.push([...a,...mid],[...mid,...b]);
+  }
+  if(segments.length)wires(group,segments,0x292621);
+}
+
+function ruaVilaHillside(){
+  const group=mapGroups.vila;
+  const geo=new THREE.PlaneGeometry(86,125,76,108).rotateX(-Math.PI/2);
+  const p=geo.attributes.position,colors=[];
+  const grass=new THREE.Color(0x806d49),soil=new THREE.Color(0xbb9c76),col=new THREE.Color();
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i)-163,z=p.getZ(i)+VZ-44;
+    const road=ruaNear(x,z);
+    const y=ruaBase(x,z,0)-(road&&road.dist<road.road.width/2+5.9?.15:.025);
+    p.setXYZ(i,x,y,z);
+    const blend=road&&road.dist<road.road.width/2+2?1:.3+Math.sin(x*.24+Math.cos(z*.16))*.19;
+    col.copy(grass).lerp(soil,blend);colors.push(col.r,col.g,col.b);
+  }
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  geo.computeVertexNormals();
+  const ground=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:TEX.terra2,vertexColors:true}));
+  ground.receiveShadow=true;group.add(ground);
+}
+
+function ruasBuild(){
+  ruaVilaHillside();
+  const asphalt=M(0xd1d1d4,'asphalt'),dirt=M(0xe6d1b6,'terra2');
+  const verge=M(0xbdb5a9,'sidewalk');
+  for(const map of Object.keys(RUAS)){
+    const group=map==='porto'?portoGroup:mapGroups[map];
+    for(const road of RUAS[map]){
+      if(road.hidden)continue;
+      const gravel=road.kind==='terra',mat=gravel?dirt:asphalt;
+      for(const side of [-1,1])ruaRibbon(road,group,gravel?dirt:verge,side,!gravel&&road.map!=='porto'?dirt:null);
+      ruaRibbon(road,group,mat);
+      if(road.end)ruaCircle(group,road,mat);
+      if(!road.backbone){
+        const start=Math.min(7,road.points.length-4);
+        ruaSign(group,road,start,1,road.oneway?'MÃO ÚNICA':road.end?'SEM SAÍDA':road.name,road.oneway?'#202020':'#1c5368');
+        if(road.oneway){
+          ruaSign(group,road,road.points.length-7,-1,'CONTRAMÃO','#a42527',true);
+          if(!gravel)ruaArrows(road,group);
+        }
+        ruaHouses(road,group);
+        ruaDetails(road,group);
+      }
+    }
+    flushInst(group);
+  }
+}
+function ruasMaps(){
+  for(const map of Object.keys(RUAS)){
+    const {c,x0,z0}=MAPC[map],g=c.getContext('2d');
+    g.save();g.lineCap=g.lineJoin='round';
+    for(const r of RUAS[map]){
+      if(r.hidden)continue;
+      g.beginPath();
+      r.points.forEach((p,i)=>g[i?'lineTo':'moveTo']((p.x-x0)*MAP_S,(p.z-z0)*MAP_S));
+      g.lineWidth=(r.width+2)*MAP_S;g.strokeStyle=r.kind==='terra'?'#87674e':'#b1aaa1';g.stroke();
+      g.lineWidth=r.width*MAP_S;g.strokeStyle=r.kind==='terra'?'#c19468':'#313139';g.stroke();
+      if(r.oneway){
+        const {p,tx,tz}=ruaFrame(r,Math.floor(r.points.length/2));
+        g.save();g.translate((p.x-x0)*MAP_S,(p.z-z0)*MAP_S);g.rotate(Math.atan2(tz,tx));
+        g.fillStyle='#fff';g.beginPath();g.moveTo(4,0);g.lineTo(-3,-2.5);g.lineTo(-3,2.5);g.fill();g.restore();
+      }
+    }
+    g.restore();
+  }
+}
+
+const ruasDrawMap=buildMapCanvases;
+buildMapCanvases=function(){ruasDrawMap();ruasMaps();};
+
+const terrenoAnterior=TERR.base;
+TERR.base=function(x,z){return ruaBase(x,z,terrenoAnterior(x,z));};
+
+const RUAS_GRAFOS={};
+function ruasGraph(){
+  const entry=RUAS.porto.slice();
+  const done=new Set();
+  NODES.forEach((a,i)=>{
+    for(const j of a.n){
+      const b=NODES[j],key=[Math.min(i,j),Math.max(i,j)].join(',');
+      if(done.has(key))continue;done.add(key);
+      const stops=[a,b],along=a.x===b.x?'z':'x',cross=along==='z'?'x':'z';
+      for(const local of entry){
+        for(const p of [local.points[0],local.points[local.points.length-1]]){
+          if(p[cross]===a[cross]&&(p[along]-a[along])*(p[along]-b[along])<0)stops.push(p);
+        }
+      }
+      stops.sort((p,q)=>(p[along]-q[along])*Math.sign(b[along]-a[along]));
+      for(let n=1;n<stops.length;n++){
+        const p=stops[n-1],q=stops[n];
+        if(ruaKey(p)===ruaKey(q))continue;
+        ruaAdd('porto','Via principal','asfalto',RW,[[p.x,p.z],[q.x,q.z]],{hidden:true,backbone:true,oneway:!b.n.includes(i)});
+      }
+    }
+  });
+  for(const [map,roads] of Object.entries(RUAS)){
+    const graph=new Map();RUAS_GRAFOS[map]=graph;
+    const add=(a,b,road,dir)=>{
+      if(!graph.has(a))graph.set(a,[]);
+      if(!graph.has(b))graph.set(b,[]);
+      graph.get(a).push({next:b,road,dir});
+    };
+    for(const r of roads){
+      add(r.from,r.to,r,1);
+      if(!r.oneway)add(r.to,r.from,r,-1);
+    }
+  }
+}
+function ruaSnap(point,roads){
+  let best=null,dist=Infinity;
+  for(const road of roads){
+    const points=road.points;
+    for(let i=1;i<points.length;i++){
+      const a=points[i-1],b=points[i],dx=b.x-a.x,dz=b.z-a.z;
+      const t=ruaProject(point.x,point.z,a,dx,dz,dx*dx+dz*dz);
+      const x=a.x+t*dx,z=a.z+t*dz,d=(x-point.x)**2+(z-point.z)**2;
+      if(d<dist){dist=d;best={road,at:i-1+t,x,z};}
+    }
+  }
+  best.distance=Math.sqrt(dist);
+  return best;
+}
+function ruaSlice(road,a,b,lane=0){
+  const sign=b>=a?1:-1,points=road.points;
+  function at(i){
+    const lo=Math.floor(i),hi=Math.min(points.length-1,lo+1),t=i-lo;
+    const A=ruaFrame(road,lo),B=ruaFrame(road,hi);
+    return {x:lerp(A.p.x,B.p.x,t)-lerp(A.tz,B.tz,t)*lane*sign,
+      z:lerp(A.p.z,B.p.z,t)+lerp(A.tx,B.tx,t)*lane*sign};
+  }
+  const out=[at(a)];
+  for(let i=sign>0?Math.floor(a)+1:Math.ceil(a)-1;sign*(b-i)>0;i+=sign){
+    if(i%2===0)out.push(at(i));
+  }
+  if(a!==b)out.push(at(b));
+  return out;
+}
+function ruaGraphPath(graph,from,to,avoid){
+  const todo=[[from,0]],best=new Map([[from,0]]),came=new Map();
+  while(todo.length){
+    todo.sort((a,b)=>b[1]-a[1]);
+    const [node,cost]=todo.pop();
+    if(cost!==best.get(node))continue;
+    if(node===to){
+      const path=[];let key=node;
+      while(came.has(key)){const step=came.get(key);path.push(step.arc);key=step.prev;}
+      return {cost,path:path.reverse()};
+    }
+    for(const arc of graph.get(node)||[]){
+      if(arc.road===avoid)continue;
+      const next=cost+arc.road.size*(arc.road.kind==='terra'?1.14:1);
+      if(next>=(best.get(arc.next)??Infinity))continue;
+      best.set(arc.next,next);came.set(arc.next,{prev:node,arc});todo.push([arc.next,next]);
+    }
+  }
+  return null;
+}
+function ruaFinish(arc,lane=0){
+  const end=arc.road.points.length-1;
+  return ruaSlice(arc.road,arc.dir>0?0:end,arc.dir>0?end:0,lane);
+}
+function ruaConnect(a,b,graph){
+  const A=a.road,B=b.road,E=A.points.length-1,F=B.points.length-1;
+  if(A===B&&(!A.oneway||a.at<=b.at))return ruaSlice(A,a.at,b.at);
+  const starts=[[A.to,E]],ends=[[B.from,0]];
+  if(!A.oneway)starts.push([A.from,0]);
+  if(!B.oneway)ends.push([B.to,F]);
+  let best=null;
+  for(const [from,i] of starts)for(const [to,j] of ends){
+    const middle=ruaGraphPath(graph,from,to);
+    if(!middle)continue;
+    const cost=middle.cost+Math.abs(i-a.at)*A.size/E+Math.abs(j-b.at)*B.size/F;
+    if(!best||cost<best.cost)best={cost,i,j,middle};
+  }
+  if(!best)return null;
+  return ruaSlice(A,a.at,best.i).concat(best.middle.path.flatMap(arc=>ruaFinish(arc)),ruaSlice(B,best.j,b.at));
+}
+const routeBeforeRuas=routePoints;
+routePoints=function(from,to){
+  const map=regionOf(from.x,from.z);
+  if(map!==regionOf(to.x,to.z)||!RUAS_GRAFOS[map])return routeBeforeRuas(from,to);
+  if(map==='porto'&&(ladIn(from.x,from.z)||ladIn(to.x,to.z)||avIn(from.x,from.z)||avIn(to.x,to.z))){
+    const startSpecial=ladIn(from.x,from.z)||avIn(from.x,from.z);
+    const endSpecial=ladIn(to.x,to.z)||avIn(to.x,to.z);
+    if(startSpecial&&endSpecial)return routeBeforeRuas(from,to);
+    const outer=startSpecial?from:to,inner=startSpecial?to:from;
+    const snap=ruaSnap(inner,RUAS.porto);
+    if(snap.road.backbone)return routeBeforeRuas(from,to);
+    const native=routeBeforeRuas(inner,outer),anchor=native.find(p=>NODES.some(n=>n.x===p.x&&n.z===p.z));
+    if(!anchor)return routeBeforeRuas(from,to);
+    return startSpecial?routeBeforeRuas(from,anchor).concat(routePoints(anchor,to))
+      :routePoints(from,anchor).concat(routeBeforeRuas(anchor,to));
+  }
+  const a=ruaSnap(from,RUAS[map]),b=ruaSnap(to,RUAS[map]);
+  if(map==='porto'&&a.road.backbone&&b.road.backbone)return routeBeforeRuas(from,to);
+  const route=ruaConnect(a,b,RUAS_GRAFOS[map]);
+  return route?[from,...route,to]:routeBeforeRuas(from,to);
+};
+
+function ruasTraffic(){
+  ruasGraph();
+  const names={porto:['Travessa do Mercado','Rua das Oficinas','Travessa das Mangueiras'],
+    vila:['Ladeira do Cruzeiro','Baixada da Feira'],sertao:['Rua do Açude','Estrada do Riacho']};
+  for(const [map,choices] of Object.entries(names)){
+    for(const name of choices){
+      const road=RUAS[map].find(r=>r.name===name);if(!road)continue;
+      const loop=ruaGraphPath(RUAS_GRAFOS[map],road.to,road.from,road);
+      if(!loop)continue;
+      const path=[{road,dir:1},...loop.path].flatMap(arc=>ruaFinish(arc,arc.road.oneway?0:1.45));
+      const at=4,a=path[at],b=path[at+1];
+      if(!freeSpot(a.x,a.z,5))continue;
+      const v=spawnVehicle({x:a.x,z:a.z,heading:Math.atan2(a.x-b.x,a.z-b.z),
+        mode:'route',type:road.kind==='terra'?'pickup':'popular'});
+      v.route=path;v.ri=at+1;v.routeSpeed=7.6;v.ruaLocal=true;
+    }
+  }
+}
+const ruasPlaces=bmPlaces;
+bmPlaces=function(){
+  const places=ruasPlaces();
+  for(const r of RUAS[curMap]||[]){
+    if(r.backbone)continue;
+    const p=r.points[Math.floor(r.points.length*.68)];
+    places.push({name:r.name,x:p.x,z:p.z,icon:r.end?'⛔':r.kind==='terra'?'🛤':'🛣',cat:'Lugares'});
+  }
+  return places;
+};

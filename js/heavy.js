@@ -30,7 +30,10 @@ function physFor(type){const c=CATALOG[type]||CATALOG.sedan,m=c.mass||1300,drive
   return{brake:clamp(Math.pow(r,0.3),0.7,1.15),turn:clamp(Math.pow(r,0.15),0.85,1.1),steer:1,grip:drive==='awd'?1.08:1,drift:drive==='rwd'?1.9:drive==='awd'?1.5:1.35,coast:1,wetK:drive==='awd'?0.7:1};}
 // substitui a física única de antes: mesma interface, comportamento por veículo
 driveCar=function(c,thr,steer,hb,dt,boost){const P=c.phys||(c.phys=physFor(c.type));
-  const grip=(1-0.35*wet*P.wetK)*Math.min(1.25,c.gripMul||1)*P.grip,acc=14*(c.accelMul||1);let maxF=c.maxSpeed,a=acc;
+  const dirt=ruaSurface(c.pos.x,c.pos.z)==='terra',offroad=P.grip>1||c.type==='pickup';
+  const traction=dirt?(offroad?.88:.76)*(1-.18*wet):1;
+  const grip=(1-0.35*wet*P.wetK)*Math.min(1.25,c.gripMul||1)*P.grip*traction,acc=14*(c.accelMul||1);
+  let maxF=c.maxSpeed*(dirt?(offroad?.88:.73):1),a=acc;
   if(boost&&c.nitro>0&&thr>0){a*=2.3;maxF+=14;c.nitro=Math.max(0,c.nitro-dt);c.boosting=true;}else c.boosting=false;
   if(!c.boosting&&c.nitroMax>0)c.nitro=Math.min(c.nitroMax,c.nitro+dt*0.12);
   const br=26*P.brake;
@@ -38,6 +41,7 @@ driveCar=function(c,thr,steer,hb,dt,boost){const P=c.phys||(c.phys=physFor(c.typ
   else if(thr<0){if(c.speed>0.5)c.speed-=br*grip*dt*(-thr);else{c.speed+=9*thr*dt*(P.heavy?0.5:1);if(c.speed<-(P.heavy?5:10))c.speed=-(P.heavy?5:10);}}
   else c.speed-=Math.sign(c.speed)*Math.min(Math.abs(c.speed),4*P.coast*dt);
   if(c.speed>maxF+0.5)c.speed-=8*dt;
+  if(dirt)c.speed*=Math.exp(-dt*(offroad?.06:.11));
   if(hb)c.speed-=Math.sign(c.speed)*Math.min(Math.abs(c.speed),15*grip*dt*(P.heavy?0.6:1));
   c.steer+=(steer-c.steer)*Math.min(1,dt*7*P.steer*(1-0.4*wet));
   const sp=Math.abs(c.speed),turn=c.steer*2.3*P.turn*Math.min(1,sp/5)/(1+sp/(28*grip))*(hb?P.drift+wet*0.6:1)*(1-0.12*wet)*(c.speed>=0?1:-1);

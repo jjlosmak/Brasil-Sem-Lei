@@ -169,8 +169,8 @@ function installCarHooks(){const _enterCar=enterCar;
 
 // ---------- estações de recarga Eon Charge ----------
 const CHARGERS=[];
-function buildChargers(){const pts=[[-16.6,-46],[56,16.6],[110,-56],[-60,72]];
-  for(const [x,z] of pts){const g=new THREE.Group();g.position.set(x,0,z);portoGroup.add(g);addMesh(G(0.5,1.7,0.35),M(0xf4f4f4),0,0.95,0,true,false,g);addMesh(G(0.42,0.5,0.05),SCREEN_MAT,0,1.35,-0.19,false,false,g);
+function buildChargers(){const pts=[[-16.6,-46],[56,16.6],[110,-66.5],[-60,72]];
+  for(const [x,z] of pts){const g=new THREE.Group();g.position.set(x,TERR.base(x,z)-.12,z);portoGroup.add(g);addMesh(G(0.5,1.7,0.35),M(0xf4f4f4),0,0.95,0,true,false,g);addMesh(G(0.42,0.5,0.05),SCREEN_MAT,0,1.35,-0.19,false,false,g);
     addMesh(G(0.54,0.12,0.4),M(0x19c3a6,'paint',{emissive:0x19c3a6,emissiveIntensity:0.8}),0,1.86,0,false,false,g);addMesh(G(1.8,0.02,3.6),M(0x19c3a6),1.4,0.12,0,false,true,g);
     colliders.push(aabb(x,z,0.35));CHARGERS.push({x:x+1.4,z});}
 }

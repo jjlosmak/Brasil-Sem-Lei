@@ -10,8 +10,8 @@ const mapGroups={vila:new THREE.Group(),sertao:new THREE.Group()};scene.add(mapG
 const DOORS=[],TRAVEL=[],vilaRects=[],sertRects=[],mapLines={vila:[],sertao:[]};
 function regionOf(x,z){return z>4000?'vila':z<-4000?'sertao':x>2500?'int':'porto';}
 // morro da Vila Aurora: terraços de 2 m a cada 10 m, com escadaria no meio (|x|<3)
-function vilaHeight(x,z){const lz=z-VZ;if(lz>=-40)return 0;if(Math.abs(x)<3)return clamp((-40-lz)*0.2,0,12);return Math.min(6,Math.floor((-40-lz)/10)+1)*2;}
-const BOUNDS={vila:{minX:-118,maxX:118,minZ:VZ-99,maxZ:VZ+68},sertao:{minX:-148,maxX:148,minZ:SZ-98,maxZ:SZ+78}};
+function vilaHeight(x,z){const lz=z-VZ;if(lz>=-40||Math.abs(x)>120)return 0;if(Math.abs(x)<3)return clamp((-40-lz)*0.2,0,12);return Math.min(6,Math.floor((-40-lz)/10)+1)*2;}
+const BOUNDS={vila:{minX:-204,maxX:170,minZ:VZ-104,maxZ:VZ+104},sertao:{minX:-148,maxX:148,minZ:SZ-98,maxZ:SZ+78}};
 function boundFor(x,z){const r=regionOf(x,z);return r==='porto'?BOUND:BOUNDS[r]||null;}
 
 // ---------- texturas brasileiras ----------
@@ -67,7 +67,7 @@ function cow(g,x,z,ry){const c=new THREE.Group();const w=M(0xf4f0e6),b=M(0x2a242
 
 // ---------- VILA AURORA ----------
 function buildVila(){const g=mapGroups.vila,O=VZ;
-  addMesh(worldBox(270,0.2,210,4),M(0xffffff,'chaoVila'),0,-0.1,O-15,false,true,g);
+  addMesh(worldBox(390,0.2,220,4),M(0xffffff,'chaoVila'),-18,-0.1,O,false,true,g);
   addMesh(worldBox(250,0.04,12,4),MAT.asphalt,0,0.02,O+20,false,true,g);addMesh(worldBox(10,0.04,108,4),MAT.asphalt,0,0.022,O+16,false,true,g);
   for(let x=-116;x<116;x+=6)inst(MAT.yellow,x,0.045,O+20,2.6,0.02,0.15,false);
   // morro em terraços + escadaria
@@ -177,7 +177,7 @@ const mapCows=[];let windmill=null;
 // ---------- minimapa das cidades novas ----------
 const MAPC={};
 function buildMapCanvases(){
-  {const c=makeCanvas(400,280),g=c.getContext('2d'),S=1.5,x0=-130,z0=VZ-110,X=x=>(x-x0)*S,Z=z=>(z-z0)*S;g.fillStyle='#7a766e';g.fillRect(0,0,400,280);
+  {const c=makeCanvas(582,330),g=c.getContext('2d'),S=1.5,x0=-210,z0=VZ-110,X=x=>(x-x0)*S,Z=z=>(z-z0)*S;g.fillStyle='#7a766e';g.fillRect(0,0,c.width,c.height);
     for(let n=1;n<=6;n++){g.fillStyle='rgb('+(110-n*8)+','+(118-n*6)+','+(96-n*6)+')';g.fillRect(X(-120),Z(VZ-40-10*n),240*S,10*S);}
     g.fillStyle='#2b2b30';g.fillRect(X(-125),Z(VZ+14),250*S,12*S);g.fillRect(X(-5),Z(VZ-38),10*S,108*S);g.fillStyle='#b8b0a0';g.fillRect(X(-3),Z(VZ-100),6*S,60*S);
     g.fillStyle='#a8784a';g.fillRect(X(49),Z(VZ-34),60*S,38*S);

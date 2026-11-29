@@ -32,6 +32,7 @@ const root=path.resolve(__dirname,'..'),artifacts=path.join(__dirname,'artifacts
  if(fs.existsSync(__dirname+'/beiramar.scenarios.js'))result=result.concat(await page.evaluate(fs.readFileSync(__dirname+'/beiramar.scenarios.js','utf8')));
  if(fs.existsSync(__dirname+'/vidabairros.scenarios.js'))result=result.concat(await page.evaluate(fs.readFileSync(__dirname+'/vidabairros.scenarios.js','utf8')));
  if(fs.existsSync(__dirname+'/bus230.scenarios.js'))result=result.concat(await page.evaluate(fs.readFileSync(__dirname+'/bus230.scenarios.js','utf8')));
+ result=result.concat(await page.evaluate(fs.readFileSync(__dirname+'/ruas.scenarios.js','utf8')));
  console.log(JSON.stringify(result.map(r=>r.ok?'ok   '+r.name:'FAIL '+r.name+'\n'+r.error),null,1));fs.writeFileSync(artifacts+'/results.json',JSON.stringify({result,errors},null,2));
  await page.screenshot({path:artifacts+'/overview.png'});
  if(process.argv.includes('--screenshots')){

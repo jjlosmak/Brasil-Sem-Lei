@@ -310,11 +310,11 @@ function addPark(cx,cz){addMesh(worldBox(32,0.1,32,2),MAT.grass,cx,0.2,cz,false)
 
 function blockFurniture(cx,cz,bi,sp){
   const E=[{n:'N',f:t=>[cx+t,cz-19.2]},{n:'S',f:t=>[cx+t,cz+19.2]},{n:'W',f:t=>[cx-19.2,cz+t]},{n:'E',f:t=>[cx+19.2,cz+t]}];
-  E.forEach(e=>{for(const t of[-12,0,12]){if(sp&&sp.side===e.n&&t===0)continue;const [x,z]=e.f(t);lamp(x,z);}
-    for(const t of[-6,6]){if(sp&&sp.side===e.n)continue;if(rnd()<.45){const [x,z]=e.f(t);if(bi===4&&e.n==='E')palm(x,z);else tree(x,z);}}});
-  const eh=pick(E),[hx,hz]=eh.f(pick([-15,15]));addProp('hydrant',hx,hz,0);
-  for(let i=0;i<2;i++){const e=pick(E);if(sp&&sp.side===e.n)continue;const [x,z]=e.f(pick([-9,9]));addProp('bin',x,z,0);}
-  const es=pick(E);if(es!==eh){const [x,z]=es.f(pick([-15.6,15.6]));addProp(rnd()<.5?'sign50':'signP',x,z,SIDE_ROT[es.n]);}}
+  E.forEach(e=>{for(const t of[-12,0,12]){if(sp&&sp.side===e.n&&t===0)continue;const [x,z]=e.f(t);if(!ruaReserva(x,z,1.4))lamp(x,z);}
+    for(const t of[-6,6]){if(sp&&sp.side===e.n)continue;if(rnd()<.45){const [x,z]=e.f(t);if(ruaReserva(x,z,1.8))continue;if(bi===4&&e.n==='E')palm(x,z);else tree(x,z);}}});
+  const eh=pick(E),[hx,hz]=eh.f(pick([-15,15]));if(!ruaReserva(hx,hz,1.3))addProp('hydrant',hx,hz,0);
+  for(let i=0;i<2;i++){const e=pick(E);if(sp&&sp.side===e.n)continue;const [x,z]=e.f(pick([-9,9]));if(!ruaReserva(x,z,1.3))addProp('bin',x,z,0);}
+  const es=pick(E);if(es!==eh){const [x,z]=es.f(pick([-15.6,15.6]));if(!ruaReserva(x,z,1.3))addProp(rnd()<.5?'sign50':'signP',x,z,SIDE_ROT[es.n]);}}
 
 function backdrop(x0,z0,w,d,h,style){bdParts[style].push({geo:worldBox(w,h,d,32,28),x:x0+w/2,y:h/2,z:z0+d/2});bdRects.push([x0,z0,w,d]);}
 
@@ -323,15 +323,19 @@ function buildWorld(){
   // chão e calçadas
   addMesh(worldBox(CITY*2,0.3,CITY*2,4),MAT.asphalt,0,-0.15,0,false);
   addMesh(new THREE.BoxGeometry(1400,0.1,1400),M(0x77736c),-560,-0.4,0,false);
-  BLOCKC.forEach(cx=>BLOCKC.forEach(cz=>addMesh(worldBox(40,0.15,40,2),rnd()<0.3?MAT.paver:MAT.sidewalk,cx,0.075,cz,false)));
+  BLOCKC.forEach(cx=>BLOCKC.forEach(cz=>{
+    const mat=rnd()<0.3?MAT.paver:MAT.sidewalk;
+    if(!RUAS_LOTES.has(cx+','+cz))addMesh(worldBox(40,0.15,40,2),mat,cx,0.075,cz,false);
+    else addMesh(worldBox(40,0.026,40,2),M(0xc4b99a,'chaoVila'),cx,-.002,cz,false);
+  }));
   addMesh(worldBox(302,0.15,6,2),MAT.sidewalk,-3,0.075,-151,false);addMesh(worldBox(302,0.15,6,2),MAT.sidewalk,-3,0.075,151,false);
   addMesh(worldBox(6,0.15,296,2),MAT.sidewalk,-151,0.075,0,false);
   addMesh(worldBox(22,1,700,4),new THREE.MeshLambertMaterial({map:TEX.calcadao}),159,-0.35,0,false);
   markings();
   BLOCKC.forEach((cx,bi)=>BLOCKC.forEach((cz,bj)=>{const key=bi+','+bj,sp=SPECIAL[key];
-    if(PARKS[key])addPark(cx,cz);else if(sp&&sp.type==='mansion')addMansion(sp,cx,cz);else if(sp&&sp.type==='rodoviaria')addRodoviaria(sp,cx,cz);else if(sp)addSpecial(sp,cx,cz);else layoutBlock(cx,cz);
+    if(PARKS[key])addPark(cx,cz);else if(sp&&sp.type==='mansion')addMansion(sp,cx,cz);else if(sp&&sp.type==='rodoviaria')addRodoviaria(sp,cx,cz);else if(sp)addSpecial(sp,cx,cz);else if(!RUAS_LOTES.has(cx+','+cz))layoutBlock(cx,cz);
     blockFurniture(cx,cz,bi,sp);
-    if(rnd()<0.4){const sides=['N','S','E','W'].filter(s=>!sp||s!==sp.side);busStop(cx,cz,pick(sides));}}));
+    if(rnd()<0.4&&!RUAS_LOTES.has(cx+','+cz)){const sides=['N','S','E','W'].filter(s=>!sp||s!==sp.side);busStop(cx,cz,pick(sides));}}));
   // calçadão da praia
   for(let z=-340;z<=340;z+=16)lamp(149.2,z);
   for(let z=-336;z<=340;z+=12)palm(167.2,z);

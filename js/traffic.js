@@ -59,15 +59,17 @@ function aiCiv(v,dt){
   else if(!v.fleeing){const gap=trafficGap(v,panic);if(gap<1e9)ts=Math.min(ts,Math.max(0,(gap-(panic?1.2:2.6))*(panic?1.5:0.95)));
     if(!panic&&ts>0.5&&trafficYield(v))ts=Math.min(ts,Math.max(0,Math.abs(v.speed)-3));
     unstick(v,dt,ts);}
+  ts=Math.min(ts,terrBumpAhead(v));
   driveCar(v,clamp((ts-v.speed)*0.5,-1,1),clamp(diff*2.5,-1,1),false,dt);}
 function aiRoute(v,dt){const r=v.route,t=r[v.ri%r.length],dx=t.x-v.pos.x,dz=t.z-v.pos.z,d=Math.hypot(dx,dz);
-  if(d<4){v.ri=(v.ri+1)%r.length;return;}const diff=wrapAng(Math.atan2(-dx,-dz)-v.heading),heavy=vHalfW(v)>1.2;let ts=Math.abs(diff)>0.6?(heavy?4:5):(v.routeSpeed||10);
+  if(d<(v.ruaLocal?2.35:4)){v.ri=(v.ri+1)%r.length;return;}const diff=wrapAng(Math.atan2(-dx,-dz)-v.heading),heavy=vHalfW(v)>1.2;let ts=Math.abs(diff)>0.6?(heavy?4:5):(v.routeSpeed||10);
   const panic=v.panic>0;if(panic){v.panic-=dt;ts=Math.max(ts,Math.abs(diff)>0.6?8:15);}
   if(v.ghost>0)v.ghost-=dt;
   else if(!(v.passT>T)){const gap=trafficGap(v,panic);if(gap<1e9)ts=Math.min(ts,Math.max(0,(gap-(panic?1.2:2.6))*(panic?1.5:0.95)));if(!panic&&ts>0.5&&trafficYield(v))ts=Math.min(ts,Math.max(0,Math.abs(v.speed)-3));}
   else{if(!player.car){const fx=-Math.sin(v.heading),fz=-Math.cos(v.heading),rx=player.pos.x-v.pos.x,rz=player.pos.z-v.pos.z,ah=rx*fx+rz*fz;if(ah>0&&ah<10&&Math.abs(rx*fz-rz*fx)<1.6)ts=0;}}
   ts=lightStop(v,ts);// ônibus, aplicativo e ronda respeitam o sinal
   if(!(v.passT>T))unstick(v,dt,ts);
+  ts=Math.min(ts,terrBumpAhead(v));
   driveCar(v,clamp((ts-v.speed)*0.5,-1,1),clamp(diff*2.5,-1,1),false,dt);}
 addEventListener('DOMContentLoaded',()=>{
   // tiro (de quem for) assusta o trânsito em volta do jogador

@@ -147,17 +147,90 @@ function aiChase(v,dt){
   if(!v.target&&(wanted>=3||T<policeAlertUntil)&&dist<45&&v.burn<=0)policeShoot(v,tg,dist,dt);}
 
 // ---------- atualização ----------
+function updateCarSuspension(v,dt){
+  const parts=v.parts;
+  if(!v.roadWheels){
+    v.roadWheels=parts.wheels.filter(w=>w.pv.parent===v.mesh);
+    for(const w of v.roadWheels)w.roadRest=w.pv.position.y;
+  }
+  if(v.onLift){
+    v.pos.y=v.liftY||0;v.sy=null;v.svy=0;
+    v.mesh.rotation.x=v.mesh.rotation.z=0;
+    for(const w of v.roadWheels)w.pv.position.y=w.roadRest;
+    v.roadContact=null;
+    return;
+  }
+  const c=Math.cos(v.heading),s=Math.sin(v.heading);
+  const previous=v.roadContact;
+  const moving=previous&&Math.hypot(previous.x-v.pos.x,previous.z-v.pos.z)<4;
+  v.roadContact={x:v.pos.x,z:v.pos.z};
+  let front=0,rear=0,left=0,right=0,frontN=0,rearN=0,leftN=0,rightN=0;
+  let wheelbase=0,track=0,impact=0,total=0,peakBase=-Infinity;
+  for(const w of v.roadWheels){
+    const {x,z}=w.pv.position;
+    const wx=v.pos.x+c*x+s*z,wz=v.pos.z-s*x+c*z;
+    const base=TERR.base(wx,wz);
+    const offset=terrOffset(wx,wz);
+    w.roadHeight=base+offset;
+    if(moving&&Number.isFinite(w.roadOffset)){
+      const mid=terrOffset(wx+(previous.x-v.pos.x)*.5,wz+(previous.z-v.pos.z)*.5);
+      impact=Math.max(impact,Math.abs(w.roadOffset-offset),Math.abs(w.roadOffset-mid),Math.abs(offset-mid));
+    }
+    w.roadOffset=offset;
+    const h=w.roadHeight;
+    peakBase=Math.max(peakBase,base);total+=h;
+    if(z<0){front+=h;frontN++;}else{rear+=h;rearN++;}
+    if(x<0){left+=h;leftN++;}else if(x>0){right+=h;rightN++;}
+    wheelbase=Math.max(wheelbase,Math.abs(z));track=Math.max(track,Math.abs(x));
+  }
+  const n=v.roadWheels.length,center=groundY(v.pos.x,v.pos.z);
+  const limit=ladIn(v.pos.x,v.pos.z)?center-.045:peakBase-.24;
+  const target=n?Math.max(limit,total/n):center;
+  const pitch=frontN&&rearN?Math.atan2(front/frontN-rear/rearN,2*wheelbase):0;
+  const roll=leftN&&rightN?Math.atan2(right/rightN-left/leftN,2*track):0;
+  const weight=isHeavy(v.type)?1.28:1;
+  if(v.sy==null||Math.abs(v.sy-target)>1.5||!moving){v.sy=target;v.svy=0;}
+  else{
+    const steps=Math.ceil(dt/(1/120));
+    for(let i=0;i<steps;i++){
+      const h=dt/steps;
+      v.svy+=((target-v.sy)*186/weight-v.svy*13)*h;
+      v.sy+=v.svy*h;
+    }
+    v.sy=Math.max(v.sy,target-.1);
+  }
+  v.pos.y=v.sy;
+  v.mesh.rotation.x=lerp(v.mesh.rotation.x,clamp(pitch,-.32,.32),Math.min(1,dt*13));
+  v.mesh.rotation.z=lerp(v.mesh.rotation.z,clamp(roll,-.26,.26),Math.min(1,dt*14));
+  for(const w of v.roadWheels){
+    const {x,z}=w.pv.position;
+    const bodyAtWheel=v.sy-z*Math.sin(v.mesh.rotation.x)+x*Math.sin(v.mesh.rotation.z);
+    w.pv.position.y=w.roadRest+clamp(w.roadHeight-bodyAtWheel,-.19,.19);
+  }
+  const speed=Math.abs(v.speed);
+  const strike=impact/(60*Math.max(1/240,dt));
+  if(strike>.025&&speed>4.5&&!(v.bumpT>T)){
+    const j=clamp(strike*(speed-3),0,3.6);
+    v.bumpT=T+.22;
+    v.svy+=j*(.36+.39/weight);
+    v.speed*=1-Math.min(.16,.055*j/weight);
+    if(v===player.car){
+      shake=Math.max(shake,Math.min(.44,j*.19));
+      if(typeof noiseHit==='function')noiseHit(0,Math.min(.27,j*.14),195,.14,.6);
+    }
+  }
+  if(v===player.car&&speed>6&&ruaSurface(v.pos.x,v.pos.z)==='terra'&&wet<.35&&!(v.dustT>T)){
+    v.dustT=T+.09;
+    const bx=v.pos.x+s*parts.L*.37,bz=v.pos.z+c*parts.L*.37;
+    spawnFx('dust',bx,v.pos.y+.22,bz,s*.8,.7,c*.8,.55,.5,.5,0);
+  }
+}
 function updateVehicles(dt){
   for(const v of vehicles){
     if(v.mode==='civ')aiCiv(v,dt);else if(v.mode==='chase')aiChase(v,dt);else if(v.mode==='parked')driveCar(v,0,0,true,dt);else if(v.mode==='wreck')v.speed=0;else if(v.mode==='route')aiRoute(v,dt);else if(v.mode==='hunt'){aiChase(v,dt);if(v.burn<=0&&v.driver){const tg=worldFocus(),hd=Math.hypot(tg.x-v.pos.x,tg.z-v.pos.z);if(hd<32)policeShoot(v,tg,hd,dt);}}
-    resolveCar(v);{// rodas apoiadas no piso de verdade (calçada, meio-fio, ladeira): altura pelas pontas e pelo centro
-      const fx=-Math.sin(v.heading),fz=-Math.cos(v.heading),o=v.parts.L*0.34,GB=(typeof TERR!=='undefined'&&TERR.base)||groundY,ax=v.pos.x+fx*o,az=v.pos.z+fz*o,bx=v.pos.x-fx*o,bz=v.pos.z-fz*o,
-        gy=Math.max(GB(ax,az),GB(bx,bz),GB(v.pos.x,v.pos.z))+(typeof terrOffset==='function'&&v.pos.z<4000&&v.pos.z>-4000&&v.pos.x<2500?(terrOffset(ax,az)+terrOffset(bx,bz))/2:0);// buraco e lombada: média dos dois eixos
-      if(typeof terrOffset==='function'&&!v.onLift&&v.pos.z<4000&&v.pos.z>-4000&&v.pos.x<2500){const tp=Math.atan2(terrOffset(ax,az)-terrOffset(bx,bz),2*o);v.tpitch=(v.tpitch||0)+(tp-(v.tpitch||0))*Math.min(1,dt*12);v.mesh.rotation.x=v.tpitch;}else if(v.tpitch){v.tpitch=0;v.mesh.rotation.x=0;}
-      if(v.onLift)v.pos.y=v.liftY||0;else if(v.pos.z>4000)v.pos.y=gy;
-      else{// suspensão de mola: quebra-mola, buraco e meio-fio fazem o carro ondular
-        if(v.sy==null||Math.abs(v.sy-gy)>1.5){v.sy=gy;v.svy=0;}const h=Math.min(dt,1/30);v.svy+=(-170*(v.sy-gy)-13*v.svy)*h;v.sy+=v.svy*h;if(v.sy<gy-0.04){v.sy=gy-0.04;if(v.svy<0)v.svy*=-0.3;}v.pos.y=v.sy;
-        if(v===player.car){const j=Math.abs(v.svy);if(j>0.55&&!(v.bumpT>T)){v.bumpT=T+0.35;shake=Math.max(shake,Math.min(0.35,j*0.2));if(typeof noiseHit==='function')noiseHit(0,Math.min(0.25,j*0.12),220,0.12,0.6);}}}}}
+    resolveCar(v);
+    updateCarSuspension(v,dt);
+  }
   for(let i=0;i<vehicles.length;i++)for(let j=i+1;j<vehicles.length;j++){const a=vehicles[i],b=vehicles[j];
     const R7=a.parts.L>6.5||a.parts.trailer||b.parts.L>6.5||b.parts.trailer?20:7;if(Math.abs(a.pos.x-b.pos.x)>R7||Math.abs(a.pos.z-b.pos.z)>R7)continue;const ca=carCircles(a),cb=carCircles(b);let hitAB=false;   // vários pontos podem encostar ao mesmo tempo: o impacto conta uma vez só
     for(const p of ca)for(const q of cb){const dx=p.x-q.x,dz=p.z-q.z,d=Math.hypot(dx,dz);if(d<2.1&&d>0.001){const nx=dx/d,nz=dz/d,pen=(2.1-d)/2;

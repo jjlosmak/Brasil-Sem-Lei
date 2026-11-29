@@ -134,7 +134,10 @@ function updateCamera(dt){
   tgtV.set(smF.x,smF.y+(inCar?1.7:1.6),smF.z);if(!inCar){const sh=lerp(0.45,1.05,aimBlend);tgtV.x+=Math.cos(camYaw)*sh;tgtV.z+=-Math.sin(camYaw)*sh;}
   tmpV.set(Math.sin(camYaw)*Math.cos(camPitch),Math.sin(camPitch),Math.cos(camYaw)*Math.cos(camPitch));
   camRay.set(tgtV,tmpV);camRay.far=dist;const hits=camRay.intersectObjects(solid,false);const d=hits.length?Math.max(0.6,hits[0].distance-0.3):dist;
-  camera.position.copy(tgtV).addScaledVector(tmpV,d);if(camera.position.y<0.4)camera.position.y=0.4;camera.lookAt(tgtV);
+  camera.position.copy(tgtV).addScaledVector(tmpV,d);
+  const cp=camera.position,localRoad=!indoor&&ruaNear(cp.x,cp.z),westVila=!indoor&&cp.x<-120&&regionOf(cp.x,cp.z)==='vila';
+  const cameraFloor=localRoad||westVila?TERR.base(cp.x,cp.z)+.4:.4;
+  cp.y=Math.max(cp.y,cameraFloor);camera.lookAt(tgtV);
   if(shake>0){camera.rotation.z+=(Math.random()-0.5)*shake*0.05;camera.position.x+=(Math.random()-0.5)*shake*0.5;camera.position.y+=(Math.random()-0.5)*shake*0.5;shake=Math.max(0,shake-dt*2.5);}
   if(player.recoil>0)camera.rotation.x+=player.recoil*0.012;
   const fov=65-aimBlend*12+(inCar?Math.min(14,Math.abs(player.car.speed)*0.45)+(player.car.boosting?8:0):0);if(Math.abs(camera.fov-fov)>0.1){camera.fov=lerp(camera.fov,fov,Math.min(1,dt*6));camera.updateProjectionMatrix();}}
@@ -274,7 +277,7 @@ function startGame(cont){if(started)return;$('title').classList.add('hide');setT
   if(cont){const d=readSave();if(d){applySave(d);if(story>=5&&npcEnt.dante){removePed(npcEnt.dante);delete npcEnt.dante;}}respawnHome();requestLock();showMsg('Bem-vindo de volta, Lucas!');}
   else{ST=JSON.parse(JSON.stringify(ST0));LIFE=JSON.parse(JSON.stringify(LIFE0));story=0;player.pos.set(MAPS.porto.rodov.x,0.15,MAPS.porto.rodov.z);tod=17.6;}}
 function init(){
-  buildWorld();buildPortoTravel();buildPortoBrasil();buildVila();if(typeof buildSertao==='function')buildSertao();buildChargers();buildDeliveryPoints();installCarHooks();MMX0=MAP_X0;MMZ0=MAP_Z0;buildMinimap();buildMapCanvases();
+  ruasPlan();buildWorld();buildPortoTravel();buildPortoBrasil();buildVila();if(typeof buildSertao==='function')buildSertao();ruasBuild();terrPlanLocal();terrBuild();buildChargers();buildDeliveryPoints();installCarHooks();MMX0=MAP_X0;MMZ0=MAP_Z0;buildMinimap();buildMapCanvases();
   for(const hd of HOTDOGS)if(!hd.vendor)hd.ent=spawnPed(hd.vend.x,hd.vend.z,{role:'vendor',home:{x:hd.vend.x,z:hd.vend.z,face:hd.ry}});
   for(const t in SHOPS_AT){const s=SHOPS_AT[t];if(t==='house'||!s.clerk)continue;s.clerkEnt=spawnPed(s.clerk.x,s.clerk.z,{role:'clerk',home:{x:s.clerk.x,z:s.clerk.z,face:s.face}});}
   buildInteriors();buildStoryInteriors();for(const t in INTERIORS){if(SHOPS_AT[t]&&INTERIORS[t].clerk)SHOPS_AT[t].clerkEnt=INTERIORS[t].clerk;}
@@ -282,7 +285,7 @@ function init(){
   for(let i=0;i<22;i++)spawnOnRoad('civ',Math.random()<.18?'taxi':Math.random()<.18?'pickup':Math.random()<.08?'sports':'sedan');
   for(let i=0;i<10;i++)spawnOnRoad('parked',Math.random()<.3?'pickup':Math.random()<.12?'muscle':'sedan');
   for(let i=0;i<3;i++)spawnOnRoad('civ','police');
-  spawnMapLife();installLife();if(typeof installCops==='function')installCops();
+  spawnMapLife();ruasTraffic();installLife();if(typeof installCops==='function')installCops();
   for(let i=0;i<44;i++){const bi=Math.floor(Math.random()*5),bj=Math.floor(Math.random()*5),k=Math.floor(Math.random()*4),a=cornerPos(bi,bj,k),b=cornerPos(bi,bj,(k+1)%4),t=Math.random();
     const p=spawnPed(lerp(a.x,b.x,t),lerp(a.z,b.z,t));p.bi=bi;p.bj=bj;p.dir=Math.random()<0.5?1:-1;p.k=p.dir===1?(k+1)%4:k;p.tgt=pedCorner(p,bi,bj,p.k);}
   for(let i=0;i<10;i++){const x=152+Math.random()*12;spawnPed(x,-140+Math.random()*280,{line:{x,z1:-145,z2:145}});}
@@ -296,7 +299,7 @@ function step(dt){updateInteriors(dt);updateMaps(dt);updateTrafficLights(dt);upd
 let last=performance.now();
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(0.05,(now-last)/1000);last=now;T+=dt;
   if(started&&!paused&&uiMode!=='cutscene')tod=(tod+dt*24/DAY_LEN*(keys.KeyT&&!uiMode?40:1))%24;
-  updateWeather(dt,started&&!paused);updateEnv();
+  updateWeather(dt,started&&!paused);terrWeather(dt);updateEnv();
   if(started&&!paused)step(dt);else if(!started){updateTrafficLights(dt);updateVehicles(dt);updatePeds(dt);updateFX(dt);}
   updateDialog(dt);if(uiMode==='cutscene')updateCutscene(dt);else updateCamera(dt);placeSky();updateLampGlow(dt);
   const sc=started&&uiMode!=='cutscene'?focusPos():(camera.getWorldDirection(V2),V3.copy(camera.position).addScaledVector(V2,60));
