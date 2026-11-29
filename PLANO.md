@@ -184,7 +184,8 @@ Falta. É uma reforma grande do gerador do mundo; fazer em blocos e commitar cad
    - Mão única: a aresta b→a não existe. Pintar setas no asfalto e pôr a placa "SENTIDO ÚNICO".
    - Sem saída: um nó com um vizinho só e um balão. A IA faz o retorno no balão.
    - `roadPath` do GPS (phone.js) precisa usar o grafo dirigido.
-3. **Avenidas:** pelo menos uma avenida com canteiro central, 3 faixas por sentido e retorno, como a Beira-Mar de Fortaleza ou a Paulista. Corredor de ônibus na faixa da direita.
+3. ✅ **Feito em 29/11/2026: Avenida Beira-Mar** (js/beiramar.js, ver FEITO.md), na orla sul, continuando a x=140. Falta só colocar o ônibus 230 no corredor (bloco 4). Item original:
+   **Avenidas:** pelo menos uma avenida com canteiro central, 3 faixas por sentido e retorno, como a Beira-Mar de Fortaleza ou a Paulista. Corredor de ônibus na faixa da direita.
 4. **Integração:**
    - minimapa e mapa M: desenhar ruas curvas em `MAPC.porto`;
    - linha de ônibus 230: incluir o bairro novo;

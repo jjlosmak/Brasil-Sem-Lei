@@ -236,7 +236,7 @@ function ladBuild(){if(LAD.built)return;LAD.built=true;const PG=portoGroup,rnd=l
   if(glowAt.length&&typeof glowMat!=='undefined'){const g=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),glowMat,glowAt.length),D=new THREE.Object3D();
     glowAt.forEach((p,i)=>{D.position.set(p[0],p[1],p[2]);D.scale.set(10,1,10);D.updateMatrix();g.setMatrixAt(i,D.matrix);});g.renderOrder=1;g.frustumCulled=false;PG.add(g);LAD.glow=g;}}
 // ---------- minimapa e mapa (M): o mapa de Porto Dourado ganha o morro ao norte ----------
-function ladMapCanvas(){if(typeof mapC==='undefined')return;const S=1.5,x0=-180,z0=LAD.ZN,c=makeCanvas(mapC.width,Math.round((180-z0)*S)),g=c.getContext('2d'),X=x=>(x-x0)*S,Z=z=>(z-z0)*S;
+function ladMapCanvas(){if(typeof mapC==='undefined')return;const S=1.5,x0=-180,z0=LAD.ZN,c=makeCanvas(mapC.width,Math.round((345-z0)*S)),g=c.getContext('2d'),X=x=>(x-x0)*S,Z=z=>(z-z0)*S;
   g.fillStyle='#3a3a3f';g.fillRect(0,0,c.width,c.height);g.fillStyle='#55555c';bdRects.forEach(r=>g.fillRect(X(r[0]),Z(r[1]),r[2]*S,r[3]*S));g.drawImage(mapC,0,Z(-180));
   for(let z=LAD.ZN;z<LAD.ZS;z+=2)for(let x=LAD.X0;x<LAD.X1;x+=2){const h=ladT(x,z),k=clamp(h/34,0,1);g.fillStyle='rgb('+(96+50*k|0)+','+(128+28*k|0)+','+(78+12*k|0)+')';g.fillRect(X(x),Z(z),2*S+0.5,2*S+0.5);}
   g.lineCap=g.lineJoin='round';const path=S2=>{g.beginPath();S2.forEach((p,i)=>i?g.lineTo(X(p.x),Z(p.z)):g.moveTo(X(p.x),Z(p.z)));};

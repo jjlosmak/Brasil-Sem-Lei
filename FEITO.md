@@ -603,3 +603,26 @@ A branch fix/integracao-narrativa incorpora a narrativa sobre a main 1d2c38b sem
 - **GPS e aplicativo:** a rota até o morro (ou saindo dele) segue a ladeira de verdade. O jogo escolhe a entrada mais curta e respeita a mão única no caminho até ela.
 - Testes novos em `tests/malha.scenarios.js` (7 casos): binário sem conflito com ponto de ônibus e todo cruzamento com entrada e saída, GPS respeitando a mão única, IA nunca na contramão em 45 s de trânsito, IA subindo e fazendo o retorno no balão (pelas duas entradas), IA escolhendo subir sozinha, carro devolvido e carro em pânico descendo, e a rota do GPS até o mirante só por cima da rua.
 - Suíte: 210 testes sem falha, mais os 7 testes de cinemática.
+
+## Avenida Beira-Mar — 29/11/2026 (js/beiramar.js)
+- **Avenida nova na orla sul:**
+  - continua a rua x=140 a partir do canto sudeste da cidade e segue colada no calçadão da praia, de z=148 até z=335. Inspirada na Beira-Mar de Fortaleza;
+  - **3 faixas por sentido** com **canteiro central** de grama, coqueiros e postes;
+  - **corredor de ônibus** na faixa da direita dos dois sentidos: vermelho, com "ÔNIBUS" pintado e placas "FAIXA EXCLUSIVA ÔNIBUS";
+  - **retorno** pelo canteiro no meio (z≈240) e no fim (z≈324), com placa "RETORNO ↺". O fim da avenida tem mureta.
+- **Na avenida:**
+  - faixas de pedestre e linhas pintadas (bordas amarelas junto ao canteiro, tracejado entre faixas);
+  - prédios residenciais de frente para o mar, com lojas no térreo;
+  - o calçadão continua até o fim, com três quiosques e bancos;
+  - semáforo novo para quem chega da avenida no canto sudeste.
+- **IA:**
+  - o carro que chega no canto sudeste às vezes desce a avenida pela faixa do meio;
+  - faz um dos retornos e volta pela outra pista. Nunca usa o corredor de ônibus e nunca passa por cima do canteiro;
+  - na volta para no sinal.
+- **Chão, limites e mapas:**
+  - pista no nível da rua, canteiro e calçadas 15 cm acima. Os carros andam no nível certo;
+  - limite do mapa estendido até o fim da avenida. Os prédios e o mar seguram o Lucas;
+  - o minimapa e o mapa M mostram a avenida, o corredor de ônibus, o canteiro e os prédios.
+- **GPS e aplicativo** chegam a qualquer ponto da avenida e saem dela pela pista certa.
+- Testes novos em `tests/beiramar.scenarios.js` (6 casos): níveis do chão, carro fazendo os dois retornos sem usar o corredor nem o canteiro, IA escolhendo descer sozinha, entrada a pé e limites, GPS indo e voltando, e o mapa.
+- Suíte: 216 testes sem falha, mais os 7 testes de cinemática. O teste "Residents walking toward each other", da Vila Aurora, às vezes falha sozinho e não tem relação com esta mudança.

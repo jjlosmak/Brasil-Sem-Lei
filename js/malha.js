@@ -62,10 +62,12 @@ function malhaResume(v){const P=v.hill.pts;let bi=v.hill.idx,bd=1e9;for(let i=v.
 function malhaDrive(v,dt){if(!v.wp)malhaResume(v);if(!v.wp.length){v.hill=null;v.hillCD=T+90;v.A=-1;v.B=v.exitNodeFallback!=null?v.exitNodeFallback:v.B;v.wp=null;return false;}
   const t=v.wp[0],dx=t.x-v.pos.x,dz=t.z-v.pos.z,dist=Math.hypot(dx,dz);
   if(dist<3.4){v.wp.shift();v.hill.idx++;if(Math.hypot(v.pos.x-LAD.balao.x,v.pos.z-LAD.balao.z)<LAD.balao.r)v.hillTop=true;return malhaDrive(v,dt);}
-  const diff=wrapAng(Math.atan2(-dx,-dz)-v.heading);let ts=v.wp.length<3?6.5:9.5;if(Math.abs(diff)>0.5)ts=Math.min(ts,4.5);
+  const diff=wrapAng(Math.atan2(-dx,-dz)-v.heading);let ts=v.wp.length<3?6.5:(v.hill.speed||9.5);if(Math.abs(diff)>0.5)ts=Math.min(ts,4.5);
   const panic=v.panic>0||v.fleeing;if(v.panic>0)v.panic-=dt;if(panic)ts=Math.abs(diff)>0.5?7:14;
   // chegada na cidade: respeita o semáforo do cruzamento (rua vertical = eixo NS)
-  const G=NODES[v.hill.exitNode],s=v.pos.z-G.z;if(!panic&&s<-12&&s>-34&&Math.abs(v.pos.x-G.x)<8&&v.wp.length<10){const st=lightState('NS');if(st!=='G'&&(st==='R'||s<-19))ts=Math.min(ts,Math.max(0,(-s-15)*1.1));v.atLight=st!=='G'&&s>-20;}else v.atLight=false;
+  // (o percurso termina numa rua vertical: chega pelo norte no morro, pelo sul na Beira-Mar)
+  const G=NODES[v.hill.exitNode],P=v.hill.pts,sd=Math.sign(P[P.length-1].z-G.z)||-1,s=(v.pos.z-G.z)*sd;
+  if(!panic&&s>12&&s<34&&Math.abs(v.pos.x-G.x)<12&&v.wp.length<10){const st=lightState('NS');if(st!=='G'&&(st==='R'||s>19))ts=Math.min(ts,Math.max(0,(s-15)*1.1));v.atLight=st!=='G'&&s<20;}else v.atLight=false;
   if(v.ghost>0)v.ghost-=dt;else{const gap=trafficGap(v,panic);if(gap<1e9)ts=Math.min(ts,Math.max(0,(gap-(panic?1.2:2.6))*(panic?1.5:0.95)));
     if(!panic&&ts>0.5&&trafficYield(v))ts=Math.min(ts,Math.max(0,Math.abs(v.speed)-3));unstick(v,dt,ts);}
   driveCar(v,clamp((ts-v.speed)*0.5,-1,1),clamp(diff*2.5,-1,1),false,dt);return true;}
