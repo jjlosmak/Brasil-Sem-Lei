@@ -1,6 +1,6 @@
 (() => {
  const results=[];function check(name,fn){try{const value=fn();if(value===false)throw Error('false');results.push({name,ok:true});}catch(e){results.push({name,ok:false,error:e.stack});}}
- function reset(){paused=false;setWeather(0);Wc.rain=0;if(player.car)exitCar();mission=null;story=42;wanted=0;uiMode=null;indoor=null;setMap('porto');player.hp=100;player.down=0;player.vel.set(0,0,0);player.pos.set(0,0.15,-140);tod=11;vehicles.slice().forEach(v=>{if(v!==player.car&&ladIn(v.pos.x,v.pos.z)&&!(typeof VIDA!=='undefined'&&VIDA.cars.includes(v)))removeVehicle(v);});}
+ function reset(){paused=false;setWeather(0);Wc.rain=0;if(player.car)exitCar();mission=null;story=42;wanted=0;uiMode=null;indoor=null;setMap('porto');player.hp=100;player.down=0;player.vel.set(0,0,0);player.pos.set(0,0.15,-140);tod=11;vehicles.slice().forEach(v=>{if(v!==player.car&&ladIn(v.pos.x,v.pos.z)&&!(typeof VIDA!=='undefined'&&VIDA.cars.includes(v)))removeVehicle(v);});BUS.buses.slice().forEach(b=>{if(ladIn(b.pos.x,b.pos.z)||b.bus&&BUS.stops[b.bus.next]&&BUS.stops[b.bus.next].special==='hill')removeVehicle(b);});BUS.t=999;/* ônibus no morro tem teste próprio */}
  const run=(sec,fn,dt)=>{dt=dt||1/30;for(let i=0;i<sec/dt;i++){T+=dt;step(dt);if(fn&&fn())return true;}return false;};
  const S=LAD.road.S;
  check('Alto da Saudade: chão sobe de verdade (entrada no nível da cidade, alto acima de 20 m)',()=>{
@@ -49,7 +49,7 @@
    reset();player.pos.set(-30,0.15,-150);player.group.rotation.y=0;camYaw=0;keys.KeyW=true;run(2);keys.KeyW=false;return player.pos.z>=BOUND.minZ-0.01;});
  check('Segunda ligação: Rua das Lavadeiras sai da rua x=-140 e chega na ladeira de carro',()=>{const Q=LAD.road2.S;if(!Q)throw Error('sem rua');
    let mg=0;for(let i=1;i<Q.length;i++)mg=Math.max(mg,Math.abs(Q[i].h-Q[i-1].h)/Math.hypot(Q[i].x-Q[i-1].x,Q[i].z-Q[i-1].z));if(mg>0.12)throw Error('inclinação '+mg);
-   if(Math.abs(groundY(-140,-150))>0.02)throw Error('entrada '+groundY(-140,-150));reset();
+   if(Math.abs(groundY(-140,-150))>0.02)throw Error('entrada '+groundY(-140,-150));reset();vehicles.slice().forEach(o=>{if(o!==player.car&&Math.hypot(o.pos.x-(-140),o.pos.z-(-135))<40)removeVehicle(o);});
    const pts=[{x:-138,z:-138}];for(let i=4;i<Q.length-6;i+=3){const p=Q[i];pts.push({x:p.x-p.tz*2.1,z:p.z+p.tx*2.1});}const MS=LAD.road.S,J=MS[LAD.road2.joinIdx+18];for(let i=LAD.road2.joinIdx+4;i<=LAD.road2.joinIdx+18;i+=4){const p=MS[i];pts.push({x:p.x-p.tz*2.1,z:p.z+p.tx*2.1});}
    const v=spawnVehicle({x:-138,z:-132,heading:0,type:'sedan',mode:'route',fixed:true});v.route=pts;v.ri=0;v.routeSpeed=8;let sink=0,ok=false;
    for(let i=0;i<30*40&&!ok;i++){T+=1/30;step(1/30);const fx=-Math.sin(v.heading),fz=-Math.cos(v.heading),o=v.parts.L*0.34,gy=Math.min(groundY(v.pos.x,v.pos.z),groundY(v.pos.x+fx*o,v.pos.z+fz*o),groundY(v.pos.x-fx*o,v.pos.z-fz*o));if(i>20)sink=Math.max(sink,gy-v.pos.y);if(Math.hypot(v.pos.x-J.x,v.pos.z-J.z)<5)ok=true;}
@@ -58,6 +58,6 @@
  check('Mapa de Porto Dourado mostra o morro e a câmera não entra no chão',()=>{if(!MAPC.porto||MAPC.porto.z0>LAD.Z0)throw Error('mapa');reset();
    const p=S[200];player.pos.set(p.x,groundY(p.x,p.z),p.z);camInit=false;camPitch=-0.6;for(let i=0;i<20;i++)updateCamera(1/30);camPitch=0.12;
    return camera.position.y>=ladMeshH(camera.position.x,camera.position.z)+0.5||!ladIn(camera.position.x,camera.position.z);});
- reset();
+ reset();BUS.t=0;
  return results;
 })()

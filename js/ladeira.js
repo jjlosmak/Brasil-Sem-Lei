@@ -208,8 +208,8 @@ function ladBuild(){if(LAD.built)return;LAD.built=true;const PG=portoGroup,rnd=l
     rail(m.minX,m.maxZ-0.15,m.maxX,m.maxZ-0.15);rail(m.minX+0.15,m.minZ+1.4,m.minX+0.15,m.maxZ);rail(m.maxX-0.15,m.minZ+1.4,m.maxX-0.15,m.maxZ);
     for(const x of[cx-6,cx+6]){inst(MAT.bench,x,m.h+0.5,m.maxZ-2.2,2.2,0.18,0.7);inst(MAT.bench,x,m.h+0.83,m.maxZ-1.88,2.2,0.5,0.12);for(const o of[-0.9,0.9])inst(MAT.post,x+o,m.h+0.2,m.maxZ-2.2,0.12,0.5,0.6);colliders.push({minX:x-1.1,maxX:x+1.1,minZ:m.maxZ-2.6,maxZ:m.maxZ-1.8});}
     inst(MAT.post,cx,m.h+0.6,m.maxZ-1.2,0.12,1.2,0.12);inst(M(0x3a4a5a),cx,m.h+1.3,m.maxZ-1.2,0.3,0.3,0.7,true,0,-0.2);colliders.push(aabb(cx,m.maxZ-1.2,0.2));
-    for(const x of[cx-3,cx+3]){inst(MAT.trunk,x,m.h+1.4,m.minZ+3,0.4,2.8,0.4);inst(MAT.leaves,x,m.h+3.4,m.minZ+3,2.6,2,2.6);colliders.push(aabb(x,m.minZ+3,0.3));}
-    signPlane(PG,'MIRANTE DA SAUDADE',5,0.8,cx,m.h+2.7,m.minZ+0.4,0,'#2e7a3a','#fff');for(const x of[cx-2.3,cx+2.3])inst(MAT.post,x,m.h+1.15,m.minZ+0.45,0.1,2.3,0.1,true);}
+    for(const x of[cx-9.5,cx-2.5]){inst(MAT.trunk,x,m.h+1.4,m.minZ+3,0.4,2.8,0.4);inst(MAT.leaves,x,m.h+3.4,m.minZ+3,2.6,2,2.6);colliders.push(aabb(x,m.minZ+3,0.3));}
+    signPlane(PG,'MIRANTE DA SAUDADE',5,0.8,cx-6,m.h+2.7,m.minZ+0.4,0,'#2e7a3a','#fff');for(const x of[cx-8.3,cx-3.7])inst(MAT.post,x,m.h+1.15,m.minZ+0.45,0.1,2.3,0.1,true);}
   // árvores e postes (na altura do terreno)
   for(const t of LAD.trees){const y=ladH(t.x,t.z),s=t.s;inst(MAT.trunk,t.x,y+1.6*s,t.z,0.45*s,3.2*s,0.45*s);
     if(t.k<0.3){inst(MAT.leaves,t.x,y+3.6*s,t.z,4.2*s,1.8*s,4.2*s,true,t.k*9);inst(MAT.leaves,t.x,y+4.7*s,t.z,2.8*s,1.0*s,2.8*s,true,t.k*9+0.5);}

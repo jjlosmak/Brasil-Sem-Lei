@@ -10,9 +10,8 @@ function vidaSpawn(){if(typeof LAD==='undefined'||!LAD.road2)return;const rnd=la
   const ring=[];const a0=Math.atan2(S[E-12].z-B.z,S[E-12].x-B.x);for(let k=0;k<=10;k++){const a=a0-0.5-k*(Math.PI*2-1)/10;ring.push({x:B.x+Math.cos(a)*(B.r+LAD.SW*0.55),z:B.z+Math.sin(a)*(B.r+LAD.SW*0.55)});}
   const half=vidaWalk(S,8,E-14,1).concat(ring,vidaWalk(S,E-14,8,-1)),loop=half.concat(half.slice(1,-1).reverse());// vai e volta, sem atravessar a rua lá embaixo
   for(let k=0;k<7;k++){const ri=Math.floor(rnd()*loop.length),r=loop.slice(ri).concat(loop.slice(0,ri)),p=spawnPed(r[0].x,r[0].z,{route:r});p.ri=0;p.tgt=r[0];VIDA.peds.push(p);}
-  // escadaria: sobe todos os lances (atravessando as voltas da ladeira) e desce de novo
-  const up=[];for(const st of LAD.stairs){up.push({x:st.x+0.52,z:st.zs-0.2},{x:st.x+0.52,z:st.ze+0.2});}const down=up.slice().reverse().map(q=>({x:q.x-1.04,z:q.z}));/* entre os balizadores */
-  for(let k=0;k<4;k++){const r=up.concat(down),ri=Math.floor(rnd()*r.length),rr=r.slice(ri).concat(r.slice(0,ri)),p=spawnPed(rr[0].x,rr[0].z,{route:rr});VIDA.peds.push(p);}
+  // escadaria: cada um sobe e desce o seu lance (sem atravessar a pista: carro e pedestre não ficam se esperando)
+  LAD.stairs.forEach((st,i)=>{for(let k=0;k<(i===0?2:1);k++){const r=[{x:st.x+0.52,z:st.zs-0.2},{x:st.x+0.52,z:st.ze+0.2},{x:st.x-0.52,z:st.ze+0.2},{x:st.x-0.52,z:st.zs-0.2}],ri=(k*2)%4,rr=r.slice(ri).concat(r.slice(0,ri));VIDA.peds.push(spawnPed(rr[0].x,rr[0].z,{route:rr}));}});
   // Rua das Lavadeiras: vai e volta pela calçada
   {const h=vidaWalk(Q,8,Q.length-8,1),r=h.concat(h.slice(1,-1).reverse());for(let k=0;k<2;k++){const ri=Math.floor(rnd()*r.length),rr=r.slice(ri).concat(r.slice(0,ri));VIDA.peds.push(spawnPed(rr[0].x,rr[0].z,{route:rr}));}}
   // Beira-Mar: calçadão e calçada dos prédios

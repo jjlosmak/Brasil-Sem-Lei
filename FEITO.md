@@ -638,3 +638,20 @@ A branch fix/integracao-narrativa incorpora a narrativa sobre a main 1d2c38b sem
 - **Pendente:** carros estacionados na ladeira. Testei meio em cima da calçada, mas nas curvas eles ainda travavam quem descia e prendiam pedestres, então saíram por enquanto.
 - Testes novos em `tests/vidabairros.scenarios.js` (2 casos), e testes de mão única e de morro mais firmes: ré para desenroscar não conta como contramão.
 - Suíte: 218 testes, duas vezes sem falha, mais os 7 testes de cinemática.
+
+## Linha 230 nos bairros novos — 29/11/2026 (js/bus230.js)
+- **Dois pontos novos na linha circular**, encaixados pela posição em volta da cidade (agora são 10 pontos):
+  - **Alto da Saudade (Mirante):** abrigo no deck do mirante, montado na altura certa. O ônibus sobe a Ladeira da Saudade, para no balão de frente para o abrigo, termina a volta e desce. Fica entre a Oficina Turbo e a Barbearia;
+  - **Beira-Mar:** abrigo na calçada dos prédios. O ônibus desce pelo corredor de ônibus, para, segue até o retorno do fim e volta pelo corredor do outro sentido. Fica entre a Loja de Roupas e o Mercadinho.
+- Os outros pontos continuam iguais. As árvores e a placa do mirante foram para o lado oeste do deck, para abrir lugar ao abrigo.
+- **Correções no ônibus:**
+  - ao descer, a animação da porta começa na altura do ônibus. Antes começava em 0,75 m fixo, e no mirante (a uns 25 m) o Lucas sairia de dentro do morro;
+  - o limite de 180 s de viagem da linha só conta com o ônibus parado. Os trechos longos (pontos novos, ou volta no quarteirão por causa da mão única) faziam o ônibus "chegar" no meio do caminho, longe do abrigo. Ônibus travado continua sendo socorrido depois de 35 s parado;
+  - carro da IA devolvido no meio de uma viagem pelo morro ou pela avenida retoma a mesma viagem, sem sortear outra.
+- **Pedestres da escadaria:** cada um sobe e desce o próprio lance, sem atravessar a pista. Antes, carro e pedestre às vezes ficavam um esperando o outro no meio da rua.
+- **Testes:**
+  - novos em `tests/bus230.scenarios.js` (4 casos): os pontos e abrigos novos, o ônibus subindo ao mirante e seguindo para o próximo ponto, o ônibus descendo a Beira-Mar sem sair do corredor, e o desembarque no mirante ficando no deck;
+  - os testes antigos de porta, degraus e passagem continuam testando o mesmo, mas num trecho da cidade;
+  - o teste do passageiro ganhou prazo maior (240 s), por causa das voltas da mão única;
+  - os testes do morro ficaram isolados do ônibus e do trânsito em volta.
+- **Suíte:** 222 testes. Em três rodadas seguidas, todos os testes novos passaram. Em cada rodada falhou no máximo um teste antigo de sorteio, de outra área ("Bus stop … no prop", "Residents walking", "In the rain…", "Helping in an event…"). Esses testes já falhavam às vezes antes. Mais os 7 testes de cinemática.

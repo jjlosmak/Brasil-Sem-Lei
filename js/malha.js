@@ -98,7 +98,8 @@ function malhaGridPath(A,B){const p=roadPath(A,B);let len=0;for(let i=1;i<p.leng
     const B=nearestNode(to.x,to.z);let best=null;for(const e in ent){const g=malhaGridPath(ent[e],B),h=malhaHillLeg(e,from),L=g.len+h.len;if(!best||L<best.L)best={L,g,h};}
     return[{x:from.x,z:from.z}].concat(best.h.pts.slice().reverse(),best.g.p.map(i=>({x:NODES[i].x,z:NODES[i].z})),[{x:to.x,z:to.z}]);};}
 // carro devolvido à IA dentro do morro (fim de fuga, jogador largou o carro...): segue pela rua até a cidade, nunca em linha reta
-{const sc0=setCivRoute;setCivRoute=function(v){if(typeof ladIn==='function'&&LAD.road2&&ladIn(v.pos.x,v.pos.z)&&v.pos.z<-149){const r=ladNear(v.pos.x,v.pos.z),entry=r&&r.seg&&r.seg.road===1?'lavadeiras':'ladeira';
+{const sc0=setCivRoute;setCivRoute=function(v){if(v.hill&&v.hill.pts){v.mode='civ';v.target=null;v.fleeing=false;v.wp=null;malhaResume(v);return;}/* já estava num percurso (morro ou Beira-Mar): só retoma */
+  if(typeof ladIn==='function'&&LAD.road2&&ladIn(v.pos.x,v.pos.z)&&v.pos.z<-149){const r=ladNear(v.pos.x,v.pos.z),entry=r&&r.seg&&r.seg.road===1?'lavadeiras':'ladeira';
     v.mode='civ';v.target=null;v.fleeing=false;malhaStartTrip(v,entry,Math.random()<0.5?'ladeira':'lavadeiras');v.exitNodeFallback=v.hill.exitNode;
     const P=v.hill.pts;let bi=0,bd=1e9;P.forEach((p,i)=>{const d=Math.hypot(p.x-v.pos.x,p.z-v.pos.z);if(d<bd){bd=d;bi=i;}});v.hill.idx=bi;v.wp=P.slice(bi+1);return;}
   return sc0.apply(this,arguments);};}

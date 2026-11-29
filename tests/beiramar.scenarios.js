@@ -14,10 +14,10 @@
      const info='ret '+ret+' far '+far.toFixed(1)+' ex '+(ex&&ex.x.toFixed(1)+','+ex.z.toFixed(1))+' at '+v.pos.x.toFixed(1)+','+v.pos.z.toFixed(1);removeVehicle(v);
      if(!ex||far<ret-10||ex.z>150)throw Error('não voltou '+info);if(bus)throw Error('usou o corredor de ônibus '+bus);if(canteiro)throw Error('passou por cima do canteiro '+canteiro);}
    return true;});
- check('Beira-Mar: IA da cidade escolhe descer a avenida sozinha',()=>{reset();const p0=AVB.prob;AVB.prob=1;const G=malhaNode(140,140);
+ check('Beira-Mar: IA da cidade escolhe descer a avenida sozinha',()=>{reset();vehicles.slice().forEach(o=>{if(o!==player.car&&Math.hypot(o.pos.x-140,o.pos.z-135)<45)removeVehicle(o);});const p0=AVB.prob;AVB.prob=1;const G=malhaNode(140,140);
    const v=spawnVehicle({x:140-LANE,z:112,heading:Math.PI,mode:'civ',type:'sedan',fixed:true,A:malhaNode(140,84),B:G,wp:[{x:140-LANE,z:128}]});
    const ok=run(45,()=>!!v.hill&&v.hill.av&&v.pos.z>165);AVB.prob=p0;removeVehicle(v);return ok;});
- check('Beira-Mar: a pé entra pela esquina, os prédios e o mar seguram o Lucas',()=>{reset();player.pos.set(135,0,145);player.group.rotation.y=Math.PI;camYaw=Math.PI;keys.KeyW=true;run(3);keys.KeyW=false;if(player.pos.z<158)throw Error('não entrou '+player.pos.z);
+ check('Beira-Mar: a pé entra pela esquina, os prédios e o mar seguram o Lucas',()=>{reset();vehicles.slice().forEach(o=>{if(o!==player.car&&Math.hypot(o.pos.x-127,o.pos.z-150)<45)removeVehicle(o);});player.pos.set(126.5,0,146);player.group.rotation.y=Math.PI;camYaw=Math.PI;keys.KeyW=true;run(3);keys.KeyW=false;if(player.pos.z<158)throw Error('não entrou '+player.pos.z);
    reset();player.pos.set(127,0.15,220);player.group.rotation.y=-Math.PI/2;camYaw=-Math.PI/2;keys.KeyA=true;run(1.5);keys.KeyA=false;if(player.pos.x<AVB.XB)throw Error('entrou no prédio '+player.pos.x);
    reset();player.pos.set(166,0.15,220);player.group.rotation.y=-Math.PI/2;camYaw=-Math.PI/2;keys.KeyD=true;run(1.5);keys.KeyD=false;return player.pos.x<=168.81;});
  check('GPS até a Beira-Mar e de volta segue a avenida',()=>{const to={x:146,z:300},pts=routePoints({x:0,z:-140},to);const av=pts.filter(p=>p.z>152);
