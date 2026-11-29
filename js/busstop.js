@@ -15,7 +15,8 @@ function makeHeld(kind){const g=new THREE.Group();
     g.position.set(-0.1,-0.14,0.1);g.rotation.set(-1.0,0,0);}
   return g;}
 function waiterProps(p,act){if(p.heldItem){p.heldItem.parent&&p.heldItem.parent.remove(p.heldItem);p.heldItem=null;}p.waitAct=act;
-  if(act==='phone'||act==='book'){p.heldItem=makeHeld(act);(p.hand||p.handL).add(p.heldItem);}}
+  if((act==='phone'||act==='book')&&typeof animateDailyAction!=='function'){p.heldItem=makeHeld(act);(p.hand||p.handL).add(p.heldItem);}
+  if(!act&&typeof animateDailyAction==='function'&&p._daily)animateDailyAction(p,0,{daily:null});}
 function releaseWaiter(p){p.tries=0;p.badSpots=null;p.badTrees=null;if(p.waitSeat){p.waitSeat.used=null;p.waitSeat=null;}if(p.waitSpot){p.waitSpot.used=null;p.waitSpot=null;}if(p.waitTree){p.waitTree.n=Math.max(0,p.waitTree.n-1);p.waitTree=null;}
   waiterProps(p,null);p.stopMove=null;WAITERS.delete(p);}
 // enche o ponto: banco primeiro (às vezes), depois em pé na calçada; cada um com uma atividade
@@ -66,7 +67,7 @@ function updateWaiters(dt){const raining=typeof Wc!=='undefined'&&(Wc.rain||0)>0
     if(p.stopMove&&!p.waitSeat)moveWaiter(p,dt);
     if(!p.group.visible)continue;// longe da câmera: só a lógica
     if(p.waitSeat)seatPose(p,dt);
-    holdArms(p);}}
+    if(typeof animateDailyAction==='function'){if(p.waitAct==='phone'||p.waitAct==='book')animateDailyAction(p,dt,{daily:p.waitAct});}else holdArms(p);}}
 // ---------- colisão: corpo de cada pessoa é um objeto ----------
 function pedBodies(dt){const R=0.36,list=peds.filter(p=>p.group.visible&&!p.inside&&!p.inCar&&p.down<=0&&!p.storyMotion);
   const fixed=p=>p.state==='sit'||p.state==='static'||p.hold||p.waitSeat;

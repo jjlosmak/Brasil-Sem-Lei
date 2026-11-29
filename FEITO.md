@@ -529,3 +529,18 @@ A branch fix/integracao-narrativa incorpora a narrativa sobre a main 1d2c38b sem
 ## 29/11/2026 — Atuação cotidiana e identidade profissional
 - Camada compartilhada de animação para Lucas e pedestres: celular com feed fictício Conecta e mensagens desenhadas em textura atualizada, gesto de deslizar, postura de leitura, livro aberto com página móvel, chamada telefônica. Figurantes leitores existentes passam a usar o livro preso à mão. Uniformes para comércio, segurança e construção; preserva aparência autoral fornecida explicitamente. Não modifica roteiro ou sistema de missões.
 - Limites: movimentos procedurais sem IK/dedos; feed ilustrativo, não Instagram real; vestimentas de trabalho são perfis iniciais, não catálogo completo. Validar visualmente alinhamento de mãos/objetos, transições e desempenho. Teste de sintaxe não substitui teste no navegador.
+
+## Trânsito e suspensão — 29/11/2026 (js/traffic.js)
+- **Distância de segurança:**
+  - medida de para-choque a para-choque, contando o comprimento de ônibus e caminhões;
+  - cresce com a velocidade (cerca de 2 s de folga) e leva em conta o ângulo do carro da frente.
+- **Cruzamentos:**
+  - o motorista prevê se vai bater em quem vem de lado e cede a vez para quem vem pela direita;
+  - também cede para o jogador, para viatura em perseguição e para motorista em pânico;
+  - quem vai virar à esquerda espera quem vem em sentido contrário.
+- **Sem atravessar carros:** parado atrás de obstáculo que não sai, o motorista contorna pela esquerda depois de 7 s. Atravessar "fantasma" só depois de 25 s parado.
+- **Ônibus:** a linha 230, os carros de aplicativo e a ronda da polícia agora param no sinal vermelho, com o comprimento do veículo contado na faixa de parada. Ônibus andam mais devagar nas curvas.
+- **Pânico:** um tiro (de qualquer um) ou uma explosão assusta os motoristas num raio de 70–90 m. Eles furam sinal, aceleram, buzinam e escolhem ruas que se afastam do tiroteio. Ônibus parado no ponto não foge.
+- **Suspensão de mola:** quebra-mola, buraco e meio-fio fazem o carro ondular (sobe, desce, balança e assenta). No carro do jogador ainda há tranco de câmera e um baque.
+- Passageiros no ponto de ônibus usam o celular e o livro do sistema de animação cotidiana da outra IA, sem objeto duplicado. O teste antigo do celular do Lucas foi atualizado para o sistema novo.
+- Suíte: 193 testes, duas vezes sem falha, mais os 7 testes de cinemática.

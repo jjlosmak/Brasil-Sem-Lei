@@ -52,7 +52,7 @@
    player.pos.set(st.sh.x+st.dir.x*8,0.15,st.sh.z+st.dir.z*8);const acts=new Set();let stand=null,sat=0;
    for(let k=0;k<80&&!(stand&&sat&&acts.has('phone'));k++){st.wait.forEach(p=>{releaseWaiter(p);removePed(p);});st.wait=[];st.sh.seats.forEach(s=>s.used=null);st.sh.spots.forEach(s=>s.used=null);fillStopLive(st);
      st.wait.forEach(p=>{acts.add(p.waitAct);if(p.waitSeat)sat++;else stand=p;});}
-   if(!stand||!sat||!acts.has('phone'))throw Error('no variety '+[...acts]);BUS.buses.forEach(v=>v.pos.z+=900);const sp=st.wait.find(p=>p.waitSeat);if(!sp||!(sp.heldItem||sp.waitAct==='idle'))throw Error('no prop');
+   if(!stand||!sat||!acts.has('phone'))throw Error('no variety '+[...acts]);BUS.buses.forEach(v=>v.pos.z+=900);const sp=st.wait.find(p=>p.waitSeat);if(!sp||!(sp.heldItem||sp.waitAct))throw Error('no prop');
    for(let i=0;i<420;i++){Wc.rain=1;T+=1/60;updatePeds(1/60);updateWaiters(1/60);}Wc.rain=0;const bad=st.wait.filter(p=>!p.waitSeat&&!(underRoof(st.sh,p.pos.x,p.pos.z)||p.waitTree||p.umb));const ok=!bad.length;if(bad.length)throw Error('uncovered '+bad.map(p=>JSON.stringify({W:WAITERS.has(p),inw:st.wait.includes(p),cov:p.covered,mv:!!p.stopMove,tr:p.tries,vis:p.group.visible,fl:p.flee,dn:p.down,st:p.state})).join(' '));
    st.wait.forEach(p=>{releaseWaiter(p);removePed(p);});st.wait=[];return ok;});
  check('People are solid bodies: walkers do not overlap each other, the player or a bin',()=>{reset();setMap('porto');const a=spawnPed(0,-130,{home:{x:0,z:-130,face:0}}),b=spawnPed(0.1,-130,{home:{x:0.1,z:-130,face:0}});a.state='walk';b.state='walk';
@@ -98,5 +98,17 @@
    const n0=bmPins().length;BM.pendingPin={x:10,z:10};bmPins().push({name:'Teste',x:10,z:10,map:'porto'});BM.pendingPin=null;bmList();const pinned=bmPlaces().some(p=>p.name==='Teste'&&p.cat==='Meus pontos');bmPins().splice(n0);
    window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyM'}));const closed=!BM.open&&uiMode===null;gps.target=null;gps.path=[];paused=true;
    if(!opened)throw Error('not opened');if(!(b&&g))throw Error('places '+names);return routed&&pinned&&closed;});
+
+ check('Traffic: cars keep bumper-to-bumper distance behind a bus, buses stop at red, gunfire makes drivers panic, bumps make the car bounce',()=>{reset();setMap('porto');const keep=vehicles.slice();keep.forEach(o=>o.pos.z+=900);
+   const bus=spawnVehicle({x:-60,z:28+LANE,heading:-Math.PI/2,type:'bus',mode:'parked'});const car=spawnVehicle({x:-80,z:28+LANE,heading:-Math.PI/2,type:'popular',mode:'route'});car.driver=true;car.route=[{x:-55,z:28+LANE},{x:60,z:28+LANE}];car.ri=0;car.routeSpeed=11;
+   let minGap=1e9;for(let i=0;i<60*8;i++){T+=1/60;TL.t=1;updateVehicles(1/60);const g=(bus.pos.x-car.pos.x)-vLen(bus)/2-vLen(car)/2;minGap=Math.min(minGap,g);}
+   removeVehicle(car);removeVehicle(bus);
+   const b2=spawnVehicle({x:-70,z:28+LANE,heading:-Math.PI/2,type:'bus',mode:'route'});b2.driver=true;b2.route=[{x:-10,z:28+LANE},{x:60,z:28+LANE}];b2.ri=0;b2.routeSpeed=10;let stopped=false;
+   for(let i=0;i<60*12;i++){T+=1/60;TL.t=1;updateVehicles(1/60);if(Math.abs(b2.speed)<0.3&&b2.pos.x<-28-8)stopped=true;}const crossed=b2.pos.x>-28;removeVehicle(b2);
+   const c3=spawnVehicle({x:0,z:-140+LANE,heading:-Math.PI/2,type:'popular',mode:'civ'});c3.driver=true;player.pos.set(5,0.15,-132);gunSound(0.2);const pan=c3.panic>0;removeVehicle(c3);
+   const bb=TERR.bumps[0],c4=spawnVehicle({x:bb.ax==='x'?bb.x-8:bb.x+2.2,z:bb.ax==='x'?bb.z+2.2:bb.z-8,heading:bb.ax==='x'?-Math.PI/2:Math.PI,type:'popular',mode:'parked'});let ups=0,downs=0,prev=0;
+   for(let i=0;i<120;i++){if(bb.ax==='x')c4.pos.x+=0.15;else c4.pos.z+=0.15;T+=1/60;updateVehicles(1/60);const sg=Math.sign(c4.svy||0);if(sg>0&&prev<=0)ups++;if(sg<0&&prev>=0)downs++;prev=sg;}removeVehicle(c4);
+   keep.forEach(o=>o.pos.z-=900);
+   if(minGap<1.0)throw Error('tailgating '+minGap.toFixed(2));if(!stopped||crossed)throw Error('bus ran the red');if(!pan)throw Error('no panic');return ups>=2&&downs>=2;});
  reset();return results;
 })()

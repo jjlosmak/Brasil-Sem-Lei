@@ -154,7 +154,10 @@ function updateVehicles(dt){
       const fx=-Math.sin(v.heading),fz=-Math.cos(v.heading),o=v.parts.L*0.34,GB=(typeof TERR!=='undefined'&&TERR.base)||groundY,ax=v.pos.x+fx*o,az=v.pos.z+fz*o,bx=v.pos.x-fx*o,bz=v.pos.z-fz*o,
         gy=Math.max(GB(ax,az),GB(bx,bz),GB(v.pos.x,v.pos.z))+(typeof terrOffset==='function'&&v.pos.z<4000&&v.pos.z>-4000&&v.pos.x<2500?(terrOffset(ax,az)+terrOffset(bx,bz))/2:0);// buraco e lombada: média dos dois eixos
       if(typeof terrOffset==='function'&&!v.onLift&&v.pos.z<4000&&v.pos.z>-4000&&v.pos.x<2500){const tp=Math.atan2(terrOffset(ax,az)-terrOffset(bx,bz),2*o);v.tpitch=(v.tpitch||0)+(tp-(v.tpitch||0))*Math.min(1,dt*12);v.mesh.rotation.x=v.tpitch;}else if(v.tpitch){v.tpitch=0;v.mesh.rotation.x=0;}
-      v.pos.y=v.onLift?(v.liftY||0):v.pos.z>4000?gy:v.pos.y+(gy-v.pos.y)*Math.min(1,dt*14);}}
+      if(v.onLift)v.pos.y=v.liftY||0;else if(v.pos.z>4000)v.pos.y=gy;
+      else{// suspensão de mola: quebra-mola, buraco e meio-fio fazem o carro ondular
+        if(v.sy==null||Math.abs(v.sy-gy)>1.5){v.sy=gy;v.svy=0;}const h=Math.min(dt,1/30);v.svy+=(-170*(v.sy-gy)-13*v.svy)*h;v.sy+=v.svy*h;if(v.sy<gy-0.04){v.sy=gy-0.04;if(v.svy<0)v.svy*=-0.3;}v.pos.y=v.sy;
+        if(v===player.car){const j=Math.abs(v.svy);if(j>0.55&&!(v.bumpT>T)){v.bumpT=T+0.35;shake=Math.max(shake,Math.min(0.35,j*0.2));if(typeof noiseHit==='function')noiseHit(0,Math.min(0.25,j*0.12),220,0.12,0.6);}}}}}
   for(let i=0;i<vehicles.length;i++)for(let j=i+1;j<vehicles.length;j++){const a=vehicles[i],b=vehicles[j];
     const R7=a.parts.L>6.5||a.parts.trailer||b.parts.L>6.5||b.parts.trailer?20:7;if(Math.abs(a.pos.x-b.pos.x)>R7||Math.abs(a.pos.z-b.pos.z)>R7)continue;const ca=carCircles(a),cb=carCircles(b);let hitAB=false;   // vários pontos podem encostar ao mesmo tempo: o impacto conta uma vez só
     for(const p of ca)for(const q of cb){const dx=p.x-q.x,dz=p.z-q.z,d=Math.hypot(dx,dz);if(d<2.1&&d>0.001){const nx=dx/d,nz=dz/d,pen=(2.1-d)/2;
