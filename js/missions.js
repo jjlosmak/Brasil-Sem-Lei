@@ -110,7 +110,7 @@ function nextShot(){cut.i++;cut.t=0;cut.ready=false;$('skip').textContent='Espa�
   const sub=$('sub');if(s.text){sub.innerHTML=s.title?'<span class="ct">'+s.title+'</span><br>'+s.text:s.text;sub.style.opacity=1;}else sub.style.opacity=0;}
 function updateCutscene(dt){if(!cut)return;const s=cut.shots[cut.i];if(cut.ready)return;cut.t=Math.min(s.dur,cut.t+dt);const k=ss2(Math.min(1,cut.t/s.dur));
   const a=s.from,b=s.to||s.from,la=s.look,lb=s.look2||s.look;camera.position.set(lerp(a[0],b[0],k),lerp(a[1],b[1],k),lerp(a[2],b[2],k));
-  camera.lookAt(lerp(la[0],lb[0],k),lerp(la[1],lb[1],k),lerp(la[2],lb[2],k));if(camera.fov!==60){camera.fov=60;camera.updateProjectionMatrix();}
+  olharCidade(lookGoal.set(lerp(la[0],lb[0],k),lerp(la[1],lb[1],k),lerp(la[2],lb[2],k)));if(camera.fov!==60){camera.fov=60;camera.updateProjectionMatrix();}
   if(s.onUpdate)s.onUpdate(dt,k);if(cut.t>=s.dur){cut.ready=true;$('skip').textContent='Continuar ▸ (Espaço)';}}
 function advanceCutscene(){if(!cut)return;if(!cut.ready){updateCutscene(Math.max(0,cut.shots[cut.i].dur-cut.t));return;}nextShot();}
 function endCutscene(){if(!cut)return;const fn=cut.onEnd;cut=null;uiMode=null;letterbox(false);$('sub').style.opacity=0;$('skip').style.display='none';camInit=false;if(fn)fn();else requestLock();}

@@ -38,7 +38,7 @@ Object.assign(EXPR,{
 EXPR.fear=EXPR.scared;EXPR.cross=EXPR.distrust;EXPR.guilt=EXPR.shame;EXPR.point=EXPR.threat;EXPR.none=EXPR.calm;
 const F_EYE=M(0xf4f1ea),F_PUP=M(0x1e140c),F_MOUTH=M(0x5a2420),F_TEETH=M(0xf0ece4);
 function ensureFace(p){if(!p||!p.head||(p.faceRig&&p.faceRig.head===p.head))return;const L=p.look||{},hm=M(L.hairStyle==='careca'?0x2a1e14:(L.hair||0x2a1e14)),sk=M(L.skin||0xd9a77c);
-  const h=p.head,Z=-0.253,mk=(w,hh,d,m,x,y,z,par)=>{const me=new THREE.Mesh(G(w,hh,d),m);me.position.set(x,y,z);(par||h).add(me);return me;};
+  const h=p.head,Z=-0.263,mk=(w,hh,d,m,x,y,z,par)=>{const me=new THREE.Mesh(G(w,hh,d),m);me.position.set(x,y,z);(par||h).add(me);return me;};
   // Remove the painted eyes/mouth underneath the animated geometry (including shop previews).
   if(Array.isArray(h.material)){h.material=h.material.slice();h.material[5]=new THREE.MeshLambertMaterial({map:faceTex(Object.assign({},L,{animatedFace:true}),'front')});}
   const R={head:h,cur:EXPR.calm.slice(),blinkT:1+Math.random()*3,blink:0,gx:0,gy:0,gT:0,nod:0};

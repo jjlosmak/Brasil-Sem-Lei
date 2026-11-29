@@ -365,7 +365,7 @@ let boat=null,water=null;
 function buildWorld(){
   // chão e calçadas
   addMesh(worldBox(CITY*2,0.3,CITY*2,4),MAT.asphalt,0,-0.15,0,false);
-  addMesh(new THREE.BoxGeometry(1400,0.1,1400,88,1,88),M(0x77736c),-560,-0.4,0,false);
+  addMesh(new THREE.BoxGeometry(1400,0.1,1400,46,1,58),M(0x77736c),-560,-0.4,0,false);
   BLOCKC.forEach(cx=>BLOCKC.forEach(cz=>{
     const mat=rnd()<0.3?MAT.paver:MAT.sidewalk;
     if(!RUAS_LOTES.has(cx+','+cz))addMesh(worldBox(40,0.15,40,2),mat,cx,0.075,cz,false);
@@ -410,7 +410,15 @@ function buildWorld(){
   for(let i=0;i<34;i++){const w=4*ri(5,9);backdrop(rr(460,640),rr(-480,440),w,w,3.5*ri(12,46),pick([2,3,4,0,2]));}
   // água, ponte e barco
   TEX.water.repeat.set(400,400);
-  water=new THREE.Mesh(new THREE.PlaneGeometry(1600,1600,100,100),new THREE.MeshPhongMaterial({map:TEX.water,shininess:90,specular:0x7a5530}));
+  const waterGeo=new THREE.PlaneGeometry(1600,1600,26,100);
+  const waterPos=waterGeo.attributes.position,waterUV=waterGeo.attributes.uv;
+  // Concentra os vértices perto da costa, onde a água precisa acompanhar a curva da orla.
+  for(let i=0;i<waterPos.count;i++){
+    const column=i%27;
+    const x=column<=20?lerp(-800,-440,column/20):lerp(-440,800,(column-20)/6);
+    waterPos.setX(i,x);waterUV.setX(i,(x+800)/1600);
+  }
+  water=new THREE.Mesh(waterGeo,new THREE.MeshPhongMaterial({map:TEX.water,shininess:90,specular:0x7a5530}));
   water.rotation.x=-Math.PI/2;water.position.set(SHORE+800,-0.6,0);water.receiveShadow=true;scene.add(water);
   (function(){const z=-240;addMesh(worldBox(300,1.4,13,2),MAT.stone,320,13,z,false,false);
     inst(MAT.stone,320,14.3,z-6.2,300,1.2,0.3,false);inst(MAT.stone,320,14.3,z+6.2,300,1.2,0.3,false);

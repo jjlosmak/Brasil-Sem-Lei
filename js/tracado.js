@@ -17,6 +17,7 @@ function curvaTracado(value,perfil){
   return delta;
 }
 function portoTraçado(x,z){
+  if(Math.abs(x)>=TRACADO_LIM_X[1]||Math.abs(z)>=TRACADO_LIM_Z[1])return {x,z};
   const X=x+pesoTracado(x,TRACADO_LIM_X)*pesoTracado(z,TRACADO_LIM_Z)*curvaTracado(z,TRACADO_X);
   return {x:X,z:z+pesoTracado(z,TRACADO_LIM_Z)*pesoTracado(X,TRACADO_LIM_X)*curvaTracado(X,TRACADO_Z)};
 }
@@ -76,16 +77,20 @@ function instalarTraçado(){
     #endif
   `;
   const project=`
-    #include <project_vertex>
-    #ifdef USE_FOG
-      vec4 cityPosition=vec4(transformed,1.0);
-      #ifdef USE_INSTANCING
-        cityPosition=instanceMatrix*cityPosition;
-      #endif
-      cityPosition=modelMatrix*cityPosition;
-      cityPosition.xz=portoLayout(cityPosition.xz);
-      gl_Position=projectionMatrix*viewMatrix*cityPosition;
+    vec4 mvPosition=vec4(transformed,1.0);
+    #ifdef USE_INSTANCING
+      mvPosition=instanceMatrix*mvPosition;
     #endif
+    #ifdef USE_FOG
+      vec4 cityPosition=modelMatrix*mvPosition;
+      if (abs(cityPosition.x)<${number(TRACADO_LIM_X[1])} && abs(cityPosition.z)<${number(TRACADO_LIM_Z[1])}) {
+        cityPosition.xz=portoLayout(cityPosition.xz);
+      }
+      mvPosition=viewMatrix*cityPosition;
+    #else
+      mvPosition=modelViewMatrix*mvPosition;
+    #endif
+    gl_Position=projectionMatrix*mvPosition;
   `;
   const seen=new Set();
   for(const type of ['basic','lambert','phong','standard','physical','points','dashed']){
@@ -97,17 +102,25 @@ function instalarTraçado(){
 }
 
 const cameraTraçada=new THREE.PerspectiveCamera(),visãoTraçada=new THREE.Vector3(),focoTraçado=new THREE.Vector3();
+let distânciaOlharTraçado=6;
+function olharCidade(target){
+  distânciaOlharTraçado=Math.max(.25,camera.position.distanceTo(target));
+  camera.lookAt(target);
+}
 function atualizarCameraTraçada(){
   camera.updateMatrixWorld();
   if(curMap!=='porto'||indoor)return camera;
-  cameraTraçada.copy(camera,false);
   const p=camera.position;
   camera.getWorldDirection(visãoTraçada);
-  focoTraçado.copy(p).addScaledVector(visãoTraçada,aiming?22:12);
+  focoTraçado.copy(p).addScaledVector(visãoTraçada,distânciaOlharTraçado);
   const eye=portoTraçado(p.x,p.z),target=portoTraçado(focoTraçado.x,focoTraçado.z);
-  // O vetor vertical da câmera original conserva a inclinação nas batidas.
-  cameraTraçada.up.setFromMatrixColumn(camera.matrixWorld,1);
+  cameraTraçada.near=camera.near;cameraTraçada.far=camera.far;
+  cameraTraçada.fov=camera.fov;cameraTraçada.aspect=camera.aspect;
+  cameraTraçada.layers.mask=camera.layers.mask;
+  cameraTraçada.projectionMatrix.copy(camera.projectionMatrix);
+  cameraTraçada.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
   cameraTraçada.position.set(eye.x,p.y,eye.z);
+  // A inclinação das ruas altera a direção da visão, sem inclinar o horizonte.
   cameraTraçada.lookAt(target.x,focoTraçado.y,target.z);
   cameraTraçada.updateMatrixWorld();
   return cameraTraçada;
@@ -120,22 +133,39 @@ function projetarEntidade(p){
   }
   return p.project(camera);
 }
-// O Three.js testa a visibilidade da malha antes de aplicar a projeção da cidade.
-function prepararLimitesTraçado(){
-  scene.updateMatrixWorld(true);
-  const p=new THREE.Vector3(),scale=new THREE.Vector3(),bounds=new Map();
-  scene.traverse(o=>{
-    if(!o.isMesh||!o.frustumCulled||o.isInstancedMesh)return;
-    if(Array.isArray(o.material)?o.material.every(m=>!m.fog):!o.material.fog)return;
-    o.getWorldPosition(p);
-    if(Math.abs(p.x)>510||Math.abs(p.z)>655)return;
-    o.getWorldScale(scale);
-    const unit=Math.max(Math.abs(scale.x),Math.abs(scale.y),Math.abs(scale.z));
-    if(unit>.01)bounds.set(o.geometry,Math.max(bounds.get(o.geometry)||0,95/unit));
-  });
-  for(const [geo,margin] of bounds){
-    if(!geo.boundingSphere)geo.computeBoundingSphere();
-    geo.boundingSphere.radius+=margin;
+const matrizVisívelPorto=new THREE.Matrix4(),esferaVisívelPorto=new THREE.Sphere();
+function malhaNoQuadroPorto(frustum,object){
+  const g=object.geometry;
+  if(!g.boundingSphere)g.computeBoundingSphere();
+  const sphere=esferaVisívelPorto.copy(g.boundingSphere).applyMatrix4(object.matrixWorld);
+  const {x,z}=sphere.center;
+  const fog=Array.isArray(object.material)?object.material.some(m=>m.fog):object.material.fog;
+  if(fog&&Math.abs(x)-sphere.radius<TRACADO_LIM_X[1]&&Math.abs(z)-sphere.radius<TRACADO_LIM_Z[1]){
+    const p=portoTraçado(x,z);
+    sphere.center.x=p.x;sphere.center.z=p.z;
+    // A folga acompanha o tamanho da malha e os limites do cisalhamento.
+    sphere.radius*=2;
+  }
+  return frustum.intersectsSphere(sphere);
+}
+function renderizarMundo(renderCam){
+  if(renderCam!==cameraTraçada){renderer.render(scene,renderCam);return;}
+  const proto=THREE.Frustum.prototype,fromMatrix=proto.setFromProjectionMatrix;
+  matrizVisívelPorto.multiplyMatrices(renderCam.projectionMatrix,renderCam.matrixWorldInverse);
+  let viewFrustum;
+  // Three r128 faz a seleção do quadro antes da passagem de sombras.
+  // Só o frustum da câmera visível usa as coordenadas deformadas.
+  proto.setFromProjectionMatrix=function(matrix){
+    if(!viewFrustum&&matrix.equals(matrizVisívelPorto)){
+      viewFrustum=this;
+      this.intersectsObject=function(object){return malhaNoQuadroPorto(this,object);};
+    }
+    return fromMatrix.call(this,matrix);
+  };
+  try{renderer.render(scene,renderCam);}
+  finally{
+    proto.setFromProjectionMatrix=fromMatrix;
+    if(viewFrustum)delete viewFrustum.intersectsObject;
   }
 }
 function construirMapaTraçado(){

@@ -156,20 +156,34 @@ function updateHeavyExtra(dt){updateOccupants(dt);for(const v of vehicles){const
       const len=P.trailer.userData.len*0.7;P.trailerYaw+=(-(v.turnRate||0)-(v.speed/len)*Math.sin(P.trailerYaw))*dt;
       P.trailerYaw=clamp(P.trailerYaw,-1.1,1.1);P.trailer.rotation.y=P.trailerYaw;}}}
 const POLICE_LOOK={skin:0xb98058,shirt:0x263548,pants:0x263548,shoes:0x111111,hair:0x222222,hairStyle:'curto',hat:'bone',hatColor:0x263548,beard:null};
-function seatedOccupant(v,passenger){
-  const p=makePerson(v.police?POLICE_LOOK:Object.assign(randomLook(),{hat:null,hairStyle:'curto'}));p.group.scale.setScalar(0.72);
-  p.legL.rotation.x=p.legR.rotation.x=1.45;p.armL.rotation.x=p.armR.rotation.x=1.1;
-  const s=v.parts.seat||{x:-0.42,y:1.48,z:0.2};p.group.position.set(passenger?-s.x:s.x,s.y-1.24,s.z+0.06);
-  p.group.traverse(m=>{if(m.isMesh)m.castShadow=false;});v.parts.bg.add(p.group);return p;
+function poseOccupant(p){
+  p.legL.rotation.x=p.legR.rotation.x=1.45;
+  p.armL.rotation.x=p.armR.rotation.x=1.1;
+  p.group.traverse(m=>{if(m.isMesh)m.castShadow=false;});
+}
+function seatedOccupant(v,passenger,look){
+  const p=makePerson(look);p.group.scale.setScalar(0.72);
+  poseOccupant(p);
+  const s=v.parts.seat||{x:-0.42,y:1.48,z:0.2};
+  p.group.position.set(passenger?-s.x:s.x,s.y-1.24,s.z+0.06);
+  v.parts.bg.add(p.group);return p;
 }
 function updateOccupants(dt){for(const v of vehicles){
   if(v.parts.moto)continue;
-  const occupied=!v.dead&&(v.driver||player.car===v),near=v.mesh.visible&&focusDist(v.pos.x,v.pos.z)<55;
-  if(occupied&&near&&!v.occupant){v.occupant=seatedOccupant(v,false);if(v.police)v.partner=seatedOccupant(v,true);}
+  const own=player.car===v,occupied=!v.dead&&(v.driver||own);
+  const near=own||v.mesh.visible&&focusDist(v.pos.x,v.pos.z)<55;
+  const key=own?JSON.stringify(player.look):'npc';
+  if(occupied&&near&&!v.occupant){
+    v.driverLook=v.police?POLICE_LOOK:Object.assign(randomLook(),{hat:null,hairStyle:'curto'});
+    v.occupant=seatedOccupant(v,false,own?player.look:v.driverLook);
+    v.occupantKey=key;
+    if(v.police)v.partner=seatedOccupant(v,true,POLICE_LOOK);
+  }
   if(!v.occupant)continue;
-  const own=player.car===v,key=own?JSON.stringify(player.look):'npc';
-  if(v.occupantKey!==key){v.occupantKey=key;if(!v.driverLook)v.driverLook=v.occupant.look;
-    applyLook(v.occupant,own?player.look:v.driverLook);v.occupant.legL.rotation.x=v.occupant.legR.rotation.x=1.45;v.occupant.armL.rotation.x=v.occupant.armR.rotation.x=1.1;}
+  if(v.occupantKey!==key){
+    v.occupantKey=key;
+    applyLook(v.occupant,own?player.look:v.driverLook);poseOccupant(v.occupant);
+  }
   v.occupant.group.visible=occupied&&near&&!(own&&carCamInt);
   if(v.partner)v.partner.group.visible=v.driver&&!v.dead&&near&&!own;
 }}

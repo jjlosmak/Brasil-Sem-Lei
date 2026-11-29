@@ -100,10 +100,10 @@ function updatePlayer(dt){
 const camRay=new THREE.Raycaster(),tmpV=new THREE.Vector3(),tgtV=new THREE.Vector3(),smF=new THREE.Vector3(),camGoal=new THREE.Vector3(),lookGoal=new THREE.Vector3(),lookCur=new THREE.Vector3();
 let camInit=false,aimBlend=0,cineOn=false;
 function cineCam(dt,k){if(!cineOn){cineOn=true;camera.getWorldDirection(V1);lookCur.copy(camera.position).addScaledVector(V1,6);}
-  const t=1-Math.exp(-dt*k);camera.position.lerp(camGoal,t);lookCur.lerp(lookGoal,t);camera.lookAt(lookCur);if(Math.abs(camera.fov-55)>0.1){camera.fov=lerp(camera.fov,55,t);camera.updateProjectionMatrix();}camInit=false;}
+  const t=1-Math.exp(-dt*k);camera.position.lerp(camGoal,t);lookCur.lerp(lookGoal,t);olharCidade(lookCur);if(Math.abs(camera.fov-55)>0.1){camera.fov=lerp(camera.fov,55,t);camera.updateProjectionMatrix();}camInit=false;}
 function updateCamera(dt){
   if(uiMode==='cutscene')return;
-  if(!started){const a=T*0.03;camera.position.set(30+Math.sin(a)*260,140,Math.cos(a)*260);camera.lookAt(30,0,0);if(camera.fov!==60){camera.fov=60;camera.updateProjectionMatrix();}return;}
+  if(!started){const a=T*0.03;camera.position.set(30+Math.sin(a)*260,140,Math.cos(a)*260);olharCidade(camGoal.set(30,0,0));if(camera.fov!==60){camera.fov=60;camera.updateProjectionMatrix();}return;}
   if(uiMode==='dialog'&&dlg){const fc=dlgFocus(),S=fc.s,L=player.car?focusPos():fc.l,dx=S.x-L.x,dz=S.z-L.z,l=Math.hypot(dx,dz)||1,ux=dx/l,uz=dz/l;
     if(player.car){camGoal.set(L.x-uz*6-ux*2,3.2,L.z+ux*6-uz*2);lookGoal.set((S.x+L.x)/2,1.4,(S.z+L.z)/2);}
     else if(fc.shot==='close'||fc.shot==='react'){const e=fc.shot==='react'?fc.le:fc.se,ry=e.group.rotation.y,fx=-Math.sin(ry),fz=-Math.cos(ry),side=fc.shot==='react'?-0.35:0.35;
@@ -125,7 +125,7 @@ function updateCamera(dt){
     // Transform the seat with suspension/lean, but keep the horizon level.
     c.parts.bg.updateWorldMatrix(true,false);tmpV.set(sx,sy,sz);c.parts.bg.localToWorld(tmpV);camera.position.copy(tmpV);
     const yaw=camYaw,pitch=clamp(camPitch,-0.7,0.7);
-    tmpV.set(-Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)).add(camera.position);camera.lookAt(tmpV);const fv=72;if(Math.abs(camera.fov-fv)>0.1){camera.fov=fv;camera.updateProjectionMatrix();}camInit=false;return;}
+    tmpV.set(-Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)).add(camera.position);olharCidade(tmpV);const fv=72;if(Math.abs(camera.fov-fv)>0.1){camera.fov=fv;camera.updateProjectionMatrix();}camInit=false;return;}
   else if(!inCar&&player.moving&&!aiming&&player.faceT<=0&&player.down<=0&&player.getup<=0&&T-lastMouse>0.5)camYaw+=wrapAng(player.group.rotation.y-camYaw)*Math.min(1,dt*2.6);
   if(!camInit||smF.distanceTo(f)>15){smF.copy(f);camInit=true;}
   const kxz=1-Math.exp(-dt*(inCar?9:16)),ky=1-Math.exp(-dt*(inCar?6:9));smF.x+=(f.x-smF.x)*kxz;smF.z+=(f.z-smF.z)*kxz;smF.y+=(f.y-smF.y)*ky;
@@ -137,8 +137,8 @@ function updateCamera(dt){
   camera.position.copy(tgtV).addScaledVector(tmpV,d);
   const cp=camera.position,localRoad=!indoor&&ruaNear(cp.x,cp.z),westVila=!indoor&&cp.x<-120&&regionOf(cp.x,cp.z)==='vila';
   const cameraFloor=localRoad||westVila?TERR.base(cp.x,cp.z)+.4:.4;
-  cp.y=Math.max(cp.y,cameraFloor);camera.lookAt(tgtV);
-  if(shake>0){camera.rotation.z+=(Math.random()-0.5)*shake*0.05;camera.position.x+=(Math.random()-0.5)*shake*0.5;camera.position.y+=(Math.random()-0.5)*shake*0.5;shake=Math.max(0,shake-dt*2.5);}
+  cp.y=Math.max(cp.y,cameraFloor);olharCidade(tgtV);
+  if(shake>0){camera.position.x+=(Math.random()-0.5)*shake*0.5;camera.position.y+=(Math.random()-0.5)*shake*0.5;shake=Math.max(0,shake-dt*2.5);}
   if(player.recoil>0)camera.rotation.x+=player.recoil*0.012;
   const fov=65-aimBlend*12+(inCar?Math.min(14,Math.abs(player.car.speed)*0.45)+(player.car.boosting?8:0):0);if(Math.abs(camera.fov-fov)>0.1){camera.fov=lerp(camera.fov,fov,Math.min(1,dt*6));camera.updateProjectionMatrix();}}
 
@@ -300,7 +300,7 @@ function init(){
   for(let i=0;i<14;i++)addPickup('cash');
   addPickup('weapon',{x:131,z:14},3);addPickup('weapon',{x:-6,z:46},1);addPickup('weapon',{x:73.6,z:73.6},5);addPickup('weapon',{x:-73.6,z:-17.6},2);
   addPickup('health',{x:152,z:-60});addPickup('health',{x:-73.6,z:17.6});addPickup('health',{x:17.6,z:73.6});addPickup('health',{x:56,z:-38.4});
-  respawnHome();prepararLimitesTraçado();updateEnv();
+  respawnHome();updateEnv();
   if(readSave())$('btnCont').style.display='inline-block';
   $('btnNew').onclick=()=>startGame(false);$('btnCont').onclick=()=>startGame(true);$('loading').style.display='none';$('titleBtns').style.display='flex';}
 function step(dt){updateInteriors(dt);updateMaps(dt);updateTrafficLights(dt);updatePlayer(dt);updateVehicles(dt);updatePeds(dt);updateProps(dt);updateGrenades(dt);updatePickups(dt);updateWanted(dt);if(typeof updateCops==='function')updateCops(dt);if(typeof updatePhone==='function')updatePhone(dt);if(typeof updateDealers==='function')updateDealers(dt);updateMission(dt);updateStory(dt);updatePSub(dt);updateCarsExtra(dt);updateHeavyExtra(dt);updateLife(dt);updateNPCs();updateFX(dt);}
@@ -315,9 +315,9 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(0.05,(now-last)
   const renderCam=atualizarCameraTraçada();updateHUD(dt);updateAudio();
   TEX.water.offset.x+=dt*0.004;TEX.water.offset.y+=dt*0.002;clouds.forEach(c=>{c.position.x+=dt*2.5;if(c.position.x>850)c.position.x=-750;});
   boat.position.z-=dt*3;if(boat.position.z<-340)boat.position.z=300;
-  if(stage.active){updateStage(dt);renderer.render(stage.scene,stage.cam);}else renderer.render(scene,renderCam);drawMinimap();}
+  if(stage.active){updateStage(dt);renderer.render(stage.scene,stage.cam);}else renderizarMundo(renderCam);drawMinimap();}
 init();requestAnimationFrame(loop);
-function tick(n){for(let i=0;i<n;i++){const dt=1/60;T+=dt;step(dt);updateDialog(dt);if(uiMode==='cutscene')updateCutscene(dt);else updateCamera(dt);}placeSky();glowT=0;updateLampGlow(0.016);const renderCam=atualizarCameraTraçada();updateHUD(0.016);renderer.render(scene,renderCam);}
+function tick(n){for(let i=0;i<n;i++){const dt=1/60;T+=dt;step(dt);updateDialog(dt);if(uiMode==='cutscene')updateCutscene(dt);else updateCamera(dt);}placeSky();glowT=0;updateLampGlow(0.016);const renderCam=atualizarCameraTraçada();updateHUD(0.016);renderizarMundo(renderCam);}
 window.__game={tick,get player(){return player;},vehicles,peds,props,keys,startGame,interact,attack,giveWeapon,selectWeapon,openShop,closeShop,talkTo,STORY,SIDE,startMission,endCutscene,advanceCutscene,dialogAdvance,closeDialog,get cut(){return cut;},
   explode,damageCar,setWeather(i){setWeather(i,true);updateWeather(0.016,false);updateEnv();},setTime(h){tod=h;updateEnv();},get uiMode(){return uiMode;},get mission(){return mission;},
   get money(){return money;},set money(v){money=v;},get story(){return story;},set story(v){story=v;},get wanted(){return wanted;},set wanted(v){wanted=v;},get heat(){return heat;},setAim(v){mouseR=v;},setCam(y,p){camYaw=y;camPitch=p;},

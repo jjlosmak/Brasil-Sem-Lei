@@ -77,7 +77,7 @@ function dialogCamera(dt){
   const {fc,a,b}=dcamPair(),kind=fc.shot||'ots';
   if(!b){// monólogo: meio primeiro plano suave
     const sh=dcamShot('close',fc,a,null,1,1);const f=1-Math.exp(-dt*3);if(DCAM.dlg!==dlg){DCAM.dlg=dlg;DCAM.pos.copy(sh.pos);DCAM.look.copy(sh.look);DCAM.fov=sh.fov;}
-    DCAM.pos.lerp(sh.pos,f);DCAM.look.lerp(sh.look,f);DCAM.fov=lerp(DCAM.fov,sh.fov,f);camera.position.copy(DCAM.pos);lookCur.copy(DCAM.look);camera.lookAt(lookCur);
+    DCAM.pos.lerp(sh.pos,f);DCAM.look.lerp(sh.look,f);DCAM.fov=lerp(DCAM.fov,sh.fov,f);camera.position.copy(DCAM.pos);lookCur.copy(DCAM.look);olharCidade(lookCur);
     if(Math.abs(camera.fov-DCAM.fov)>0.05){camera.fov=DCAM.fov;camera.updateProjectionMatrix();}DLIGHT.intensity=0;cineOn=true;camInit=false;return;}
   const y0=Math.min(a.pos.y||0,b.pos.y||0),o=dorbitTarget(fc,a,b,kind);
   if(DCAM.dlg!==dlg){DCAM.dlg=dlg;DCAM.side=dcamPickSide(a,b);const o2=dorbitTarget(fc,a,b,kind);DCAM.ang=o2.ang;DCAM.r=o2.r;DCAM.h=o2.h;DCAM.bias=o2.bias;DCAM.fov=o2.fov;DCAM.pull=0;dcamGather(a,b);DCAM.key='';}
@@ -96,7 +96,7 @@ function dialogCamera(dt){
   if(pos.y<0.4)pos.y=0.4;
   // leve aproximação durante a fala
   pos.lerp(look,Math.min(0.05,DCAM.t*0.01));
-  camera.position.copy(pos);lookCur.copy(look);camera.lookAt(lookCur);if(Math.abs(camera.fov-fov)>0.05){camera.fov=fov;camera.updateProjectionMatrix();}
+  camera.position.copy(pos);lookCur.copy(look);olharCidade(lookCur);if(Math.abs(camera.fov-fov)>0.05){camera.fov=fov;camera.updateProjectionMatrix();}
   // luz de destaque em quem fala (narrador: nenhuma)
   const pg=dlg.pages[dlg.i],spk=pg&&pg.who!=='narrador'?fc.se:null;
   if(spk){const fx=pos.x-spk.pos.x,fz=pos.z-spk.pos.z,fl=Math.hypot(fx,fz)||1;DLIGHT.position.set(spk.pos.x+fx/fl*0.9,(spk.pos.y||0)+1.9,spk.pos.z+fz/fl*0.9);DLIGHT.intensity+=((indoor?0.9:0.7)-DLIGHT.intensity)*Math.min(1,dt*6);}

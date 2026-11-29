@@ -122,7 +122,7 @@ const _updateCameraS=updateCamera;
 updateCamera=function(dt){if(!player.boat||uiMode==='cutscene'||uiMode==='dialog'||uiMode==='menu'){_updateCameraS(dt);return;}const b=player.boat;
   if(T-lastMouse>1.5&&Math.abs(b.speed)>1){camYaw+=wrapAng(b.heading-camYaw)*(1-Math.exp(-dt*2.5));camPitch=lerp(camPitch,0.2,1-Math.exp(-dt*2));}
   const dist=(b.type==='jetski'||b.type==='canoa'?5.5:8)+Math.min(3,Math.abs(b.speed)*0.1);tgtV.set(b.pos.x,b.mesh.position.y+1.5,b.pos.z);
-  tmpV.set(Math.sin(camYaw)*Math.cos(camPitch),Math.sin(camPitch),Math.cos(camYaw)*Math.cos(camPitch));camera.position.copy(tgtV).addScaledVector(tmpV,dist);if(camera.position.y<0.3)camera.position.y=0.3;camera.lookAt(tgtV);
+  tmpV.set(Math.sin(camYaw)*Math.cos(camPitch),Math.sin(camPitch),Math.cos(camYaw)*Math.cos(camPitch));camera.position.copy(tgtV).addScaledVector(tmpV,dist);if(camera.position.y<0.3)camera.position.y=0.3;olharCidade(tgtV);
   if(Math.abs(camera.fov-60)>0.1){camera.fov=60;camera.updateProjectionMatrix();}camInit=false;};
 });
 // ---------------------------------------------------------------- pesca

@@ -35,7 +35,7 @@ addEventListener('DOMContentLoaded',()=>{
       playCutscene([{dur:m.data.fdur,auto:true,from:cam,look:[p.x-20,1.2,p.z-8],text:'Um Fusca velho aparece na esquina, buzinando.',onUpdate(dt,k){
         m.data.arrivalT=Math.min(m.data.fdur,m.data.arrivalT+dt);const t=m.data.arrivalT/m.data.fdur,u=1-(1-t)*(1-t);
         const prev=v.pos.clone();placeOnPath(v,FP,Math.min(1,u));v.speed=prev.distanceTo(v.pos)/Math.max(dt,1e-3);if(t>=1)v.speed=0;
-        camera.position.set(cam[0],cam[1],cam[2]);camera.lookAt(lerp(v.pos.x,player.pos.x,0.25),1.2,lerp(v.pos.z,player.pos.z,0.25));
+        camera.position.set(cam[0],cam[1],cam[2]);olharCidade(lookGoal.set(lerp(v.pos.x,player.pos.x,0.25),1.2,lerp(v.pos.z,player.pos.z,0.25)));
         if(!m.data.honk&&t>0.45){m.data.honk=true;beep(420,0.18,'square',0.07);setTimeout(()=>beep(380,0.22,'square',0.07),220);}}}],
         ()=>{v.speed=0;v.steer=0;v.mode='parked';v.driver=false;m.data.arrived=true;});},
     update(m,s,dt){m.obj='Espere Rafael chegar';return !!m.data.arrived;}};
