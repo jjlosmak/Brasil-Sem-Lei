@@ -516,3 +516,12 @@ A branch fix/integracao-narrativa incorpora a narrativa sobre a main 1d2c38b sem
   - **G** levanta o braço e mostra a tela grande do relógio: hora, dia da semana, dia do jogo, clima, temperatura (24–32 °C, mais fresco de madrugada e na chuva, mais quente no sertão) e saldo, ou estrelas quando procurado;
   - fecha sozinho ao andar, ao abrir menus ou depois de 8 s.
 - Colunas dos semáforos afastadas mais 60 cm da guia, para ônibus não raspar na curva.
+
+## Mapa (tecla M) — 29/11/2026 (js/bigmap.js)
+- **M** abre o mapa da cidade atual (Porto Dourado, Vila Aurora ou São Bento) em tela cheia, com o jogo pausado.
+- Cada ponto de referência tem ícone e nome escrito: lojas (cabeleireiro, armas, roupas, mercado, oficina), hospital, delegacia, prédios da história, rodoviária, praia, cais, concessionárias, saídas da cidade e pontos de ônibus. Também aparecem a próxima missão e o objetivo atual.
+- **Clique** num lugar (no mapa ou na lista ao lado) traça a rota do GPS, desenhada em rosa no mapa e no minimapa. Clique num lugar vazio marca um destino livre.
+- **Botão direito** marca um ponto seu com nome ("Casa do Beto", por exemplo). Os pontos ficam salvos no jogo e podem ser apagados no ✕.
+- Lista lateral por categoria, com a distância. A próxima missão aparece em destaque e diz em que cidade fica.
+- Roda do mouse dá zoom e arrastar move o mapa. M ou Esc fecham.
+- Suíte: 192 testes, duas vezes sem falha, mais os 7 testes de cinemática.

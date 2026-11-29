@@ -91,5 +91,12 @@
    let sun=0,rain=0,days=0;for(let d=0;d<200;d++){const was=LIFE.day;LIFE.day=d;if(rainyDay(d))days++;for(let k=0;k<20;k++){const n=randomWeather();if(n===0||n===1)sun++;else rain++;}LIFE.day=was;}
    started=true;toggleWatch(true);const on=WATCH.on&&WATCH.ui.classList.contains('on')&&/\d\d:\d\d/.test(WATCH.ui.querySelector('.t').textContent);toggleWatch(false);
    if(t!=='A polícia prendeu um bandido')throw Error('emoji kept: '+t);if(w)throw Error('weather pop-up: '+w);if(!(days>20&&days<60&&sun/(sun+rain)>0.8))throw Error('climate '+days+' '+sun+'/'+rain);return on&&!!WATCH.mesh;});
+
+ check('Map (M): opens paused with labelled places, click traces a GPS route, right-click pins a named point that is saved',()=>{reset();started=true;paused=false;uiMode=null;setMap('porto');player.pos.set(-60,0.15,-20);
+   window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyM'}));const opened=BM.open&&paused&&uiMode==='map';const names=BM.places.map(p=>p.name).join('|');
+   const b=BM.places.find(p=>/Barbearia/.test(p.name)),g=BM.places.find(p=>/Arsenal/.test(p.name));bmRoute(b);const routed=gps.target&&/Barbearia/.test(gps.target.name)&&gps.path.length>1;
+   const n0=bmPins().length;BM.pendingPin={x:10,z:10};bmPins().push({name:'Teste',x:10,z:10,map:'porto'});BM.pendingPin=null;bmList();const pinned=bmPlaces().some(p=>p.name==='Teste'&&p.cat==='Meus pontos');bmPins().splice(n0);
+   window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyM'}));const closed=!BM.open&&uiMode===null;gps.target=null;gps.path=[];paused=true;
+   if(!opened)throw Error('not opened');if(!(b&&g))throw Error('places '+names);return routed&&pinned&&closed;});
  reset();return results;
 })()
