@@ -494,3 +494,13 @@ A branch fix/integracao-narrativa incorpora a narrativa sobre a main 1d2c38b sem
   - no começo de cada fala a câmera procura um ângulo onde poste ou coluna não tape quem fala (cabeça, lados do rosto e peito). Se só houver ângulo bloqueado, ela gira para o outro lado;
   - só paredes de verdade fazem a câmera chegar mais perto. Postes podem passar na frente durante o movimento.
 - Polícia só se ocupa de bandido ativo ou nocauteado há menos de 90 s, para não ficar presa em bandido antigo.
+
+## Abertura — 28/11/2026 (js/opening.js)
+- NOVO JOGO começa direto na cutscene do ônibus. O título "CAPÍTULO 1" aparece por cima, sem mostrar o jogo antes.
+- Na abertura (ônibus, rodoviária e monólogo do Lucas), os planos seguem sozinhos.
+  - **Espaço** pula tudo de uma vez até o Lucas na saída da rodoviária, esperando o Rafael.
+  - Enter, E ou clique continuam avançando as falas, e o aviso "Espaço — pular abertura" aparece no canto.
+- Chegada do Rafael: o Fusca desce a rua da esquerda, dobra a esquina com as rodas girando e virando, buzina e encosta na calçada, em um plano filmado do lado do Lucas.
+  - Carros e pedestres no caminho são tirados antes.
+- Corrigido o conflito da inclinação: a do terreno (buraco/lombada) agora usa uma variável própria e não apaga a do motor (aceleração e freada).
+- Suíte: 190 testes, duas vezes sem falha, mais os 7 testes de cinemática.

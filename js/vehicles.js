@@ -153,7 +153,7 @@ function updateVehicles(dt){
     resolveCar(v);{// rodas apoiadas no piso de verdade (calçada, meio-fio, ladeira): altura pelas pontas e pelo centro
       const fx=-Math.sin(v.heading),fz=-Math.cos(v.heading),o=v.parts.L*0.34,GB=(typeof TERR!=='undefined'&&TERR.base)||groundY,ax=v.pos.x+fx*o,az=v.pos.z+fz*o,bx=v.pos.x-fx*o,bz=v.pos.z-fz*o,
         gy=Math.max(GB(ax,az),GB(bx,bz),GB(v.pos.x,v.pos.z))+(typeof terrOffset==='function'&&v.pos.z<4000&&v.pos.z>-4000&&v.pos.x<2500?(terrOffset(ax,az)+terrOffset(bx,bz))/2:0);// buraco e lombada: média dos dois eixos
-      if(typeof terrOffset==='function'&&!v.onLift&&v.pos.z<4000&&v.pos.z>-4000&&v.pos.x<2500){const tp=Math.atan2(terrOffset(ax,az)-terrOffset(bx,bz),2*o);v.pitch=(v.pitch||0)+(tp-(v.pitch||0))*Math.min(1,dt*12);v.mesh.rotation.x=v.pitch;}else if(v.pitch){v.pitch=0;v.mesh.rotation.x=0;}
+      if(typeof terrOffset==='function'&&!v.onLift&&v.pos.z<4000&&v.pos.z>-4000&&v.pos.x<2500){const tp=Math.atan2(terrOffset(ax,az)-terrOffset(bx,bz),2*o);v.tpitch=(v.tpitch||0)+(tp-(v.tpitch||0))*Math.min(1,dt*12);v.mesh.rotation.x=v.tpitch;}else if(v.tpitch){v.tpitch=0;v.mesh.rotation.x=0;}
       v.pos.y=v.onLift?(v.liftY||0):v.pos.z>4000?gy:v.pos.y+(gy-v.pos.y)*Math.min(1,dt*14);}}
   for(let i=0;i<vehicles.length;i++)for(let j=i+1;j<vehicles.length;j++){const a=vehicles[i],b=vehicles[j];
     const R7=a.parts.L>6.5||a.parts.trailer||b.parts.L>6.5||b.parts.trailer?20:7;if(Math.abs(a.pos.x-b.pos.x)>R7||Math.abs(a.pos.z-b.pos.z)>R7)continue;const ca=carCircles(a),cb=carCircles(b);let hitAB=false;   // vários pontos podem encostar ao mesmo tempo: o impacto conta uma vez só

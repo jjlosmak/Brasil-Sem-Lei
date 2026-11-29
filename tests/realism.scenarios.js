@@ -41,7 +41,7 @@
  check('City imperfections: potholes dip the wheels, speed bumps lift the car and tilt it, rain fills the holes',()=>{reset();setMap('porto');const h=TERR.holes[0],b=TERR.bumps[0];
    if(!(TERR.holes.length>20&&TERR.bumps.length>=5&&TERR.patches.length>10))throw Error('too few features');if(!(groundY(h.x,h.z)<-0.03))throw Error('hole flat');if(!(groundY(b.x,b.z)>0.08))throw Error('bump flat');
    const v=spawnVehicle({x:b.ax==='x'?b.x-10:b.x+2.2,z:b.ax==='x'?b.z+2.2:b.z-10,heading:b.ax==='x'?-Math.PI/2:Math.PI,type:'popular',mode:'parked'});let maxY=0,maxP=0;
-   for(let i=0;i<100;i++){if(b.ax==='x')v.pos.x+=0.2;else v.pos.z+=0.2;T+=1/60;updateVehicles(1/60);maxY=Math.max(maxY,v.pos.y);maxP=Math.max(maxP,Math.abs(v.pitch||0));}
+   for(let i=0;i<100;i++){if(b.ax==='x')v.pos.x+=0.2;else v.pos.z+=0.2;T+=1/60;updateVehicles(1/60);maxY=Math.max(maxY,v.pos.y);maxP=Math.max(maxP,Math.abs(v.tpitch||0));}
    removeVehicle(v);const w0=TERR.wet;Wc.rain=1;for(let i=0;i<60*30;i++)terrWeather(1/60);const wet=TERR.wet;Wc.rain=0;TERR.wet=w0;terrWeather(0);
    if(!(maxY>0.02&&maxP>0.015))throw Error('no bounce '+maxY+' '+maxP);return wet>0.5&&groundY(h.x+3,h.z+3)===0;});
 
@@ -78,5 +78,13 @@
    const c=spawnCop(-6,-141,{state:'pursue'});const c1=pedTakeHit(c,34,1,0),c2=pedTakeHit(c,34,1,0),c3=pedTakeHit(c,34,1,0);knockPed(c,0,1,1,true);c.down=c.neutral?1e9:10;
    for(let i=0;i<60*20;i++){T+=1/60;updatePeds(1/60);}const copDown=c.down>1000&&c.copKO;[t,g,c].forEach(p=>{if(peds.includes(p))removePed(p);});
    if(!sd)throw Error('no self defense');if(h1||!h2)throw Error('headshots '+[h1,h2]);if(c1||c2||!c3)throw Error('cop hp');return copDown;});
+
+ check('Opening: NEW GAME goes straight into the bus cutscene, Space skips to waiting for Rafael, and the Fusca turns the corner to arrive',()=>{reset();const was=started;started=false;mission=null;story=0;startGame(false);
+   for(let i=0;i<5;i++){T+=1/30;step(1/30);if(uiMode==='cutscene')updateCutscene(1/30);}const inCut=uiMode==='cutscene'&&mission&&mission.def.src.n===1;
+   window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}));const d=mission.def.src,atGo=d.steps[mission.data.i].t==='goto'&&!cut&&!player.storyMotion;
+   mission.data.i=d.steps.findIndex(s=>s.t==='arriveFriend')-1;nextStep(mission,d);const v=mission.data.cars.rafa,h0=v.heading;let maxTurn=0;
+   for(let i=0;i<60*14&&!mission.data.arrived;i++){T+=1/60;updateCutscene(1/60);maxTurn=Math.max(maxTurn,Math.abs(wrapAng(v.heading-h0)));}
+   const p=P({at:'rodov'}),stop=Math.hypot(v.pos.x-(p.x+5.5),v.pos.z-90);const m=mission;mission=null;if(m.def.cleanup)m.def.cleanup(m,false);if(cut){cut.onEnd=null;endCutscene();}story=42;started=was;
+   if(!inCut)throw Error('not in cutscene');if(!atGo)throw Error('skip did not reach goto');return mission===null&&maxTurn>1.2&&stop<1;});
  reset();return results;
 })()
