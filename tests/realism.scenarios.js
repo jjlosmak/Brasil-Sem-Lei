@@ -40,9 +40,9 @@
 
  check('City imperfections: potholes dip the wheels, speed bumps lift the car and tilt it, rain fills the holes',()=>{reset();setMap('porto');const h=TERR.holes[0],b=TERR.bumps[0];
    if(!(TERR.holes.length>20&&TERR.bumps.length>=5&&TERR.patches.length>10))throw Error('too few features');if(!(groundY(h.x,h.z)<-0.03))throw Error('hole flat');if(!(groundY(b.x,b.z)>0.08))throw Error('bump flat');
-   const v=spawnVehicle({x:b.ax==='x'?b.x-10:b.x+2.2,z:b.ax==='x'?b.z+2.2:b.z-10,heading:b.ax==='x'?-Math.PI/2:Math.PI,type:'popular',mode:'parked'});let maxY=0,maxP=0;
+   const others=vehicles.slice();others.forEach(o=>o.pos.z+=900);const v=spawnVehicle({x:b.ax==='x'?b.x-10:b.x+2.2,z:b.ax==='x'?b.z+2.2:b.z-10,heading:b.ax==='x'?-Math.PI/2:Math.PI,type:'popular',mode:'parked'});let maxY=0,maxP=0;
    for(let i=0;i<100;i++){if(b.ax==='x')v.pos.x+=0.2;else v.pos.z+=0.2;T+=1/60;updateVehicles(1/60);maxY=Math.max(maxY,v.pos.y);maxP=Math.max(maxP,Math.abs(v.tpitch||0));}
-   removeVehicle(v);const w0=TERR.wet;Wc.rain=1;for(let i=0;i<60*30;i++)terrWeather(1/60);const wet=TERR.wet;Wc.rain=0;TERR.wet=w0;terrWeather(0);
+   removeVehicle(v);others.forEach(o=>o.pos.z-=900);const w0=TERR.wet;Wc.rain=1;for(let i=0;i<60*30;i++)terrWeather(1/60);const wet=TERR.wet;Wc.rain=0;TERR.wet=w0;terrWeather(0);
    if(!(maxY>0.02&&maxP>0.015))throw Error('no bounce '+maxY+' '+maxP);return wet>0.5&&groundY(h.x+3,h.z+3)===0;});
 
  check('Traffic: mast-arm signals over every approach, with pedestrian heads that follow the cycle',()=>{reset();const heads=Object.values(batches||{}).length;TL.t=3;updateTrafficLights(0);const a=PEDM.X.walk.color.r,b=PEDM.Z.walk.color.r;TL.t=12;updateTrafficLights(0);const c=PEDM.X.walk.color.r,d=PEDM.Z.walk.color.r;
@@ -62,7 +62,7 @@
  check('Bandits: a shot knocks them out for good (no getting up, no more shooting) and they vanish later',()=>{reset();setMap('porto');player.pos.set(0,0.15,-140);
    const g=spawnHostile({ox:0,oz:0,id:null},0,-132,'guard',0);g.alert=true;knockPed(g,0,1,2,true);g.down=g.neutral?1e9:10;for(let i=0;i<60*20;i++){T+=1/60;updatePeds(1/60);}
    if(!((g.down>1000||g.arrested)&&g.neutral&&g.ko))throw Error('got up');if(g.arrested)return true;const sh=[];const old=window.damagePlayer;let hits=0;
-   g.koAt=T-60;player.pos.set(0,0.15,-100);koCleanup();return !peds.includes(g);});
+   g.koAt=T-120;player.pos.set(0,0.15,-100);koCleanup();return !peds.includes(g);});
  check('Police deal with the bandits first: cop shoots the armed one, cuffs the downed one, then goes after Lucas',()=>{reset();setMap('porto');player.pos.set(60,0.15,-140);wanted=2;
    const b=spawnHostile({ox:0,oz:0,id:null},8,-138,'guard',0),c=spawnCop(-6,-141,{state:'pursue'});c.cop.seen=T;let shotDown=false,arrested=false,back=false;
    for(let i=0;i<60*25;i++){T+=1/60;wanted=2;updatePeds(1/60);updatePhone(1/60);if(b.neutral)shotDown=true;if(b.arrested)arrested=true;if(arrested&&!c.bTarget)back=true;if(back)break;}
@@ -86,5 +86,10 @@
    for(let i=0;i<60*14&&!mission.data.arrived;i++){T+=1/60;updateCutscene(1/60);maxTurn=Math.max(maxTurn,Math.abs(wrapAng(v.heading-h0)));}
    const p=P({at:'rodov'}),stop=Math.hypot(v.pos.x-(p.x+5.5),v.pos.z-90);const m=mission;mission=null;if(m.def.cleanup)m.def.cleanup(m,false);if(cut){cut.onEnd=null;endCutscene();}story=42;started=was;
    if(!inCut)throw Error('not in cutscene');if(!atGo)throw Error('skip did not reach goto');return mission===null&&maxTurn>1.2&&stop<1;});
+
+ check('Clean HUD and Northeast climate: no emoji in toasts, no weather pop-ups, mostly sunny days, wrist watch shows time',()=>{reset();showMsg('🚔 A polícia prendeu um bandido');const t=$('msg').textContent;$('msg').textContent='';setWeather(2);const w=$('msg').textContent;setWeather(0,true);
+   let sun=0,rain=0,days=0;for(let d=0;d<200;d++){const was=LIFE.day;LIFE.day=d;if(rainyDay(d))days++;for(let k=0;k<20;k++){const n=randomWeather();if(n===0||n===1)sun++;else rain++;}LIFE.day=was;}
+   started=true;toggleWatch(true);const on=WATCH.on&&WATCH.ui.classList.contains('on')&&/\d\d:\d\d/.test(WATCH.ui.querySelector('.t').textContent);toggleWatch(false);
+   if(t!=='A polícia prendeu um bandido')throw Error('emoji kept: '+t);if(w)throw Error('weather pop-up: '+w);if(!(days>20&&days<60&&sun/(sun+rain)>0.8))throw Error('climate '+days+' '+sun+'/'+rain);return on&&!!WATCH.mesh;});
  reset();return results;
 })()

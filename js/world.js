@@ -80,7 +80,7 @@ function signalHead(ax,x,y,z,fx,fz,big){// fx,fz = para onde o foco olha
 function trafficMasts(X,Z){
   for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){// sentido de quem chega
     const fromX=X-dx*30,fromZ=Z-dz*30;if(Math.abs(fromX)>CITY||Math.abs(fromZ)>CITY)continue;// não há rua chegando de fora
-    const rx=-dz,rz=dx,ax=dx?'EW':'NS',c=HRW+0.9,px=X-dx*c+rx*c,pz=Z-dz*c+rz*c,H=5.9;
+    const rx=-dz,rz=dx,ax=dx?'EW':'NS',c=HRW+1.5,px=X-dx*c+rx*c,pz=Z-dz*c+rz*c,H=5.9;
     inst(MAT.post,px,H/2,pz,0.26,H,0.26);inst(MAT.post,px,0.25,pz,0.5,0.5,0.5);// coluna e base
     const L=c-0.6,mx=px-rx*L/2,mz=pz-rz*L/2;inst(MAT.post,mx,H-0.12,mz,Math.abs(rx)?L:0.16,0.16,Math.abs(rz)?L:0.16);// braço sobre a pista
     inst(MAT.post,px-rx*1.6,H-0.7,pz-rz*1.6,Math.abs(rx)?2.2:0.07,0.07,Math.abs(rz)?2.2:0.07,true,0,0);// mão-francesa

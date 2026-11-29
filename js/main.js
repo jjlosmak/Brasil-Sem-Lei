@@ -162,7 +162,7 @@ function updatePickups(dt){const f=focusPos();
 // ---------- HUD ----------
 function updateHUD(dt){
   shownMoney+=(money-shownMoney)*Math.min(1,dt*6);if(Math.abs(money-shownMoney)<1)shownMoney=money;
-  $('clock').textContent=WEATHERS[wIdx].icon+' '+WEATHERS[wIdx].name+' · '+dayName()+' · '+clockText()+(keys.KeyT?' ▶▶':'');
+  $('clock').textContent=WEATHERS[wIdx].name+' · '+dayName()+' · '+clockText()+(keys.KeyT?' ▶▶':'');
   $('money').textContent='$'+Math.round(shownMoney).toString().padStart(8,'0');
   $('armbar').style.display=player.gear.vest?'block':'none';$('armfill').style.width=Math.max(0,player.armor)+'%';
   const hf=$('hpfill');hf.style.width=Math.max(0,player.hp)+'%';hf.style.background=player.hp<30?'#e53935':player.hp<60?'#f0b030':'#43c443';
@@ -171,7 +171,7 @@ function updateHUD(dt){
   const hb=$('heat');hb.style.display=wanted>0?'block':'none';$('heatfill').style.width=(wanted>=5?100:clamp(heat/STAR_TIME[wanted]*100,0,100))+'%';
   const w=WEAPONS[player.weapon];$('weapon').textContent=player.car?'':w.icon+' '+w.name+(w.clipSize?'  '+player.clip[player.weapon]+' / '+player.ammo[player.weapon]:w.throw?'  x'+player.ammo[player.weapon]:'')+(player.reload>0?'  ⟳':'');
   const cr=$('cross');cr.style.display=!player.car&&!w.melee&&!w.throw&&started&&!uiMode?'block':'none';cr.className=aiming?'aim':'';
-  const mp=$('mission');if(mission&&!uiMode){mp.style.display='block';$('mt').textContent='MISSÃO: '+mission.def.name.toUpperCase();$('mo').textContent=mission.obj;
+  const mp=$('mission');if(mission&&!uiMode){mp.style.display='block';$('mt').textContent='MISSÃO: '+mission.def.name.toUpperCase();$('mo').textContent=stripEmoji(mission.obj||'');
     const tm=$('mtm');if(mission.timed){const sec=Math.max(0,Math.ceil(mission.timer));tm.textContent='⏱ '+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');tm.style.color=sec<=10?'#ff5040':'#fff';}else tm.textContent='';}
   else mp.style.display='none';
   const sp=$('speed');if(player.car&&!uiMode){sp.style.display='block';$('kmh').textContent=Math.round(Math.abs(player.car.speed)*3.6);
@@ -180,7 +180,7 @@ function updateHUD(dt){
   if(!uiMode&&started){if(bustT>0.3)txt='🚔 SENDO PRESO… FUJA!';else{const it=getInteraction();if(it)txt=it.label;
     else if(player.car)txt=Math.abs(player.car.speed)<3?'F — Sair do carro':'';
     else{const v=nearestCar(3.8);if(v)txt=v.isBoss?'':v.driver?(v.police?'F — Roubar viatura':'F — Roubar carro'):(v.owned?'F — Entrar no SEU carro':'F — Entrar no carro');}}}
-  pr.style.display=txt?'block':'none';pr.textContent=txt;
+  txt=txt?stripEmoji(txt):'';pr.style.display=txt?'block':'none';pr.textContent=txt;
   $('hud').style.opacity=$('minimap').style.opacity=(uiMode==='cutscene'||!started||stage.active)?0:1;$('bubbles').style.display=stage.active?'none':'block';
   if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').style.opacity=0;}if(bigT>0){bigT-=dt;if(bigT<=0)$('big').style.opacity=0;}
   if(menu)$('shopMoney').textContent='$'+money.toLocaleString('pt-BR');}

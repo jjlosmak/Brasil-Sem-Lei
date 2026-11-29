@@ -15,7 +15,7 @@ const LINES={
 };
 // ---------- balões de fala ----------
 const bubbles=[];
-function say(ent,text,dur){if(!ent||!text)return;let b=bubbles.find(x=>x.ent===ent);
+function say(ent,text,dur){if(!ent||!text)return;text=stripEmoji(text);if(!text)return;let b=bubbles.find(x=>x.ent===ent);
   if(!b){b=bubbles.find(x=>x.t<=0);if(!b){if(bubbles.length>=10)return;const el=document.createElement('div');el.className='bubble';$('bubbles').appendChild(el);b={el,ent:null,t:0};bubbles.push(b);}}
   b.ent=ent;b.el.textContent=text;b.t=dur||2.6;b.el.style.display='block';}
 function updateBubbles(dt){for(const b of bubbles){if(b.t<=0)continue;b.t-=dt;const e=b.ent,p=e.pos||(e.group&&e.group.position);

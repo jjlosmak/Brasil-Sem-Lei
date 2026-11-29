@@ -28,9 +28,9 @@ const WEATHERS=[
 ];
 let wIdx=0,wTimer=150,wForce=0,wet=0,flash=0,boltT=8;
 const Wc={cloud:0.08,rain:0,storm:0,fog:0};
-function setWeather(i,instant){wIdx=i;wTimer=90+Math.random()*120;wForce=instant?0:6;showMsg(WEATHERS[i].icon+' '+WEATHERS[i].msg);
+function setWeather(i,instant){wIdx=i;wTimer=typeof weatherSpan==='function'?weatherSpan(i):90+Math.random()*120;wForce=instant?0:6;// sem aviso na tela: o clima muda e pronto
   if(instant){const t=WEATHERS[i];Wc.cloud=t.cloud;Wc.rain=t.rain;Wc.storm=t.storm;Wc.fog=t.fog;wet=t.rain;}}
-function randomWeather(){let tot=0;WEATHERS.forEach(w=>tot+=w.w);let r=Math.random()*tot;for(let i=0;i<WEATHERS.length;i++){r-=WEATHERS[i].w;if(r<=0)return i;}return 0;}
+function randomWeatherOld(){let tot=0;WEATHERS.forEach(w=>tot+=w.w);let r=Math.random()*tot;for(let i=0;i<WEATHERS.length;i++){r-=WEATHERS[i].w;if(r<=0)return i;}return 0;}
 const RAIN_N=6000,RB=30,RH=34,rainPos=new Float32Array(RAIN_N*6);
 for(let i=0;i<RAIN_N;i++){const x=(Math.random()*2-1)*RB,y=Math.random()*RH,z=(Math.random()*2-1)*RB;rainPos.set([x,y,z,x,y-0.9,z],i*6);}
 const rainGeo=new THREE.BufferGeometry();rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPos,3));
@@ -43,8 +43,14 @@ function updateRain(dt){const n=indoor?0:Math.floor(RAIN_N*Wc.rain);rainMesh.vis
     if(x-cx>RB)x-=RB*2;else if(cx-x>RB)x+=RB*2;if(z-cz>RB)z-=RB*2;else if(cz-z>RB)z+=RB*2;if(y>cy+RH)y-=RH;
     rainPos[o]=x;rainPos[o+1]=y;rainPos[o+2]=z;rainPos[o+3]=x+wx;rainPos[o+4]=y-0.9-Wc.storm*0.3;rainPos[o+5]=z;}
   rainGeo.attributes.position.needsUpdate=true;}
+// clima do Nordeste: maioria dos dias de sol; só alguns dias (~1 em 5) têm pancadas de chuva, que duram pouco
+function rainyDay(d){const x=Math.sin(d*12.9898+78.233)*43758.5453;return x-Math.floor(x)<0.2;}
+function randomWeather(){const d=typeof LIFE!=='undefined'?LIFE.day||0:0,rainy=rainyDay(d),r=Math.random();
+  if(!rainy)return r<0.78?0:1;// sol (às vezes nublado)
+  return r<0.3?0:r<0.55?1:r<0.9?2:3;}
+function weatherSpan(i){return i===0?300+Math.random()*360:i===1?150+Math.random()*180:i===2?70+Math.random()*80:i===3?50+Math.random()*50:90;}
 function updateWeather(dt,live){
-  if(live){wTimer-=dt;if(wTimer<=0){let n=randomWeather();if(n===wIdx)n=(n+1)%WEATHERS.length;setWeather(n);}}
+  if(live){wTimer-=dt;if(wTimer<=0){const n=randomWeather();if(n===wIdx)wTimer=weatherSpan(n);else setWeather(n);}}
   const t=WEATHERS[wIdx],k=Math.min(1,dt*(wForce>0?0.5:0.07));if(wForce>0)wForce-=dt;
   Wc.cloud=lerp(Wc.cloud,t.cloud,k);Wc.rain=lerp(Wc.rain,t.rain,k);Wc.storm=lerp(Wc.storm,t.storm,k);Wc.fog=lerp(Wc.fog,t.fog,k);
   wet=Wc.rain>wet?lerp(wet,Wc.rain,Math.min(1,dt*0.15)):Math.max(Wc.rain,wet-dt*0.01);
@@ -95,7 +101,7 @@ function updateEnv(){
   const cs=lerp(1,2.4,cl);clouds.forEach(c=>{c.scale.set(cs,lerp(1,1.6,cl),cs);c.position.y=lerp(c.userData.y,110,cl*0.6);});
   // dentro de um ambiente: luz de teto fixa e aconchegante
   if(indoor){hemi.intensity=0.72;hemi.color.set(0xfff4e6);hemi.groundColor.set(0x8a7060);amb.intensity=0.3;sun.intensity=0.5;sun.color.set(0xfff0dd);lightDir.set(0.25,1,0.35).normalize();}}
-function clockText(){const hh=Math.floor(tod),mm=Math.floor((tod-hh)*60);return (envNight>0.5?'☾ ':'☀ ')+String(hh).padStart(2,'0')+':'+String(mm-mm%5).padStart(2,'0');}
+function clockText(){const hh=Math.floor(tod),mm=Math.floor((tod-hh)*60);return String(hh).padStart(2,'0')+':'+String(mm-mm%5).padStart(2,'0');}
 function placeSky(){sky.position.copy(camera.position);
   sunSq.position.copy(camera.position).addScaledVector(sunDir,900);sunSq.lookAt(camera.position);
   sunGlow.position.copy(camera.position).addScaledVector(sunDir,905);sunGlow.lookAt(camera.position);

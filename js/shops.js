@@ -93,12 +93,12 @@ function renderShop(){if(!menu)return;const d=menu.def;$('shopTitle').textConten
   items.forEach((it,idx)=>{const b=document.createElement('button');b.className='item'+(it.disabled?' dis':'')+(idx===menu.sel?' sel':'');
     const sw=it.swatch!=null?'<span class="sw" style="background:#'+it.swatch.toString(16).padStart(6,'0')+'"></span>':'';
     const right=it.price!=null?'<span class="pr'+(money<it.price?' no':'')+'">$'+it.price+'</span>':(it.tag?'<span class="tg">'+it.tag+'</span>':'');
-    b.innerHTML=(it.preview&&it.price!=null?'<span class="eye">👁</span>':'')+sw+'<span class="lbl">'+it.label+'</span>'+right;
+    b.innerHTML=(it.preview&&it.price!=null?'<span class="eye">👁</span>':'')+sw+'<span class="lbl">'+stripEmoji(it.label)+'</span>'+right;
     b.onclick=e=>{e.stopPropagation();if(it.disabled)return;
       if(it.preview){revertPreview();it.preview();if(it.price==null){commitSnap();beep(600,0.04,'square',0.05);}else{menu.sel=idx;beep(500,0.03,'square',0.04);}}
       else if(it.buy)it.buy();renderShop();};list.appendChild(b);});
   const bar=$('shopBuy'),sel=menu.sel>=0?items[menu.sel]:null;bar.style.display=sel?'flex':'none';
-  if(sel){$('shopSel').textContent='👁 Experimentando: '+sel.label;const bb=$('shopBuyBtn');bb.textContent='Comprar  $'+sel.price;bb.className=money<sel.price?'no':'';}refreshStage();}
+  if(sel){$('shopSel').textContent='Experimentando: '+stripEmoji(sel.label);const bb=$('shopBuyBtn');bb.textContent='Comprar  $'+sel.price;bb.className=money<sel.price?'no':'';}refreshStage();}
 function buySelected(){if(!menu||menu.sel<0)return;const it=shopItems()[menu.sel];if(!it||it.price==null)return;if(money<it.price){showMsg('Dinheiro insuficiente!');beep(150,0.2,'sawtooth',0.08);return;}
   revertPreview();if(!pay(it.price))return;it.preview();if(it.onBuy)it.onBuy();commitSnap();renderShop();}
 function undoPreview(){revertPreview();renderShop();}

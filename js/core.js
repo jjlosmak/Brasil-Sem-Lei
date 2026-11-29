@@ -37,8 +37,10 @@ Object.assign(sun.shadow.camera,{left:-60,right:60,top:60,bottom:-60,near:1,far:
 scene.add(sun);scene.add(sun.target);
 
 // ---------- mensagens ----------
-let msgT=0;function showMsg(t){if(!t)return;const m=$('msg');m.textContent=t;m.style.opacity=1;msgT=2.8;}
-let bigT=0;function showBig(t,c){const b=$('big');b.textContent=t;b.style.color=c||'#ff4b3a';b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');b.style.opacity=1;bigT=2.5;}
+// tira emoji dos avisos (fica só texto; estrelas ★ de procurado continuam)
+function stripEmoji(t){return String(t).replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{FE0F}\u{200D}\u{20E3}]/gu,'').replace(/\s{2,}/g,' ').replace(/^[\s·:—-]+/,'').trim();}
+let msgT=0;function showMsg(t){if(!t)return;t=stripEmoji(t);if(!t)return;const m=$('msg');m.textContent=t;m.style.opacity=1;msgT=2.8;}
+let bigT=0;function showBig(t,c){const b=$('big');b.textContent=stripEmoji(t);b.style.color=c||'#ff4b3a';b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');b.style.opacity=1;bigT=2.5;}
 
 // ---------- áudio ----------
 let AC=null,engOsc,engGain,sirOsc,sirGain,rainGain=null,noiseBuf=null;

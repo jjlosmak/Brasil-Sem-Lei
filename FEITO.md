@@ -504,3 +504,15 @@ A branch fix/integracao-narrativa incorpora a narrativa sobre a main 1d2c38b sem
   - Carros e pedestres no caminho são tirados antes.
 - Corrigido o conflito da inclinação: a do terreno (buraco/lombada) agora usa uma variável própria e não apaga a do motor (aceleração e freada).
 - Suíte: 190 testes, duas vezes sem falha, mais os 7 testes de cinemática.
+
+## Menos emoji, clima do Nordeste e relógio de pulso — 28/11/2026
+- **Avisos sem emoji:** avisos na tela, título grande, falas em balão, dica de interação, objetivo da missão e itens das lojas agora são só texto. O celular continua com ícones nos apps e as estrelas ★ de procurado continuam. O relógio do topo mostra "Céu limpo · Sábado · 17:40", sem ☀/☾.
+- **Clima sem pop-ups:** sumiram os avisos "O céu abriu", "O tempo fechou", "Começou a chover" e "Tempestade chegando". O clima só muda.
+- **Clima de Nordeste:**
+  - cerca de 1 dia em cada 5 é dia de chuva; nos outros só há sol ou nuvens;
+  - nos dias de chuva vêm pancadas curtas (chuva de 1 a 2,5 min de jogo, tempestade ainda menos) e o sol fica bem mais tempo;
+  - neblina não aparece mais sozinha.
+- **Relógio de pulso:** o Lucas usa um relógio digital no pulso esquerdo, com a hora na telinha.
+  - **G** levanta o braço e mostra a tela grande do relógio: hora, dia da semana, dia do jogo, clima, temperatura (24–32 °C, mais fresco de madrugada e na chuva, mais quente no sertão) e saldo, ou estrelas quando procurado;
+  - fecha sozinho ao andar, ao abrir menus ou depois de 8 s.
+- Colunas dos semáforos afastadas mais 60 cm da guia, para ônibus não raspar na curva.
