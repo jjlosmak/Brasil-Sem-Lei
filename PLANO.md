@@ -158,3 +158,31 @@ Obra evolutiva com Marcos, padaria com o Seu Jorge, 10 moradores na Vila + Seu F
    - Rodar `npm run test:cinematics`.
 3. **Proporções gerais da cidade** (largura de calçada, altura de porta, tamanho de casas das fileiras genéricas `vHouse`): só a casa da Dona Marta e a oficina foram refeitas. As outras casas continuam caixas com textura de fachada.
 4. **Carros da IA não reduzem antes da lombada.** Hoje eles só sacodem ao passar. Falta limitar a velocidade de `aiCiv` quando houver lombada a menos de 12 m (lista em `TERR.bumps`).
+
+### Pendente — cidade maior e ruas de verdade (pedido de 29/11/2026)
+Já feito neste pedido: trânsito (distância, preferência, ônibus no sinal, pânico com tiroteio) e suspensão de mola em buraco e quebra-mola.
+
+Falta. É uma reforma grande do gerador do mundo; fazer em blocos e commitar cada um.
+
+1. **Bairro novo de ladeira**, inspirado em Salvador, Santa Teresa no Rio e Vila Madalena em SP, fora da grade atual (por exemplo além de `OUTER`, no norte ou no oeste).
+   - Chão com altura: função `hillY(x,z)` somada em `groundY` (world.js). A malha do chão, as ruas e as calçadas devem ser geradas seguindo essa altura.
+   - Ruas curvas: faixas geradas ao longo de uma `CatmullRomCurve3`, com meio-fio dos dois lados. Inclinação máxima de uns 12%.
+   - Casas e prédios em degraus, assentados na altura do terreno; o collider continua retangular.
+   - Uma escadaria para pedestres, um mirante e uma rua sem saída com balão de retorno.
+2. **Malha viária com mão única e sem saída:**
+   - Hoje `NODES` é uma grade e `segPt` assume segmentos alinhados ao eixo.
+   - Proposta: grafo dirigido `EDGES[{a,b,oneway,lanes,curve}]`. A IA de carro (`aiCiv` em js/traffic.js) passa a seguir pontos da curva da aresta, em vez de `segPt`.
+   - Mão única: a aresta b→a não existe. Pintar setas no asfalto e pôr a placa "SENTIDO ÚNICO".
+   - Sem saída: um nó com um vizinho só e um balão. A IA faz o retorno no balão.
+   - `roadPath` do GPS (phone.js) precisa usar o grafo dirigido.
+3. **Avenidas:** pelo menos uma avenida com canteiro central, 3 faixas por sentido e retorno, como a Beira-Mar de Fortaleza ou a Paulista. Corredor de ônibus na faixa da direita.
+4. **Integração:**
+   - minimapa e mapa M: desenhar ruas curvas em `MAPC.porto`;
+   - linha de ônibus 230: incluir o bairro novo;
+   - spawns de pedestres e carros no bairro novo;
+   - semáforos só nos cruzamentos grandes, com preferência pela direita nos pequenos (a IA já cede a vez).
+5. **Testes a escrever:**
+   - carro sobe e desce a ladeira sem atravessar o chão (`v.pos.y ≈ groundY`);
+   - IA nunca entra na contramão da rua de mão única;
+   - IA faz o retorno na rua sem saída;
+   - GPS acha rota respeitando a mão única.
