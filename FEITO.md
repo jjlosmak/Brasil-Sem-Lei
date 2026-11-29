@@ -544,3 +544,36 @@ A branch fix/integracao-narrativa incorpora a narrativa sobre a main 1d2c38b sem
 - **Suspensão de mola:** quebra-mola, buraco e meio-fio fazem o carro ondular (sobe, desce, balança e assenta). No carro do jogador ainda há tranco de câmera e um baque.
 - Passageiros no ponto de ônibus usam o celular e o livro do sistema de animação cotidiana da outra IA, sem objeto duplicado. O teste antigo do celular do Lucas foi atualizado para o sistema novo.
 - Suíte: 193 testes, duas vezes sem falha, mais os 7 testes de cinemática.
+
+## Alto da Saudade, o bairro de ladeira (bloco 1 da cidade maior) — 29/11/2026 (js/ladeira.js)
+- **Bairro novo ao norte de Porto Dourado**, fora da grade. A rua x=-84 atravessa o limite norte da cidade e vira a **Ladeira da Saudade**. Inspirado em Salvador, Santa Teresa e Vila Madalena.
+- **Chão com altura de verdade:**
+  - morro em patamares, com quatro barrancos. O alto fica a uns 25 m;
+  - `groundY` segue o morro, então o Lucas, os tiros e os objetos usam essa altura;
+  - as rodas dos carros também seguem o morro (`TERR.base` + `terrOffset`), e o carro inclina junto com a rua;
+  - a câmera não entra no chão.
+- **Rua curva:**
+  - feita ao longo de uma `CatmullRomCurve3`, com três curvas fechadas em zigue-zague;
+  - asfalto, faixa dupla amarela, meio-fio e calçada dos dois lados, mais um talude que junta a calçada ao terreno;
+  - inclinação máxima de 11,5%, garantida por um limitador e suavizada nas quinas.
+- **Casas em degraus:**
+  - 47 casas coloniais e de bairro, de frente para a rua;
+  - cada uma tem uma base de pedra até o ponto mais baixo do terreno. Nas casas acima da rua há escadinha até a porta e, às vezes, garagem;
+  - telhado de telha ou laje com caixa d'água;
+  - colisão por caixa girada para o Lucas e para os carros.
+- **Escadaria do Rosário:**
+  - três lances retos cortando as voltas da ladeira, com degraus de 17 cm e patamares nos trechos planos;
+  - muretas laterais, corrimão e postes;
+  - balizadores nas pontas: a pé passa, de carro não.
+- **Mirante da Saudade:** deck sobre pilares no alto, ao lado do balão, com guarda-corpo, bancos, luneta e placa. Dá vista para o bairro, a cidade e o mar.
+- **Rua sem saída:** a ladeira termina num **balão de retorno**. Na entrada há placas "LADEIRA DA SAUDADE", "RUA SEM SAÍDA" e "ALTO DA SAUDADE".
+- **Limites:**
+  - paredão de pedra nas laterais (visto da cidade), mureta em cima, muro baixo ao sul e cerca ao norte;
+  - atrás do bairro há uma serra de mata fechada;
+  - os prédios de fundo que ficavam em cima do morro saíram.
+- **Minimapa e mapa M:** o mapa de Porto Dourado foi esticado para o norte e mostra o morro, a ladeira, as casas, a escadaria, o mirante e o balão. No mapa M aparecem também "Alto da Saudade", "Mirante da Saudade" e "Escadaria do Rosário".
+- **Ainda não (próximos blocos):**
+  - carros da IA, ônibus e pedestres ainda não sobem o morro;
+  - o GPS não traça rota até lá. Fica para a malha viária com grafo, no bloco 2.
+- Testes novos em `tests/ladeira.scenarios.js` (9 casos): o chão sobe, a inclinação fica abaixo de 12% e tem meio-fio, o carro sobe, faz o retorno no balão e desce sem afundar no chão, o carro inclina na subida, a escadaria tem degraus e o carro não passa, as casas são sólidas e assentadas, o mirante e o balão funcionam, a entrada e os limites funcionam, e o mapa e a câmera também.
+- Suíte: 202 testes sem falha, mais os 7 testes de cinemática. O teste "Bus stop" às vezes falha sozinho, e já falhava antes desta mudança.

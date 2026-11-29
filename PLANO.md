@@ -164,11 +164,12 @@ Já feito neste pedido: trânsito (distância, preferência, ônibus no sinal, p
 
 Falta. É uma reforma grande do gerador do mundo; fazer em blocos e commitar cada um.
 
-1. **Bairro novo de ladeira**, inspirado em Salvador, Santa Teresa no Rio e Vila Madalena em SP, fora da grade atual (por exemplo além de `OUTER`, no norte ou no oeste).
+1. ✅ **Feito em 29/11/2026: Alto da Saudade** (js/ladeira.js, ver FEITO.md). Bairro novo de ladeira, inspirado em Salvador, Santa Teresa no Rio e Vila Madalena em SP, fora da grade atual, ao norte (entrada pela rua x=-84).
    - Chão com altura: função `hillY(x,z)` somada em `groundY` (world.js). A malha do chão, as ruas e as calçadas devem ser geradas seguindo essa altura.
    - Ruas curvas: faixas geradas ao longo de uma `CatmullRomCurve3`, com meio-fio dos dois lados. Inclinação máxima de uns 12%.
    - Casas e prédios em degraus, assentados na altura do terreno; o collider continua retangular.
    - Uma escadaria para pedestres, um mirante e uma rua sem saída com balão de retorno.
+   - Para os próximos blocos: a ladeira está em `LAD.road.S` (pontos a cada ~1 m com `x,z,h,tx,tz`). O balão está em `LAD.balao`. `ladNear(x,z)` dá a distância até o eixo da rua. O teste "carro sobe e desce a ladeira" já existe e usa `mode:'route'`.
 2. **Malha viária com mão única e sem saída:**
    - Hoje `NODES` é uma grade e `segPt` assume segmentos alinhados ao eixo.
    - Proposta: grafo dirigido `EDGES[{a,b,oneway,lanes,curve}]`. A IA de carro (`aiCiv` em js/traffic.js) passa a seguir pontos da curva da aresta, em vez de `segPt`.
@@ -182,7 +183,7 @@ Falta. É uma reforma grande do gerador do mundo; fazer em blocos e commitar cad
    - spawns de pedestres e carros no bairro novo;
    - semáforos só nos cruzamentos grandes, com preferência pela direita nos pequenos (a IA já cede a vez).
 5. **Testes a escrever:**
-   - carro sobe e desce a ladeira sem atravessar o chão (`v.pos.y ≈ groundY`);
+   - ✅ carro sobe e desce a ladeira sem atravessar o chão (`v.pos.y ≈ groundY`), feito em tests/ladeira.scenarios.js;
    - IA nunca entra na contramão da rua de mão única;
    - IA faz o retorno na rua sem saída;
    - GPS acha rota respeitando a mão única.
