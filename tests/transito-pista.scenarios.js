@@ -82,6 +82,31 @@
     }finally{removeVehicle(car);removeVehicle(bus);}
   });
 
+  check('A saída da Travessa do Mercado libera a fila da Linha 230',()=>{
+    const road=RUAS.porto.find(r=>r.name==='Travessa do Mercado');
+    const loop=ruaGraphPath(RUAS_GRAFOS.porto,road.to,road.from,road);
+    const path=ruaTrafficLoop([{road,dir:1},...loop.path]);
+    const i=path.findIndex(p=>p.x>127&&Math.abs(p.z+51)<1);
+    const a=path[i],b=path[i+1],time=T;
+    const nearby=[...vehicles,...peds,player].filter(o=>Math.hypot(o.pos.x-136,o.pos.z+51)<26);
+    for(const o of nearby)o.pos.x+=1800;
+    const car=spawnVehicle({...a,heading:Math.atan2(a.x-b.x,a.z-b.z),type:'popular',mode:'route',fixed:true});
+    const oncoming=spawnVehicle({x:142.2,z:-51,heading:0,type:'police',mode:'parked',fixed:true});
+    car.ruaLocal=true;car.route=path;car.ri=i+1;car.routeSpeed=7.6;
+    try{
+      for(let f=0;f<30*20&&car.pos.z<-44;f++){
+        T+=1/30;aiRoute(car,1/30);
+        assert(trafficOffRoad(car,car.pos.x,car.pos.z,car.heading)===0,'carro saiu da pista na conversão');
+        assert(trafficOverlap(car,car.pos.x,car.pos.z,car.heading,oncoming)<.02,'invadiu a faixa do sentido contrário');
+      }
+      assert(car.pos.z>=-44&&Math.abs(car.pos.x-137.8)<.8,'a curva permaneceu bloqueada com a faixa de saída livre');
+    }finally{
+      T=time;
+      removeVehicle(car);removeVehicle(oncoming);
+      for(const o of nearby)o.pos.x-=1800;
+    }
+  });
+
   check('O desvio de um carro parado usa a faixa ao lado e fica antes do cruzamento',()=>{
     const a=malhaNode(-84,-84),b=malhaNode(-84,-28);
     const moved=vehicles.filter(v=>Math.hypot(v.pos.x+84,v.pos.z+65)<30).map(v=>[v,v.pos.z]);

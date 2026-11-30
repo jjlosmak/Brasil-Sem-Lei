@@ -506,6 +506,33 @@ routePoints=function(from,to){
   return route?[from,...route,to]:routeBeforeRuas(from,to);
 };
 
+function ruaTrafficLoop(arcs){
+  const legs=arcs.map(({road,dir})=>{
+    const last=road.points.length-1;
+    const trim=Math.min(last/4,5.5*last/road.size);
+    const lane=road.oneway?0:road.backbone&&road.map==='porto'?LANE:1.45;
+    return {
+      full:ruaSlice(road,dir>0?0:last,dir>0?last:0,lane),
+      trimmed:ruaSlice(road,dir>0?trim:last-trim,dir>0?last-trim:trim,lane)
+    };
+  });
+  return legs.flatMap((leg,i)=>{
+    const next=legs[(i+1)%legs.length];
+    const a=leg.trimmed.at(-1),b=leg.full.at(-1),c=next.full[0],d=next.trimmed[0];
+    // Une as duas faixas na direção de cada via, sem dirigir até o eixo e voltar.
+    const turn=[];
+    for(const t of [.25,.5,.75,1]){
+      const u=1-t;
+      turn.push({
+        x:u*u*u*a.x+3*u*u*t*b.x+3*u*t*t*c.x+t*t*t*d.x,
+        z:u*u*u*a.z+3*u*u*t*b.z+3*u*t*t*c.z+t*t*t*d.z,
+        turn:true
+      });
+    }
+    return leg.trimmed.slice(1).concat(turn);
+  });
+}
+
 function ruasTraffic(){
   ruasGraph();
   const names={porto:['Travessa do Mercado','Rua das Oficinas','Travessa das Mangueiras'],
@@ -515,7 +542,7 @@ function ruasTraffic(){
       const road=RUAS[map].find(r=>r.name===name);if(!road)continue;
       const loop=ruaGraphPath(RUAS_GRAFOS[map],road.to,road.from,road);
       if(!loop)continue;
-      const path=[{road,dir:1},...loop.path].flatMap(arc=>ruaFinish(arc,arc.road.oneway?0:1.45));
+      const path=ruaTrafficLoop([{road,dir:1},...loop.path]);
       const at=4,a=path[at],b=path[at+1];
       if(!freeSpot(a.x,a.z,5))continue;
       const v=spawnVehicle({x:a.x,z:a.z,heading:Math.atan2(a.x-b.x,a.z-b.z),
