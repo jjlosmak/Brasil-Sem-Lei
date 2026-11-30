@@ -58,7 +58,7 @@ function clearPursuit(){crimeAmnestyUntil=T+12;policeAlertUntil=0;vehicles.forEa
 function updateCrimeEvents(dt){
   if(ev){ev.t+=dt;const f=ev.fug,c=ev.cop;
     if(!vehicles.includes(f)||f.dead||!vehicles.includes(c)||c.dead||f===player.car||c===player.car){if(vehicles.includes(c)&&c.target)setCivRoute(c);if(vehicles.includes(f)&&f.fleeing&&f!==player.car)setCivRoute(f);ev=null;return;}
-    if(ev.arrested){ev.arrestT-=dt;if(ev.arrestT<=0){setCivRoute(c);ev=null;}return;}
+    if(ev.arrested){ev.arrestT-=dt;if(ev.arrestT<=0){setCivRoute(c);f.towAt=T+8;ev=null;}return;}
     const d=Math.hypot(f.pos.x-c.pos.x,f.pos.z-c.pos.z);ev.close=d<7?ev.close+dt:Math.max(0,ev.close-dt*0.5);
     if(ev.close>1.2||(d<9&&Math.abs(f.speed)<3)){f.fleeing=false;f.mode='parked';f.speed*=0.3;c.target=null;c.mode='parked';c.speed*=0.3;ev.arrested=true;ev.arrestT=7;
       if(f.driver){const p=ejectDriver(f,{flee:0});p.state='handsup';p.timer=6.5;say(p,'Tá bom! Eu me rendo!');setTimeout(()=>{if(peds.includes(p)&&p.down<=0){smokePuff(p.pos.x,1,p.pos.z,0.4);removePed(p);}},7000);}

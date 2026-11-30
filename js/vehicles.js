@@ -292,6 +292,8 @@ function updateVehicles(dt){
     if(v===player.car){
       if(keys.Space&&sp>9&&Math.random()<0.6){const o=v.parts.L/2-0.6,s=Math.random()<.5?1:-1;spawnFx('dust',v.pos.x+Math.sin(v.heading)*o+Math.cos(v.heading)*s,0.3,v.pos.z+Math.cos(v.heading)*o-Math.sin(v.heading)*s,(Math.random()-0.5),0.8,(Math.random()-0.5),0.8,0.4,1,-0.1);}
       if(v.boosting){v.parts.exhaust.getWorldPosition(V1);for(let i=0;i<2;i++)spawnFx(Math.random()<.5?'fire':'nitro',V1.x,V1.y,V1.z,Math.sin(v.heading)*6+(Math.random()-0.5),0.3,Math.cos(v.heading)*6+(Math.random()-0.5),0.18,0.3,0.1,0);}}}
-  for(let i=vehicles.length-1;i>=0;i--){const v=vehicles[i];if(v.dead&&v.deadT>40&&focusDist(v.pos.x,v.pos.z)>45){removeVehicle(v);
+  for(let i=vehicles.length-1;i>=0;i--){const v=vehicles[i];
+    const abandoned=v.towAt&&T>=v.towAt&&v.mode==='parked'&&!v.driver&&!v.owned&&v!==myCar;
+    if(abandoned?focusDist(v.pos.x,v.pos.z)>65:v.dead&&v.deadT>40&&focusDist(v.pos.x,v.pos.z)>45){removeVehicle(v);
     if(vehicles.filter(o=>o.mode==='civ').length<22)spawnOnRoad('civ',Math.random()<.2?'taxi':'sedan',60);}}
   const fl=Math.floor(T*6)%2===0;MAT_RED.emissiveIntensity=fl?1.6:0.1;MAT_BLUE.emissiveIntensity=fl?0.1:1.6;}
