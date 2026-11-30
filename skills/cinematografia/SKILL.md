@@ -19,3 +19,6 @@ storyboard, bloqueio de avanço e teste visual. Inclua critérios de aceitação
 
 ## Limites
 Não invente dados, resultados, licenças ou funcionalidades. Não substitua decisões do fundador. Escale conflitos ou riscos significativos à direção e integração.
+
+## Padrão de câmera
+Verifique oclusão por atores e cenário, enquadramento, eixo de 180°, continuidade e projeção em múltiplas proporções de tela. Prefira corte seguro a órbita através de obstáculos. Teste cada cena autoral e registre capturas; não confunda cobertura do motor com validação visual individual.

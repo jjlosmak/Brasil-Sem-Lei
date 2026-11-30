@@ -42,4 +42,11 @@ check('Roteiro da casa executa reencontros antes de liberar a descoberta das con
  }finally{if(dlg)closeDialog(null);Object.values(m.data.actors).forEach(removePed);indoor=oldIndoor;player.pos.copy(saved);}
 });
 
+check('Câmera detecta ator ocultando outro e preserva enquadramento lateral',()=>{
+ const a={pos:new THREE.Vector3(0,0,0),group:{visible:true}},b={pos:new THREE.Vector3(0,0,1),group:{visible:true}};
+ assert(cineActorBlocked(a,new THREE.Vector3(0,1.5,0),new THREE.Vector3(0,1.5,4),[a,b]),'ator frontal ignorado');
+ assert(!cineActorBlocked(a,new THREE.Vector3(0,1.5,0),new THREE.Vector3(4,1.5,0),[a,b]),'falso positivo lateral');
+ const sh={pos:new THREE.Vector3(4,1.6,0.5),look:new THREE.Vector3(0,1.05,0.5),fov:46};
+ assert(cineFramed(a,sh,true)&&cineFramed(b,sh,true),'plano lateral cortou atores');
+});
 return results;})()

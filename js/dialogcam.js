@@ -73,35 +73,78 @@ function dorbitAdjust(o,fc,a,b,y0){// escolhe, no começo da fala, um ângulo on
     if(!dcamSeen(hs,p))continue;const c={dOff,rs};if(dcamSeen(hf,p))return c;if(!fallback)fallback=c;}
   return fallback||{dOff:0,rs:1};}
 function dorbitPos(o,ang,r,h,y0){return new THREE.Vector3(o.mx+Math.cos(ang)*r,y0+h,o.mz+Math.sin(ang)*r);}
+// Enquadramento com visibilidade individual e eixo estável. Não altera posições dos atores.
+function cineActorBlocked(target,from,to,actors){
+  const d=to.clone().sub(from),len=d.length();if(len<0.02)return false;d.divideScalar(len);
+  for(const e of actors){if(e===target||!e||!e.group||!e.group.visible)continue;
+    const p=e.pos,t=clamp((p.x-from.x)*d.x+(p.y+1.15-from.y)*d.y+(p.z-from.z)*d.z,0,len);
+    if(t<0.12||t>len-0.12)continue;
+    const q=from.clone().addScaledVector(d,t);
+    if(q.y>p.y+0.15&&q.y<p.y+2.05&&Math.hypot(q.x-p.x,q.z-p.z)<0.38)return true;
+  }return false;
+}
+function cineVisible(e,pos,actors){
+  const h=dcamHead(e,1.55);
+  return dcamSeen(h,pos)&&!cineActorBlocked(e,h,pos,actors)&&!cineActorBlocked(e,dcamHead(e,1.05),pos,actors);
+}
+function cineFramed(e,sh,full){
+  const c=new THREE.PerspectiveCamera(sh.fov,Math.max(0.3,camera.aspect),0.05,1000);
+  c.position.copy(sh.pos);c.lookAt(sh.look);c.updateMatrixWorld(true);
+  for(const y of full?[0.05,1.05,1.95]:[1.05,1.95]){
+    const p=dcamHead(e,y).project(c);
+    if(!Number.isFinite(p.x)||Math.abs(p.x)>0.88||Math.abs(p.y)>0.72||p.z< -1||p.z>1)return false;
+  }return true;
+}
+function cineCandidates(fc,a,b,kind,actors){
+  const S=kind==='react'?(fc.le||a):(fc.se||a);
+  const focus=b?(kind==='wide'?[a,b]:[S,b===S?a:b]):[a];
+  const shots=[];
+  for(const side of [DCAM.side,-DCAM.side])for(const k of [1,1.2,0.85,1.45]){
+    for(const type of [...new Set([kind,'wide','close'])]){
+      if(!b&&type==='wide')continue;
+      const sh=dcamShot(type,fc,a,b,side,k);
+      if(b&&type==='wide')sh.look.y=(a.pos.y+b.pos.y)/2+1.05;
+      if(k<1)sh.fov=Math.min(55,sh.fov+5);
+      shots.push({sh,type,side});
+      const elevated={pos:sh.pos.clone().add(new THREE.Vector3(0,0.65,0)),look:sh.look.clone(),fov:sh.fov};
+      shots.push({sh:elevated,type,side});
+    }
+  }
+  let best=null;
+  for(const c of shots){const sh=c.sh;
+    if(!dcamFits(sh)||sh.pos.distanceTo(sh.look)<1.15)continue;
+    const seen=focus.filter(e=>cineVisible(e,sh.pos,actors)&&cineFramed(e,sh,c.type==='wide'));
+    if(!seen.includes(focus[0]))continue;
+    const score=seen.length*20+(c.side===DCAM.side?5:0)+(c.type===kind?3:0)-Math.abs(sh.fov-42)*0.025;
+    if(!best||score>best.score)best={...c,score};
+  }return best;
+}
 function dialogCamera(dt){
-  const {fc,a,b}=dcamPair(),kind=fc.shot||'ots';
-  if(!b){// monólogo: meio primeiro plano suave
-    const sh=dcamShot('close',fc,a,null,1,1);const f=1-Math.exp(-dt*3);if(DCAM.dlg!==dlg){DCAM.dlg=dlg;DCAM.pos.copy(sh.pos);DCAM.look.copy(sh.look);DCAM.fov=sh.fov;}
-    DCAM.pos.lerp(sh.pos,f);DCAM.look.lerp(sh.look,f);DCAM.fov=lerp(DCAM.fov,sh.fov,f);camera.position.copy(DCAM.pos);lookCur.copy(DCAM.look);olharCidade(lookCur);
-    if(Math.abs(camera.fov-DCAM.fov)>0.05){camera.fov=DCAM.fov;camera.updateProjectionMatrix();}DLIGHT.intensity=0;cineOn=true;camInit=false;return;}
-  const y0=Math.min(a.pos.y||0,b.pos.y||0),o=dorbitTarget(fc,a,b,kind);
-  if(DCAM.dlg!==dlg){DCAM.dlg=dlg;DCAM.side=dcamPickSide(a,b);const o2=dorbitTarget(fc,a,b,kind);DCAM.ang=o2.ang;DCAM.r=o2.r;DCAM.h=o2.h;DCAM.bias=o2.bias;DCAM.fov=o2.fov;DCAM.pull=0;dcamGather(a,b);DCAM.key='';}
-  const key=dlg.i+'|'+kind;if(key!==DCAM.key){DCAM.key=key;DCAM.t=0;dcamGather(a,b);DCAM.adj=dorbitAdjust(o,fc,a,b,y0);}
-  o.ang+=DCAM.adj.dOff;o.r*=DCAM.adj.rs;
-  DCAM.t+=dt;
-  // desliza: ângulo pelo caminho de fora (sem cruzar o eixo), raio/altura/lente amaciados
-  const da=wrapAng(o.ang-DCAM.ang),k=1-Math.exp(-dt*2.6);DCAM.ang+=da*k;DCAM.r+=(o.r-DCAM.r)*k;DCAM.h+=(o.h-DCAM.h)*k;DCAM.bias+=(o.bias-DCAM.bias)*k;DCAM.fov+=(o.fov-DCAM.fov)*k;
-  const S=o.S||fc.se||a,F=o.F||(S===a?b:a);
-  const look=new THREE.Vector3(lerp(F.pos.x,S.pos.x,DCAM.bias),y0+1.45,lerp(F.pos.z,S.pos.z,DCAM.bias));
-  let pos=dorbitPos(o,DCAM.ang,DCAM.r,DCAM.h,y0);
-  // parede/poste no caminho: encosta a câmera antes do obstáculo (amaciado) e abre a lente
-  const free=dcamClearWalls(look,pos.clone().sub(look).setLength(look.distanceTo(pos)+0.45).add(look)),want=free===Infinity?0:Math.max(1.2,free-0.5);
-  DCAM.pull+=(want-DCAM.pull)*(1-Math.exp(-dt*(want&&(!DCAM.pull||want<DCAM.pull)?6:2.5)));
-  let fov=DCAM.fov;if(DCAM.pull>0.05&&DCAM.pull<look.distanceTo(pos)){const full=look.distanceTo(pos);pos.sub(look).setLength(DCAM.pull).add(look);fov=Math.min(70,2*Math.atan(Math.tan(fov*Math.PI/360)*full/DCAM.pull)*180/Math.PI);}
-  if(pos.y<0.4)pos.y=0.4;
-  // leve aproximação durante a fala
-  pos.lerp(look,Math.min(0.05,DCAM.t*0.01));
-  camera.position.copy(pos);lookCur.copy(look);olharCidade(lookCur);if(Math.abs(camera.fov-fov)>0.05){camera.fov=fov;camera.updateProjectionMatrix();}
-  // luz de destaque em quem fala (narrador: nenhuma)
-  const pg=dlg.pages[dlg.i],spk=pg&&pg.who!=='narrador'?fc.se:null;
-  if(spk){const fx=pos.x-spk.pos.x,fz=pos.z-spk.pos.z,fl=Math.hypot(fx,fz)||1;DLIGHT.position.set(spk.pos.x+fx/fl*0.9,(spk.pos.y||0)+1.9,spk.pos.z+fz/fl*0.9);DLIGHT.intensity+=((indoor?0.9:0.7)-DLIGHT.intensity)*Math.min(1,dt*6);}
-  else DLIGHT.intensity+=(0-DLIGHT.intensity)*Math.min(1,dt*6);
-  cineOn=true;camInit=false;}
+  const {fc,a,b}=dcamPair(),kind=fc.shot||'ots',actors=[...new Set([a,...dlgEnts()])].filter(e=>e&&e.group&&e.group.visible);
+  if(DCAM.dlg!==dlg){DCAM.dlg=dlg;DCAM.key='';DCAM.safe=null;DCAM.side=1;DCAM.refresh=0;}
+  DCAM.refresh=(DCAM.refresh||0)+dt;
+  const key=dlg.i+'|'+kind;
+  if(key!==DCAM.key||DCAM.refresh>=0.3){
+    scene.updateMatrixWorld(true);dcamGather(a,b);
+    if(!DCAM.key&&b)DCAM.side=dcamPickSide(a,b);
+    const best=cineCandidates(fc,a,b,kind,actors);
+    if(best){DCAM.safe=best.sh;DCAM.side=best.side;DCAM.safeKey=key;}
+    DCAM.key=key;DCAM.refresh=0;
+  }
+  // Corte seco entre planos: evita atravessar atores/paredes durante uma órbita.
+  let sh=DCAM.safe;
+  if(!sh||DCAM.safeKey!==key){
+    const raw=dcamShot('close',fc,a,b,DCAM.side,1);
+    const free=dcamClear(raw.look,raw.pos);
+    if(free!==Infinity&&free>0.85)raw.pos.sub(raw.look).setLength(free-0.25).add(raw.look);
+    sh=raw;
+  }
+  camera.position.copy(sh.pos);lookCur.copy(sh.look);olharCidade(lookCur);
+  if(Math.abs(camera.fov-sh.fov)>0.05){camera.fov=sh.fov;camera.updateProjectionMatrix();}
+  const spk=dlg.pages[dlg.i].who==='narrador'?null:fc.se;
+  if(spk){const d=sh.pos.clone().sub(spk.pos);d.y=0;d.normalize();DLIGHT.position.set(spk.pos.x+d.x*0.9,spk.pos.y+1.9,spk.pos.z+d.z*0.9);DLIGHT.intensity=indoor?0.9:0.7;}else DLIGHT.intensity=0;
+  cineOn=true;camInit=false;
+}
 addEventListener('DOMContentLoaded',()=>{
   const base=updateCamera;
   updateCamera=function(dt){
