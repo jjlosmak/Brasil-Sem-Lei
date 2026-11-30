@@ -119,7 +119,10 @@ function addMesh(geo,mat,x,y,z,cast,recv,parent){const m=new THREE.Mesh(geo,mat)
 const unitBox=new THREE.BoxGeometry(1,1,1);
 const unitBoxes=new Map([['1,1',unitBox]]);
 const batches={};
+// caixas estáticas também viram cobertura física para as balas (lidas por cover.js)
+const COVER_ITEMS=[];
 function inst(mat,x,y,z,sx,sy,sz,cast,ry,rx){const nx=Math.max(1,Math.ceil(sx/9)),nz=Math.max(1,Math.ceil(sz/9)),size=nx+','+nz;
+  COVER_ITEMS.push([x,y,z,sx,sy,sz,ry||0,mat]);
   if(!unitBoxes.has(size))unitBoxes.set(size,new THREE.BoxGeometry(1,1,1,nx,1,nz));
   const k=mat.uuid+(cast===false?'0':'1')+size;(batches[k]||(batches[k]={mat,geo:unitBoxes.get(size),cast:cast!==false,items:[]})).items.push([x,y,z,sx,sy,sz,ry||0,rx||0]);}
 function flushInst(parent){parent=parent||scene;const d=new THREE.Object3D();d.rotation.order='YXZ';

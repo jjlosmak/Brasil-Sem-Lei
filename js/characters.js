@@ -100,11 +100,16 @@ function animPerson(p,dt,o){
   if(p.acting&&p.acting.gesture==='watch'){lx=1.15;lz=-0.45;rx=0.5;p.neck.rotation.x+=0.42;}
   if(p.acting&&p.acting.gesture==='inspect'){rx=0.9;rz=0.18;p.neck.rotation.x+=0.4;}
   if(o.carry)lx=Math.max(lx,0.25);
+  // agachado atrás de cobertura (capangas): quadril desce, tronco inclina, arma continua nivelada
+  const cr=o.crouch||0;if(cr>0){p.body.position.y-=0.5*cr;p.upper.rotation.x-=0.55*cr;p.neck.rotation.x+=0.42*cr;
+    p.legL.rotation.x=lerp(p.legL.rotation.x,1.45,cr);p.legR.rotation.x=lerp(p.legR.rotation.x,1.38,cr);
+    if(pose==='pistol'||pose==='smg'){rx+=0.55*cr;if(pose==='smg')lx+=0.55*cr;}else{rx=lerp(rx,0.9,cr);lx=lerp(lx,0.7,cr);}}
   p.armL.rotation.set(lx,0,lz);p.armR.rotation.set(rx,0,rz);
   if(p.elbowL&&p.kneeL){let el=0,er=0,kl=0,kr=0;
     if(pose==='sit'){kl=-1.35;kr=-1.35;el=er=0.3;}
     else if(o.air){kl=-0.7;kr=-0.4;el=er=0.35;}
     else{kl=-Math.max(0,-s)*a*0.8;kr=-Math.max(0,s)*a*0.8;el=Math.abs(s)*a*0.32;er=el;}
+    if(cr>0){kl=lerp(kl,-2.4,cr);kr=lerp(kr,-2.3,cr);}
     if(pose==='talk'){el=0.55+Math.sin(T*4.1)*0.15;er=0.6+Math.sin(T*5.2)*0.18;}
     if(pose==='doubt'||pose==='watch'||(p.acting&&p.acting.gesture==='watch')){el=1.1;er=0.75;}
     if(pose==='inspect'||(p.acting&&p.acting.gesture==='inspect')){el=0.6;er=0.8;}

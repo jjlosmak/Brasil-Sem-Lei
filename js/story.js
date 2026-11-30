@@ -122,8 +122,10 @@ const STEP={
       m.target={x:p.x,z:p.z,r:4.5,color:0xffa020};m.obj=s.obj+' ('+(m.data.di+1)+'/'+s.pts.length+')';
       if(inZone(p.x,p.z,5.5)&&(!player.car||Math.abs(player.car.speed)<9)){m.data.di++;beep(880,0.1,'square',0.1);if(m.data.di>=s.pts.length){m.timed=false;return true;}}return false;}},
   hunters:{start(m,s){m.data.hunt=spawnHunters(s.n,s.type,s.hp);m.data.farT=0;if(s.stars){wanted=Math.max(wanted,s.stars);heat=0;evade=-8;crimeCD=0;}},
-    update(m,s,dt){const alive=m.data.hunt.filter(v=>!v.dead&&v.burn<=0);m.obj=s.obj+' ('+alive.length+')';m.target=null;if(!alive.length)return true;
-      const f=focusPos();const far=alive.every(v=>Math.hypot(v.pos.x-f.x,v.pos.z-f.z)>130);m.data.farT=far?m.data.farT+dt:0;if(m.data.farT>6){alive.forEach(v=>{v.mode='parked';});return true;}return false;}},
+    // a unidade só cai quando o carro é destruído ou quando a dupla que desceu (gunmen.js) está no chão
+    update(m,s,dt){const ok=v=>typeof huntUnitAlive==='function'?huntUnitAlive(v):!v.dead&&v.burn<=0,at=v=>typeof huntUnitPos==='function'?huntUnitPos(v):v.pos;
+      const alive=m.data.hunt.filter(ok);m.obj=s.obj+' ('+alive.length+')';m.target=null;if(!alive.length)return true;
+      const f=focusPos();const far=alive.every(v=>{const p=at(v);return Math.hypot(p.x-f.x,p.z-f.z)>130;});m.data.farT=far?m.data.farT+dt:0;if(m.data.farT>6){alive.forEach(v=>{v.mode='parked';if(typeof gangRelease==='function')gangRelease(v);});return true;}return false;}},
   escape:{start(m,s){wanted=Math.max(wanted,s.stars);heat=0;evade=-8;crimeCD=0;showMsg('🚨 '+'★'.repeat(wanted));},update(m,s){m.target=null;m.obj=(s.obj||'Despiste a polícia')+' ('+wanted+' ★)';return wanted===0&&!uiMode;}},
   fight:{start(m,s){m.data.foes=(s.foes||[]).map(f=>{const p=P(f);const R=f.room?INTERIORS[f.room]:{ox:0,oz:0,id:null};
       const h=spawnHostile(R,f.room?f.x:p.x,f.room?f.z:p.z,f.role||'thug',f.face||0);if(s.alert!==false&&!f.room)h.alert=true;return h;});},
@@ -179,7 +181,7 @@ function storyDef(d){return{name:String(d.n).padStart(2,'0')+' · '+d.name,ch:d.
   update(m,dt){const s=d.steps[m.data.i];if(!s)return;const h=STEP[s.t];if(!h||!h.update||h.update(m,s,dt))nextStep(m,d);},
   cleanup(m,ok){const k=m.data;if(k.bus){player.storyMotion=false;removeVehicle(k.bus);}for(const id in k.actors)if(!(ok&&d.keep&&d.keep.includes(id)))removePed(k.actors[id]);
     for(const id in k.cars){const v=k.cars[id];if(v&&!v.dead&&player.car!==v&&!(ok&&d.keepCars))removeVehicle(v);}
-    (k.hunt||[]).forEach(v=>{if(!v.dead)removeVehicle(v);});(k.foes||[]).forEach(f=>removePed(f));(k.vans||[]).forEach(v=>{if(!v.dead&&player.car!==v)removeVehicle(v);});
+    (k.hunt||[]).forEach(v=>{if(typeof gangRelease==='function')gangRelease(v);if(!v.dead)removeVehicle(v);});(k.foes||[]).forEach(f=>removePed(f));(k.vans||[]).forEach(v=>{if(!v.dead&&player.car!==v)removeVehicle(v);});
     (k.items||[]).forEach(i=>{if(i.g.parent)i.g.parent.remove(i.g);});if(k.rep)k.rep.forEach(r=>{if(player.car!==r.v)removeVehicle(r.v);});}};}
 function nextStep(m,d){if(!mission||mission!==m)return;m.data.i++;const s=d.steps[m.data.i];if(!s){endMission(true,d.reward||0,d.outro||null);return;}
   m.target=null;const h=STEP[s.t];if(h&&h.start)h.start(m,s);}

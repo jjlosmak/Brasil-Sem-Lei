@@ -45,9 +45,8 @@ function copArmed(p){return wanted>=2||T<policeAlertUntil||p.cop.provoked>T;}
 function copLOS(a,b){V1.set(a.x,a.y+1.5,a.z);V2.set(b.x,b.y+1.2,b.z);const l=V1.distanceTo(V2);if(l<0.5)return true;V3.copy(V2).sub(V1).normalize();rayC.set(V1,V3);rayC.far=l;return !rayC.intersectObjects(solid,false).length;}
 function copMove(p,tx,tz,sp,dt){const dx=tx-p.pos.x,dz=tz-p.pos.z,d=Math.hypot(dx,dz);if(d<0.05)return d;const s=Math.min(d,sp*dt);
   p.pos.x+=dx/d*s;p.pos.z+=dz/d*s;pushOut(p,0.3);p.group.rotation.y+=wrapAng(Math.atan2(-dx,-dz)-p.group.rotation.y)*Math.min(1,dt*8);return d;}
-function copShoot(p,f,d){p.hand.getWorldPosition(V1);V2.set(f.x,player.car?1:f.y+1.2,f.z);const hit=Math.random()<0.2+wanted*0.035+(d<10?0.1:0);
-  if(!hit){V2.x+=(Math.random()-0.5)*2.6;V2.y+=Math.random()*1.2;V2.z+=(Math.random()-0.5)*2.6;}
-  tracer(V1,V2,0xffc080);gunSound(0.14*clamp(1-d/40,0.3,1));p.recoil=1;if(hit)damagePlayer(5+wanted);else{sparks(V2.x,V2.y,V2.z,3);missHole(V1,V2);}
+function copShoot(p,f,d){p.hand.getWorldPosition(V1);p.recoil=1;
+  enemyShot(V1.clone(),{chance:0.2+wanted*0.035+(d<10?0.1:0),dmg:5+wanted,col:0xffc080,vol:0.14*clamp(1-d/40,0.3,1),skipNear:0.4});
   if(!policeWarned){policeWarned=true;showMsg('⚠ A polícia está atirando!');}}
 // chamado por updatePeds; devolve true quando controlou o policial neste quadro
 function updateCop(p,dt,near){const c=p.cop;c.sayT-=dt;p.recoil=Math.max(0,p.recoil-dt*6);

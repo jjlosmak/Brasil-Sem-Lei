@@ -21,7 +21,7 @@ function makeRoom(id,name,oz,w,d,h,floor,wall){
   const wm=M(0xffffff,wall);
   [[0,-d/2,w+0.4,0.4],[0,d/2,w+0.4,0.4],[-w/2,0,0.4,d],[w/2,0,0.4,d]].forEach(([x,z,ww,dd])=>{const m=addMesh(worldBox(ww,h,dd,2),wm,ox+x,h/2,oz+z,false,true,g);solid.push(m);
     colliders.push({minX:ox+x-ww/2,maxX:ox+x+ww/2,minZ:oz+z-dd/2,maxZ:oz+z+dd/2});});
-  R.box=(bw,bh,bd,mat,x,y,z,collide,cast)=>{const m=addMesh(G(bw,bh,bd),mat,ox+x,y,oz+z,cast!==false,true,g);if(collide)colliders.push({minX:ox+x-bw/2,maxX:ox+x+bw/2,minZ:oz+z-bd/2,maxZ:oz+z+bd/2});return m;};
+  R.box=(bw,bh,bd,mat,x,y,z,collide,cast)=>{const m=addMesh(G(bw,bh,bd),mat,ox+x,y,oz+z,cast!==false,true,g);if(collide){colliders.push({minX:ox+x-bw/2,maxX:ox+x+bw/2,minZ:oz+z-bd/2,maxZ:oz+z+bd/2});COVER_ITEMS.push([ox+x,y,oz+z,bw,bh,bd,0,mat]);}return m;};
   R.plane=(pw,ph,mat,x,y,z,ry)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(pw,ph),mat);m.position.set(ox+x,y,oz+z);m.rotation.y=ry||0;g.add(m);return m;};
   R.spot=(x,z,r,label,fn)=>{R.spots.push({x:ox+x,z:oz+z,r,label,fn});const m=new THREE.Mesh(discGeo,spotMat);m.position.set(ox+x,0.17,oz+z);m.renderOrder=1;g.add(m);};
   R.plane(2.2,3,M(0x3a2414,'trunk'),0,1.5,d/2-0.21,Math.PI);

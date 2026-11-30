@@ -61,8 +61,9 @@ function updateHostile(p,dt,near){
   if(p.alert&&here&&player.down<=0&&player.hp>0){
     p.group.rotation.y+=wrapAng(Math.atan2(-dx,-dz)-p.group.rotation.y)*Math.min(1,dt*8);
     if(p.role==='guard'){pose='pistol';if(d>6)sp=2.6;p.shootT-=dt;
-      if(p.shootT<=0&&d<20){p.shootT=0.9+Math.random()*0.8;p.hand.getWorldPosition(V1);V2.set(player.pos.x,player.pos.y+1.2,player.pos.z);const hit=Math.random()<0.32;
-        if(!hit){V2.x+=(Math.random()-0.5)*2.5;V2.y+=Math.random();V2.z+=(Math.random()-0.5)*2.5;}tracer(V1,V2,0xffc080);gunSound(0.14);p.recoil=1;if(hit)damagePlayer(6);else{sparks(V2.x,V2.y,V2.z,3);missHole(V1,V2);}}}
+      if(p.shootT<=0&&d<20){p.shootT=0.9+Math.random()*0.8;p.hand.getWorldPosition(V1);p.recoil=1;
+        // a bala respeita paredes, móveis e carros (cover.js)
+        enemyShot(V1.clone(),{chance:0.32,dmg:6,col:0xffc080,vol:0.14,skipNear:0.4});}}
     else{pose=p.act>0?'punch':'none';if(d>1.3)sp=3.4;else{p.atkT-=dt;if(p.atkT<=0){p.atkT=1.0;p.act=1;
       setTimeout(()=>{if(p.down<=0&&Math.hypot(player.pos.x-p.pos.x,player.pos.z-p.pos.z)<1.8){damagePlayer(9);player.vel.x+=dx/d*4;player.vel.z+=dz/d*4;beep(110,0.08,'square',0.12);}},170);}}}
     if(sp>0){p.pos.x+=dx/d*sp*dt;p.pos.z+=dz/d*sp*dt;for(const b of colliders){if(p.pos.x<b.minX-1||p.pos.x>b.maxX+1||p.pos.z<b.minZ-1||p.pos.z>b.maxZ+1)continue;const h=circleAABB(p.pos.x,p.pos.z,0.3,b);if(h){p.pos.x+=h.nx*h.pen;p.pos.z+=h.nz*h.pen;}}}}
