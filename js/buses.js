@@ -60,7 +60,13 @@ function updateBuses(dt){if(!BUS.ready){if(!started||!SHELTERS.length)return;BUS
     BUS.stops.forEach(fillStop);}
   for(const v of BUS.buses){const b=v.bus;
     if(b.state==='dwell'){v.speed*=0.8;b.t-=dt;busPassengers(v,dt);if(b.t<=0&&!b.board.length&&b.alight<=0){const st=busNextStop(v);busRouteTo(v,st);if(BUS.rider===v)showMsg('🚌 Próximo ponto: '+st.name);}continue;}
-    b.dt+=dt;unblockRide(v,dt);b.still=Math.abs(v.speed)<0.3?(b.still||0)+dt:0;if(b.still>35){b.still=0;busRouteTo(v,busNextStop(v));continue;}   // travou de vez: refaz a rota de onde está
+    b.dt+=dt;unblockRide(v,dt);b.still=Math.abs(v.speed)<0.3?(b.still||0)+dt:0;
+    if(b.still>35){
+      b.still=0;
+      const next=v.route[v.ri];
+      const toward=next&&((v.pos.x-next.x)*Math.sin(v.heading)+(v.pos.z-next.z)*Math.cos(v.heading));
+      if(!next||toward<0){busRouteTo(v,busNextStop(v));continue;}
+    }
     const last=v.route[v.route.length-1],dl=Math.hypot(last.x-v.pos.x,last.z-v.pos.z);
     if(v.ri<(b.lastRi||0)||v.ri>=v.route.length-1)v.ri=v.route.length-1;b.lastRi=v.ri;if(dl<6)v.speed*=0.9;
     if(dl<6&&Math.abs(v.speed)<4){v.mode='parked';b.si=b.next;b.next=(b.next+1)%BUS.stops.length;b.state='dwell';b.t=BUS_DWELL;b.board=[];b.alight=0;

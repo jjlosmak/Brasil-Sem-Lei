@@ -34,20 +34,27 @@ function b230MakeStops(){const S=LAD.road.S,E=S.length-1,Bc=LAD.balao,e=S[E-12],
     BUS.stops.forEach((s,i)=>s.k=i);return ok;};}
 // rota: começa de onde o ônibus está (ponto comum, ponto novo, dentro do morro ou da avenida) e termina no próximo ponto
 function b230Nearest(P,v){let bi=0,bd=1e9;P.forEach((p,i)=>{const d=Math.hypot(p.x-v.pos.x,p.z-v.pos.z);if(d<bd){bd=d;bi=i;}});return bi;}
-function b230Start(v){const from=BUS.stops[v.bus.si],pts=[];let A,prev=-1;
+function b230Start(v){const from=BUS.stops[v.bus.si],next=BUS.stops[v.bus.next],pts=[];let A,prev=-1;
   if(from&&from.special&&Math.hypot(from.x-v.pos.x,from.z-v.pos.z)<10){pts.push(...from.after);A=from.exitNode;}
   else if(from&&!from.special&&Math.hypot(from.x-v.pos.x,from.z-v.pos.z)<6){A=from.Nb;prev=from.Na;pts.push({x:from.c.x+from.dir.x*14+from.o.x*LANE,z:from.c.z+from.dir.z*14+from.o.z*LANE},segPt(from.Na,from.Nb,LANE,true));}
-  else if(ladIn(v.pos.x,v.pos.z)&&v.pos.z<-149){const h=B230.stops.find(s=>s.special==='hill'),P=h.before.concat(h.after),k=b230Nearest(P,v);pts.push(...P.slice(k+1));A=h.exitNode;}
-  else if(avIn(v.pos.x,v.pos.z)&&v.pos.z>151){const s=B230.stops.find(s=>s.special==='av'),P=s.before.concat(s.after),k=b230Nearest(P,v);pts.push(...P.slice(k+1));A=s.exitNode;}
+  else if(ladIn(v.pos.x,v.pos.z)&&v.pos.z<-149||avIn(v.pos.x,v.pos.z)&&v.pos.z>151){
+    const st=B230.stops.find(s=>s.special===(v.pos.z<0?'hill':'av'));
+    const inBound=next===st;
+    const points=inBound?st.before:st.after;
+    const k=b230Nearest(points,v);
+    pts.push(...points.slice(k+1));
+    if(inBound)pts.push({x:st.x,z:st.z,stop:true});
+    A=st.exitNode;
+  }
   else{const fx=-Math.sin(v.heading),fz=-Math.cos(v.heading);A=nearestNode(v.pos.x+fx*12,v.pos.z+fz*12);prev=nearestNode(v.pos.x-fx*20,v.pos.z-fz*20);if(prev===A||!NODES[A].n.includes(prev))prev=-1;else pts.push(segPt(prev,A,LANE,true));}
   return{pts,A,prev};}
 {const br0=busRouteTo;busRouteTo=function(v,st){const from=BUS.stops[v.bus.si];
     if(!B230.stops.length||(!st.special&&!(from&&from.special)&&!ladIn(v.pos.x,v.pos.z)&&!(avIn(v.pos.x,v.pos.z)&&v.pos.z>151)))return br0.apply(this,arguments);
     const s=b230Start(v),pts=s.pts;
-    if(st.special){
+    if(st.special&&!pts.at(-1)?.stop){
       busGridWaypoints(pts,busPath(s.prev,s.A,st.entryNode,-99),s.prev);
       pts.push(...st.before,{x:st.x,z:st.z,stop:true});}
-    else{
+    else if(!st.special){
       busGridWaypoints(pts,busPath(s.prev,s.A,st.Na,st.Nb),s.prev,st.Nb);
       pts.push({x:st.c.x-st.dir.x*11+st.o.x*LANE,z:st.c.z-st.dir.z*11+st.o.z*LANE});pts.push({x:st.x,z:st.z,stop:true});}
     v.route=pts;v.ri=0;v.mode='route';if(v.bus.state!=='drive')v.bus.dt=0;v.bus.state='drive';v.bus.lastRi=0;};}

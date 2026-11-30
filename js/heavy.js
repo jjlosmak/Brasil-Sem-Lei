@@ -51,8 +51,13 @@ driveCar=function(c,thr,steer,hb,dt,boost){const P=c.phys||(c.phys=physFor(c.typ
   const heading=followsBusRoute?c.heading+clamp(wrapAng(c.busHeading-c.heading),-dt*1.1,dt*1.1):c.heading+turn*dt;
   const movement=followsBusRoute?c.busHeading:heading;
   const x=c.pos.x-Math.sin(movement)*c.speed*dt,z=c.pos.z-Math.cos(movement)*c.speed*dt;
-  if((x!==c.pos.x||z!==c.pos.z)&&usesTrafficLanes(c)&&!trafficCanMove(c,x,z,heading)){
-    c.speed=0;c.steer=0;c.turnRate=0;return;
+  if((x!==c.pos.x||z!==c.pos.z)&&usesTrafficLanes(c)){
+    const samples=Math.ceil(Math.hypot(x-c.pos.x,z-c.pos.z)/.6);
+    for(let i=1;i<=samples;i++){
+      const t=i/samples;
+      if(trafficCanMove(c,lerp(c.pos.x,x,t),lerp(c.pos.z,z,t),lerp(c.heading,heading,t)))continue;
+      c.speed=0;c.steer=0;c.turnRate=0;return;
+    }
   }
   c.turnRate=turn;c.heading=heading;c.pos.x=x;c.pos.z=z;};
 
