@@ -108,11 +108,11 @@ function sleep(h){if(wanted>0){showMsg('Não dá pra dormir com a polícia atrá
   setTimeout(()=>{tod=h;player.hp=100;updateEnv();saveGame(true);showMsg(h===8?'☀ Bom dia, Lucas! (jogo salvo)':'🌙 Boa noite! (jogo salvo)');f.style.opacity=0;},900);}
 // ---------- salvar / carregar ----------
 const SAVE_KEY='santaesperanca_save_v1';
-function saveGame(silent){if(uiMode==='cutscene'||!started)return;if(myCar&&!myCar.dead)myCarSpec={type:myCar.type,color:myCar.color,livery:myCar.livery||null,up:Object.assign({},myCar.up)};
+function saveGame(silent){if(labMode||uiMode==='cutscene'||!started)return;if(myCar&&!myCar.dead)myCarSpec={type:myCar.type,color:myCar.color,livery:myCar.livery||null,up:Object.assign({},myCar.up)};
   const look=menu?menu.snap.look:player.look;
   const d={money,story,tod,look,owned:player.owned,ammo:player.ammo,clip:player.clip,skin:player.skin,ownedSkins:player.ownedSkins,car:myCarSpec,sideDone,gear:player.gear,gearOwned:player.gearOwned,armor:player.armor,st:ST,map:curMap,life:LIFE};
   try{localStorage.setItem(SAVE_KEY,JSON.stringify(d));if(!silent)showMsg('💾 Jogo salvo!');}catch(e){if(!silent)showMsg('Não foi possível salvar neste navegador');}}
-function readSave(){try{const s=localStorage.getItem(SAVE_KEY);return s?JSON.parse(s):null;}catch(e){return null;}}
+function readSave(){if(labMode)return null;try{const s=localStorage.getItem(SAVE_KEY);return s?JSON.parse(s):null;}catch(e){return null;}}
 function applySave(d){money=d.money||0;story=d.story||0;sideDone=d.sideDone||{};tod=d.tod||12;if(d.life)LIFE=Object.assign(JSON.parse(JSON.stringify(LIFE0)),d.life);if(d.st)ST=Object.assign(JSON.parse(JSON.stringify(ST0)),d.st);if(d.map&&d.map!==curMap&&MAPS[d.map])setMap(d.map);
   if(d.gearOwned)Object.assign(player.gearOwned,d.gearOwned);player.armor=d.armor||0;player.gear=Object.assign({vest:false,helmet:false,boots:false},d.gear||{});
   applyLook(player,Object.assign({},LOOK_DEFAULT,d.look||{}));

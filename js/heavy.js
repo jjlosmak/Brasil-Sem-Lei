@@ -71,33 +71,92 @@ function mkWheel(g,x,y,z,r,w){const pv=new THREE.Group();pv.position.set(x,y,z);
   const t=new THREE.Mesh(tireGeo,TIRE_MAT);t.scale.set(w/0.27,s,s);t.castShadow=true;pv.add(t);const rim=new THREE.Mesh(rimGeo,RIM_MAT);t.add(rim);return{pv,w:t};}
 
 // ---------- MOTO ----------
-const MOTO_STYLE={moto:{tank:1,box:0,fair:0,L:2.0},moto_sport:{tank:1,box:0,fair:1,L:2.1},scooter:{tank:0,box:0,fair:0,L:1.8,step:1},moto_ent:{tank:1,box:1,fair:0,L:2.0}};
+const MOTO_STYLE={moto:{tank:1,L:2.16},moto_sport:{tank:1,fair:1,L:2.25},scooter:{step:1,L:1.98},moto_ent:{tank:1,box:1,L:2.16}};
 function makeMoto(type,color){const S=MOTO_STYLE[type],g=new THREE.Group(),bg=new THREE.Group(),det=new THREE.Group();g.add(bg);bg.add(det);const body=M(color),bodyMeshes=[];
   const add=(w,h,d,m,x,y,z,par,cast)=>{const me=new THREE.Mesh(G(w,h,d),m);me.position.set(x,y,z);me.castShadow=cast!==false;(par||bg).add(me);if(m===body)bodyMeshes.push(me);return me;};
-  const L=S.L,r=S.step?0.28:0.33;
-  const front=mkWheel(g,0,r,-L/2+0.38,r,0.12),rear=mkWheel(g,0,r,L/2-0.38,r,0.14);
+  const L=S.L,r=S.step?0.28:0.35,seatY=S.step?0.85:0.93;
+  const front=mkWheel(g,0,r,-L/2+r,r,0.14),rear=mkWheel(g,0,r,L/2-r,r,S.fair?0.22:0.17);
+  front.radius=rear.radius=r;
+  front.steerRatio=1;
+  rear.steerRatio=0;
   add(0.1,0.1,L-0.9,TRIM,0,0.5,0);                                   // quadro
   add(0.3,0.3,0.55,TRIM,0,0.42,0.05);                                // motor
   add(0.06,0.06,0.5,CHROME,0.14,0.32,0.4,det);                        // escapamento
-  if(S.tank){const tk=add(0.34,0.24,0.5,body,0,0.8,-0.15);tk.rotation.x=0.12;}
+  if(S.tank){
+    add(0.42,0.2,0.54,body,0,0.82,-0.17).rotation.x=0.12;
+    add(0.32,0.10,0.43,body,0,0.95,-0.22).rotation.x=0.08;
+    add(0.12,0.025,0.1,CHROME,0,1,-0.21);
+  }
   if(S.step){add(0.36,0.06,0.6,body,0,0.38,0);add(0.38,0.5,0.25,body,0,0.62,-0.45);}
-  add(0.3,0.1,0.6,M(0x161616),0,0.84,0.32);                            // banco
+  add(0.33,0.10,0.56,SEAT,0,seatY-0.05,0.30);
   add(0.28,0.22,0.5,body,0,0.7,0.6);                                   // rabeta
   if(S.fair){const f=add(0.42,0.38,0.4,body,0,0.92,-0.6);f.rotation.x=-0.35;add(0.34,0.16,0.04,GLASS_MAT,0,1.16,-0.74);}
   if(S.box)add(0.5,0.45,0.48,M(0xd62828),0,1.15,0.72,bg,true),add(0.52,0.12,0.5,M(0xffffff),0,1.15,0.72);
-  // garfo e guidão (giram com a direção)
-  const fork=new THREE.Group();fork.position.set(0,0.85,-L/2+0.55);bg.add(fork);fork.rotation.x=-0.35;
-  add(0.04,0.75,0.04,CHROME,-0.09,-0.32,0,fork,false);add(0.04,0.75,0.04,CHROME,0.09,-0.32,0,fork,false);add(0.72,0.04,0.04,TRIM,0,0.12,0.05,fork,false);
-  add(0.18,0.14,0.08,MAT_HEAD,0,0.0,-0.12,fork,false);add(0.14,0.08,0.05,MAT_TAIL,0,0.78,L/2-0.1);
+  // A roda gira no eixo; garfo, para-lama e guidão compartilham o pivô de direção.
+  const fork=front.pv;
+  const barY=(S.fair?1.13:1.23)-r,barZ=0.46;
+  const grips=[],pegs=[];
+  for(const side of [-1,1]){
+    const tube=add(0.05,barY,0.055,CHROME,side*0.105,barY/2,0.12,fork);
+    tube.rotation.x=0.30;
+    const grip=add(0.16,0.06,0.065,TRIM,side*0.33,barY,barZ,fork);
+    grips.push(grip);
+    const mirror=add(0.13,0.09,0.04,GLASS_MAT,side*0.39,barY+0.19,barZ-0.07,fork);
+    mirror.rotation.y=side*0.20;
+    add(0.025,0.19,0.025,CHROME,side*0.34,barY+0.09,barZ-0.06,fork).rotation.z=side*-0.4;
+    add(0.045,0.08,0.61,TRIM,side*0.115,0.39,0.52,bg).rotation.x=0.14;
+    pegs.push(add(0.19,0.045,0.10,TRIM,side*0.25,S.step?0.43:0.38,S.step?-0.17:0.19));
+  }
+  add(0.57,0.045,0.045,CHROME,0,barY,barZ,fork);
+  add(0.16,0.065,0.23,TRIM,0,barY-0.035,barZ-0.11,fork);
+  add(0.21,0.07,0.45,body,0,r+0.035,0,fork);
+  if(!S.fair)add(0.22,0.17,0.12,MAT_HEAD,0,barY-0.13,0.11,fork);
+  else add(0.28,0.10,0.10,MAT_HEAD,0,0.94,-0.80);
+  add(0.14,0.08,0.05,MAT_TAIL,0,0.78,L/2-0.1);
   const pl=new THREE.Mesh(new THREE.PlaneGeometry(0.26,0.12),new THREE.MeshBasicMaterial({map:PLATES[Math.floor(Math.random()*PLATES.length)]}));pl.position.set(0,0.62,L/2-0.12);pl.rotation.x=-0.3;det.add(pl);
   // piloto (aparece quando há alguém pilotando)
-  const rider=makePerson(randomLook());seatRider(rider);rider.group.position.set(0,0.06,0.12);bg.add(rider.group);rider.group.visible=false;
-  const helmet=new THREE.Mesh(G(0.58,0.56,0.6),M(pick([0x111111,0xd62828,0xf4f4f4,0x2e86de])));helmet.position.set(0,0.27,0.01);rider.head.add(helmet);
+  const rider=makePerson({...randomLook(),hat:null,hairStyle:'careca'});
+  rider.group.scale.setScalar(0.88);
+  rider.group.position.set(0,seatY-0.78*0.88,0.25);
+  bg.add(rider.group);
+  rider.group.visible=false;
+  const helmet=new THREE.Mesh(G(0.57,0.55,0.58),M(0x263744));
+  helmet.position.set(0,0.02,0.01);
+  const visor=new THREE.Mesh(G(0.49,0.18,0.025),GLASS_MAT);
+  visor.position.set(0,0.02,-0.30);
+  helmet.add(visor);
+  rider.head.add(helmet);
   const b=baseParts(g,bg,det,L);b.beam.scale.set(0.6,1,0.8);
-  const dummy={pv:new THREE.Group(),w:new THREE.Object3D()};
-  return Object.assign(b,{group:g,bg,det,wheels:[front,dummy,rear],L,bodyMeshes,door:null,moto:true,fork,rider,helmet,seat:{x:0,y:1.55,z:0.25}});}
-function seatRider(p){p.legL.rotation.set(1.35,0,-0.12);p.legR.rotation.set(1.35,0,0.12);p.upper.rotation.x=-0.28;p.armL.rotation.set(1.15,0,0.12);p.armR.rotation.set(1.15,0,-0.12);
-  p.legL.children.concat(p.legR.children).forEach(()=>{});}
+  return Object.assign(b,{group:g,bg,det,wheels:[front,rear],L,bodyMeshes,door:null,moto:true,fork,rider,helmet,grips,pegs,riderLean:S.fair?0.54:S.step?0.15:0.32,seat:{x:0,y:seatY+1.07,z:S.fair?-0.16:0.03}});}
+
+const riderDown=new THREE.Vector3(0,-1,0),riderTarget=new THREE.Vector3(),riderAxis=new THREE.Vector3();
+const riderBend=new THREE.Vector3(),riderJoint=new THREE.Vector3(),riderInverse=new THREE.Quaternion();
+function poseRiderLimb(root,joint,target,upperLength,lowerLength,bendY,bendZ,offsetY=0){
+  target.getWorldPosition(riderTarget);
+  root.parent.worldToLocal(riderTarget);
+  riderTarget.y+=offsetY;
+  riderTarget.sub(root.position);
+  const distance=clamp(riderTarget.length(),Math.abs(upperLength-lowerLength)+0.001,upperLength+lowerLength-0.001);
+  riderAxis.copy(riderTarget).normalize();
+  riderBend.set(0,bendY,bendZ).addScaledVector(riderAxis,-riderBend.dot(riderAxis)).normalize();
+  const along=(upperLength**2+distance**2-lowerLength**2)/(2*distance);
+  riderJoint.copy(riderAxis).multiplyScalar(along).addScaledVector(riderBend,Math.sqrt(Math.max(0,upperLength**2-along**2)));
+  root.quaternion.setFromUnitVectors(riderDown,riderBend.copy(riderJoint).normalize());
+  riderTarget.copy(riderAxis).multiplyScalar(distance).sub(riderJoint).normalize();
+  riderTarget.applyQuaternion(riderInverse.copy(root.quaternion).invert());
+  joint.quaternion.setFromUnitVectors(riderDown,riderTarget);
+}
+
+function poseMotorcycleRider(parts){
+  const p=parts.rider;
+  p.upper.rotation.x=-parts.riderLean;
+  p.neck.rotation.x=parts.riderLean*0.65;
+  p.upper.updateWorldMatrix(true,false);
+  poseRiderLimb(p.armL,p.elbowL,parts.grips[0],0.3,0.32,-1,0);
+  poseRiderLimb(p.armR,p.elbowR,parts.grips[1],0.3,0.32,-1,0);
+  poseRiderLimb(p.legL,p.kneeL,parts.pegs[0],0.375,0.335,0,-1,0.09);
+  poseRiderLimb(p.legR,p.kneeR,parts.pegs[1],0.375,0.335,0,-1,0.09);
+}
 
 // ---------- CAMINHÃO / ÔNIBUS / CARRETA ----------
 function makeHeavy(type,color){const g=new THREE.Group(),bg=new THREE.Group(),det=new THREE.Group();g.add(bg);bg.add(det);const body=M(color),bodyMeshes=[];
@@ -162,9 +221,17 @@ spawnVehicle=function(o){if(o.mode==='civ'&&(!o.type||o.type==='sedan')&&!o.fixe
   const v=_spawnVehicle2(o);v.phys=physFor(v.type);if(isHeavy(v.type)){v.maxHp=v.hp=260;}if(isMoto(v.type)){v.maxHp=v.hp=60;}return v;};
 function updateHeavyExtra(dt){updateOccupants(dt);for(const v of vehicles){const P=v.parts;if(!v.mesh.visible)continue;
     if(P.moto){const riding=(v.driver&&!v.dead)||player.car===v;P.rider.group.visible=riding&&!(player.car===v&&carCamInt);
-      P.fork.rotation.y=(v.steer||0)*0.5;const tr=v.turnRate||0,target=clamp(tr*Math.abs(v.speed)*0.05,-0.6,0.6);v.lean=(v.lean||0)+(target-(v.lean||0))*Math.min(1,dt*6);
-      P.bg.rotation.z=v.lean;P.wheels[0].pv.rotation.z=v.lean;P.wheels[2].pv.rotation.z=v.lean;
-      if(!riding&&Math.abs(v.speed)<0.5){P.bg.rotation.z=0.22;}}  // apoiada no descanso
+      const tr=v.turnRate||0,target=clamp(tr*Math.abs(v.speed)*0.05,-0.6,0.6);
+      v.lean=(v.lean||0)+(target-(v.lean||0))*Math.min(1,dt*6);
+      const lean=v.fallen?1.3:!riding&&Math.abs(v.speed)<0.5?0.22:v.lean;
+      P.bg.rotation.z=lean;
+      for(const wheel of P.wheels){
+        wheel.pv.rotation.order='ZXY';
+        wheel.pv.rotation.z=lean;
+        wheel.pv.position.x=-Math.sin(lean)*wheel.radius;
+      }
+      if(P.rider.group.visible&&focusDist(v.pos.x,v.pos.z)<65)poseMotorcycleRider(P);
+    }
     if(P.steerW)P.steerW.rotation.z=-(v.steer||0)*1.8;
     if(P.trailer){// reboque segue o cavalo: o ângulo relativo se acomoda conforme a velocidade
       const len=P.trailer.userData.len*0.7;P.trailerYaw+=(-(v.turnRate||0)-(v.speed/len)*Math.sin(P.trailerYaw))*dt;
@@ -201,6 +268,6 @@ function updateOccupants(dt){for(const v of vehicles){
   v.occupant.group.visible=occupied&&near&&!(own&&carCamInt);
   if(v.partner)v.partner.group.visible=v.driver&&!v.dead&&near&&!own;
 }}
-function riderLook(v){if(v.parts.moto){applyLook(v.parts.rider,player.look);seatRider(v.parts.rider);v.parts.rider.head.add(v.parts.helmet);}}
+function riderLook(v){if(v.parts.moto){applyLook(v.parts.rider,{...player.look,hat:null,hairStyle:'careca'});v.parts.rider.head.add(v.parts.helmet);}}
 const _ich=installCarHooks;
 installCarHooks=function(){_ich();const _ec=enterCar;enterCar=function(v){_ec(v);if(player.car===v&&v.parts.moto){riderLook(v);showMsg('🏍 '+carName(v.type)+' · '+CATALOG[v.type].cat);}};};

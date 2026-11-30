@@ -1,13 +1,16 @@
 # Física veicular 2.0 — handoff
 
-- Marco: 00 — diagnóstico.
+- Marco atual: 01 — laboratório aprovado pelo usuário em 30/11/2026.
 - Base: `9e4dbef0ebd4a04b525b85f6717d75c3cf3ee797`.
 - Branch: `ai/codex/vehicle-physics-v2`.
-- Estado: diagnóstico aprovado em 30/11/2026.
-- Gameplay alterado: não.
-- Arquivos desta entrega: somente `docs/vehicle-physics/`.
-- Testes: sintaxe aprovada; cinematics 8/8; regressão 250/263 e 249/263, sem erros de página.
+- Marco 00 aprovado em 30/11/2026 e publicado no commit `dfeca3e`.
+- Marcos 01A e 01B validados pelo usuário. O 01C está disponível na cópia de trabalho. O painel seleciona os veículos do catálogo terrestre, controla os extras, repara, recarrega, muda horário e clima, ajusta o trânsito no setor H e reinicia o cenário na mesma página.
+- Integração em `index.html`, `js/main.js`, `js/laboratory.js`, `js/shops.js` e `js/admin.js`. Teste dedicado em `tests/laboratory.cjs`.
+- Validação do 01A em Chromium headless: duas sessões com direção, atalhos da campanha bloqueados, save idêntico e retorno ao menu. Cinemática 8/8.
 - Baseline: 13 falhas reproduzíveis e 1 intermitente, detalhadas em `TEST-RESULTS.md`.
 - Riscos: wrappers globais, escritas diretas em estado veicular, autosaves do laboratório, dupla colisão/suspensão e dependência de FPS.
-- Próxima ação: implementar o isolamento do laboratório no Marco 01A.
+- Painel validado pelo usuário. O retorno do teste motivou correções no esterço agrícola e na apresentação das motos. O efeito de aderência contínua nas cristas ficou registrado para o Marco 05.
+- Motos e máquinas validadas pelo usuário. A poeira de frenagem das motos passou a sair junto à roda traseira.
+- Telemetria validada pelo usuário. A validação integrada acrescentou medidas de aceleração e frenagem, testou os 36 modelos e repetiu a suíte geral.
+- Próxima ação: após aprovação do Marco 01, publicar a branch experimental e começar o Marco 02 com Besouro, Lumen e ônibus urbano.
 - Decisão aprovada: disponibilizar a física v2 a partir do Marco 02.

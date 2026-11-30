@@ -102,7 +102,16 @@ canvas{display:block}
 @keyframes bob{50%{transform:translateY(-8px)}}
 .tagline{color:#fff;font-size:18px;text-shadow:2px 2px 0 #000;margin-bottom:26px;letter-spacing:3px;animation:fadein 1.5s 1s backwards}
 @keyframes fadein{from{opacity:0}}
-#titleBtns{display:none;gap:14px;animation:fadein 1s 1.2s backwards}
+#titleBtns{display:none;gap:14px;animation:fadein 1s 1.2s backwards;flex-wrap:wrap;justify-content:center}
+#labPanel{position:fixed;top:12px;left:12px;z-index:10;max-width:calc(100% - 48px);max-height:calc(100vh - 48px);overflow:auto;background:#161b22;color:white;padding:12px;font:16px Arial,sans-serif}
+#labPanel label,#labHint{display:block;margin-top:8px}
+#labPanel button{margin-left:12px;padding:6px;cursor:pointer}
+#labPanel details{margin-top:8px}
+#labPanel summary{cursor:pointer}
+#labTools{display:grid;gap:8px;max-height:48vh;overflow:auto}
+#labTools label{margin:0}
+#labTools button{margin:4px 4px 0 0}
+#labReadings{display:block;white-space:pre-line;font:13px/1.35 monospace;max-width:420px;max-height:36vh;overflow:auto}
 #titleBtns button{font:900 22px "Arial Black",sans-serif;background:#4caf50;color:#fff;border:4px solid #000;box-shadow:0 6px 0 #1b5e20;padding:12px 28px;cursor:pointer;transition:transform .1s}
 #titleBtns button:hover{transform:translateY(-3px)}#btnCont{background:#3a7bd5!important;box-shadow:0 6px 0 #1a3d80!important;display:none}
 #loading{color:#fff;font-size:18px}
@@ -145,13 +154,48 @@ canvas{display:block}
   <div class="logo"><span style="animation-delay:0.05s,0.0s">S</span><span style="animation-delay:0.11s,0.1s">A</span><span style="animation-delay:0.17s,0.2s">N</span><span style="animation-delay:0.23s,0.3s">T</span><span style="animation-delay:0.29s,0.4s">A</span><span class="sp"></span><span style="animation-delay:0.41s,0.6s">E</span><span style="animation-delay:0.47s,0.7s">S</span><span style="animation-delay:0.53s,0.8s">P</span><span style="animation-delay:0.59s,0.9s">E</span><span style="animation-delay:0.65s,1.0s">R</span><span style="animation-delay:0.71s,1.1s">A</span><span style="animation-delay:0.77s,1.2s">N</span><span style="animation-delay:0.83s,1.3s">Ç</span><span style="animation-delay:0.89s,1.4s">A</span></div>
   <div class="tagline">O PREÇO DO PODER</div>
   <div id="loading">Construindo a cidade…</div>
-  <div id="titleBtns"><button id="btnNew">▶ NOVO JOGO</button><button id="btnCont">⟳ CONTINUAR</button></div>
+  <div id="titleBtns"><button id="btnNew">▶ NOVO JOGO</button><button id="btnCont">⟳ CONTINUAR</button><button id="btnLab">LABORATÓRIO DE TESTES</button></div>
   <div class="keys">
     <div><b>WASD</b>andar / dirigir</div><div><b>Mouse</b>câmera</div><div><b>Shift</b>correr / nitro</div>
     <div><b>Espaço</b>pular / freio</div><div><b>F</b>entrar/sair carro</div><div><b>E</b>falar / usar</div>
     <div><b>Clique</b>atacar / atirar</div><div><b>Btn dir.</b>mirar</div><div><b>1-8</b>armas</div>
     <div><b>R</b>recarregar</div><div><b>H</b>buzina</div><div><b>G</b>olhar o relógio</div><div><b>M</b>mapa (rota e pontos)</div><div><b>T / Y</b>tempo / clima</div><div><b>C</b>celular (GPS, VaiJá...)</div><div><b>E / X</b>atender / recusar ligação</div>
   </div>
+</div>
+<div id="labPanel" hidden>
+  <strong>Laboratório de testes</strong>
+  <button id="labExit">Voltar ao menu principal</button>
+  <div><label for="labSector">Setor</label> <select id="labSector"></select></div>
+  <div id="labHint" aria-live="polite"></div>
+  <div>WASD ou setas · Espaço freia · Shift usa o nitro</div>
+  <div id="labTrial" hidden>
+    <button id="labArmTrial">Preparar medição</button>
+    <div id="labTrialResult" role="status"></div>
+  </div>
+  <details id="labDetails">
+    <summary>Painel de controle</summary>
+    <div id="labTools">
+      <div><label for="labModel">Veículo</label> <select id="labModel"></select></div>
+      <div><button id="labReplace">Trocar veículo</button><button id="labSpawn">Gerar ao lado</button><button id="labClear">Remover extras</button></div>
+      <div><button id="labRepair">Reparar</button><button id="labCharge">Recarregar bateria</button><button id="labNitro">Preparar nitro</button></div>
+      <div><label for="labHour">Horário</label> <select id="labHour">
+        <option value="7">07:00</option><option value="12" selected>12:00</option><option value="18">18:00</option><option value="23">23:00</option>
+      </select></div>
+      <div><label for="labWeather">Clima</label> <select id="labWeather"><option value="sector">Padrão do setor</option></select></div>
+      <div><label for="labTrafficCount">Carros no cruzamento (setor H)</label> <select id="labTrafficCount">
+        <option value="0">0</option><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option>
+      </select></div>
+      <div><label for="labPhysics">Física</label> <select id="labPhysics" disabled><option>Atual</option><option>Nova · indisponível</option></select></div>
+      <div><button id="labReset">Reiniciar teste</button><button id="labRestore">Restaurar obstáculos</button></div>
+      <output id="labStatus" role="status"></output>
+    </div>
+  </details>
+  <details id="labTelemetry">
+    <summary>Telemetria</summary>
+    <div><button id="labRecord">Gravar</button><button id="labJson" disabled>Baixar JSON</button><button id="labCsv" disabled>Baixar CSV</button></div>
+    <div id="labRecordingStatus" role="status"></div>
+    <div id="labReadings"></div>
+  </details>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>if(!window.THREE)document.getElementById('loading').textContent='Erro: não foi possível carregar o Three.js (precisa de internet).';</script>
@@ -166,15 +210,16 @@ canvas{display:block}
 <script src="js/characters.js?v=42"></script>
 <script src="js/daily_animation.js?v=37"></script>
 <script src="js/faces.js?v=40"></script>
-<script src="js/vehicles.js?v=42"></script>
+<script src="js/vehicles.js?v=45"></script>
 <script src="js/carmodels.js?v=38"></script>
-<script src="js/heavy.js?v=42"></script>
+<script src="js/heavy.js?v=43"></script>
 <script src="js/peds.js?v=42"></script>
-<script src="js/combat.js?v=37"></script>
+<script src="js/combat.js?v=38"></script>
 <script src="js/cover.js?v=1"></script>
-<script src="js/police.js?v=42"></script>
+<script src="js/police.js?v=43"></script>
 <script src="js/missions.js?v=40"></script>
-<script src="js/shops.js?v=36"></script>
+<script src="js/laboratory.js?v=6"></script>
+<script src="js/shops.js?v=37"></script>
 <script src="js/stage.js?v=36"></script>
 <script src="js/interiors.js?v=37"></script>
 <script src="js/life.js?v=36"></script>
@@ -194,7 +239,7 @@ canvas{display:block}
 <script src="js/buses.js?v=42"></script>
 <script src="js/busstop.js?v=36"></script>
 <script src="js/sea.js?v=40"></script>
-<script src="js/farm.js?v=36"></script>
+<script src="js/farm.js?v=37"></script>
 <script src="js/life2.js?v=37"></script>
 <script src="js/realism.js?v=36"></script>
 <script src="js/workshop.js?v=36"></script>
@@ -203,7 +248,7 @@ canvas{display:block}
 <script src="js/ladeira.js?v=38"></script>
 <script src="js/bandits.js?v=36"></script>
 <script src="js/gunmen.js?v=1"></script>
-<script src="js/admin.js?v=36"></script>
+<script src="js/admin.js?v=37"></script>
 <script src="js/opening.js?v=40"></script>
 <script src="js/watch.js?v=36"></script>
 <script src="js/bigmap.js?v=39"></script>
@@ -214,6 +259,10 @@ canvas{display:block}
 <script src="js/bus230.js?v=42"></script>
 <script src="js/ruas.js?v=41"></script>
 <script src="js/tracado.js?v=41"></script>
-<script src="js/main.js?v=41"></script>
+<script src="js/laboratory-map.js?v=3"></script>
+<script src="js/laboratory-panel.js?v=3"></script>
+<script src="js/laboratory-trials.js?v=1"></script>
+<script src="js/laboratory-telemetry.js?v=1"></script>
+<script src="js/main.js?v=43"></script>
 </body>
 </html>

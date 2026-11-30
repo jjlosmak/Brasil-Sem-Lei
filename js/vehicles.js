@@ -251,6 +251,11 @@ function separarCarro(v,dx,dz){
   if(usesTrafficLanes(v)&&!trafficCanMove(v,x,z,v.heading))return;
   v.pos.x=x;v.pos.z=z;
 }
+function tireDustOffset(v){
+  return v.parts.moto
+    ? {rear:v.parts.wheels[1].pv.position.z, side:v.parts.wheels[1].pv.position.x}
+    : {rear:v.parts.L/2-0.6, side:Math.random()<.5?1:-1};
+}
 function updateVehicles(dt){
   for(const v of vehicles){
     if(v.mode==='civ')aiCiv(v,dt);else if(v.mode==='chase')aiChase(v,dt);else if(v.mode==='parked')driveCar(v,0,0,true,dt);else if(v.mode==='wreck')v.speed=0;else if(v.mode==='route')aiRoute(v,dt);else if(v.mode==='hunt'){aiChase(v,dt);if(v.burn<=0&&v.driver){const tg=worldFocus(),hd=Math.hypot(tg.x-v.pos.x,tg.z-v.pos.z);if(hd<32)policeShoot(v,tg,hd,dt);}}
@@ -281,7 +286,11 @@ function updateVehicles(dt){
       const idt=1/Math.max(dt,1e-3),acc=(v.speed-v.prevSpeed)*idt,yr=wrapAng(v.heading-v.prevHeading)*idt,kk=Math.min(1,dt*6);
       v.pitch=lerp(v.pitch,clamp(acc*0.006,-0.07,0.07),kk);v.roll=lerp(v.roll,clamp(-yr*v.speed*0.006,-0.09,0.09),kk);
       v.parts.bg.rotation.x=v.pitch;v.parts.bg.rotation.z=v.roll;
-      v.parts.wheels.forEach((w,i)=>{w.w.rotation.x-=v.speed*dt/0.38;if(i<2)w.pv.rotation.y=v.steer*0.45;});}
+      v.parts.wheels.forEach((w,i)=>{
+        w.w.rotation.x-=v.speed*dt/(w.radius||0.38);
+        const steerRatio=w.steerRatio??(i<2?1:0);
+        w.pv.rotation.y=v.steer*0.45*steerRatio;
+      });}
     v.prevSpeed=v.speed;v.prevHeading=v.heading;v.mesh.rotation.y=v.heading;
     if(v.burn>0){v.burn-=dt;v.parts.hood.getWorldPosition(V1);
       if(Math.random()<0.7)spawnFx(Math.random()<.5?'fire':'fire2',V1.x+(Math.random()-0.5),V1.y,V1.z+(Math.random()-0.5),0,2+Math.random()*2,0,0.5,0.35,0.5,-1);
@@ -290,10 +299,16 @@ function updateVehicles(dt){
     else if(!v.dead&&v.hp<v.maxHp*0.4){v.smokeT-=dt;if(v.smokeT<=0){v.smokeT=v.hp<v.maxHp*0.2?0.08:0.2;v.parts.hood.getWorldPosition(V1);smokePuff(V1.x,V1.y,V1.z,0.3);}}
     if(v.dead){v.deadT+=dt;if(v.deadT<15&&Math.random()<0.12)smokePuff(v.pos.x,1.2,v.pos.z,0.6);}
     if(v===player.car){
-      if(keys.Space&&sp>9&&Math.random()<0.6){const o=v.parts.L/2-0.6,s=Math.random()<.5?1:-1;spawnFx('dust',v.pos.x+Math.sin(v.heading)*o+Math.cos(v.heading)*s,0.3,v.pos.z+Math.cos(v.heading)*o-Math.sin(v.heading)*s,(Math.random()-0.5),0.8,(Math.random()-0.5),0.8,0.4,1,-0.1);}
+      if(keys.Space&&sp>9&&Math.random()<0.6){
+        const {rear,side}=tireDustOffset(v);
+        const x=v.pos.x+Math.sin(v.heading)*rear+Math.cos(v.heading)*side;
+        const z=v.pos.z+Math.cos(v.heading)*rear-Math.sin(v.heading)*side;
+        const spread=v.parts.moto?0.25:1;
+        spawnFx('dust',x,groundY(x,z)+0.3,z,(Math.random()-0.5)*spread,0.8,(Math.random()-0.5)*spread,0.8,v.parts.moto?0.24:0.4,1,-0.1);
+      }
       if(v.boosting){v.parts.exhaust.getWorldPosition(V1);for(let i=0;i<2;i++)spawnFx(Math.random()<.5?'fire':'nitro',V1.x,V1.y,V1.z,Math.sin(v.heading)*6+(Math.random()-0.5),0.3,Math.cos(v.heading)*6+(Math.random()-0.5),0.18,0.3,0.1,0);}}}
   for(let i=vehicles.length-1;i>=0;i--){const v=vehicles[i];
     const abandoned=v.towAt&&T>=v.towAt&&v.mode==='parked'&&!v.driver&&!v.owned&&v!==myCar;
     if(abandoned?focusDist(v.pos.x,v.pos.z)>65:v.dead&&v.deadT>40&&focusDist(v.pos.x,v.pos.z)>45){removeVehicle(v);
-    if(vehicles.filter(o=>o.mode==='civ').length<22)spawnOnRoad('civ',Math.random()<.2?'taxi':'sedan',60);}}
+    if(!labMode&&vehicles.filter(o=>o.mode==='civ').length<22)spawnOnRoad('civ',Math.random()<.2?'taxi':'sedan',60);}}
   const fl=Math.floor(T*6)%2===0;MAT_RED.emissiveIntensity=fl?1.6:0.1;MAT_BLUE.emissiveIntensity=fl?0.1:1.6;}

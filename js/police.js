@@ -4,7 +4,7 @@
 const STAR_TIME=[0,45,60,75,95];
 let policeAlertUntil=0,crimeAmnestyUntil=0;
 let polTimer=0,patrolT=5,evT=40,ev=null;
-function crime(sev,text){if(T<crimeAmnestyUntil)return;if(crimeCD>0&&wanted>0)return;crimeCD=1.0;
+function crime(sev,text){if(labMode||T<crimeAmnestyUntil)return;if(crimeCD>0&&wanted>0)return;crimeCD=1.0;
   if(wanted===0){wanted=1;heat=0;evade=-8;showMsg('🚨 '+(text||'Crime!')+' Procurado ★');beep(660,0.1,'square',0.08);}
   else{heat+=sev*5;evade=Math.min(evade,0);if(text)showMsg('🚨 '+text);}}
 function spawnPoliceFar(minD,mode){if(curMap!=='porto')return spawnPoliceMap(minD,mode);const f=worldFocus();const far=NODES.map((n,i)=>({i,d:Math.hypot(n.x-f.x,n.z-f.z)})).filter(o=>o.d>minD&&o.d<minD+110);

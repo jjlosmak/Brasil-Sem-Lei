@@ -5,7 +5,8 @@
   "scripts": {
     "test": "node tests/player-feedback.cjs",
     "test:visual": "node tests/player-feedback.cjs --screenshots",
-    "test:cinematics": "node tests/cinematics.cjs"
+    "test:cinematics": "node tests/cinematics.cjs",
+    "test:laboratory": "node tests/player-feedback.cjs --laboratory"
   },
   "devDependencies": {
     "playwright": "1.65.1",

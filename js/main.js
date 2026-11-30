@@ -131,7 +131,13 @@ function updateCamera(dt){
   if(!camInit||smF.distanceTo(f)>15){smF.copy(f);camInit=true;}
   const kxz=1-Math.exp(-dt*(inCar?9:16)),ky=1-Math.exp(-dt*(inCar?6:9));smF.x+=(f.x-smF.x)*kxz;smF.z+=(f.z-smF.z)*kxz;smF.y+=(f.y-smF.y)*ky;
   aimBlend=lerp(aimBlend,aiming?1:0,Math.min(1,dt*10));
-  const dist=inCar?8.5+Math.min(3,Math.abs(player.car.speed)*0.08):lerp(indoor?3.5:4.3,indoor?2.6:3.1,aimBlend);
+  let carDistance=8.5;
+  if(labMode&&inCar){
+    const {L,trailer}=player.car.parts;
+    const rear=trailer?trailer.position.z+trailer.userData.len:L/2;
+    carDistance=Math.max(carDistance,rear+6);
+  }
+  const dist=inCar?carDistance+Math.min(3,Math.abs(player.car.speed)*0.08):lerp(indoor?3.5:4.3,indoor?2.6:3.1,aimBlend);
   tgtV.set(smF.x,smF.y+(inCar?1.7:1.6),smF.z);if(!inCar){const sh=lerp(0.45,1.05,aimBlend);tgtV.x+=Math.cos(camYaw)*sh;tgtV.z+=-Math.sin(camYaw)*sh;}
   tmpV.set(Math.sin(camYaw)*Math.cos(camPitch),Math.sin(camPitch),Math.cos(camYaw)*Math.cos(camPitch));
   camRay.set(tgtV,tmpV);camRay.far=dist;const hits=camRay.intersectObjects(solid,false);const d=hits.length?Math.max(0.6,hits[0].distance-0.3):dist;
@@ -282,7 +288,7 @@ let carCamInt=false;$('btnCam').addEventListener('click',e=>{e.stopPropagation()
 try{if(localStorage.getItem('bc_gfx')==='1')setGfx(true);}catch(e){}
 
 // ---------- início ----------
-function startGame(cont){if(started)return;$('title').classList.add('hide');setTimeout(()=>{$('title').style.display='none';},900);if(!AC)initAudio();started=true;
+function startGame(cont){if(labMode||started)return;$('title').classList.add('hide');setTimeout(()=>{$('title').style.display='none';},900);if(!AC)initAudio();started=true;
   if(cont){const d=readSave();if(d){applySave(d);if(story>=5&&npcEnt.dante){removePed(npcEnt.dante);delete npcEnt.dante;}}respawnHome();requestLock();showMsg('Bem-vindo de volta, Lucas!');}
   else{ST=JSON.parse(JSON.stringify(ST0));LIFE=JSON.parse(JSON.stringify(LIFE0));story=0;player.pos.set(MAPS.porto.rodov.x,0.15,MAPS.porto.rodov.z);tod=17.6;}}
 function init(){
@@ -303,7 +309,7 @@ function init(){
   addPickup('health',{x:152,z:-60});addPickup('health',{x:-73.6,z:17.6});addPickup('health',{x:17.6,z:73.6});addPickup('health',{x:56,z:-38.4});
   respawnHome();updateEnv();
   if(readSave())$('btnCont').style.display='inline-block';
-  $('btnNew').onclick=()=>startGame(false);$('btnCont').onclick=()=>startGame(true);$('loading').style.display='none';$('titleBtns').style.display='flex';}
+  $('btnNew').onclick=()=>startGame(false);$('btnCont').onclick=()=>startGame(true);$('btnLab').onclick=()=>navigateLaboratory(true);$('loading').style.display='none';$('titleBtns').style.display='flex';}
 function step(dt){updateInteriors(dt);updateMaps(dt);updateTrafficLights(dt);updatePlayer(dt);updateVehicles(dt);updatePeds(dt);updateProps(dt);updateGrenades(dt);updatePickups(dt);updateWanted(dt);if(typeof updateCops==='function')updateCops(dt);if(typeof updatePhone==='function')updatePhone(dt);if(typeof updateDealers==='function')updateDealers(dt);updateMission(dt);updateStory(dt);updatePSub(dt);updateCarsExtra(dt);updateHeavyExtra(dt);updateLife(dt);updateNPCs();updateFX(dt);}
 let last=performance.now();
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(0.05,(now-last)/1000);last=now;T+=dt;
@@ -317,7 +323,8 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(0.05,(now-last)
   TEX.water.offset.x+=dt*0.004;TEX.water.offset.y+=dt*0.002;clouds.forEach(c=>{c.position.x+=dt*2.5;if(c.position.x>850)c.position.x=-750;});
   boat.position.z-=dt*3;if(boat.position.z<-340)boat.position.z=300;
   if(stage.active){updateStage(dt);renderer.render(stage.scene,stage.cam);}else renderizarMundo(renderCam);drawMinimap();}
-init();requestAnimationFrame(loop);
+if(labMode){initLaboratory();requestAnimationFrame(loopLaboratory);}
+else{init();requestAnimationFrame(loop);}
 function tick(n){for(let i=0;i<n;i++){const dt=1/60;T+=dt;step(dt);updateDialog(dt);if(uiMode==='cutscene')updateCutscene(dt);else updateCamera(dt);}placeSky();glowT=0;updateLampGlow(0.016);const renderCam=atualizarCameraTraçada();updateHUD(0.016);renderizarMundo(renderCam);}
 window.__game={tick,get player(){return player;},vehicles,peds,props,keys,startGame,interact,attack,giveWeapon,selectWeapon,openShop,closeShop,talkTo,STORY,SIDE,startMission,endCutscene,advanceCutscene,dialogAdvance,closeDialog,get cut(){return cut;},
   explode,damageCar,setWeather(i){setWeather(i,true);updateWeather(0.016,false);updateEnv();},setTime(h){tod=h;updateEnv();},get uiMode(){return uiMode;},get mission(){return mission;},

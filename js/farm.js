@@ -82,8 +82,8 @@ Object.assign(CATALOG,{trator:{maker:'bravus',model:'Lavoura 75',cat:'Trator',pr
   colheitadeira:{maker:'bravus',model:'Safra 5000',cat:'Colheitadeira',price:0,speed:7,accel:0.45,mass:9000,seats:1,drive:'truck',diesel:true},
   basculante:{maker:'titan',model:'Caçamba 24',cat:'Caminhão basculante',price:0,speed:21,accel:0.45,mass:11000,seats:2,drive:'truck',diesel:true}});
 BASE_SPEED.trator=9;BASE_SPEED.colheitadeira=7;BASE_SPEED.basculante=21;
-function farmWheel(g,wheels,x,y,z,R,tw,rim,steer){const pv=new THREE.Group();pv.position.set(x,y,z);g.add(pv);const t=new THREE.Mesh(new THREE.CylinderGeometry(R,R,tw,12).rotateZ(Math.PI/2),[TREAD_MAT,SIDEWALL_MAT,SIDEWALL_MAT]);t.castShadow=true;pv.add(t);
-  const pl=new THREE.Mesh(new THREE.PlaneGeometry(R*1.3,R*1.3).rotateY(x>0?Math.PI/2:-Math.PI/2),rimMat('offroad',rim));pl.position.x=(x>0?1:-1)*(tw/2+0.005);t.add(pl);wheels.push({pv,w:t,steer});}
+function farmWheel(g,wheels,x,y,z,R,tw,rim,steerRatio=0){const pv=new THREE.Group();pv.position.set(x,y,z);g.add(pv);const t=new THREE.Mesh(new THREE.CylinderGeometry(R,R,tw,12).rotateZ(Math.PI/2),[TREAD_MAT,SIDEWALL_MAT,SIDEWALL_MAT]);t.castShadow=true;pv.add(t);
+  const pl=new THREE.Mesh(new THREE.PlaneGeometry(R*1.3,R*1.3).rotateY(x>0?Math.PI/2:-Math.PI/2),rimMat('offroad',rim));pl.position.x=(x>0?1:-1)*(tw/2+0.005);t.add(pl);wheels.push({pv,w:t,radius:R,steerRatio});}
 function makeFarmMachine(type,color){const g=new THREE.Group(),bg=new THREE.Group(),det=new THREE.Group();g.add(bg);bg.add(det);const bodyMeshes=[],wheels=[];
   const add=(w,h,d,m,x,y,z,par,cast)=>{const me=new THREE.Mesh(G(+w.toFixed(3),+h.toFixed(3),+d.toFixed(3)),m);me.position.set(x,y,z);me.castShadow=cast!==false;(par||bg).add(me);return me;};
   const plane=(w,h,m,x,y,z,ry,par)=>{const me=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);me.position.set(x,y,z);me.rotation.y=ry||0;(par||det).add(me);return me;};
@@ -92,7 +92,7 @@ function makeFarmMachine(type,color){const g=new THREE.Group(),bg=new THREE.Grou
     for(const s of[-1,1]){const hl=plane(0.22,0.14,lightMat('h','round'),s*0.3,1.35,-1.66,Math.PI);}add(0.12,1.0,0.12,M(0x333333),0.3,1.9,-1.1);add(0.9,0.5,0.7,M(0x2a2a2a),0,1.0,0.65);add(0.5,0.12,0.5,SEAT,0,1.35,0.75);add(0.5,0.5,0.12,SEAT,0,1.62,1.0);
     for(const s of[-1,1]){add(0.08,1.5,0.08,M(0x222222),s*0.65,2.05,1.15);add(0.08,1.5,0.08,M(0x222222),s*0.65,2.05,0.1);}add(1.5,0.08,1.25,yl,0,2.82,0.62);
     sw=new THREE.Group();sw.position.set(0,1.75,0.2);sw.rotation.x=-0.6;det.add(sw);sw.add(new THREE.Mesh(wheelTorus,TRIM));add(1.1,0.1,0.2,M(0x555555),0,0.55,1.45);
-    farmWheel(g,wheels,-0.72,0.42,-1.15,0.42,0.3,0xf2c230,true);farmWheel(g,wheels,0.72,0.42,-1.15,0.42,0.3,0xf2c230,true);farmWheel(g,wheels,-0.78,0.78,0.6,0.78,0.48,0xf2c230);farmWheel(g,wheels,0.78,0.78,0.6,0.78,0.48,0xf2c230);
+    farmWheel(g,wheels,-0.72,0.42,-1.15,0.42,0.3,0xf2c230,1);farmWheel(g,wheels,0.72,0.42,-1.15,0.42,0.3,0xf2c230,1);farmWheel(g,wheels,-0.78,0.78,0.6,0.78,0.48,0xf2c230);farmWheel(g,wheels,0.78,0.78,0.6,0.78,0.48,0xf2c230);
     L=3.6;seat={x:0,y:1.7,z:0.75};top=2.8;}
   else if(type==='colheitadeira'){const body=M(0x3a8a3a,'paint'),yl=M(0xf2c230,'paint');bodyMeshes.push(add(2.6,2.2,5.2,body,0,2.2,0.6));add(2.2,1.2,2.4,body,0,3.8,1.6);add(2.4,0.15,5.4,yl,0,1.15,0.6);
     add(2.0,1.5,1.6,M(0x2a2a2a),0,3.7,-1.2);add(2.02,1.1,1.62,GLASS_MAT,0,3.85,-1.22);add(2.3,0.12,1.9,body,0,4.5,-1.15);add(0.3,0.3,3.6,yl,1.6,4.2,1.8).rotation.y=0.25;
@@ -100,8 +100,7 @@ function makeFarmMachine(type,color){const g=new THREE.Group(),bg=new THREE.Grou
     reel=new THREE.Group();reel.position.set(0,1.45,-3.2);det.add(reel);for(let i=0;i<5;i++){const a=i/5*Math.PI*2;add(4.3,0.06,0.06,M(0xd62828),0,Math.sin(a)*0.45,Math.cos(a)*0.45,reel);}add(4.4,0.08,0.08,M(0x555555),0,0,0,reel);
     for(let x=-2;x<=2;x+=0.4)add(0.06,0.1,0.4,M(0x9aa0a6),x,0.55,-3.55);for(const s of[-1,1]){const hl=plane(0.3,0.16,lightMat('h','rect'),s*0.7,3.2,-2.01,Math.PI);}
     sw=new THREE.Group();sw.position.set(-0.3,3.45,-1.5);sw.rotation.x=-0.8;det.add(sw);sw.add(new THREE.Mesh(wheelTorus,TRIM));add(0.5,0.6,0.15,SEAT,-0.3,3.3,-0.75);
-    farmWheel(g,wheels,-1.25,0.9,-1.0,0.9,0.6,0xf2c230,true);farmWheel(g,wheels,1.25,0.9,-1.0,0.9,0.6,0xf2c230,true);farmWheel(g,wheels,-1.15,0.55,2.4,0.55,0.4,0xf2c230);farmWheel(g,wheels,1.15,0.55,2.4,0.55,0.4,0xf2c230);
-    for(let i=0;i<2;i++)wheels.push(wheels.shift());   // as rodas de trás é que esterçam na colheitadeira: ficam nos índices 0 e 1
+    farmWheel(g,wheels,-1.25,0.9,-1.0,0.9,0.6,0xf2c230);farmWheel(g,wheels,1.25,0.9,-1.0,0.9,0.6,0xf2c230);farmWheel(g,wheels,-1.15,0.55,2.4,0.55,0.4,0xf2c230,-1);farmWheel(g,wheels,1.15,0.55,2.4,0.55,0.4,0xf2c230,-1);
     L=7.2;seat={x:-0.3,y:3.6,z:-0.95};top=4.4;}
   else{const body=M(color||0xe67e22,'paint');L=7.4;const f=-L/2;bodyMeshes.push(add(2.4,1.25,2.1,body,0,1.3,f+1.05));add(2.36,1.1,1.8,body,0,2.45,f+1.2);const ws=add(2.2,0.85,0.05,GLASS_MAT,0,2.45,f+0.31);ws.rotation.x=0.1;
     for(const s of[-1,1]){add(0.04,0.7,0.9,GLASS_MAT,s*1.19,2.45,f+0.9);add(0.14,0.34,0.06,TRIM,s*1.38,2.3,f+0.35);}plane(1.4,0.55,grilleMat('big'),0,1.2,f-0.006,Math.PI);
@@ -110,7 +109,7 @@ function makeFarmMachine(type,color){const g=new THREE.Group(),bg=new THREE.Grou
     bed=new THREE.Group();bed.position.set(0,1.0,L/2-0.2);bg.add(bed);const bm=M(0x7f8c8d,'paint');add(2.4,0.15,4.9,bm,0,0,-2.45,bed);for(const s of[-1,1])add(0.12,1.1,4.9,bm,s*1.14,0.6,-2.45,bed);add(2.4,1.1,0.12,bm,0,0.6,-4.85,bed);add(2.4,1.0,0.1,bm,0,0.55,-0.06,bed);
     load=add(2.1,0.8,4.6,M(0xd8b860,'terra'),0,0.5,-2.45,bed);load.visible=false;for(const s of[-1,1])plane(0.3,0.42,lightMat('t','tall'),s*1.0,1.0,L/2+0.01,0);
     sw=new THREE.Group();sw.position.set(-0.55,2.15,f+0.65);sw.rotation.x=-0.9;det.add(sw);const r=new THREE.Mesh(wheelTorus,TRIM);r.scale.setScalar(1.4);sw.add(r);add(0.5,0.6,0.15,SEAT,-0.55,2.05,f+1.4);
-    farmWheel(g,wheels,-1.0,0.5,f+1.1,0.5,0.32,0xd0d4d8,true);farmWheel(g,wheels,1.0,0.5,f+1.1,0.5,0.32,0xd0d4d8,true);farmWheel(g,wheels,-1.0,0.5,L/2-1.3,0.5,0.5,0xd0d4d8);farmWheel(g,wheels,1.0,0.5,L/2-1.3,0.5,0.5,0xd0d4d8);
+    farmWheel(g,wheels,-1.0,0.5,f+1.1,0.5,0.32,0xd0d4d8,1);farmWheel(g,wheels,1.0,0.5,f+1.1,0.5,0.32,0xd0d4d8,1);farmWheel(g,wheels,-1.0,0.5,L/2-1.3,0.5,0.5,0xd0d4d8);farmWheel(g,wheels,1.0,0.5,L/2-1.3,0.5,0.5,0xd0d4d8);
     seat={x:-0.55,y:2.3,z:f+1.25};top=3.0;}
   const parts=baseParts(g,bg,det,L);parts.hood.position.set(0,top*0.6,-L/2+0.6);parts.exhaust.position.set(0.3,top*0.8,-L/4);
   return Object.assign(parts,{group:g,bg,det,wheels,L,bodyMeshes,door:null,steerW:sw,trailer:null,trailerYaw:0,seat,heavy:true,top,bed,load,reel,farm:true});}

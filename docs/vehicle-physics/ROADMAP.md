@@ -13,13 +13,13 @@ Critérios de saída:
 
 ## Marco 01 — laboratório permanente
 
-Não iniciado. Subentregas propostas:
+Subentregas:
 
-1. `01A — isolamento`: modo `labMode`, acesso pelo menu, sem campanha/autosave, retorno seguro.
-2. `01B — mapa`: setores A–H funcionais e setor I apenas reservado.
-3. `01C — painel`: catálogo, spawn, reparo, reset, clima, horário, trânsito e pontos de teste.
-4. `01D — telemetria`: valores existentes e “Indisponível” para física futura; exportação JSON/CSV local.
-5. `01E — validação`: testes de isolamento, retorno, operações do painel, desempenho e aprovação visual.
+1. `01A — isolamento`: implementado localmente. O menu abre uma sessão em um documento novo com pista provisória e um Besouro. A sessão tem seu próprio ciclo de atualização e descarta o estado ao voltar ao menu.
+2. `01B — mapa`: setores A–H com cenários básicos e setor I reservado. O usuário validou a versão com troca de cenário na mesma página.
+3. `01C — painel`: catálogo terrestre, geração e remoção de extras, reparo, bateria, nitro, horário, clima, trânsito no setor H e reinício no ponto do setor. A física nova fica indisponível até o Marco 02. Validação pelo usuário pendente.
+4. `01D — telemetria`: painel opcional validado pelo usuário, com gravação local de até 6.000 amostras e download JSON/CSV. Campos que a física atual não calcula aparecem como indisponíveis.
+5. `01E — validação`: suite do laboratório, verificação dos 36 modelos e regressão geral executadas. Setor A mede tempos de aceleração e setor B mede distância de frenagem. Falta aprovação final do usuário.
 
 Decisões:
 
@@ -43,3 +43,5 @@ Critérios objetivos:
 ## Marcos 02–10
 
 Seguir os pesos e a ordem de `PROGRESS.md`. O Marco 02 deve começar somente após o laboratório aprovado e preservar `driveCar` por adaptador, inicialmente para Besouro, Lumen e ônibus urbano.
+
+No Marco 05, reproduzir no setor E a observação do diretor sobre o carro colado ao piso em alta velocidade. A suspensão atual converge continuamente para a altura amostrada pelas rodas. Validar perda breve de contato quando a velocidade e o perfil da crista justificarem, seguida de aterrissagem amortecida. Em baixa velocidade, manter contato contínuo e evitar saltos artificiais em desníveis pequenos.

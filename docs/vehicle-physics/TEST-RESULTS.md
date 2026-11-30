@@ -42,3 +42,38 @@ Como nenhum código foi alterado antes dessas execuções, as falhas compõem a 
 ## Lacunas
 
 Ainda faltam testes dedicados de aceleração, frenagem, raio de curva, velocidade lateral, yaw, estabilidade numérica, 30/60/120 FPS, alternância de física e isolamento do laboratório. Não houve teste manual na máquina física do usuário nem medição representativa no Intel HD 630.
+
+## Validação do Marco 01A
+
+- `BROWSER_PATH=/usr/bin/chromium npm run test:laboratory` passou. Duas sessões confirmaram direção, bloqueio dos atalhos da campanha, retorno ao menu e integridade byte a byte do save de teste.
+- `BROWSER_PATH=/usr/bin/chromium npm run test:cinematics` passou em 8 de 8 cenários.
+- A captura no ambiente gerenciado mostra o Besouro, a pista e o controle de saída. Validação manual e desempenho no hardware do usuário seguem pendentes.
+
+## Validação do Marco 01B
+
+- `BROWSER_PATH=/usr/bin/chromium npm run test:laboratory` passou. Checou a seleção de A–I, piso molhado e de terra, altura da rampa, presença de obstáculos, movimento do NPC de trânsito, direção, retorno ao menu e integridade do save de teste.
+- A validação manual dos traçados e manobras no hardware alvo permanece pendente.
+
+## Validação do Marco 01C
+
+- O teste do laboratório passou em Chromium com seleção do Lumen, reparo, bateria, ativação de nitro, criação e remoção de extras, horário, chuva, reposição do alvo, ajuste de trânsito, reinício e preservação do save.
+- A suíte de cinemática passou em 8 de 8 cenários. O HTML independente abriu o painel e selecionou o ônibus no setor F sem requisições externas.
+
+## Retorno do teste de direção
+
+- O teste do laboratório passou com esterço e rolagem em ré do Caçamba 24, do trator e da colheitadeira. As quatro motos passaram na verificação de direção dianteira, inclinação e proximidade das mãos ao guidão em curva.
+- A captura lateral do modelo CG no HTML jogável foi conferida em Chromium. A sensação de condução permanece para validação no PC do usuário.
+
+## Validação do Marco 01D
+
+- A suíte do laboratório passou em Chromium. Conferiu o emissor de poeira na roda traseira das quatro motos, a gravação em movimento e os downloads JSON e CSV. O HTML independente também gerou ambos os arquivos sem requisições externas.
+- JSON v1 usa `null` para dados indisponíveis. CSV usa campos vazios e codifica listas de rodas como JSON dentro da célula. O painel lê o deslocamento visual das rodas e estima aceleração e giro pela diferença entre amostras. O tempo de física cobre as atualizações do jogador e dos veículos.
+- A gravação é opcional, fica em memória durante a sessão e não grava no save nem envia dados a um servidor.
+
+## Validação integrada do Marco 01E
+
+- Em Chromium headless, a suíte do laboratório passou. Verificou seleção dos setores, painel, motos e máquinas, downloads, testes de aceleração e frenagem e isolamento do save.
+- Os 36 modelos do catálogo terrestre foram substituídos e simulados por um passo no laboratório. Todos mantiveram o tipo correto e posição finita.
+- A suíte geral teve 251 de 263 aprovações e zero erros de página. As 12 falhas observadas já constavam na referência do Marco 00. As falhas intermitentes de Linha 230 e do fluxo VaiJá não apareceram nesta rodada.
+- No HTML jogável com o Lumen, a pista A registrou 0–60 em 0,97 s e 0–100 em 2,31 s, medidos no tempo da simulação. No teste controlado a 54 km/h, a pista B registrou 4,3 m no seco, 5,1 m no molhado e 6,3 m com freio de mão no molhado. A medição termina ao cruzar 0,5 m/s. São referências da física atual.
+- A aprovação final e medições de desempenho no hardware do usuário continuam pendentes.

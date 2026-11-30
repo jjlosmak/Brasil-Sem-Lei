@@ -44,5 +44,5 @@ function admTick(){if(ADM.god){player.hp=100;if(player.car&&player.car.hp<player
   if(ADM.ammo)WEAPONS.forEach((w,i)=>{if(!player.owned[i])return;if(w.clipSize)player.clip[i]=w.clipSize;player.ammo[i]=Math.max(player.ammo[i],99);});
   if(ADM.money&&money<999999)money=999999;if(ADM.nocops&&wanted>0){wanted=0;heat=0;if(typeof clearPursuit==='function')clearPursuit();}}
 addEventListener('keydown',e=>{if(e.code==='F9'){e.preventDefault();admToggle();}else if(e.code==='Escape'&&uiMode==='adm')admClose();});
-addEventListener('DOMContentLoaded',()=>{admBuild();const dp=damagePlayer;damagePlayer=function(n){if(ADM.god)return;return dp.apply(this,arguments);};
+addEventListener('DOMContentLoaded',()=>{if(labMode)return;admBuild();const dp=damagePlayer;damagePlayer=function(n){if(ADM.god)return;return dp.apply(this,arguments);};
   const up=updatePhone;updatePhone=function(dt){admTick();return up.apply(this,arguments);};});
