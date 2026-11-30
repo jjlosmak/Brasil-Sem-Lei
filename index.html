@@ -185,7 +185,9 @@ canvas{display:block}
       <div><label for="labTrafficCount">Carros no cruzamento (setor H)</label> <select id="labTrafficCount">
         <option value="0">0</option><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option>
       </select></div>
-      <div><label for="labPhysics">Física</label> <select id="labPhysics" disabled><option>Atual</option><option>Nova · indisponível</option></select></div>
+      <div><label for="labPhysics">Física</label> <select id="labPhysics">
+        <option value="legacy">Atual</option><option value="v2">Nova · experimental</option>
+      </select></div>
       <div><button id="labReset">Reiniciar teste</button><button id="labRestore">Restaurar obstáculos</button></div>
       <output id="labStatus" role="status"></output>
     </div>
@@ -218,7 +220,7 @@ canvas{display:block}
 <script src="js/cover.js?v=1"></script>
 <script src="js/police.js?v=43"></script>
 <script src="js/missions.js?v=40"></script>
-<script src="js/laboratory.js?v=6"></script>
+<script src="js/laboratory.js?v=7"></script>
 <script src="js/shops.js?v=37"></script>
 <script src="js/stage.js?v=36"></script>
 <script src="js/interiors.js?v=37"></script>
@@ -260,9 +262,10 @@ canvas{display:block}
 <script src="js/ruas.js?v=41"></script>
 <script src="js/tracado.js?v=41"></script>
 <script src="js/laboratory-map.js?v=3"></script>
-<script src="js/laboratory-panel.js?v=3"></script>
+<script src="js/laboratory-panel.js?v=4"></script>
 <script src="js/laboratory-trials.js?v=1"></script>
-<script src="js/laboratory-telemetry.js?v=1"></script>
+<script src="js/laboratory-telemetry.js?v=2"></script>
+<script src="js/vehicle-physics-v2.js?v=1"></script>
 <script src="js/main.js?v=43"></script>
 </body>
 </html>

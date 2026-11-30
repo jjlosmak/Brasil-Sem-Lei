@@ -12,7 +12,8 @@ if (labMode) {
     if (!started || !drivingKeys.has(event.code)) return;
     const down = event.type === 'keydown';
     const isControl = event.target instanceof HTMLElement
-      && event.target.matches('select, button, summary');
+      && (event.target.matches('select, button')
+        || (event.code === 'Space' && event.target.matches('summary')));
     if (down && isControl) return;
     keys[event.code] = down;
     if (!isControl) event.preventDefault();

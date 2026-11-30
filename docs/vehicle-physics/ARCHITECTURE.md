@@ -80,3 +80,9 @@ A suspensão amostra as rodas e reage ao terreno, mas não modela distribuição
 4. Dependência da ordem dos scripts globais.
 5. Resultados diferentes por FPS e multiplicadores por quadro nos ônibus.
 6. Projeção visual de `tracado.js` diferente das coordenadas físicas.
+
+## Núcleo experimental do Marco 02
+
+`vehicle-physics-v2.js` usa duas rodas equivalentes por eixo para calcular forças laterais e momento de rotação, com transição cinemática em baixa velocidade. Mantém velocidade longitudinal, lateral e angular independentes. O passo é de 1/120 s, limitado a seis subpassos por quadro. Perfis são calculados uma vez e o estado é reaproveitado sem criar objetos em cada subpasso.
+
+O adaptador preserva a assinatura `driveCar`. Só seleciona o núcleo novo para o veículo pilotado no laboratório, com opção explícita e tipo compatível. Reposicionamentos reinicializam o estado, e reduções externas de velocidade por contato reduzem a velocidade lateral associada. Colisão, suspensão vertical e danos ainda são processados pelas rotinas existentes. Motor, transmissão, forças combinadas de aderência e suspensão dinâmica pertencem a etapas posteriores.

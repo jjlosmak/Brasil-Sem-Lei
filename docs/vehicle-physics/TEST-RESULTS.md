@@ -77,3 +77,9 @@ Ainda faltam testes dedicados de aceleração, frenagem, raio de curva, velocida
 - A suíte geral teve 251 de 263 aprovações e zero erros de página. As 12 falhas observadas já constavam na referência do Marco 00. As falhas intermitentes de Linha 230 e do fluxo VaiJá não apareceram nesta rodada.
 - No HTML jogável com o Lumen, a pista A registrou 0–60 em 0,97 s e 0–100 em 2,31 s, medidos no tempo da simulação. No teste controlado a 54 km/h, a pista B registrou 4,3 m no seco, 5,1 m no molhado e 6,3 m com freio de mão no molhado. A medição termina ao cruzar 0,5 m/s. São referências da física atual.
 - A aprovação final e medições de desempenho no hardware do usuário continuam pendentes.
+
+## Marco 02
+
+- `npm run test:vehicle-physics-v2` passou nos três perfis. Cobriu deriva, parada, ré, alinhamento em reta, reposicionamento e entradas longas com baixa aderência. A trajetória do núcleo ficou dentro de 1 cm e 0,001 rad entre chamadas a 30, 60 e 120 FPS para o mesmo roteiro simulado.
+- O laboratório passou no Chromium com troca de física, curvas nos três perfis, retorno à física anterior e seleção de modelos incompatíveis. Cinemática passou em 8 de 8 cenários.
+- No Chromium gerenciado, 9 lotes alternados de 20.000 chamadas mediram medianas de aproximadamente 0,09 µs na rotina atual e 0,91 µs na nova, por chamada de direção de um Besouro, com entrada alternada e `dt=1/60`. O ensaio isolou a direção. FPS, GPU e hardware do usuário ainda precisam de medição.

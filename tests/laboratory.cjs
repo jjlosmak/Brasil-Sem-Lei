@@ -113,7 +113,7 @@ module.exports = async function testLaboratory(page, url) {
       assert.equal(await page.evaluate(() => vehicles.length), 1);
       await page.getByRole('button', {name: 'Reiniciar teste'}).click();
       assert(await page.evaluate(() => player.car.pos.z === 42 && player.car.type === 'ev' && wet > 0 && tod === 23));
-      assert(await page.getByLabel('Física').isDisabled());
+      assert(await page.getByLabel('Física').isEnabled());
       assert.equal(page.url(), originalUrl);
 
       await sector.selectOption('A');
@@ -216,6 +216,29 @@ module.exports = async function testLaboratory(page, url) {
         }, key);
         assert.match(braking, /Freio (convencional|de mão) · \d+\.\d+ km\/h · \d+\.\d+ m em \d+\.\d+ s/);
       }
+      await sector.selectOption('D');
+      const physics = page.getByLabel('Física', {exact: true});
+      await physics.selectOption('v2');
+      for (const type of ['fusca', 'ev', 'bus']) {
+        await model.selectOption(type);
+        await replace.click();
+        assert.equal(await physics.inputValue(), 'v2');
+        await page.evaluate(() => {
+          keys.KeyW = true;
+          keys.KeyA = true;
+          try { for (let i = 0; i < 150; i++) stepLaboratoryDriving(1/60); }
+          finally { keys.KeyW = keys.KeyA = false; }
+        });
+        assert(await page.evaluate(() => Math.abs(player.car.physicsV2.lateral) > 0.02));
+      }
+      await model.selectOption('moto');
+      await replace.click();
+      assert(await physics.isDisabled());
+      assert.equal(await physics.inputValue(), 'legacy');
+      await model.selectOption('ev');
+      await replace.click();
+      await physics.selectOption('legacy');
+      assert(await page.evaluate(() => player.car.physicsV2 === null));
     }
     await exit.click();
     await menuButton.waitFor();

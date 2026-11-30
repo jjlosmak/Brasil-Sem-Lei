@@ -47,6 +47,10 @@ function syncLaboratoryPanel() {
   $('labTrafficCount').disabled = !labTraffic;
   $('labRestore').disabled = !labObstacle;
   $('labCharge').disabled = !player.car?.ev;
+  const physics = $('labPhysics');
+  physics.disabled = !supportsVehicleV2(player.car?.type);
+  physics.value = laboratoryVehicleV2 && !physics.disabled ? 'v2' : 'legacy';
+  physics.title = physics.disabled ? 'Disponível no Besouro, Lumen e ônibus urbano.' : '';
 }
 
 function initLaboratoryPanel() {
@@ -103,6 +107,15 @@ function initLaboratoryPanel() {
   });
   bind('labWeather', 'change', applyLaboratoryWeather);
   bind('labTrafficCount', 'change', setLaboratoryTrafficCount);
+  bind('labPhysics', 'change', () => {
+    laboratoryVehicleV2 = $('labPhysics').value === 'v2';
+    if (player.car) {
+      player.car.physicsV2 = null;
+      player.car.turnRate = 0;
+    }
+    resetLaboratoryTrial();
+    return laboratoryVehicleV2 ? 'Física nova ativa neste veículo.' : 'Física atual ativa.';
+  });
   bind('labReset', 'click', () => {
     switchLaboratorySector($('labSector').value);
     return 'Teste reiniciado no ponto de partida.';

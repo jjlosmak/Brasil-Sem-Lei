@@ -21,8 +21,9 @@ function updateLaboratoryTelemetry(now, frameTime, physicsMs) {
   data.nextSample = now + 100;
 
   const car = player.car;
+  const v2 = laboratoryVehicleV2 ? car?.physicsV2 : null;
   const previous = data.previous;
-  const interval = previous?.car === car ? T - previous.time : 0;
+  const interval = previous?.car === car && previous.v2 === !!v2 ? T - previous.time : 0;
   const wheel = car?.parts.wheels.find((w, i) => (w.steerRatio ?? (i < 2 ? 1 : 0)) !== 0);
   const degrees = 180 / Math.PI;
   const speed = car?.speed;
@@ -30,20 +31,21 @@ function updateLaboratoryTelemetry(now, frameTime, physicsMs) {
     time_s: data.recording ? (now - data.startedAt) / 1000 : null,
     sector: $('labSector').value,
     vehicle: car?.type ?? null,
+    physics: v2 ? 'v2' : 'legacy',
     weather: WEATHERS[wIdx].name,
     hour: tod,
     surface: car ? ruaSurface(car.pos.x, car.pos.z) : null,
-    speed_kmh: car ? Math.abs(speed) * 3.6 : null,
+    speed_kmh: car ? (v2 ? Math.hypot(speed, v2.lateral) : Math.abs(speed)) * 3.6 : null,
     longitudinal_mps: speed ?? null,
-    lateral_mps: null,
+    lateral_mps: v2?.lateral ?? null,
     acceleration_mps2: interval > 0 && car ? (speed - previous.speed) / interval : null,
     steering_deg: wheel ? wheel.pv.rotation.y * degrees : null,
-    yaw_rate_deg_s: interval > 0 && car ? wrapAng(car.heading - previous.heading) / interval * degrees : null,
+    yaw_rate_deg_s: v2 ? v2.yaw * degrees : interval > 0 && car ? wrapAng(car.heading - previous.heading) / interval * degrees : null,
     drive_range: car ? (speed < -0.5 ? 'R' : Math.abs(speed) < 0.3 ? 'N' : 'D') : null,
     rpm: null,
     torque_nm: null,
-    grip: null,
-    slip_angle_deg: null,
+    grip: v2?.grip ?? null,
+    slip_angle_deg: v2 && Math.abs(speed) > 1 ? Math.atan2(v2.lateral, Math.abs(speed)) * degrees : null,
     wheel_contact_height_m: car?.roadWheels?.map(w => w.roadHeight ?? null) ?? null,
     suspension_offset_m: car?.roadWheels?.map(w => w.pv.position.y - w.roadRest) ?? null,
     axle_load_n: null,
@@ -51,7 +53,7 @@ function updateLaboratoryTelemetry(now, frameTime, physicsMs) {
     fps: data.frameSeconds > 0 ? data.frameCount / data.frameSeconds : null,
     physics_ms: data.frameCount > 0 ? data.physicsMs / data.frameCount : null,
   };
-  data.previous = {time: T, car, speed, heading: car?.heading};
+  data.previous = {time: T, car, speed, heading: car?.heading, v2: !!v2};
   data.frameCount = data.frameSeconds = data.physicsMs = 0;
 
   if ($('labTelemetry').open) showLaboratoryReadings(sample);
@@ -67,14 +69,17 @@ function showLaboratoryReadings(sample) {
   const format = (n, digits = 1) => Number.isFinite(n) ? n.toFixed(digits) : '—';
   const wheels = values => values?.map(n => format(n, 3)).join(' / ') || '—';
   $('labReadings').textContent = [
-    `${format(sample.speed_kmh)} km/h · ${sample.drive_range ?? '—'} · ${sample.surface ?? '—'}`,
-    `Longitudinal: ${format(sample.longitudinal_mps)} m/s · Lateral: indisponível`,
+    `${format(sample.speed_kmh)} km/h · ${sample.drive_range ?? '—'} · ${sample.physics === 'v2' ? 'Nova' : 'Atual'}`,
+    `Longitudinal: ${format(sample.longitudinal_mps)} m/s · Lateral: ${format(sample.lateral_mps)} m/s`,
     `Aceleração: ${format(sample.acceleration_mps2)} m/s²`,
     `Esterço: ${format(sample.steering_deg)}° · Giro: ${format(sample.yaw_rate_deg_s)}°/s`,
     `Piso sob as rodas: ${wheels(sample.wheel_contact_height_m)} m`,
     `Curso das rodas: ${wheels(sample.suspension_offset_m)} m`,
     `Dano: ${format(sample.damage_pct)}% · ${format(sample.fps, 0)} FPS · Física: ${format(sample.physics_ms, 2)} ms`,
-    'Marcha física, RPM, torque, aderência, deriva e carga dos eixos: indisponíveis.',
+    sample.physics === 'v2'
+      ? `Deriva: ${format(sample.slip_angle_deg)}° · Limite de aderência: ${format(sample.grip, 2)}`
+      : 'Deriva e limite de aderência: indisponíveis.',
+    'Marcha física, RPM, torque e carga dos eixos: indisponíveis.',
   ].join('\n');
 }
 
@@ -96,7 +101,7 @@ function downloadLaboratoryRecording(format) {
     return '"' + text.replace(/"/g, '""') + '"';
   };
   const content = format === 'json'
-    ? JSON.stringify({schema_version: 1, physics: 'legacy', samples: rows}, null, 2)
+    ? JSON.stringify({schema_version: 1, physics: rows.every(row => row.physics === rows[0].physics) ? rows[0].physics : 'mixed', samples: rows}, null, 2)
     : [keys.join(','), ...rows.map(row => keys.map(key => cell(row[key])).join(','))].join('\r\n');
   const url = URL.createObjectURL(new Blob([content], {
     type: format === 'json' ? 'application/json' : 'text/csv;charset=utf-8',

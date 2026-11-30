@@ -1,6 +1,6 @@
 # Física veicular 2.0 — handoff
 
-- Marco atual: 01 — laboratório aprovado pelo usuário em 30/11/2026.
+- Marco atual: 02 — núcleo físico aprovado pelo usuário em 30/11/2026. Marco 01 publicado no commit `b8aedce`.
 - Base: `9e4dbef0ebd4a04b525b85f6717d75c3cf3ee797`.
 - Branch: `ai/codex/vehicle-physics-v2`.
 - Marco 00 aprovado em 30/11/2026 e publicado no commit `dfeca3e`.
@@ -12,5 +12,6 @@
 - Painel validado pelo usuário. O retorno do teste motivou correções no esterço agrícola e na apresentação das motos. O efeito de aderência contínua nas cristas ficou registrado para o Marco 05.
 - Motos e máquinas validadas pelo usuário. A poeira de frenagem das motos passou a sair junto à roda traseira.
 - Telemetria validada pelo usuário. A validação integrada acrescentou medidas de aceleração e frenagem, testou os 36 modelos e repetiu a suíte geral.
-- Próxima ação: após aprovação do Marco 01, publicar a branch experimental e começar o Marco 02 com Besouro, Lumen e ônibus urbano.
+- Física nova disponível no seletor do laboratório para Besouro, Lumen e ônibus urbano. Trânsito, catálogo restante e campanha usam a física anterior.
+- Próxima ação: evoluir motor, torque, transmissão automática, regeneração e áudio no Marco 03.
 - Decisão aprovada: disponibilizar a física v2 a partir do Marco 02.
