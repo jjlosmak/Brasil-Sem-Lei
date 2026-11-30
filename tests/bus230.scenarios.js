@@ -10,7 +10,9 @@
    BUS.buses.slice().forEach(b=>{removeVehicle(b);});BUS.buses.length=0;BUS.t=999;
    const pv=BUS.stops[prevK];const v=spawnVehicle({x:pv.x,z:pv.z,heading:pv.heading,type:'bus',mode:'parked',fixed:true,color:0x1a5fd0});v.driver=true;v.rideCar=true;v.busLine=true;v.routeSpeed=9;
    v.bus={si:prevK,state:'dwell',t:0,next:k,board:[],alight:0,pt:1};BUS.buses.push(v);let arrived=false,back=false,wrong=null,sink=0;
-   for(let f=0;f<30*400&&!back;f++){T+=1/30;player.pos.set(v.pos.x+30,0.15,v.pos.z);step(1/30);
+   // Lucas observa da orla sem bloquear a pista à frente do ônibus durante todo o teste.
+   player.pos.set(161,0.15,34);
+   for(let f=0;f<30*400&&!back;f++){T+=1/30;step(1/30);
      if(kind==='av'&&v.pos.z>170&&v.pos.z<312&&v.bus.state==='drive'&&Math.abs(v.pos.x-130.25)>1.6&&Math.abs(v.pos.x-149.75)>1.6)wrong=v.pos.x.toFixed(1)+','+v.pos.z.toFixed(1);
      if(f>30&&(ladIn(v.pos.x,v.pos.z)||avIn(v.pos.x,v.pos.z)))sink=Math.max(sink,groundY(v.pos.x,v.pos.z)-0.35-v.pos.y);
      if(v.bus.si===k&&v.bus.state==='dwell'&&!arrived){arrived=Math.hypot(v.pos.x-st.x,v.pos.z-st.z);}

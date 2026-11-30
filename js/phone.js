@@ -167,12 +167,12 @@ function routeDone(v){const r=v.route,last=r[r.length-1];return Math.hypot(last.
 // motorista travado por alguém parado na faixa: buzina e a pessoa sai da frente
 function unblockRide(v,dt){if(v.mode!=='route'||routeDone(v)){v.blockT=0;v.farT=0;return;}if(Math.abs(v.speed)>0.6){v.blockT=0;v.farT=0;return;}v.blockT=(v.blockT||0)+dt;v.farT=(v.farT||0)+dt;
   // preso longe da vista do jogador: avança pela rota sem ninguém ver
-  if(v.farT>6&&player.car!==v&&focusDist(v.pos.x,v.pos.z)>45){v.farT=0;const t=v.route[Math.min(v.ri,v.route.length-1)],dx=t.x-v.pos.x,dz=t.z-v.pos.z,d=Math.hypot(dx,dz);if(d>3){const s=Math.min(d-2,14);v.pos.x+=dx/d*s;v.pos.z+=dz/d*s;v.heading=Math.atan2(-dx,-dz);v.prevHeading=v.heading;}return;}
+  if(!usesTrafficLanes(v)&&v.farT>6&&player.car!==v&&focusDist(v.pos.x,v.pos.z)>45){v.farT=0;const t=v.route[Math.min(v.ri,v.route.length-1)],dx=t.x-v.pos.x,dz=t.z-v.pos.z,d=Math.hypot(dx,dz);if(d>3){const s=Math.min(d-2,14);v.pos.x+=dx/d*s;v.pos.z+=dz/d*s;v.heading=Math.atan2(-dx,-dz);v.prevHeading=v.heading;}return;}
   if(v.blockT<3.5)return;v.blockT=0;
   const fx=-Math.sin(v.heading),fz=-Math.cos(v.heading);beep(330,0.25,'square',0.08);
   for(const p of peds){if(p.down>0||p.inside)continue;const rx=p.pos.x-v.pos.x,rz=p.pos.z-v.pos.z,ah=rx*fx+rz*fz;if(ah<0||ah>11||Math.abs(rx*fz-rz*fx)>1.8)continue;
     const side=(rx*fz-rz*fx)>=0?1:-1,nx=-fz*side,nz=fx*side;p.pos.x+=nx*2.6;p.pos.z+=nz*2.6;if(p.home){p.home={x:p.home.x+nx*2.6,z:p.home.z+nz*2.6,face:p.home.face};}say(p,mpick(['Opa, desculpa!','Calma, motorista!','Já vou, já vou!']),2);}
-  for(const o of vehicles){if(o===v||Math.abs(o.speed)>2)continue;const rx=o.pos.x-v.pos.x,rz=o.pos.z-v.pos.z,ah=rx*fx+rz*fz,lat=rx*fz-rz*fx;if(ah>0&&ah<12&&Math.abs(lat)<2.6){const s=lat>=0?-1:1;v.passT=T+3;if(!(v.route[v.ri]&&v.route[v.ri].detour))v.route.splice(v.ri,0,{x:o.pos.x+fz*3.3*s+fx*4,z:o.pos.z-fx*3.3*s+fz*4,detour:true});break;}}}
+}
 function updateRide(dt){if(!ride)return;const R=ride,v=R.v;R.t+=dt;unblockRide(v,dt);
   if(!vehicles.includes(v)||v.dead||v.burn>0){cancelRide('O motorista teve um problema. Corrida cancelada.');return;}
   if(regionOf(v.pos.x,v.pos.z)!==curMap&&player.car!==v){cancelRide('Você saiu da área da corrida.');return;}

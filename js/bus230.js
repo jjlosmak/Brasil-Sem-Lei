@@ -44,10 +44,12 @@ function b230Start(v){const from=BUS.stops[v.bus.si],pts=[];let A,prev=-1;
 {const br0=busRouteTo;busRouteTo=function(v,st){const from=BUS.stops[v.bus.si];
     if(!B230.stops.length||(!st.special&&!(from&&from.special)&&!ladIn(v.pos.x,v.pos.z)&&!(avIn(v.pos.x,v.pos.z)&&v.pos.z>151)))return br0.apply(this,arguments);
     const s=b230Start(v),pts=s.pts;
-    if(st.special){const nodes=busPath(s.prev,s.A,st.entryNode,-99);for(let i=0;i<nodes.length-1;i++)pts.push(segPt(nodes[i],nodes[i+1],LANE,false),segPt(nodes[i],nodes[i+1],LANE,true));
+    if(st.special){
+      busGridWaypoints(pts,busPath(s.prev,s.A,st.entryNode,-99),s.prev);
       pts.push(...st.before,{x:st.x,z:st.z,stop:true});}
-    else{const nodes=busPath(s.prev,s.A,st.Na,st.Nb);for(let i=0;i<nodes.length-1;i++)pts.push(segPt(nodes[i],nodes[i+1],LANE,false),segPt(nodes[i],nodes[i+1],LANE,true));
-      pts.push(segPt(st.Na,st.Nb,LANE,false));pts.push({x:st.c.x-st.dir.x*11+st.o.x*LANE,z:st.c.z-st.dir.z*11+st.o.z*LANE});pts.push({x:st.x,z:st.z,stop:true});}
+    else{
+      busGridWaypoints(pts,busPath(s.prev,s.A,st.Na,st.Nb),s.prev,st.Nb);
+      pts.push({x:st.c.x-st.dir.x*11+st.o.x*LANE,z:st.c.z-st.dir.z*11+st.o.z*LANE});pts.push({x:st.x,z:st.z,stop:true});}
     v.route=pts;v.ri=0;v.mode='route';if(v.bus.state!=='drive')v.bus.dt=0;v.bus.state='drive';v.bus.lastRi=0;};}
 {const bp0=buildPortoBrasil;buildPortoBrasil=function(){const r=bp0.apply(this,arguments);b230Build();return r;};}
 // desembarque na altura certa: a animação da porta começava em 0,75 m fixo (no mirante o ônibus está a ~25 m)

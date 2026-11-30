@@ -35,7 +35,7 @@
  check('Chasing patrol car coming fast brakes near a player on foot, parks and the crew gets out',()=>{reset();wanted=2;const v=testPolice(0,-172,'chase',Math.PI);v.speed=14;
    return isolate([v],()=>{const ok=run(8,()=>!v.driver);if(!ok)throw Error('never dismounted, dist '+Math.round(focusDist(v.pos.x,v.pos.z))+' speed '+v.speed.toFixed(1));
      return v.mode==='parked'&&v.crewOut.length===2&&focusDist(v.pos.x,v.pos.z)>3;});});
- check('A patrol car passing near a wanted player on foot stops and the officers step out',()=>{reset();wanted=1;const v=testPolice(6,-158,'civ');setCivRoute(v);v.speed=9;
+ check('A patrol car passing near a wanted player on foot stops and the officers step out',()=>{reset();wanted=1;const v=testPolice(-12,-137.8,'civ',-Math.PI/2);setCivRoute(v);v.speed=9;
    return isolate([v],()=>run(4,()=>!v.driver&&v.crewOut&&v.crewOut.length===2));});
  check('Cars are built in the block style with pixel-art wheels that follow the workshop rims',()=>{reset();const v=spawnVehicle({x:0,z:-150,type:'sedan',mode:'parked'});const P=v.parts;
    if(!P.blk||P.wheels.length!==4||P.wheels[0].w.children.length!==2||!P.wheels[0].w.children[0].material.map)throw Error('not block style');v.up.wheels=2;applyUpgrades(v);

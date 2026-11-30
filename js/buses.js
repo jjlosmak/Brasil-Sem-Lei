@@ -22,11 +22,20 @@ function setupBusLine(){const shs=SHELTERS.filter(s=>s.map==='porto'&&Math.abs(s
 function busDoor(v,out){const h=v.heading,fx=-Math.sin(h),fz=-Math.cos(h),rx=Math.cos(h),rz=-Math.sin(h),L=v.parts.L;return{x:v.pos.x+rx*(1.4+(out||0))+fx*(L/2-1.4),z:v.pos.z+rz*(1.4+(out||0))+fz*(L/2-1.4)};}
 function spawnLineBus(si0){const N=BUS.stops.length;let si=si0,st=null;for(let k=0;k<N;k++){const c=BUS.stops[(si0+k)%N];if(freeSpot(c.x,c.z,7)&&(k===0||focusDist(c.x,c.z)>45||!BUS.buses.length)){si=(si0+k)%N;st=c;break;}}if(!st)return null;const v=spawnVehicle({x:st.x,z:st.z,heading:st.heading,type:'bus',mode:'parked',fixed:true,color:0x1a5fd0});
   v.driver=true;v.rideCar=true;v.busLine=true;v.routeSpeed=9;const sg=v.parts.det.children.find(m=>m.geometry&&m.geometry.parameters&&m.geometry.parameters.width===1.9);if(sg)sg.material=new THREE.MeshBasicMaterial({map:signTex('230 CIRCULAR · CENTRO','#111','#ffb000',128,16)});v.bus={si,state:'dwell',t:2,next:(si+1)%BUS.stops.length,board:[],alight:0,pt:1};return v;}
+function busGridWaypoints(points,nodes,prev,exit){
+  for(let i=0;i<nodes.length;i++){
+    const a=nodes[i],b=nodes[i+1]??exit;
+    if(b==null)break;
+    for(const p of pontosDeCurva(nodes[i-1]??prev,a,b,LANE))points.push({...p,turn:true});
+    points.push(segPt(a,b,LANE,false));
+    if(i<nodes.length-1)points.push(segPt(a,b,LANE,true));
+  }
+}
 function busRouteTo(v,st){const from=BUS.stops[v.bus.si],pts=[];let A;
   let prev;if(from&&Math.hypot(from.x-v.pos.x,from.z-v.pos.z)<6){A=from.Nb;prev=from.Na;pts.push({x:from.c.x+from.dir.x*14+from.o.x*LANE,z:from.c.z+from.dir.z*14+from.o.z*LANE},segPt(from.Na,from.Nb,LANE,true));}
   else{const fx=-Math.sin(v.heading),fz=-Math.cos(v.heading);A=nearestNode(v.pos.x+fx*12,v.pos.z+fz*12);prev=nearestNode(v.pos.x-fx*20,v.pos.z-fz*20);if(prev===A||!NODES[A].n.includes(prev))prev=-1;else pts.push(segPt(prev,A,LANE,true));}
-  const nodes=busPath(prev,A,st.Na,st.Nb);for(let i=0;i<nodes.length-1;i++)pts.push(segPt(nodes[i],nodes[i+1],LANE,false),segPt(nodes[i],nodes[i+1],LANE,true));
-  pts.push(segPt(st.Na,st.Nb,LANE,false));pts.push({x:st.c.x-st.dir.x*11+st.o.x*LANE,z:st.c.z-st.dir.z*11+st.o.z*LANE});pts.push({x:st.x,z:st.z,stop:true});
+  busGridWaypoints(pts,busPath(prev,A,st.Na,st.Nb),prev,st.Nb);
+  pts.push({x:st.c.x-st.dir.x*11+st.o.x*LANE,z:st.c.z-st.dir.z*11+st.o.z*LANE});pts.push({x:st.x,z:st.z,stop:true});
   v.route=pts;v.ri=0;v.mode='route';if(v.bus.state!=='drive')v.bus.dt=0;v.bus.state='drive';v.bus.lastRi=0;}
 // caminho sem retorno (ônibus não faz meia-volta): busca em largura sobre (nó anterior, nó atual)
 function busPath(prev,A,goal,goalNext){const key=(p,c)=>p+'>'+c,q=[[prev,A]],came={};came[key(prev,A)]=null;
@@ -54,8 +63,7 @@ function updateBuses(dt){if(!BUS.ready){if(!started||!SHELTERS.length)return;BUS
     b.dt+=dt;unblockRide(v,dt);b.still=Math.abs(v.speed)<0.3?(b.still||0)+dt:0;if(b.still>35){b.still=0;busRouteTo(v,busNextStop(v));continue;}   // travou de vez: refaz a rota de onde está
     const last=v.route[v.route.length-1],dl=Math.hypot(last.x-v.pos.x,last.z-v.pos.z);
     if(v.ri<(b.lastRi||0)||v.ri>=v.route.length-1)v.ri=v.route.length-1;b.lastRi=v.ri;if(dl<6)v.speed*=0.9;
-    if(dl<6&&Math.abs(v.speed)<4||b.dt>180){v.mode='parked';b.si=b.next;b.next=(b.next+1)%BUS.stops.length;b.state='dwell';b.t=BUS_DWELL;b.board=[];b.alight=0;
-      if(b.dt>180){const st=BUS.stops[b.si];if(focusDist(v.pos.x,v.pos.z)>45&&freeSpot(st.x,st.z,8)){v.pos.set(st.x,0,st.z);v.heading=st.heading;v.prevHeading=st.heading;}}
+    if(dl<6&&Math.abs(v.speed)<4){v.mode='parked';b.si=b.next;b.next=(b.next+1)%BUS.stops.length;b.state='dwell';b.t=BUS_DWELL;b.board=[];b.alight=0;
       busArrive(v);if(BUS.rider===v){beep(660,0.08,'square',0.06);showMsg('🚌 Ponto '+BUS.stops[b.si].name+' — aperte E para descer');}}}
   if(BUS.rider&&player.car!==BUS.rider){BUS.rider.autopilot=false;BUS.rider=null;}}
 function boardBus(v){if(money<BUS_FARE){showMsg('Passagem: $'+BUS_FARE+'. Você não tem dinheiro.');return;}money-=BUS_FARE;

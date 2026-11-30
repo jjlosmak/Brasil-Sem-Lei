@@ -43,9 +43,18 @@ driveCar=function(c,thr,steer,hb,dt,boost){const P=c.phys||(c.phys=physFor(c.typ
   if(c.speed>maxF+0.5)c.speed-=8*dt;
   if(dirt)c.speed*=Math.exp(-dt*(offroad?.06:.11));
   if(hb)c.speed-=Math.sign(c.speed)*Math.min(Math.abs(c.speed),15*grip*dt*(P.heavy?0.6:1));
-  c.steer+=(steer-c.steer)*Math.min(1,dt*7*P.steer*(1-0.4*wet));
+  if(c===player.car&&!c.autopilot&&steer===0)c.steer=0;
+  else c.steer+=(steer-c.steer)*Math.min(1,dt*7*P.steer*(1-0.4*wet));
   const sp=Math.abs(c.speed),turn=c.steer*2.3*P.turn*Math.min(1,sp/5)/(1+sp/(28*grip))*(hb?P.drift+wet*0.6:1)*(1-0.12*wet)*(c.speed>=0?1:-1);
-  c.turnRate=turn;c.heading+=turn*dt;c.pos.x+=-Math.sin(c.heading)*c.speed*dt;c.pos.z+=-Math.cos(c.heading)*c.speed*dt;};
+  const followsBusRoute=c.busLine&&c.mode==='route'&&Number.isFinite(c.busHeading)&&usesTrafficLanes(c)
+    &&Math.abs(wrapAng(c.busHeading-c.heading))<.9;
+  const heading=followsBusRoute?c.heading+clamp(wrapAng(c.busHeading-c.heading),-dt*1.1,dt*1.1):c.heading+turn*dt;
+  const movement=followsBusRoute?c.busHeading:heading;
+  const x=c.pos.x-Math.sin(movement)*c.speed*dt,z=c.pos.z-Math.cos(movement)*c.speed*dt;
+  if((x!==c.pos.x||z!==c.pos.z)&&usesTrafficLanes(c)&&!trafficCanMove(c,x,z,heading)){
+    c.speed=0;c.steer=0;c.turnRate=0;return;
+  }
+  c.turnRate=turn;c.heading=heading;c.pos.x=x;c.pos.z=z;};
 
 // ---------- peças comuns ----------
 function baseParts(g,bg,det,L){const beam=new THREE.Mesh(beamGeo,beamMat);beam.position.set(0,0.06,-L/2-5);beam.renderOrder=1;g.add(beam);

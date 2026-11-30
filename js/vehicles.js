@@ -73,9 +73,25 @@ function spawnOnRoad(mode,type,minDist){
     if(!freeSpot(x,z,9))continue;if(focusDist(x,z)<(minDist||14))continue;
     return spawnVehicle({x,z,heading:Math.atan2(-dx,-dz),mode,type,A,B,wp:[segPt(A,B,LANE,true)]});}
   return null;}
-function setCivRoute(v){if(regionOf(v.pos.x,v.pos.z)!=='porto'){v.mode=v.route?'route':'parked';v.target=null;v.fleeing=false;return;}const A=nearestNode(v.pos.x,v.pos.z);let B=mpick(NODES[A].n),best=-2;
-  NODES[A].n.forEach(n=>{const dx=NODES[n].x-NODES[A].x,dz=NODES[n].z-NODES[A].z,l=Math.hypot(dx,dz),d=(-Math.sin(v.heading)*dx-Math.cos(v.heading)*dz)/l;if(d>best){best=d;B=n;}});
-  v.A=A;v.B=B;v.wp=[segPt(A,B,LANE,true)];v.mode='civ';v.target=null;v.fleeing=false;}
+function setCivRoute(v){
+  v.target=null;v.fleeing=false;v.saídaGrid=null;
+  if(regionOf(v.pos.x,v.pos.z)!=='porto'){v.mode=v.route?'route':'parked';return;}
+  if(!trafficRoad(v.pos.x,v.pos.z)){v.mode='parked';v.speed=0;return;}
+  const fx=-Math.sin(v.heading),fz=-Math.cos(v.heading);
+  let best=Infinity,edge=null;
+  for(let A=0;A<NODES.length;A++)for(const B of NODES[A].n){
+    const a=NODES[A],b=NODES[B],dx=Math.sign(b.x-a.x),dz=Math.sign(b.z-a.z);
+    if(dx*fx+dz*fz<.25)continue;
+    const origin=segPt(A,B,LANE,false),end=segPt(A,B,LANE,true);
+    const progress=(v.pos.x-origin.x)*dx+(v.pos.z-origin.z)*dz;
+    const side=Math.abs((v.pos.x-origin.x)*dz-(v.pos.z-origin.z)*dx);
+    if(progress>Math.hypot(end.x-origin.x,end.z-origin.z)+2||progress< -14||side>5.5)continue;
+    const cost=side*2+Math.max(0,-progress)+(1-dx*fx-dz*fz)*7;
+    if(cost<best){best=cost;edge={A,B,end};}
+  }
+  if(!edge){v.mode='parked';v.speed=0;return;}
+  v.A=edge.A;v.B=edge.B;v.wp=[edge.end];v.mode='civ';
+}
 function removeVehicle(v){if(player.car===v)return;scene.remove(v.mesh);const i=vehicles.indexOf(v);if(i>=0)vehicles.splice(i,1);}
 
 // ---------- colisão / física ----------
@@ -86,7 +102,9 @@ function circleAABB(px,pz,r,b){const cx=clamp(px,b.minX,b.maxX),cz=clamp(pz,b.mi
   const d=Math.sqrt(d2);return{nx:dx/d,nz:dz/d,pen:r-d};}
 function carCircles(v){const fx=-Math.sin(v.heading),fz=-Math.cos(v.heading),o=v.parts.L/2-0.9;return[{x:v.pos.x+fx*o,z:v.pos.z+fz*o},{x:v.pos.x-fx*o,z:v.pos.z-fz*o}];}
 function resolveCar(v){let hitN=null;const fx=-Math.sin(v.heading),fz=-Math.cos(v.heading),o=v.parts.L/2-0.9;
-  for(const s of[o,-o])for(const b of colliders){const cx=v.pos.x+fx*s,cz=v.pos.z+fz*s;if(cx<b.minX-2||cx>b.maxX+2||cz<b.minZ-2||cz>b.maxZ+2)continue;const h=circleAABB(cx,cz,1.05,b);if(h){v.pos.x+=h.nx*h.pen;v.pos.z+=h.nz*h.pen;hitN=h;}}
+  for(const s of[o,-o])for(const b of colliders){const cx=v.pos.x+fx*s,cz=v.pos.z+fz*s;if(cx<b.minX-2||cx>b.maxX+2||cz<b.minZ-2||cz>b.maxZ+2)continue;const h=circleAABB(cx,cz,1.05,b);if(h){const x=v.pos.x+h.nx*h.pen,z=v.pos.z+h.nz*h.pen;
+    if(!usesTrafficLanes(v)||trafficOffRoad(v,x,z,v.heading)<=trafficOffRoad(v,v.pos.x,v.pos.z,v.heading)){v.pos.x=x;v.pos.z=z;}
+    hitN=h;}}
   const B=boundFor(v.pos.x,v.pos.z)||BOUND,bx=clamp(v.pos.x,B.minX+1,B.maxX-1),bz=clamp(v.pos.z,B.minZ+1,B.maxZ-1);
   if(bx!==v.pos.x||bz!==v.pos.z){hitN={nx:Math.sign(bx-v.pos.x),nz:Math.sign(bz-v.pos.z)};v.pos.x=bx;v.pos.z=bz;}
   if(hitN){const dot=(fx*hitN.nx+fz*hitN.nz)*Math.sign(v.speed),imp=Math.abs(v.speed);
@@ -228,6 +246,11 @@ function updateCarSuspension(v,dt){
     spawnFx('dust',bx,v.pos.y+.22,bz,s*.8,.7,c*.8,.55,.5,.5,0);
   }
 }
+function separarCarro(v,dx,dz){
+  const x=v.pos.x+dx,z=v.pos.z+dz;
+  if(usesTrafficLanes(v)&&!trafficCanMove(v,x,z,v.heading))return;
+  v.pos.x=x;v.pos.z=z;
+}
 function updateVehicles(dt){
   for(const v of vehicles){
     if(v.mode==='civ')aiCiv(v,dt);else if(v.mode==='chase')aiChase(v,dt);else if(v.mode==='parked')driveCar(v,0,0,true,dt);else if(v.mode==='wreck')v.speed=0;else if(v.mode==='route')aiRoute(v,dt);else if(v.mode==='hunt'){aiChase(v,dt);if(v.burn<=0&&v.driver){const tg=worldFocus(),hd=Math.hypot(tg.x-v.pos.x,tg.z-v.pos.z);if(hd<32)policeShoot(v,tg,hd,dt);}}
@@ -237,7 +260,7 @@ function updateVehicles(dt){
   for(let i=0;i<vehicles.length;i++)for(let j=i+1;j<vehicles.length;j++){const a=vehicles[i],b=vehicles[j];
     const R7=a.parts.L>6.5||a.parts.trailer||b.parts.L>6.5||b.parts.trailer?20:7;if(Math.abs(a.pos.x-b.pos.x)>R7||Math.abs(a.pos.z-b.pos.z)>R7)continue;const ca=carCircles(a),cb=carCircles(b);let hitAB=false;   // vários pontos podem encostar ao mesmo tempo: o impacto conta uma vez só
     for(const p of ca)for(const q of cb){const dx=p.x-q.x,dz=p.z-q.z,d=Math.hypot(dx,dz);if(d<2.1&&d>0.001){const nx=dx/d,nz=dz/d,pen=(2.1-d)/2;
-      a.pos.x+=nx*pen;a.pos.z+=nz*pen;b.pos.x-=nx*pen;b.pos.z-=nz*pen;
+      separarCarro(a,nx*pen,nz*pen);separarCarro(b,-nx*pen,-nz*pen);
       const rel=(-Math.sin(a.heading)*a.speed+Math.sin(b.heading)*b.speed)*nx+(-Math.cos(a.heading)*a.speed+Math.cos(b.heading)*b.speed)*nz;
       if(rel<-0.5&&!hitAB){hitAB=true;const imp=Math.abs(rel);a.speed*=0.55;b.speed*=0.55;
         const pc=player.car&&!player.car.autopilot?player.car:null;   // passageiro de app/ônibus não responde pela batida

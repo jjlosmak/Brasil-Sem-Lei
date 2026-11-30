@@ -76,7 +76,7 @@ function malhaDrive(v,dt){if(!v.wp)malhaResume(v);if(!v.wp.length){v.hill=null;v
     if(v.hill){if(v.mode!=='civ'){v.hill=null;v.wp=null;}else if(malhaDrive(v,dt))return;else{v.A=-1;v.B=v.hill?v.hill.exitNode:v.B;}}
     // chegou num cruzamento de entrada do morro e vai escolher a próxima rua: às vezes sobe
     if((!v.wp||!v.wp.length)&&!v.fleeing&&!(v.panic>0)&&curMap==='porto'&&typeof LAD!=='undefined'&&LAD.road2&&vHalfW(v)<1.2&&!v.police&&!(v.hillCD>T)&&Math.random()<MALHA.prob){
-      const nd=NODES[v.B];if(nd&&nd.z===-140&&(nd.x===-84||nd.x===-140)){const entry=nd.x===-84?'ladeira':'lavadeiras',exit=Math.random()<0.5?'ladeira':'lavadeiras';
+      const nd=NODES[v.B];if(nd&&nd.z===-140&&(nd.x===-84||nd.x===-140)&&!hillHasTraffic(v)){const entry=nd.x===-84?'ladeira':'lavadeiras',exit=Math.random()<0.5?'ladeira':'lavadeiras';
         if(malhaStartTrip(v,entry,exit)){v.exitNodeFallback=v.hill.exitNode;if(malhaDrive(v,dt))return;}}}
     return ai0.apply(this,arguments);};}
 // ---------- GPS / aplicativo até o morro ----------
