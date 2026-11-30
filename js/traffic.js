@@ -74,7 +74,11 @@ function trafficCanMove(v,x,z,h){
   for(const o of vehicles){
     if(o===v||Math.abs(o.pos.x-x)>vLen(v)+vLen(o)||Math.abs(o.pos.z-z)>vLen(v)+vLen(o))continue;
     const next=trafficOverlap(v,x,z,h,o);
-    if(next>.015&&next>trafficOverlap(v,v.pos.x,v.pos.z,v.heading,o)+.001)return false;
+    if(next<=.015)continue;
+    const current=trafficOverlap(v,v.pos.x,v.pos.z,v.heading,o);
+    const separating=current>.015&&
+      (x-v.pos.x)*(v.pos.x-o.pos.x)+(z-v.pos.z)*(v.pos.z-o.pos.z)>0;
+    if(next>current+.001&&!separating)return false;
   }
   return true;
 }
@@ -154,6 +158,8 @@ function trafficYield(v){const fx=-Math.sin(v.heading),fz=-Math.cos(v.heading),v
     const dvx=ox-vx,dvz=oz-vz,dv2=dvx*dvx+dvz*dvz;if(dv2<0.5)continue;const t=-(rx*dvx+rz*dvz)/dv2;if(t<0||t>2.6)continue;
     const cx=rx+dvx*t,cz=rz+dvz*t,miss=Math.hypot(cx,cz);if(miss>vHalfW(v)+vHalfW(o)+1.6)continue;
     if(o===player.car||o.police&&o.mode==='chase'||o.panic>0)return true;// jogador, viatura em perseguição e motorista em pânico: melhor deixar passar
+    const otherBus=!!o.busLine&&o.mode==='route',thisBus=!!v.busLine&&v.mode==='route';
+    if(otherBus!==thisBus)return otherBus;
     const onRight=(rx*-fz+rz*fx)>0;// direita de quem olha para (fx,fz) = (-fz,fx)
     const turningLeft=v.turnL&&dh>2.3;if(turningLeft)return true;if(o.turnL&&dh>2.3)continue;
     if(onRight)return true;}
@@ -183,7 +189,7 @@ function trafficSpeedInQueue(v,speed,panic){
   const clearance=crossing?.65:panic?1.2:2.6;
   return Math.min(speed,Math.max(0,(gap-clearance)*(panic?1.5:.95)));
 }
-function busPodeAvançar(v,heading){
+function faixaLivreÀFrente(v,heading){
   const dx=-Math.sin(heading),dz=-Math.cos(heading),x=v.pos.x,z=v.pos.z;
   const front=vLen(v)*.5+2;
   const footAhead=p=>{
@@ -197,9 +203,64 @@ function busPodeAvançar(v,heading){
   }
   return true;
 }
+function planejarDesvio(v){
+  if(regionOf(v.pos.x,v.pos.z)!=='porto'||v.hill||!isRoad(v.pos.x,v.pos.z))return null;
+  const dx=-Math.sin(v.heading),dz=-Math.cos(v.heading);
+  const fx=Math.abs(dx)>Math.abs(dz)?Math.sign(dx):0,fz=fx?0:Math.sign(dz);
+  if(fx*dx+fz*dz<.97)return null;
+  const w=vHalfW(v),x=v.pos.x,z=v.pos.z;
+  const a=NODES[v.A],b=NODES[v.B];
+  if(!a||!b||Math.sign(b.x-a.x)!==fx||Math.sign(b.z-a.z)!==fz)return null;
+  let obstacle=null,distance=Infinity;
+  for(const o of vehicles){
+    if(o===v||!['parked','wreck'].includes(o.mode)||Math.abs(o.speed)>.4)continue;
+    const rx=o.pos.x-x,rz=o.pos.z-z,along=rx*fx+rz*fz;
+    if(along>1&&along<Math.min(distance,16)&&Math.abs(rx*fz-rz*fx)<w+vHalfW(o)){
+      obstacle=o;distance=along;
+    }
+  }
+  if(!obstacle)return null;
+  const width=3.6,entry=Math.max(3,distance-vLen(obstacle)*.5-1.1);
+  const exit=distance+vLen(obstacle)*.5+vLen(v)*.55,heading=Math.atan2(-fx,-fz);
+  if((b.x-x)*fx+(b.z-z)*fz-exit<HRW+5)return null;
+  const roadPoint=(a,s)=>({x:x+fx*a-fz*s,z:z+fz*a+fx*s});
+  const points=[roadPoint(entry,width),roadPoint(exit,width),roadPoint(exit+5,0)];
+  let from={x,z};
+  for(const to of points){
+    const count=Math.ceil(Math.hypot(to.x-from.x,to.z-from.z));
+    for(let i=1;i<=count;i++){
+      const px=lerp(from.x,to.x,i/count),pz=lerp(from.z,to.z,i/count);
+      if(!trafficCanMove(v,px,pz,heading))return null;
+    }
+    from=to;
+  }
+  return points;
+}
+function dirigirDesvio(v,dt){
+  if(!v.desvioTrânsito)return false;
+  const p=v.desvioTrânsito[0],dx=p.x-v.pos.x,dz=p.z-v.pos.z;
+  if(Math.hypot(dx,dz)<1.1){
+    v.desvioTrânsito.shift();
+    if(!v.desvioTrânsito.length){
+      v.desvioTrânsito=null;v.wait=0;
+      const a=NODES[v.A],b=NODES[v.B];
+      if(a&&b&&v.wp?.length){
+        const x=b.x-a.x,z=b.z-a.z,t=v.wp[0];
+        if((t.x-v.pos.x)*x+(t.z-v.pos.z)*z<0)v.wp.shift();
+      }
+    }
+    return true;
+  }
+  const heading=Math.atan2(-dx,-dz),diff=wrapAng(heading-v.heading);
+  driveTraffic(v,faixaLivreÀFrente(v,heading)?Math.abs(diff)<1?3.4:2.2:0,diff,dt);
+  return true;
+}
 function unstick(v,dt,ts){
   if(ts>=.5||Math.abs(v.speed)>=.6||v.atLight)v.wait=0;
   else v.wait=(v.wait||0)+dt;
+  if(v.wait>=5&&v.mode==='civ'&&!v.fleeing){
+    v.desvioTrânsito=planejarDesvio(v);v.wait=0;
+  }
 }
 function pontosDeCurva(prev,A,B,lane,heading){
   const b=NODES[A],c=NODES[B];
@@ -220,6 +281,7 @@ function pontosDeCurva(prev,A,B,lane,heading){
   });
 }
 function aiCiv(v,dt){
+  if(dirigirDesvio(v,dt))return;
   if(!v.wp||!v.wp.length){const prev=v.A,next=v.saídaGrid?.node===v.B?v.saídaGrid.exit:escolherSaídaGrid(v);v.saídaGrid=null;v.A=v.B;const opts=NODES[v.A].n.filter(n=>n!==prev);v.B=next??pickAway(v,opts.length?opts:NODES[v.A].n);v.wp=pontosDeCurva(prev,v.A,v.B,v.lane,v.heading).concat(segPt(v.A,v.B,v.lane,false),segPt(v.A,v.B,v.lane,true));
     const a=NODES[prev],b=NODES[v.A],c=NODES[v.B];v.turnL=false;if(a&&b&&c){const h1=Math.atan2(b.x-a.x,b.z-a.z),h2=Math.atan2(c.x-b.x,c.z-b.z);v.turnL=wrapAng(h2-h1)>0.5;}}
   const t=v.wp[0],dx=t.x-v.pos.x,dz=t.z-v.pos.z,dist=Math.hypot(dx,dz);
@@ -256,7 +318,7 @@ function aiRoute(v,dt){
   if(!(v.passT>T)||usesTrafficLanes(v)){
     const intended=ts;
     ts=trafficSpeedInQueue(v,ts,panic);
-    if(v.busLine&&v.wait>2&&ts<.5&&Math.abs(diff)<.9&&busPodeAvançar(v,heading))ts=Math.min(intended,2.4);
+    if(v.busLine&&v.wait>2&&ts<.5&&Math.abs(diff)<.9&&faixaLivreÀFrente(v,heading))ts=Math.min(intended,2.4);
     if(!panic&&ts>0.5&&trafficYield(v))ts=Math.min(ts,Math.max(0,Math.abs(v.speed)-3));
   }
   else{if(!player.car){const fx=-Math.sin(v.heading),fz=-Math.cos(v.heading),rx=player.pos.x-v.pos.x,rz=player.pos.z-v.pos.z,ah=rx*fx+rz*fz;if(ah>0&&ah<10&&Math.abs(rx*fz-rz*fx)<1.6)ts=0;}}

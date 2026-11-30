@@ -74,7 +74,7 @@ function spawnOnRoad(mode,type,minDist){
     return spawnVehicle({x,z,heading:Math.atan2(-dx,-dz),mode,type,A,B,wp:[segPt(A,B,LANE,true)]});}
   return null;}
 function setCivRoute(v){
-  v.target=null;v.fleeing=false;v.saídaGrid=null;
+  v.target=null;v.fleeing=false;v.saídaGrid=null;v.desvioTrânsito=null;
   if(regionOf(v.pos.x,v.pos.z)!=='porto'){v.mode=v.route?'route':'parked';return;}
   if(!trafficRoad(v.pos.x,v.pos.z)){v.mode='parked';v.speed=0;return;}
   const fx=-Math.sin(v.heading),fz=-Math.cos(v.heading);

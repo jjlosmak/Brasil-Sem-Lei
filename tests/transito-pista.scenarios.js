@@ -72,5 +72,32 @@
       cruzamentosOcupados.delete(NODES[n]);
     }
   });
+
+  check('Carro consegue se afastar ao ficar encostado de lado a um ônibus',()=>{
+    const car=spawnVehicle({x:26.2,z:-111.8,heading:Math.PI,type:'utility',mode:'civ',fixed:true});
+    const bus=spawnVehicle({x:23.4,z:-113.9,heading:-2.96,type:'bus',mode:'parked',fixed:true});
+    try{
+      assert(trafficOverlap(car,car.pos.x,car.pos.z,car.heading,bus)>.1,'cenário sem contato');
+      assert(trafficCanMove(car,car.pos.x,car.pos.z+.02,car.heading),'carro não conseguiu se afastar');
+    }finally{removeVehicle(car);removeVehicle(bus);}
+  });
+
+  check('O desvio de um carro parado usa a faixa ao lado e fica antes do cruzamento',()=>{
+    const a=malhaNode(-84,-84),b=malhaNode(-84,-28);
+    const moved=vehicles.filter(v=>Math.hypot(v.pos.x+84,v.pos.z+65)<30).map(v=>[v,v.pos.z]);
+    for(const [v,z] of moved)v.pos.z=z+1800;
+    const car=spawnVehicle({x:-86.2,z:-75,heading:Math.PI,type:'popular',mode:'civ',fixed:true,A:a,B:b});
+    const obstacle=spawnVehicle({x:-86.2,z:-68,heading:Math.PI,type:'sedan',mode:'parked',fixed:true});
+    try{
+      const path=planejarDesvio(car);
+      assert(path?.length===3&&path.every(p=>isRoad(p.x,p.z)&&p.z<-36),'desvio fora da faixa ou dentro do cruzamento');
+      obstacle.pos.z=-42;
+      car.pos.z=-50;
+      assert(!planejarDesvio(car),'o desvio continuou disponível junto à faixa de pedestres');
+    }finally{
+      removeVehicle(car);removeVehicle(obstacle);
+      for(const [v,z] of moved)v.pos.z=z;
+    }
+  });
   return results;
 })()
