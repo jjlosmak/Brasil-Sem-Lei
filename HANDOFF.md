@@ -82,3 +82,11 @@ Claude · base `ad53309` (já com o arsenal voxel do Codex) · merges dos PRs #9
   - o som que o diretor ouvia foi interpretado como a sirene (confirmar);
   - `resolveCar` (vehicles9.js) ainda sem índice espacial;
   - Ônibus 230 e VaiJá seguem instáveis na suíte.
+
+## Codex em 01/12/2026 — piloto de arte no Bar do Zeca
+
+Base `ad53309`. Branch `ai/codex/bar-do-zeca-voxel`. Objetivo: testar a combinação de voxel pintado com iluminação quente em uma fachada da Vila Aurora.
+
+- `js/maps.js` desenha a fachada original do piloto em Canvas, com reboco creme, faixa verde-petróleo, tijolo exposto e letreiro pintado. A composição inclui um toldo curto e uma luminária. `js/env.js` sincroniza a luz com o ciclo ambiental. `index.html` atualiza as versões dos dois scripts.
+- A opção `?arte-zeca=original` recupera a apresentação anterior na mesma build para comparação. O ponto do boteco e seu colisor são os mesmos nas duas versões.
+- Comparação renderizada em Chrome de dia, à noite e à distância. Validação do colisor, posição, número total de colisores e intensidade da luz. Restam teste em hardware alvo e aprovação do visual antes de ampliar para outras fachadas.
