@@ -207,6 +207,7 @@ function updateCarSuspension(v,dt){
     &&center>.125&&center<.175;
   const limit=onCurb?center:ladIn(v.pos.x,v.pos.z)?center-.045:peakBase-.24;
   const target=n?Math.max(limit,total/n):center;
+  if(labMode&&v===player.car&&stepLaboratoryFlight(v,target,moving,dt))return;
   const pitch=frontN&&rearN?Math.atan2(front/frontN-rear/rearN,2*wheelbase):0;
   const roll=leftN&&rightN?Math.atan2(right/rightN-left/leftN,2*track):0;
   const weight=isHeavy(v.type)?1.28:1;

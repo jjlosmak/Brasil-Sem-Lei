@@ -52,7 +52,8 @@ function stepLaboratoryDriving(dt, measure = false) {
   updateLaboratoryTraffic();
   const trial = beginLaboratoryTrialStep(dt);
   const start = measure ? performance.now() : 0;
-  updatePlayer(dt);
+  if (player.car?.labAirborne) moveLaboratoryAirborne(player.car, dt);
+  else updatePlayer(dt);
   updateVehicles(dt);
   const physicsMs = measure ? performance.now() - start : 0;
   if (trial) finishLaboratoryTrialStep(trial, dt);

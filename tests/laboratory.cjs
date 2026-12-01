@@ -68,7 +68,38 @@ module.exports = async function testLaboratory(page, url) {
         if (id === 'B') assert(layout.wet > 0);
         if (id === 'C' || id === 'F' || id === 'G') assert(layout.obstacles > 0);
         if (id === 'D') assert.equal(layout.surface, 'terra');
-        if (id === 'E') assert(layout.ramp > 2);
+        if (id === 'E') {
+          assert(layout.ramp > 2);
+          const terrain = await page.evaluate(() => {
+            const depths = LAB_POTHOLES.map(hole => groundY(hole.x, hole.z));
+            const pavement = labSectorGroup.getObjectByName('lab-pothole-pavement');
+            const geometry = pavement.geometry;
+            geometry.computeBoundingBox();
+            function crossRamp(targetSpeed) {
+              switchLaboratorySector('E');
+              const car = player.car;
+              let airborne = false;
+              let peakClearance = 0;
+              try {
+                for (let frame = 0; frame < 950 && car.pos.z > -46; frame++) {
+                  keys.KeyW = targetSpeed === null || car.speed < targetSpeed;
+                  stepLaboratoryDriving(1/60);
+                  if (car.labAirborne) {
+                    airborne = true;
+                    peakClearance = Math.max(peakClearance, car.pos.y - groundY(car.pos.x, car.pos.z));
+                  }
+                }
+              } finally { keys.KeyW = false; }
+              return {airborne, peakClearance, z: car.pos.z, airtime: car.labLastAirTime,
+                grounded: !car.labAirborne, finite: Number.isFinite(car.pos.y)};
+            }
+            return {depths, meshDepth: geometry.boundingBox.min.y, slow: crossRamp(7), fast: crossRamp(null)};
+          });
+          assert(terrain.depths.every(depth => depth < -0.2) && terrain.meshDepth < -0.2);
+          assert(terrain.slow.z <= -46 && !terrain.slow.airborne && terrain.slow.finite, JSON.stringify(terrain.slow));
+          assert(terrain.fast.airborne && terrain.fast.peakClearance > 0.25 && terrain.fast.airtime > 0.2
+            && terrain.fast.grounded && terrain.fast.finite, JSON.stringify(terrain.fast));
+        }
         if (id === 'G') assert.equal(layout.vehicles, 2);
         if (id === 'H') {
           assert(layout.traffic);

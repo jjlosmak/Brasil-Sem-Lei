@@ -1,5 +1,6 @@
 # Física veicular 2.0 — handoff
 
+- Setor E aprovado pelo usuário. A Física Atual segue como padrão. A faixa direita tem três buracos que afetam a suspensão, e a rampa central permite perder contato em velocidade e pousar. O ajuste é restrito ao veículo do jogador no laboratório.
 - Marco atual: 02 — núcleo físico aprovado pelo usuário em 30/11/2026. Marco 01 publicado no commit `b8aedce`.
 - Base: `9e4dbef0ebd4a04b525b85f6717d75c3cf3ee797`.
 - Branch: `ai/codex/vehicle-physics-v2`.

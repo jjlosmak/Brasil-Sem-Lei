@@ -5,7 +5,7 @@ const LAB_SECTORS = {
   B: {name: 'Frenagem', start: {x: 2, z: 45}, hint: 'Asfalto molhado. Passe pela linha branca e compare onde o carro para.', weather: 2},
   C: {name: 'Curvas', start: {x: 0, z: 52}, hint: 'Siga o traçado em S, contorne a rotatória e desvie dos cones.'},
   D: {name: 'Derrapagem', start: {x: 0, z: 43}, hint: 'Use os círculos de referência e teste o freio de mão. À direita, o piso vira terra.'},
-  E: {name: 'Terreno irregular', start: {x: 0, z: 45}, hint: 'Passe pela lombada, pelo buraco e pela rampa de terra.'},
+  E: {name: 'Terreno irregular', start: {x: 0, z: 48}, hint: 'Buracos à direita. Para testar o voo, acelere reto pela rampa central.'},
   F: {name: 'Estacionamento', start: {x: 0, z: 20}, hint: 'Use as vagas paralelas à esquerda e as perpendiculares à direita.'},
   G: {name: 'Colisões', start: {x: 0, z: 22}, hint: 'Teste o contato com a barreira ou com o carro parado. Troque de setor para repor os alvos.'},
   H: {name: 'Trânsito', start: {x: 2.5, z: 42}, hint: 'Observe o semáforo e o carro que cruza a pista.'},
@@ -16,6 +16,13 @@ let labTraffic = null;
 let labSectorGroup = null;
 let labBaseSurface;
 let labObstacle = null;
+let labCurrentSector = 'A';
+
+const LAB_POTHOLES = [
+  {x: 4.05, z: 32, r: 1.40, length: 1.30, d: 0.24},
+  {x: 5.95, z: 23, r: 1.37, length: 1.70, d: 0.30},
+  {x: 4.10, z: 12, r: 1.51, length: 1.80, d: 0.26},
+];
 
 function labLine(ax, az, bx, bz, width = 0.15, color = 0xf5dfa0) {
   const mesh = new THREE.Mesh(
@@ -47,9 +54,44 @@ function labRing(x, z, radius) {
 }
 
 function labTerrain(x, z) {
-  const blend = (distance, radius) => Math.max(0, 1 - (distance / radius) ** 2) ** 2;
-  return (0.22 * blend(z - 25, 2) - 0.14 * blend(z - 12, 3)) * blend(x, 12)
-    + 3 * blend(z + 22, 25) * blend(x, 18);
+  const distance = -z;
+  if (distance <= 0 || distance >= 39) return 0;
+  const edge = clamp((Math.abs(x) - 7) / 10, 0, 1);
+  const crossfall = (1 - edge * edge) ** 2;
+  if (distance < 5) return crossfall * 0.022 * distance * distance;
+  if (distance < 20) return crossfall * 0.22 * (distance - 2.5);
+  return crossfall * 3.85 * (1 - ((distance - 20) / 19) ** 2) ** 2;
+}
+
+function buildLaboratoryTerrain() {
+  for (const hole of LAB_POTHOLES) {
+    terrAdd({...hole, t: 'hole', tx: 0, tz: 1, ext: Math.max(hole.r, hole.length)});
+  }
+  terrAdd({t: 'bump', x: 5, z: 40, tx: 0, tz: 1, half: 3, w: 1.5, h: 0.15, ext: 3});
+
+  const road = new THREE.PlaneGeometry(44, 60, 88, 240).rotateX(-Math.PI / 2).translate(0, 0, 30);
+  const vertices = road.attributes.position;
+  const colors = [];
+  for (let i = 0; i < vertices.count; i++) {
+    const x = vertices.getX(i);
+    const z = vertices.getZ(i);
+    const height = terrOffset(x, z);
+    vertices.setY(i, height);
+    const tone = 0.38 + 0.29 * clamp(height / 0.3, -1, 0);
+    colors.push(tone, tone, tone * 1.04);
+  }
+  road.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  road.computeVertexNormals();
+  const material = new THREE.MeshLambertMaterial({vertexColors: true});
+  const pavement = new THREE.Mesh(road, material);
+  pavement.receiveShadow = true;
+  pavement.userData.labOwnedMaterial = true;
+  pavement.name = 'lab-pothole-pavement';
+  labSectorGroup.add(pavement);
+
+  for (const x of [-2.2, 2.2, 8]) {
+    for (let z = 4; z <= 56; z += 5) labLine(x, z, x, z + 2.5, 0.13, 0xffffff);
+  }
 }
 
 function labFloor(id) {
@@ -58,14 +100,15 @@ function labFloor(id) {
   const base = new THREE.PlaneGeometry(380, 380);
   base.rotateX(-Math.PI / 2);
   const floor = new THREE.Mesh(base, MAT.asphalt);
-  floor.position.y = uneven ? -0.16 : 0;
+  floor.position.y = uneven ? -0.35 : 0;
   floor.receiveShadow = true;
   labSectorGroup.add(floor);
   if (id !== 'D' && !uneven) return;
 
-  const surface = new THREE.PlaneGeometry(uneven ? 44 : 42, uneven ? 120 : 100, uneven ? 44 : 1, uneven ? 240 : 1);
+  if (uneven) buildLaboratoryTerrain();
+  const surface = new THREE.PlaneGeometry(uneven ? 44 : 42, uneven ? 58 : 100, uneven ? 44 : 1, uneven ? 232 : 1);
   surface.rotateX(-Math.PI / 2);
-  surface.translate(uneven ? 0 : 41, 0, 0);
+  surface.translate(uneven ? 0 : 41, 0, uneven ? -29 : 0);
   const vertices = surface.attributes.position;
   for (let i = 0; i < vertices.count; i++) {
     vertices.setY(i, TERR.base(vertices.getX(i), vertices.getZ(i)) + (uneven ? 0 : 0.012));
@@ -75,7 +118,7 @@ function labFloor(id) {
   dirt.receiveShadow = true;
   labSectorGroup.add(dirt);
   ruaSurface = (x, z) => {
-    const onDirt = uneven ? Math.abs(x) < 22 && z < 10 && z > -60 : x > 20 && x < 62 && Math.abs(z) < 50;
+    const onDirt = uneven ? Math.abs(x) < 22 && z < 0 && z > -58 : x > 20 && x < 62 && Math.abs(z) < 50;
     return onDirt ? 'terra' : labBaseSurface(x, z);
   };
 }
@@ -106,9 +149,8 @@ function buildLaboratorySector(id) {
       labRing(41, 0, 14);
       break;
     case 'E':
-      for (const z of [30, 18, 8, -50]) {
-        labBlock(-5, z, 0.35, 0.35, 0.7, 0xf28130);
-        labBlock(5, z, 0.35, 0.35, 0.7, 0xf28130);
+      for (const z of [32, 23, 12]) {
+        labBlock(8.7, z, 0.35, 0.35, 0.7, 0xf28130);
       }
       break;
     case 'F':
@@ -192,9 +234,15 @@ function switchLaboratorySector(id) {
   colliders.length = 0;
   solid.length = 0;
   ruaSurface = labBaseSurface;
+  labCurrentSector = id;
+  TERR.feats.length = 0;
+  TERR.cells = {};
   if (labSectorGroup) {
     scene.remove(labSectorGroup);
-    labSectorGroup.traverse(object => object.geometry?.dispose());
+    labSectorGroup.traverse(object => {
+      object.geometry?.dispose();
+      if (object.userData.labOwnedMaterial) object.material.dispose();
+    });
   }
   labTraffic?.lamp.material.dispose();
   labTraffic = null;

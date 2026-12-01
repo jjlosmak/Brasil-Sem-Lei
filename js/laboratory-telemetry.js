@@ -48,6 +48,8 @@ function updateLaboratoryTelemetry(now, frameTime, physicsMs) {
     slip_angle_deg: v2 && Math.abs(speed) > 1 ? Math.atan2(v2.lateral, Math.abs(speed)) * degrees : null,
     wheel_contact_height_m: car?.roadWheels?.map(w => w.roadHeight ?? null) ?? null,
     suspension_offset_m: car?.roadWheels?.map(w => w.pv.position.y - w.roadRest) ?? null,
+    airborne: car ? !!car.labAirborne : null,
+    last_airtime_s: car?.labLastAirTime ?? null,
     axle_load_n: null,
     damage_pct: car ? clamp((1 - car.hp / car.maxHp) * 100, 0, 100) : null,
     fps: data.frameSeconds > 0 ? data.frameCount / data.frameSeconds : null,
@@ -75,6 +77,7 @@ function showLaboratoryReadings(sample) {
     `Esterço: ${format(sample.steering_deg)}° · Giro: ${format(sample.yaw_rate_deg_s)}°/s`,
     `Piso sob as rodas: ${wheels(sample.wheel_contact_height_m)} m`,
     `Curso das rodas: ${wheels(sample.suspension_offset_m)} m`,
+    sample.airborne ? 'Veículo no ar' : `Último voo: ${format(sample.last_airtime_s, 2)} s`,
     `Dano: ${format(sample.damage_pct)}% · ${format(sample.fps, 0)} FPS · Física: ${format(sample.physics_ms, 2)} ms`,
     sample.physics === 'v2'
       ? `Deriva: ${format(sample.slip_angle_deg)}° · Limite de aderência: ${format(sample.grip, 2)}`
