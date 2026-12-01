@@ -911,3 +911,29 @@ Pedido do diretor: "corrija as placas de ônibus, coloque como letreiro; as plac
   - sem depósito de lixo no jogo ainda: a regra de "não parar" aceita registrar um depois (branch do trânsito);
   - placas de interiores (SAÍDA, PROCURADOS etc.) ficaram fora desta revisão.
 - **Testes:** cinemáticas 8/8; suíte completa 279 ok (duas rodadas completas: 277 e 279). Falham as já conhecidas e, às vezes, o Ônibus 230 e o VaiJá (instáveis na main também). O teste de placas considera só os grupos fixos do mundo (Porto, Vila, Sertão), porque marcadores de missão e sobras de outros testes ficam direto na cena.
+
+## Polícia como carro comum, zona sem parada nos pontos de ônibus e destravamento em 5 s — 01/12/2026 (Claude, branch ai/claude/transito-pontos-policia; js/transito2.js)
+Pedidos do diretor: (1) "regra pros carros não pararem em frente ao ponto de ônibus, ou em depósito de lixo, quando tiver"; (2) "os carros da polícia ainda estão estranhos, acho que é a regra de simular outros furtos: desative e faça a polícia rodar como os carros comuns"; (3) "caminhão travando a rua: que tenham rotina e a inteligência de, se ficarem travados mais de 5 segundos, fazer de tudo para sair e recomeçar a rota".
+- **Polícia como carro comum.**
+  - Causa: a cada 55–115 s o `updateCrimeEvents` (police.js) transformava um carro comum em fugitivo (fuga a 17 m/s) e tirava uma viatura da rua para persegui-lo em linha direta (modo "chase", que ignora mão, faixa e distância dos outros carros), e depois o "prendia" no meio da rua.
+  - Agora esse evento fica desligado (`POLICIA.crimesAmbiente=false` religa). As viaturas só entram em perseguição quando o jogador é o procurado; no resto do tempo andam na malha como qualquer carro comum.
+  - As luzes giratórias (material compartilhado) só piscam em perseguição real; antes todas as viaturas piscavam o tempo todo, até em ronda.
+- **Zona sem parada.**
+  - Cada ponto de ônibus de Porto Dourado vira um retângulo de 10 m para cada lado na faixa do ponto.
+  - O carro de trânsito só entra se o espaço livre à frente cobrir a travessia inteira mais o comprimento dele; senão espera antes da zona. Considera também a linha de parada do semáforo (o ponto "Edifício Aurora" fica a 19 m do cruzamento, então quem esperava o vermelho parava na frente do ponto).
+  - Quem já está dentro e parou (fora do sinal vermelho) engatinha para fora. Carros estacionados de enfeite dentro da zona são movidos.
+  - Ônibus, carro de aplicativo e viatura em perseguição ficam de fora.
+  - Para um depósito de lixo ou outro lugar: `registrarZonaSemParada({x,z,dx,dz,half,wid,label})`. Hoje não há depósito de lixo no jogo.
+  - Medido (4 min, 3 sorteios, parados 3 s ou mais dentro de zona): sem a regra, 4, 4 e 4 (1+2+3 sem justificativa); com a regra e o sinal considerado, 0, 0 e 7 (2 sem justificativa). Os que sobram são fila atrás do ônibus parado no ponto ou vermelho dentro da zona.
+- **Destravamento.**
+  - O desvio que já existia só tratava obstáculo parado à frente (carro estacionado ou batido). Em curva fechada ou com dois veículos esperando um ao outro não havia saída.
+  - Preso mais de 5 s, fora de sinal fechado e de fila legítima: 5 s refaz o desvio; 7,5 s dá ré se houver espaço atrás; 11 s recomeça a rota; 16 s ré maior; 22 s recomeça de novo; 25 s fora da vista, reposiciona o carro numa rua livre.
+  - Ônibus de linha não recomeçam a rota (têm lógica própria de ponto), mas podem dar ré.
+  - Medido (mesmos 3 sorteios, antes → depois): maior tempo preso 228 s → 26 s, 38 s → 8 s, 118 s → 9 s; episódios ≥15 s: 3, 1, 2 → 2, 0, 0.
+- **"Rotina" dos caminhões:** nesta entrega a "rotina" é o ciclo ficar preso → refazer o desvio → dar ré → recomeçar a rota. Uma rotina de trabalho (entrega no meio-fio, coleta de lixo em depósito) **não foi feita**: depende de decisão do diretor (ver pendências).
+- **Testes** (`tests/transito2.scenarios.js`, 5 casos): sirene só com procurado; carro engatinha para fora do cruzamento; polícia sem "furto" simulado e luzes só em perseguição; preso refaz desvio, dá ré e recomeça a rota; zona sem parada (espera antes se a pista está bloqueada, atravessa se livre).
+- **Limites:**
+  - o teste de estresse roda sem GPU (lógica, não imagem);
+  - sorteio diferente muda os números;
+  - a ré só ocorre se houver espaço (outros veículos, pedestre e colisores atrás);
+  - ônibus e caminhões grandes em curva fechada ainda podem demorar até 9–26 s para sair.
