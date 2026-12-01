@@ -259,8 +259,12 @@ function busStop(cx,cz,side){// abrigo grande: 6,4 m de frente, 2,4 m de fundo, 
   for(const u of[-2.35,-1.27,-0.2,0.87]){const [sx,sz]=P(u,-D/2+0.5);sh.seats.push({x:sx,z:sz,face,used:null});}
   for(const u of[-2.4,-1.2,0,1.2,2.4])for(const n of[0.35,0.95]){const [sx,sz]=P(u,n);sh.spots.push({x:sx,z:sz,used:null});}
   // placa do ponto com a linha
-  const ps=canvasTex(32,32,g=>{g.fillStyle='#1a5fd0';g.fillRect(0,0,32,32);g.fillStyle='#fff';g.fillRect(6,6,20,14);g.fillStyle='#1a5fd0';g.fillRect(8,8,7,6);g.fillRect(17,8,7,6);g.fillStyle='#fff';g.fillRect(8,22,5,5);g.fillRect(19,22,5,5);g.font='bold 7px Arial';});
-  B(MAT.post,L/2+0.8,1.4,D/2-0.25,0.08,2.8,0.08);B(new THREE.MeshLambertMaterial({map:ps}),L/2+0.8,2.55,D/2-0.25,0.7,0.7,0.05,false);col(L/2+0.8,D/2-0.25,0.1,0.1);
+  // letreiro do ponto: poste afastado da cobertura e placa em dois andares (título e linha), com frente e verso, sem o poste cortando as letras
+  B(MAT.post,L/2+1.35,1.4,D/2-0.25,0.08,2.8,0.08);col(L/2+1.35,D/2-0.25,0.1,0.1);
+  {const [px,pz]=P(L/2+1.35,D/2-0.25),ry=Math.atan2(dx,dz),fx=Math.sin(ry),fz=Math.cos(ry);
+    for(const f of[1,-1]){const yy=f>0?ry:ry+Math.PI,qx=px+fx*0.065*f,qz=pz+fz*0.065*f;
+      signPlane(portoGroup,'PONTO DE ÔNIBUS',1.6,0.36,qx,2.86,qz,yy,'#1a5fd0','#fff');
+      signPlane(portoGroup,'LINHA 230 · CIRCULAR',1.6,0.3,qx,2.54,qz,yy,'#f2c230','#1a1a1a');}}
   sh.roofMin={x:Math.min(...[P(-L/2,-D/2),P(L/2,D/2)].map(p=>p[0])),z:Math.min(...[P(-L/2,-D/2),P(L/2,D/2)].map(p=>p[1]))};sh.roofMax={x:Math.max(...[P(-L/2,-D/2),P(L/2,D/2)].map(p=>p[0])),z:Math.max(...[P(-L/2,-D/2),P(L/2,D/2)].map(p=>p[1]))};});}
 
 // ---------- vegetação / mobiliário ----------
@@ -347,7 +351,7 @@ function construirPraçaPorto(){
     for(const z of [a+9,mid,b-9])tree(x+5*side,z);
     bench(x+2.9*side,mid,false,side*Math.PI/2);
   }
-  signPlane(portoGroup,name,3.7,.62,x+5.7,2.65,a+2,Math.PI,'#1e5368','#fff');
+  signPlane(portoGroup,name,3.7,.62,x+5.7,2.65,a+2-.065,Math.PI,'#1e5368','#fff');
   inst(MAT.post,x+5.7,1.35,a+2,.08,2.7,.08);
 }
 

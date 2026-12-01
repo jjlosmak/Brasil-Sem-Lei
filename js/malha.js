@@ -40,7 +40,7 @@ function malhaPaint(){const PG=portoGroup;if(!MALHA.oneway.length)return;
     const arrow=st.dir>0?(along?'→':'↓'):(along?'←':'↑');
     for(let i=0;i<ROADS.length-1;i++){const t=st.dir>0?ROADS[i]+13:ROADS[i+1]-13;if(!along&&praçaOcupaRua(st.r,t))continue;for(const s of[-1,1]){const [x,z]=P(t,s*8.8);
       inst(MAT.post,x,1.3,z,0.09,2.6,0.09,true);colliders.push(aabb(x,z,0.12));
-      for(const f of[-1,1]){const ry2=along?(f>0?0:Math.PI):(f>0?Math.PI/2:-Math.PI/2),ox=along?0:f*0.03,oz=along?f*0.03:0;signPlane(PG,(st.dir>0?'SENTIDO ÚNICO '+arrow:arrow+' SENTIDO ÚNICO'),1.6,0.42,x+ox,2.45,z+oz,ry2,'#111','#fff');}}}}
+      for(const f of[-1,1]){const ry2=along?(f>0?0:Math.PI):(f>0?Math.PI/2:-Math.PI/2),ox=along?0:f*0.065,oz=along?f*0.065:0;signPlane(PG,(st.dir>0?'SENTIDO ÚNICO '+arrow:arrow+' SENTIDO ÚNICO'),1.6,0.42,x+ox,2.45,z+oz,ry2,'#111','#fff');}}}}
   flushInst(PG);}
 // ---------- IA no morro ----------
 // pontos da faixa da direita ao longo das amostras S, do índice i0 até i1 (em qualquer sentido), a cada ~4 m

@@ -39,7 +39,7 @@ function martaHouseExterior(g,O){
   for(const s of[1]){B(0.5,0.45,0.5,M(0x9a4a2a,'trunk'),X+s*1.35,0.225,Z0-0.35);B(0.6,0.5,0.6,M(0xffffff,'leaves'),X+s*1.35,0.7,Z0-0.35);}
   B(W+1.0,0.1,0.12,M(0x777777),X,H+0.02-ov*Math.tan(a)+0.05,Z0-ov+0.02);
   colliders.push({minX:X-W/2,maxX:X+W/2,minZ:Z0,maxZ:Z0+D});if(typeof vilaRects!=='undefined')vilaRects.push([X-W/2,Z0,W,D,0]);
-  signPlane(g,'CASA 12',0.9,0.3,X+1.75,2.15,Z0-0.03,Math.PI,'#2a5a8a');
+  signPlane(g,'CASA 12',0.9,0.3,X+1.3,2.15,Z0-0.03,Math.PI,'#2a5a8a');// afastada da ombreira da janela (em X+2,2 m)
   DOORS.push({id:'marta_house',x:X-3.05,z:Z0-1.4,face:0,label:'Garagem da Dona Marta',map:'vila'});}
 
 function martaHouseInterior(R){

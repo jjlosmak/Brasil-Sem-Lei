@@ -21,7 +21,7 @@ function setupBusLine(){const shs=SHELTERS.filter(s=>s.map==='porto'&&Math.abs(s
   const seen={};BUS.stops.forEach(s=>{if(seen[s.name])s.name+=' '+(seen[s.name]+1);seen[s.name]=(seen[s.name]||0)+1;});return true;}
 function busDoor(v,out){const h=v.heading,fx=-Math.sin(h),fz=-Math.cos(h),rx=Math.cos(h),rz=-Math.sin(h),L=v.parts.L;return{x:v.pos.x+rx*(1.4+(out||0))+fx*(L/2-1.4),z:v.pos.z+rz*(1.4+(out||0))+fz*(L/2-1.4)};}
 function spawnLineBus(si0){const N=BUS.stops.length;let si=si0,st=null;for(let k=0;k<N;k++){const c=BUS.stops[(si0+k)%N];if(freeSpot(c.x,c.z,7)&&(k===0||focusDist(c.x,c.z)>45||!BUS.buses.length)){si=(si0+k)%N;st=c;break;}}if(!st)return null;const v=spawnVehicle({x:st.x,z:st.z,heading:st.heading,type:'bus',mode:'parked',fixed:true,color:0x1a5fd0});
-  v.driver=true;v.rideCar=true;v.busLine=true;v.routeSpeed=9;const sg=v.parts.det.children.find(m=>m.geometry&&m.geometry.parameters&&m.geometry.parameters.width===1.9);if(sg)sg.material=new THREE.MeshBasicMaterial({map:signTex('230 CIRCULAR · CENTRO','#111','#ffb000',128,16)});v.bus={si,state:'dwell',t:2,next:(si+1)%BUS.stops.length,board:[],alight:0,pt:1};return v;}
+  v.driver=true;v.rideCar=true;v.busLine=true;v.routeSpeed=9;const sg=v.parts.det.children.find(m=>m.geometry&&m.geometry.parameters&&m.geometry.parameters.width===1.9);if(sg)sg.material=new THREE.MeshBasicMaterial({map:signTex('230 CIRCULAR · CENTRO','#111','#ffb000',512,64)});v.bus={si,state:'dwell',t:2,next:(si+1)%BUS.stops.length,board:[],alight:0,pt:1};return v;}
 function busGridWaypoints(points,nodes,prev,exit){
   for(let i=0;i<nodes.length;i++){
     const a=nodes[i],b=nodes[i+1]??exit;
