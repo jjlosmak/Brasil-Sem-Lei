@@ -871,8 +871,12 @@ Pedido do diretor: personagens "colados demais ou andando" nas cutscenes e nos p
 - **Não reproduzido:**
   - viaturas sobrepostas na imagem 7: nem com procurado nível 2 no teste de estresse (0 sobreposições), então não mexi;
   - a faixa amarela e preta da imagem 8 é lombada pintada (carro desacelera antes), não barreira.
-- **Som do semáforo:** nada no código toca som ligado ao semáforo (um teste de 10 s num cruzamento registrou 0 bipes e 0 ruídos), então **não alterei nada**; falta saber qual som é.
-- **Testes:** cinemáticas 8/8; suíte completa 273 ok. Falham as já conhecidas e, nesta rodada da suíte, os dois testes do Ônibus 230. Isolados, eles passaram 3 de 3 nesta branch; na main, um deles falhou 1 de 3 (instabilidade que já existia, sensível ao trânsito sorteado).
+- **Som "que fica por segundo" perto do semáforo:**
+  - nada no código toca som ligado ao semáforo (um teste de 10 s num cruzamento registrou 0 bipes e 0 ruídos);
+  - o único som que pulsa no tempo é a **sirene da viatura** (alterna de tom a cada 0,5 s). Ela tocava sempre que uma viatura em modo "perseguição" estivesse a menos de 90 m, mesmo sem estrela nenhuma (polícia perseguindo outro carro ao fundo): em 4 min parado num cruzamento, 79 s (33% do tempo);
+  - agora o som da sirene só toca quando o jogador está procurado (`wanted>0`); as luzes continuam. A chave `SOM.sireneAmbiente=true` (em `js/transito2.js`) religa o comportamento antigo;
+  - é uma interpretação do pedido do diretor ("sons do semáforo ... passando por segundo, timado"): se for outro som, falta ele dizer qual.
+- **Testes:** `tests/transito2.scenarios.js` (2 casos: sirene só com procurado, engatinhar só dentro do cruzamento); cinemáticas 8/8; suíte completa 273 ok antes destes 2 testes. Falham as já conhecidas e, nesta rodada da suíte, os dois testes do Ônibus 230. Isolados, eles passaram 3 de 3 nesta branch; na main, um deles falhou 1 de 3 (instabilidade que já existia, sensível ao trânsito sorteado).
 - **Limites:**
   - o teste de estresse e a auditoria são do Chrome sem GPU, medem lógica e projeção (não mostram o quadro final);
   - a escolha de câmera é por regra de enquadramento; o diretor deve rever as cenas no jogo;

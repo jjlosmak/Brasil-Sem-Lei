@@ -33,3 +33,16 @@ function tr2Relocate(v){if(v.mode!=='civ'||v.busLine||v.rideCar||v.police)return
           if(!vis&&tr2Relocate(v)){TR2.stats.reloc++;return;}}}}
     return dt0.call(this,v,target,angle,dt);};
 }
+
+// ---------- sirene só quando o jogador é o procurado ----------
+// Pedido do diretor: tirar o som que "fica por segundo" perto do semáforo. O único som que pulsa no tempo é a sirene da viatura
+// (alterna de tom a cada 0,5 s) e ela tocava sempre que alguma viatura em modo "perseguição" estivesse a menos de 90 m,
+// inclusive a polícia perseguindo outro carro ao fundo, sem estrela nenhuma: em 4 min parado num cruzamento, ~33% do tempo.
+// As luzes continuam; o som só toca quando o jogador está procurado (estrelas).
+const SOM={sireneAmbiente:false};
+addEventListener('DOMContentLoaded',()=>{
+  const ua=updateAudio;
+  updateAudio=function(){const r=ua.apply(this,arguments);
+    if(AC&&typeof sirGain!=='undefined'&&sirGain&&!SOM.sireneAmbiente&&!(wanted>0))sirGain.gain.setTargetAtTime(0,AC.currentTime,0.05);
+    return r;};
+});
