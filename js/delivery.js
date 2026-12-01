@@ -9,8 +9,9 @@ const FOOD_JOBS={
 };
 function buildDeliveryPoints(){for(const [map,job] of Object.entries(FOOD_JOBS)){
   const p=job.pickup(),g=map==='porto'?portoGroup:mapGroups[map];
-  signPlane(g,'RangoJá - ENTREGAS',2.8,0.55,p.x,2.4,p.z,map==='porto'?Math.PI:0,'#b51c29');
-  addMesh(G(0.06,2.2,0.06),M(0x444444),p.x,1.1,p.z,false,false,g);
+  const sz=map==='vila'?p.z-1.4:p.z,ry=map==='porto'?Math.PI:0;// na Vila o ponto de coleta fica na beira do asfalto: o poste e a placa vão para a calçada
+  signPlane(g,'RangoJá - ENTREGAS',2.8,0.55,p.x+Math.sin(ry)*.065,2.4,sz+Math.cos(ry)*.065,ry,'#b51c29');
+  addMesh(G(0.06,2.2,0.06),M(0x444444),p.x,1.1,sz,false,false,g);
 }}
 const FOOD_MISSION={name:'RangoJá — entregas de comida',
   start(m){const job=FOOD_JOBS[curMap];m.data={map:curMap,stage:'pickup',n:0,pickup:job.pickup(),stops:job.stops()};

@@ -190,11 +190,22 @@ function terrBuild(){if(TERR.built||typeof ROADS==='undefined')return;TERR.built
     geo.computeVertexNormals();
     const m=new THREE.Mesh(geo,bumpMat);m.receiveShadow=true;superficiePorto(m);root.add(m);
     for(const side of [-1,1]){
-      const along=-side*(f.ax?9:5.2),across=side*(f.half+.65);
-      const x=f.x+f.tx*along-f.tz*across,z=f.z+f.tz*along+f.tx*across;
+      let along=-side*(f.ax?9:5.2),across=side*(f.half+.65);
+      const at=(al,ac)=>[f.x+f.tx*al-f.tz*ac,f.z+f.tz*al+f.tx*ac];
+      // a placa fica na calçada: se a posição cair no asfalto (da própria rua ou do cruzamento vizinho), afasta para o lado e depois aproxima da lombada
+      // folga de 30 cm da borda do asfalto (a placa avança 6,5 cm à frente do poste); na ladeira vale a largura da rua dela
+      const naPista=(px,pz)=>{try{if(typeof trafficRoad!=='function')return false;
+        if([-.5,0,.5].some(o=>trafficRoad(px+f.tx*o,pz+f.tz*o)))return true;
+        return trafficRoad(px+side*f.tz*.3,pz-side*f.tx*.3);}catch(e){return false;}};
+      if(typeof ladIn==='function'&&typeof LAD!=='undefined'&&LAD.HW&&ladIn(f.x,f.z))across=side*(LAD.HW+(LAD.SW||2)+.1);
+      // tenta primeiro chegar mais perto da lombada (a rua local costuma desembocar na avenida) e, em cada distância, afastar para o lado
+      let [x,z]=at(along,across);const along0=along,across0=across;
+      let achou=false;
+      search:for(const dir of [1,-1])for(const km of [1,.85,.7,.55,.45,.38])for(let j=0;j<=10;j++){const p=at(dir*along0*km,across0+side*.5*j);if(!naPista(p[0],p[1])){[x,z]=p;along=dir*along0*km;across=across0+side*.5*j;achou=true;break search;}}
+      if(!achou&&naPista(x,z))continue;// sem lugar na calçada para esta placa: melhor sem placa do que no meio da rua
       const y=TERR.base(x,z),yaw=Math.atan2(-f.tx*side,-f.tz*side);
       addMesh(G(.075,2.05,.075),MAT.post,x,y+1.025,z,false,true,root);
-      signPlane(root,'LOMBADA',1.03,.47,x,y+2,z,yaw,'#946708','#fff');
+      signPlane(root,'LOMBADA',1.03,.47,x+Math.sin(yaw)*.065,y+2,z+Math.cos(yaw)*.065,yaw,'#946708','#fff');// 6,5 cm à frente do poste
     }
   }
 }
