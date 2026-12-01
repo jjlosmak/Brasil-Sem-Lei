@@ -37,10 +37,32 @@ function portoOrigem(X,Z){
   return {x,z};
 }
 function posiçãoTraçada(map,x,z){return map==='porto'?portoTraçado(x,z):{x,z};}
+function baseDirecionalPorto(x,z){
+  const step=.01,origin=portoTraçado(x,z);
+  const alongX=portoTraçado(x+step,z),alongZ=portoTraçado(x,z+step);
+  return {origin,xx:alongX.x-origin.x,xz:alongZ.x-origin.x,zx:alongX.z-origin.z,zz:alongZ.z-origin.z};
+}
+function rumoVisualPorto(base,heading){
+  const x=Math.sin(heading),z=Math.cos(heading);
+  return Math.atan2(base.xx*x+base.xz*z,base.zx*x+base.zz*z);
+}
 function direçãoTraçada(map,x,z,heading){
-  if(map!=='porto')return heading;
-  const a=portoTraçado(x,z),b=portoTraçado(x-Math.sin(heading),z-Math.cos(heading));
-  return Math.atan2(a.x-b.x,a.z-b.z);
+  return map==='porto'?rumoVisualPorto(baseDirecionalPorto(x,z),heading):heading;
+}
+function passoManualPorto(x,z,heading,turn,distance){
+  const base=baseDirecionalPorto(x,z);
+  const yaw=rumoVisualPorto(base,heading)+turn;
+  const sin=Math.sin(yaw),cos=Math.cos(yaw);
+  const {origin}=base;
+  const next=portoOrigem(origin.x-sin*distance,origin.z-cos*distance);
+  // Compensa o erro numérico da inversão nas bordas antes de aplicar o deslocamento.
+  const original=portoOrigem(origin.x,origin.z);
+  next.x+=x-original.x;
+  next.z+=z-original.z;
+  const end=baseDirecionalPorto(next.x,next.z);
+  // Inverte a base local para que o rumo desenhado continue sendo o comandado.
+  next.heading=Math.atan2(end.zz*sin-end.xz*cos,end.xx*cos-end.zx*sin);
+  return next;
 }
 function caminhoTraçado(points,map,visit){
   if(!points.length)return;
