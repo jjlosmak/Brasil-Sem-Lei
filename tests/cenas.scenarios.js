@@ -26,7 +26,8 @@
    for(let i=0;i<90&&!mission;i++){T+=1/30;updateStory(1/30);}const ok=mission&&mission.def===STORY[1];if(mission)endMission(false,'');story=s0;setMap('porto');if(!ok)throw Error('próxima missão não começou');return true;});
  check('Porta da casa da vó abre sozinha quando a missão pede para entrar',()=>{reset();setMap('vila');const door=DOORS.find(o=>o.id==='marta_house'&&o.label==='Casa da Dona Marta')||DOORS.find(o=>o.id==='marta_house');
    player.pos.set(door.x,groundY(door.x,door.z),door.z+1);const m={kind:'story',data:{},def:{}};const s={t:'interior',id:'marta_house'};const prev=uiMode;
-   STEP.interior.update(m,s,1/30);const ok=!!m.data.autoDoor;setMap('porto');if(!ok)throw Error('porta não abriu');return true;});
+   /* a porta de verdade agenda a entrada com relógio real (setTimeout), que dispararia depois, no meio de outros testes */const ei=enterInterior;let called=null;enterInterior=function(id){called=id;};
+   try{STEP.interior.update(m,s,1/30);}finally{enterInterior=ei;}const ok=!!m.data.autoDoor&&called==='marta_house';setMap('porto');if(!ok)throw Error('porta não abriu');return true;});
  check('Cinemateca: assiste a "Casa da vó" e devolve tudo como estava (sem pagar, salvar nem avançar a história)',()=>{reset();const s0=story,m0=money;story=9;money=4321;const before=JSON.stringify(ST);
    // a porta de verdade usa um esmaecimento com relógio real (setTimeout); no teste a entrada é instantânea
    const ei=enterInterior;enterInterior=function(id){const R=INTERIORS[id];indoor=id;R.g.visible=true;player.pos.set(R.spawn.x,0.15,R.spawn.z);};
