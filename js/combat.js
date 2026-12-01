@@ -9,6 +9,7 @@ const WEAPONS=[
   {name:'Submetralhadora',icon:'🔫',rate:0.085,dmg:16,spread:0.035,clipSize:30,pose:'smg',auto:true,pickupAmmo:120,snd:0.75,price:2200,ammoPrice:120,ammoPack:60},
   {name:'Fuzil',icon:'🎯',rate:0.12,dmg:30,spread:0.014,clipSize:30,pose:'smg',auto:true,pickupAmmo:90,snd:1.2,price:3800,ammoPrice:160,ammoPack:60},
   {name:'Granada',icon:'🧨',throw:true,rate:0.9,dur:0.55,pose:'throw',pickupAmmo:4,price:900,ammoPrice:300,ammoPack:3},
+  {name:'Spray de tinta',icon:'🎨',spray:true,auto:true,rate:0.065,price:65,pose:'spray'},
 ];
 const SKINS=[{name:'Padrão',price:0},{name:'Dourada',color:0xd4af37,emis:0x4a3500,price:1500},{name:'Camuflada',color:0xffffff,tex:'camo',price:600},
   {name:'Neon',color:0x00e5ff,emis:0x0090b0,price:1200},{name:'Rosa Choque',color:0xff4fa3,price:500},{name:'Carmesim',color:0xb3001b,price:500},{name:'Gelo',color:0xbfe9ff,emis:0x203848,price:800},
@@ -16,15 +17,75 @@ const SKINS=[{name:'Padrão',price:0},{name:'Dourada',color:0xd4af37,emis:0x4a35
   {name:'Galáxia',color:0xffffff,tex:'sk_galaxia',emis:0x220a33,price:2400,art:1},{name:'Grafite',color:0xffffff,tex:'sk_grafite',price:2000,art:1},{name:'Fibra de carbono',color:0xffffff,tex:'sk_carbono',price:1400,art:1},
   {name:'Arco-íris',color:0xffffff,tex:'sk_arcoiris',price:2200,art:1},{name:'Dinheiro',color:0xffffff,tex:'sk_dinheiro',price:3000,art:1}];
 function skinMat(i){const s=SKINS[i];return M(s.color,s.tex||'paint',s.emis?{emissive:s.emis,emissiveIntensity:0.9}:undefined);}
-function makeWeaponModel(i){const g=new THREE.Group(),dark=M(0x2a2a2e),tip=new THREE.Object3D(),parts=[];
+// Modelos autorais em blocos. Avanço em -Y local, com a empunhadura na origem.
+const WEAPON_FORMS={
+  3:[['Curta',.27,0],['Prata',.34,1],['Alongada',.43,2]],
+  4:[['Serrana',.63,0],['Madeira',.82,1],['Reforçada',.74,2]],
+  5:[['Micro Lisa',.39,0],['Micro Aramada',.43,1],['Micro Caixa',.46,2],
+    ['Compacta Vazado',.50,3],['Compacta Curva',.55,4],['Compacta Bloco',.59,5]],
+  6:[['Madeira Curto',.65,0],['Madeira Clássico',.76,1],['Madeira Longo',.83,2],
+    ['Polímero Leve',.66,3],['Polímero com Alça',.75,4],['Polímero Reforçado',.81,5],
+    ['Precisão Oliva',.89,6],['Precisão Madeira',.96,7],['Precisão Grafite',1.02,8]],
+};
+function weaponForm(i,variant){
+  return WEAPON_FORMS[i]?.[variant]||WEAPON_FORMS[i]?.[0];
+}
+function buildVoxelWeapon(i,variant,box,tip){
+  const [,end,style]=weaponForm(i,variant);
+  const graphite=0x30383c,steel=0x596466,black=0x202629,wood=0xa85d2b,olive=0x545e38;
+  const pistol=i===3,shotgun=i===4,compact=i===5,precision=i===6&&style>=6;
+  const accent=pistol?(style===1?steel:graphite):shotgun?(style===2?graphite:wood):
+    compact?(style%3===2?steel:graphite):style<3||style===7?wood:style===6?olive:graphite;
+  const front=end*.68;
+  const bodyDepth=pistol?.13:compact?.17:.15;
+  box(pistol?.12:.15,end*(pistol?.86:.55),bodyDepth,0,-end*(pistol?.43:.28),-.115,accent,true);
+  box(.105,.16,.15,0,.02,0,black);
+  box(.025,.10,.025,0,-.14,-.01,steel);
+  box(.025,.025,.105,0,-.09,.03,black);
+  if(!pistol){
+    box(shotgun?.16:.14,end*.32,.14,0,-front,-.105,accent,true);
+    box(.065,end*.48,.075,0,-end*.76,-.14,black);
+    if(shotgun)box(.075,end*.27,.05,0,-front,-.025,steel);
+    if(compact||i===6&&!precision){
+      const mag=box(.095,.13,compact?.23:.24,0,-.23,.035,style%3===1?graphite:black);
+      mag.rotation.x=style<3&&i===6?-.30:style%3===1?-.19:0;
+    }
+    if(shotgun||i===6||style!==0){
+      const open=compact&&style%3===1||compact&&style===3||i===6&&style===3;
+      const length=compact?.24:precision?.32:.27;
+      box(open?.055:.13,length,open?.05:.14,0,length*.53,-.09,accent,true);
+      box(.12,.05,open?.18:.16,0,length,-.04,black);
+      if(open)box(.045,length*.75,.04,0,length*.57,.01,steel);
+    }
+    if(precision||i===6&&style===4){
+      box(.055,.055,.10,0,-.13,-.22,black);
+      box(.055,.055,.10,0,-.34,-.22,black);
+      box(precision?.085:.05,.26,precision?.085:.04,0,-.235,-.275,steel);
+    }
+  }
+  if(pistol&&style===2)box(.105,.10,.11,0,-end*.90,-.115,black);
+  if(shotgun&&style===2)box(.17,.13,.11,0,-front,-.08,black);
+  if(compact&&(style===2||style===5))box(.175,.18,.08,0,-end*.48,-.19,steel);
+  if(i===6&&style===5)box(.16,.15,.15,0,-front,-.095,steel);
+  box(.034,.034,.044,0,-end*.86,-.205,steel);
+  tip.position.set(0,-end,pistol?-.115:-.14);
+}
+function makeWeaponModel(i,variant=0){const g=new THREE.Group(),dark=M(0x2a2a2e),tip=new THREE.Object3D(),parts=[];
   const sk=(geo,mat,x,y,z)=>{const m=addMesh(geo,mat,x,y,z,true,false,g);m.userData.def=mat;parts.push(m);return m;};
   if(i===1){addMesh(G(0.07,0.42,0.07),M(0x3a2a1a),0,-0.08,0,true,false,g);sk(G(0.12,0.62,0.12),M(0xc89a5a,'trunk'),0,-0.58,0);tip.position.set(0,-0.9,0);}
   else if(i===2){addMesh(G(0.06,0.16,0.08),M(0x222222),0,-0.05,0,true,false,g);sk(G(0.03,0.34,0.1),M(0xd8dde2),0,-0.3,0.01);tip.position.set(0,-0.47,0);}
-  else if(i===3){sk(G(0.08,0.34,0.11),dark,0,-0.14,-0.03);addMesh(G(0.07,0.1,0.2),M(0x1a1a1a),0,-0.02,0.08,true,false,g);tip.position.set(0,-0.33,-0.03);}
-  else if(i===4){sk(G(0.09,0.85,0.1),dark,0,-0.3,-0.02);addMesh(G(0.11,0.22,0.13),M(0x6b4423,'trunk'),0,-0.45,0.02,true,false,g);sk(G(0.09,0.3,0.16),M(0x6b4423,'trunk'),0,0.15,0.04);tip.position.set(0,-0.74,-0.02);}
-  else if(i===5){sk(G(0.1,0.58,0.14),dark,0,-0.2,-0.02);addMesh(G(0.07,0.1,0.28),M(0x55555a),0,-0.18,0.18,true,false,g);addMesh(G(0.07,0.1,0.18),dark,0,0.02,0.08,true,false,g);addMesh(G(0.05,0.24,0.06),dark,0,0.18,-0.02,true,false,g);tip.position.set(0,-0.5,-0.02);}
-  else if(i===6){sk(G(0.1,0.78,0.14),dark,0,-0.28,-0.02);addMesh(G(0.08,0.12,0.3),M(0x33363a),0,-0.2,0.19,true,false,g);sk(G(0.09,0.32,0.16),dark,0,0.2,0.02);addMesh(G(0.07,0.24,0.08),M(0x111111),0,-0.25,-0.13,true,false,g);tip.position.set(0,-0.68,-0.02);}
+  else if(WEAPON_FORMS[i]){buildVoxelWeapon(i,variant,(w,h,d,x,y,z,color,paintable=false)=>{
+    const geo=G(w,h,d),mat=M(color);
+    return paintable?sk(geo,mat,x,y,z):addMesh(geo,mat,x,y,z,true,false,g);
+  },tip);}
   else if(i===7){sk(G(0.17,0.2,0.17),M(0x3e5a2a),0,-0.08,0);addMesh(G(0.06,0.08,0.06),M(0x888888),0,0.06,0,true,false,g);tip.position.set(0,-0.1,0);}
+  else if(WEAPONS[i]?.spray){
+    sk(G(.15,.16,.29),M(0x268782),0,0,.015);
+    addMesh(G(.157,.167,.14),M(0xf5c750),0,0,.02,true,false,g);
+    addMesh(G(.10,.10,.038),M(0x9da2a2),0,0,-.145,true,false,g);
+    addMesh(G(.064,.062,.050),dark,0,-.018,-.18,true,false,g);
+    tip.position.set(0,-.055,-.18);
+  }
   g.add(tip);g.userData.tip=tip;g.userData.parts=parts;return g;}
 function applySkin(model,si){model.userData.parts.forEach(m=>{m.material=si?skinMat(si):m.userData.def;});}
 
@@ -32,6 +93,7 @@ function applySkin(model,si){model.userData.parts.forEach(m=>{m.material=si?skin
 const FX=[],FXM={spark:new THREE.MeshBasicMaterial({color:0xffe070}),fire:new THREE.MeshBasicMaterial({color:0xff7a20}),fire2:new THREE.MeshBasicMaterial({color:0xffc030}),
   smoke:new THREE.MeshBasicMaterial({color:0x5a5a5a,transparent:true,opacity:0.7,depthWrite:false}),dark:new THREE.MeshLambertMaterial({color:0x222222}),
   dust:new THREE.MeshBasicMaterial({color:0xc8c2b6,transparent:true,opacity:0.6,depthWrite:false}),water:new THREE.MeshBasicMaterial({color:0x9fd8ff,transparent:true,opacity:0.75,depthWrite:false}),
+  paintMist:new THREE.MeshBasicMaterial({color:0xf5c750,transparent:true,opacity:0.65,depthWrite:false}),
   nitro:new THREE.MeshBasicMaterial({color:0x5ad8ff})};
 for(let i=0;i<240;i++){const m=new THREE.Mesh(unitBox,FXM.spark);m.visible=false;m.frustumCulled=false;scene.add(m);FX.push({m,vel:new THREE.Vector3(),life:0,max:1,size:0.1,grow:0,grav:0});}
 let fxI=0;
@@ -155,9 +217,11 @@ function attack(){if(!started||paused||uiMode||player.car||player.down>0||player
     for(const p of peds){if(p.down>0||p.inCar||p.inside)continue;const rx=p.pos.x-player.pos.x,rz=p.pos.z-player.pos.z,d=Math.hypot(rx,rz);if(d<bd&&(rx*cx+rz*cz)/Math.max(d,0.01)>0.2){bd=d;best=p;}}
     if(best)player.group.rotation.y=Math.atan2(-(best.pos.x-player.pos.x),-(best.pos.z-player.pos.z));
     player.act=1;player.actDur=w.dur;player.fireCD=w.rate;player.hitPending=w.dur*0.45;beep(160,0.05,'triangle',0.06);}
-  else if(w.throw)throwGrenade();else shoot();}
+  else if(w.throw)throwGrenade();
+  else if(w.spray){player.fireCD=w.rate;player.paintPending=true;player.faceT=0.24;}
+  else shoot();}
 function selectWeapon(i){if(i<0||i>=WEAPONS.length||!player.owned[i]||i===player.weapon)return;player.weapon=i;player.reload=0;player.act=0;beep(600,0.03,'square',0.05);}
 function cycleWeapon(d){let i=player.weapon;for(let k=0;k<WEAPONS.length;k++){i=(i+d+WEAPONS.length)%WEAPONS.length;if(player.owned[i]){selectWeapon(i);return;}}}
 function giveWeapon(i,ammo){const w=WEAPONS[i];ammo=ammo||0;if(!player.owned[i]){player.owned[i]=true;if(w.clipSize){const c=Math.min(w.clipSize,ammo);player.clip[i]=c;ammo-=c;}player.weapon=i;player.reload=0;player.act=0;}
   if(w.clipSize||w.throw)player.ammo[i]+=ammo;}
-function updateWeaponModels(){player.wModels.forEach((m,i)=>{if(!m)return;m.visible=i===player.weapon&&!player.car&&!(i===7&&player.ammo[7]<=0);m.userData.flash.visible=m.visible&&player.flashT>0;});}
+function updateWeaponModels(){player.wModels.forEach((m,i)=>{if(!m)return;m.visible=i===player.weapon&&!player.car&&!(i===7&&player.ammo[7]<=0);if(m.userData.flash)m.userData.flash.visible=m.visible&&player.flashT>0;});}

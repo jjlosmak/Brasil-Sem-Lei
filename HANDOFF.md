@@ -56,3 +56,12 @@ Claude · base `8f238ba` · merge de `ai/claude/cenas-espacamento` (PR #7), auto
 - Medições e limites na seção "Cenas sem personagem colado ou tapado..." do FEITO.md.
 - Pendências: o som que o diretor ouve perto do semáforo foi interpretado como a sirene (confirmar); viaturas sobrepostas (imagem 7 do diretor) não reproduzidas; `resolveCar` (vehicles9.js) ainda precisa de índice espacial; Ônibus 230 segue instável na suíte.
 - Ferramentas de medição (fora do repositório): auditoria de cenas (191 falas) e teste de estresse de trânsito (4 min simulados); vale transformar em teste fixo se alguém retomar.
+
+## Codex em 01/12/2026 · modelos voxel, pegada e spray
+
+Base `7843554` · branch `ai/codex/armas-voxel`. A equipe de design revisou a referência e propôs sete estilos, com três modelos por estilo. A arte usa blocos em degraus, grafite, aço, madeira e verde-oliva. Os modelos são originais e gerados em `js/combat.js`.
+
+- O Arsenal mostra as variações em **Modelos** e mantém as skins disponíveis. O estilo de precisão entra como variação visual do fuzil. O save guarda o modelo de cada arma e carrega o padrão em saves anteriores.
+- Lucas mantém as mãos nos pontos de contato durante o porte e a mira. A animação ajusta cotovelos e pulsos usando o rig existente.
+- A lata de spray fica no Arsenal, tecla 9. Segurar o botão de ação produz névoa no bico. A tinta é um efeito temporário.
+- Aceite visual em jogo: comparar as silhuetas de lado na vitrine, andar e mirar com cada família, conferir a mão de apoio, trocar skin sobre a variante e observar onde nasce a névoa do spray.
