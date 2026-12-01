@@ -9,7 +9,8 @@ ADS.length=0;[adTex('GRUPO FERRAZ','Construindo o amanhã','#1a2a4a','#d4af37'),
   adTex('PASTEL DA FEIRA','Caldo de cana grátis*','#f2c230','#5a1a00'),adTex('BLOCO COLA','O sabor quadrado!','#c0392b','#fff')].forEach(t=>ADS.push(t));
 adMats.length=0;ADS.forEach(t=>adMats.push(new THREE.MeshLambertMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:0.25})));
 // rodoviária (quarteirão inteiro)
-function addRodoviaria(sp,cx,cz){const g=portoGroup;addMesh(worldBox(32,0.1,32,2),MAT.stone,cx,0.2,cz,false,true,g);
+function addRodoviaria(sp,cx,cz){const g=portoGroup;addSurface(worldBox(32,0.1,32,2),MAT.stone,cx,0.2,cz,false,true,g);
+  comAncoraPorto(cx,cz,()=>{
   inst(M(0xf4f4f4),cx,6.2,cz-4,30,0.4,16);inst(M(0x1a5fd0),cx,5.9,cz-4,30.2,0.2,16.2);
   for(const x of[-13,-4.5,4.5,13])for(const z of[-11,3]){inst(M(0xd8d8d8),cx+x,3,cz+z,0.6,6,0.6);colliders.push(aabb(cx+x,cz+z,0.35));}
   for(const [x,c] of[[-8,0x2e86de],[0,0xd62828],[8,0x27ae60]]){const bz=cz+9;inst(M(c),cx+x,1.6,bz,2.6,2.6,11);inst(M(0x2a3a4c),cx+x,2.1,bz,2.65,0.9,10);inst(M(0xf4f4f4),cx+x,3,bz,2.6,0.2,11);
@@ -17,7 +18,7 @@ function addRodoviaria(sp,cx,cz){const g=portoGroup;addMesh(worldBox(32,0.1,32,2
   for(const x of[-10,-3,3,10])bench(cx+x,cz-8,false,0);
   signPlane(g,'RODOVIÁRIA DE PORTO DOURADO',18,1.6,cx,7.4,cz-12.1,Math.PI,'#1a5fd0','#fff');
   TRAVEL.push({map:'porto',x:cx,z:cz-17.6,r:2.6,car:false});MAPS.porto.arriveFoot={x:cx,z:cz-16,face:0};MAPS.porto.rodov={x:cx,z:cz-16.4};
-  shopRects.push([cx-16,cz-16,32,32,0x1a5fd0,'rodoviaria']);}
+  shopRects.push([cx-16,cz-16,32,32,0x1a5fd0,'rodoviaria']);});}
 function buildPortoBrasil(){const g=portoGroup;
   // cais com contêineres e guindaste (Distrito Industrial)
   const cc=[0xd62828,0x2e86de,0x27ae60,0xf39c12,0x8e44ad,0x16a085];

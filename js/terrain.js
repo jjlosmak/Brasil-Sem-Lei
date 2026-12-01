@@ -124,7 +124,7 @@ function terrDecalPiso(root,list,mat,scale,order,clearance){
   const geo=new THREE.BufferGeometry();
   geo.setIndex(index);geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
   geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.computeVertexNormals();
-  const mesh=new THREE.Mesh(geo,mat);mesh.renderOrder=order;mesh.receiveShadow=true;root.add(mesh);return mesh;
+  const mesh=new THREE.Mesh(geo,mat);mesh.renderOrder=order;mesh.receiveShadow=true;superficiePorto(mesh);root.add(mesh);return mesh;
 }
 function terrBuild(){if(TERR.built||typeof ROADS==='undefined')return;TERR.built=true;const PG=(typeof portoGroup!=='undefined'&&portoGroup)||scene;
   const holeT=terrTex((g,n,R)=>{g.fillStyle='rgba(70,66,60,0.9)';blob(g,32,32,30,R,0.18);g.fillStyle='rgba(28,26,24,1)';blob(g,32,32,22,R,0.22);g.fillStyle='rgba(12,11,10,1)';blob(g,33,33,13,R,0.3);
@@ -156,7 +156,7 @@ function terrBuild(){if(TERR.built||typeof ROADS==='undefined')return;TERR.built
       D.position.set(f.x,yOf(f),f.z);D.scale.set(w,1,d);
       D.updateMatrix();mesh.setMatrixAt(i,D.matrix);
     });
-    mesh.renderOrder=order;mesh.receiveShadow=true;root.add(mesh);return mesh;
+    mesh.renderOrder=order;mesh.receiveShadow=true;superficiePorto(mesh);root.add(mesh);return mesh;
   };
   for(const root of [PG,mapGroups.vila,mapGroups.sertao]){
     const own=features=>features.filter(f=>group(f)===root);
@@ -172,7 +172,7 @@ function terrBuild(){if(TERR.built||typeof ROADS==='undefined')return;TERR.built
   }
   const slabM=M(0xd9d4ca,'w_white');
   TERR.walks.filter(w=>w.raise).forEach(f=>{
-    const m=addMesh(G(f.s,.06,f.s*.8),slabM,f.x,.17,f.z,false,true,PG);
+    const m=addSurface(G(f.s,.06,f.s*.8),slabM,f.x,.17,f.z,false,true,PG);
     m.rotation.set(.06,f.rot,.05);
   });
   for(const f of TERR.bumps){
@@ -188,7 +188,7 @@ function terrBuild(){if(TERR.built||typeof ROADS==='undefined')return;TERR.built
     const faces=geo.index.array;
     for(let i=0;i<faces.length;i+=3){const a=faces[i];faces[i]=faces[i+1];faces[i+1]=a;}
     geo.computeVertexNormals();
-    const m=new THREE.Mesh(geo,bumpMat);m.receiveShadow=true;root.add(m);
+    const m=new THREE.Mesh(geo,bumpMat);m.receiveShadow=true;superficiePorto(m);root.add(m);
     for(const side of [-1,1]){
       const along=-side*(f.ax?9:5.2),across=side*(f.half+.65);
       const x=f.x+f.tx*along-f.tz*across,z=f.z+f.tz*along+f.tx*across;

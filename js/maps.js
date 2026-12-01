@@ -49,14 +49,14 @@ function cHouse(x,z,w,d,mi){const h=3.6;colParts[mi].push({geo:worldBox(w,h,d,4,
   inst(M(0xffffff,'telha'),x,h+0.25,z,w+0.6,0.5,d+0.6);inst(M(0xffffff,'telha'),x,h+0.7,z,w-1.2,0.4,d-1.6);
   colliders.push({minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2});sertRects.push([x-w/2,z-d/2,w,d,0]);}
 function signPlane(g,text,w,h,x,y,z,ry,bg,fg){const t=textTex(text,512,Math.round(512*h/w),bg||'#222',fg||'#fff',{border:fg||'#fff',bw:5,font:'900 '+Math.round(512*h/w*0.5)+'px "Arial Black", Arial'});
-  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshLambertMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:0.3}));m.position.set(x,y,z);m.rotation.y=ry||0;g.add(m);return m;}
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshLambertMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:0.3}));m.position.set(x,y,z);m.rotation.y=ry||0;g.add(m);return ancoraCenarioPorto?objetoComAncoraPorto(m):m;}
 function plane(g,w,h,mat,x,y,z,ry){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);m.position.set(x,y,z);m.rotation.y=ry||0;g.add(m);return m;}
 function moto(x,z,ry,col){const c=Math.cos(ry),s=Math.sin(ry),body=M(col);inst(body,x,0.6,z,0.4,0.45,1.5,true,ry);inst(M(0x1a1a1a),x+s*0.65,0.32,z+c*0.65,0.15,0.6,0.6,true,ry);
   inst(M(0x1a1a1a),x-s*0.65,0.32,z-c*0.65,0.15,0.6,0.6,true,ry);inst(MAT.post,x-s*0.55,1.0,z-c*0.55,0.6,0.06,0.06,true,ry);colliders.push(aabb(x,z,0.5));}
 function streetPoles(g,list,y){const pts=[];for(const p of list){inst(M(0x8a7a66),p[0],y/2,p[1],0.25,y,0.25);inst(MAT.post,p[0],y-0.3,p[1],1.2,0.1,0.1);inst(MAT.lamp,p[0]+0.5,y-0.5,p[1],0.4,0.3,0.4,false);lampPos.push([p[0]+0.5,p[1]]);colliders.push(aabb(p[0],p[1],0.2));}
   return pts;}
 function wires(g,segs,col){const P=[];for(const s of segs)P.push(s[0],s[1],s[2],s[3],s[4],s[5]);const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));
-  const l=new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:col||0x111111}));l.frustumCulled=false;g.add(l);}
+  const l=new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:col||0x111111}));l.frustumCulled=false;superficiePorto(l);g.add(l);}
 function cactus(x,z,h){const gm=M(0x4f8a3a,'leaves');inst(gm,x,h/2,z,0.5,h,0.5);inst(gm,x+0.5,h*0.55,z,0.5,0.3,0.4);inst(gm,x+0.75,h*0.7,z,0.35,h*0.4,0.35);inst(gm,x-0.45,h*0.45,z,0.4,0.3,0.4);inst(gm,x-0.65,h*0.6,z,0.35,h*0.35,0.35);colliders.push(aabb(x,z,0.35));}
 function dryTree(x,z){const tr=M(0x8a8478,'trunk');inst(tr,x,1.4,z,0.35,2.8,0.35);inst(tr,x+0.5,2.6,z,1.1,0.2,0.2);inst(tr,x-0.3,3.0,z+0.3,0.2,0.2,1.0);inst(tr,x+0.9,3.1,z,0.2,0.9,0.2);inst(M(0x9a9070,'leaves'),x,3.6,z,1.4,0.6,1.4);colliders.push(aabb(x,z,0.3));}
 function ipe(x,z){inst(MAT.trunk,x,1.6,z,0.45,3.2,0.45);inst(M(0xffd84a),x,4,z,3,2.2,3);inst(M(0xffe066),x,5.4,z,1.9,1,1.9);colliders.push(aabb(x,z,0.3));}

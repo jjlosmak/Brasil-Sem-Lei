@@ -115,26 +115,48 @@ function worldBox(sx,sy,sz,su,sv){su=su||1;sv=sv||su;
   for(const [w,h,u,v] of faces)for(let i=0;i<(u+1)*(v+1);i++,k++)uv.setXY(k,uv.getX(k)*w/su,uv.getY(k)*h/sv);
   return g;
 }
-function addMesh(geo,mat,x,y,z,cast,recv,parent){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=cast!==false;m.receiveShadow=recv!==false;(parent||scene).add(m);return m;}
+let ancoraCenarioPorto=null;
+function comAncoraPorto(x,z,build){
+  const previous=ancoraCenarioPorto;
+  ancoraCenarioPorto={x,z};
+  try{return build();}
+  finally{ancoraCenarioPorto=previous;}
+}
+function addMesh(geo,mat,x,y,z,cast,recv,parent){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=cast!==false;m.receiveShadow=recv!==false;(parent||scene).add(m);return ancoraCenarioPorto?objetoComAncoraPorto(m):m;}
+function addSurface(...args){return superficiePorto(addMesh(...args));}
 const unitBox=new THREE.BoxGeometry(1,1,1);
 const unitBoxes=new Map([['1,1',unitBox]]);
 const batches={};
 // caixas estáticas também viram cobertura física para as balas (lidas por cover.js)
 const COVER_ITEMS=[];
-function inst(mat,x,y,z,sx,sy,sz,cast,ry,rx){const nx=Math.max(1,Math.ceil(sx/9)),nz=Math.max(1,Math.ceil(sz/9)),size=nx+','+nz;
+function inst(mat,x,y,z,sx,sy,sz,cast,ry,rx,surface=false){const nx=Math.max(1,Math.ceil(sx/9)),nz=Math.max(1,Math.ceil(sz/9)),size=nx+','+nz;
   COVER_ITEMS.push([x,y,z,sx,sy,sz,ry||0,mat]);
   if(!unitBoxes.has(size))unitBoxes.set(size,new THREE.BoxGeometry(1,1,1,nx,1,nz));
-  const k=mat.uuid+(cast===false?'0':'1')+size;(batches[k]||(batches[k]={mat,geo:unitBoxes.get(size),cast:cast!==false,items:[]})).items.push([x,y,z,sx,sy,sz,ry||0,rx||0]);}
+  const k=mat.uuid+(cast===false?'0':'1')+(surface?'S':'O')+size;
+  const batch=batches[k]||(batches[k]={mat,geo:unitBoxes.get(size),cast:cast!==false,surface,items:[]});
+  batch.items.push([x,y,z,sx,sy,sz,ry||0,rx||0,surface?null:ancoraCenarioPorto]);}
+function instSurface(mat,x,y,z,sx,sy,sz,cast,ry,rx){inst(mat,x,y,z,sx,sy,sz,cast,ry,rx,true);}
 function flushInst(parent){parent=parent||scene;const d=new THREE.Object3D();d.rotation.order='YXZ';
-  for(const k in batches){const b=batches[k];if(!b.items.length)continue;const im=new THREE.InstancedMesh(b.geo,b.mat,b.items.length);
+  for(const k in batches){const b=batches[k];if(!b.items.length)continue;
+    const customAnchors=b.items.some(it=>it[8]);
+    const geometry=customAnchors?b.geo.clone():b.geo;
+    if(customAnchors){
+      const anchors=new Float32Array(b.items.length*2);
+      b.items.forEach(([x,,z,,,,,,anchor],i)=>{anchors[2*i]=anchor?.x??x;anchors[2*i+1]=anchor?.z??z;});
+      geometry.setAttribute('portoAnchor',new THREE.InstancedBufferAttribute(anchors,2));
+    }
+    const im=new THREE.InstancedMesh(geometry,b.mat,b.items.length);
+    if(b.surface)superficiePorto(im);
+    else if(customAnchors)malhaComAncorasPorto(im);
     b.items.forEach((it,i)=>{d.position.set(it[0],it[1],it[2]);d.rotation.set(it[7],it[6],0);d.scale.set(it[3],it[4],it[5]);d.updateMatrix();im.setMatrixAt(i,d.matrix);});
     im.instanceMatrix.needsUpdate=true;im.castShadow=b.cast;im.receiveShadow=true;im.frustumCulled=false;parent.add(im);b.items=[];}}
 // junta muitas caixas em uma única malha (2 materiais: fachada e telhado) = muito menos chamadas de desenho
-function mergeBoxes(list){const fa={p:[],n:[],u:[]},ro={p:[],n:[],u:[]};
+function mergeBoxes(list,porto=false){const fa={p:[],n:[],u:[],a:[]},ro={p:[],n:[],u:[],a:[]};
   for(const it of list){const g=it.geo.toNonIndexed(),P=g.attributes.position.array,N=g.attributes.normal.array,U=g.attributes.uv.array;
     for(const gr of g.groups){const dst=(gr.materialIndex===2||gr.materialIndex===3)?ro:fa;
-      for(let v=gr.start;v<gr.start+gr.count;v++){dst.p.push(P[v*3]+it.x,P[v*3+1]+it.y,P[v*3+2]+it.z);dst.n.push(N[v*3],N[v*3+1],N[v*3+2]);dst.u.push(U[v*2],U[v*2+1]);}}
+      for(let v=gr.start;v<gr.start+gr.count;v++){dst.p.push(P[v*3]+it.x,P[v*3+1]+it.y,P[v*3+2]+it.z);dst.n.push(N[v*3],N[v*3+1],N[v*3+2]);dst.u.push(U[v*2],U[v*2+1]);if(porto)dst.a.push(it.anchor?.x??it.x,it.anchor?.z??it.z);}}
     g.dispose();it.geo.dispose();}
   const geo=new THREE.BufferGeometry(),nF=fa.p.length/3,nR=ro.p.length/3;
   geo.setAttribute('position',new THREE.Float32BufferAttribute(fa.p.concat(ro.p),3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(fa.n.concat(ro.n),3));
+  if(porto)geo.setAttribute('portoAnchor',new THREE.Float32BufferAttribute(fa.a.concat(ro.a),2));
   geo.setAttribute('uv',new THREE.Float32BufferAttribute(fa.u.concat(ro.u),2));geo.addGroup(0,nF,0);geo.addGroup(nF,nR,1);geo.computeBoundingSphere();geo.computeBoundingBox();return geo;}

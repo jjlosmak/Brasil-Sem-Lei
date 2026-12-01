@@ -62,8 +62,11 @@ function updatePlayer(dt){
   updateWeaponModels();
   if(player.car){const c=player.car;aiming=false;
     if(c.autopilot){player.pos.copy(c.pos);return;}   // passageiro do VaiJá: quem dirige é o motorista
-    if(uiMode||c.burn>0||c.dead)driveCar(c,0,0,true,dt);
-    else driveCar(c,(k('KeyW')||k('ArrowUp')?1:0)-(k('KeyS')||k('ArrowDown')?1:0),(k('KeyA')||k('ArrowLeft')?1:0)-(k('KeyD')||k('ArrowRight')?1:0),k('Space'),dt,k('ShiftLeft')||k('ShiftRight'));
+    const cameraCorrection=uiMode||c.burn>0||c.dead
+      ?driveCar(c,0,0,true,dt)
+      :driveCar(c,(k('KeyW')||k('ArrowUp')?1:0)-(k('KeyS')||k('ArrowDown')?1:0),(k('KeyA')||k('ArrowLeft')?1:0)-(k('KeyD')||k('ArrowRight')?1:0),k('Space'),dt,k('ShiftLeft')||k('ShiftRight'));
+    // A câmera acompanha a mudança de coordenadas sem herdar uma curva da projeção.
+    if(cameraCorrection)camYaw+=cameraCorrection;
     player.pos.copy(c.pos);return;}
   const frozen=!!uiMode;
   aiming=!frozen&&mouseR&&!w.melee&&!w.throw&&player.down<=0&&player.getup<=0;

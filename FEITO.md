@@ -788,3 +788,9 @@ Pedido do diretor: a linha do GPS ficava atrás do carro, a rota não pensava pa
 - O traçado visual mudava o rumo e a trajetória do carro mesmo quando o esterço estava neutro. O Besouro desviava 0,72 m em dois segundos em uma das retas do teste.
 - A direção manual aplica esterço e deslocamento nas coordenadas visíveis de Porto Dourado e converte o resultado de volta para a simulação. Trânsito automático, outras cidades e o laboratório continuam em suas próprias coordenadas.
 - A regressão mede o rumo após soltar as teclas de direção e o desvio em várias retas, inclusive em marcha à ré.
+
+## Objetos e superfícies em Porto Dourado — 01/12/2026
+
+- Ruas, calçadas, faixas e a orla continuam seguindo o traçado existente. Prédios, carros e objetos do cenário conservam as proporções. As partes de fachadas, abrigos, casas, coqueiros e outros modelos compostos compartilham o ponto de referência.
+- A conversão das coordenadas nas bordas converge até a precisão numérica e a câmera acompanha a direção visual do carro. A regressão mede o desvio lateral quadro a quadro, em marcha à frente e à ré, e confere o rumo da câmera.
+- A verificação WebGL compara a forma renderizada de objetos individuais, instanciados e agrupados com a de uma superfície que acompanha a curva. As colisões continuam nas coordenadas originais.
