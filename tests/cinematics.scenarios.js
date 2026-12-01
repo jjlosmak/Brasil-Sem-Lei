@@ -24,18 +24,18 @@ check('Chegada encena viagem, espera manual e desembarque sem perder controle',(
  const saved=player.pos.clone(),m={data:{}};uiMode=null;
  try{STEP.arrivalBus.start(m,{at:'rodov'});const start=m.data.bus.pos.x;for(let i=0;i<301;i++)updateCutscene(1/60);assert(m.data.bus.pos.x>start+10,'ônibus não percorreu trajeto');assert(player.storyMotion&&player.kneeL.rotation.x< -1,'Lucas não está sentado');
   player.group.updateMatrixWorld(true);assert(new THREE.Box3().setFromObject(player.head).max.y<m.data.bus.parts.top-0.08,'cabeça atravessa teto');
-  updateCutscene(30);assert(cut.i===0,'plano não esperou');advanceCutscene();updateCutscene(4);advanceCutscene();updateCutscene(2);assert(player.pos.y<0.95,'não desceu');updateCutscene(2);advanceCutscene();
+  updateCutscene(30);assert(cut.i===0,'plano não esperou');advanceCutscene();updateCutscene(4);advanceCutscene();for(let i=0;i<420;i++)updateCutscene(1/60);assert(player.pos.y<0.95,'não desceu');updateCutscene(4);advanceCutscene();/* desembarque novo: corredor, degraus e volta pela frente do ônibus (9 s) */
   assert(!cut&&!player.storyMotion&&STEP.arrivalBus.update(m),'chegada não terminou');assert(player.pos.distanceTo(new THREE.Vector3(loc('rodov').x,groundY(loc('rodov').x,loc('rodov').z),loc('rodov').z))<0.01,'fora da rodoviária');
  }finally{if(cut)endCutscene();if(m.data.bus)removeVehicle(m.data.bus);player.storyMotion=false;player.pos.copy(saved);}
 });
 
-check('Roteiro da casa executa reencontros antes de liberar a descoberta das contas',()=>{
+check('Roteiro da casa executa reencontros antes de liberar a descoberta das contas',()=>{/* roteiro v2.1: as contas aparecem dentro da conversa com a vó (plano de detalhe), sem micromissão até a mesa */
  const saved=player.pos.clone(),oldIndoor=indoor,m={data:{actors:{},cars:{}}};uiMode=null;indoor='marta_house';
  const events=[];
  try{for(const s of STORY[1].src.steps){if(s.t==='interior')continue;
   if(s.t==='goto'){STEP.goto.start(m,s);player.pos.set(INTERIORS.marta_house.ox-5,0.15,INTERIORS.marta_house.oz+5);assert(!STEP.goto.update(m,s,1/60),'contas descobertas de longe');const p=P(s.pos);player.pos.set(p.x,groundY(p.x,p.z),p.z);assert(STEP.goto.update(m,s,1/60),'mesa inacessível');events.push('mesa');continue;}
   assert(s.t==='scene','passo inesperado');STEP.scene.start(m,s);STEP.scene.update(m,s);assert(dlg,'cena não abriu');
-  for(let guard=0;dlg&&guard<100;guard++){const pg=dlg.pages[dlg.i];if(pg.acting&&pg.acting.hug)events.push(pg.acting.hug);updateDialog(2);if(dlg.choiceOn){closeDialog(dlg.choices[0].fn);break;}dialogAdvance();}
+  for(let guard=0;dlg&&guard<100;guard++){const pg=dlg.pages[dlg.i];if(pg.acting&&pg.acting.hug)events.push(pg.acting.hug);if(pg.acting&&pg.acting.insert&&!events.includes('mesa'))events.push('mesa');updateDialog(2);if(dlg.choiceOn){closeDialog(dlg.choices[0].fn);break;}dialogAdvance();}
   assert(!dlg,'diálogo preso');STEP.scene.update(m,s);if(dlg){while(dlg){updateDialog(2);dialogAdvance();}STEP.scene.update(m,s);}
  }
  assert(events.indexOf('gabriel')<events.indexOf('marta')&&events.indexOf('marta')<events.indexOf('mesa'),'ordem incorreta: '+events);
