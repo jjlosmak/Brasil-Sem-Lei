@@ -45,3 +45,14 @@ Claude · base `40ec9d7` · branch `ai/claude/vozes-cenas-1-5`.
 - Novo: `js/vozes.js`, `js/vozes_manifest.js` (gerado), `assets/audio/vozes/`, `tools/cortar_vozes.py`, `tools/vozes/cenas-1-5.json`.
 - Para colocar voz em outra fala: gravar, cortar com `tools/cortar_vozes.py` (JSON novo com id/arquivo/início/fim) e acrescentar `voz:'mNN/id'` no objeto de atuação da fala (4º item). Nos planos de cutscene, `voz:` no plano; nas falas do carro, o id como 3º item de `talk`.
 - Detalhes e limites na seção "Vozes gravadas nas 5 primeiras cenas" do FEITO.md. Falta a cena do Gabriel (missão 2, 1ª cena) e as missões 3 a 6.
+
+## Claude em 01/12/2026: cenas sem personagem colado, policiais que contornam, trânsito sem impasse, sirene só com procurado (na main)
+
+Claude · base `8f238ba` · merge de `ai/claude/cenas-espacamento` (PR #7), autorizado pelo diretor.
+
+- `js/dialogcam.js`: a câmera mede cabeça coberta, primeiro plano e rosto de frente; planos `ots2` e `close2`. `js/cenas.js`: `cenaSpacing` (Lucas a ~1,8 m de quem fala, demais a ~1,4 m).
+- `js/agentes.js`: policial a pé contorna obstáculo, mantém distância e para de andar no lugar quando não há caminho.
+- `js/transito2.js`: carro parado dentro do cruzamento engatinha para fora; preso mais de 25 s fora da vista é reposicionado; sirene só toca quando o jogador está procurado (`SOM.sireneAmbiente` religa).
+- Medições e limites na seção "Cenas sem personagem colado ou tapado..." do FEITO.md.
+- Pendências: o som que o diretor ouve perto do semáforo foi interpretado como a sirene (confirmar); viaturas sobrepostas (imagem 7 do diretor) não reproduzidas; `resolveCar` (vehicles9.js) ainda precisa de índice espacial; Ônibus 230 segue instável na suíte.
+- Ferramentas de medição (fora do repositório): auditoria de cenas (191 falas) e teste de estresse de trânsito (4 min simulados); vale transformar em teste fixo se alguém retomar.
