@@ -6,11 +6,11 @@
 // =====================================================================================
 const CAST={
   lucas:{name:'Lucas',col:'#3a7bd5'},narrador:{name:'',col:'#444'},
-  rafael:{name:'Rafael',col:'#27ae60',look:{skin:0xb98058,shirt:0xf39c12,pants:0x2c3e50,shoes:0xffffff,hair:0x111111,hairStyle:'curto',hat:'bone',hatColor:0x27ae60,beard:'cav',shirtPat:'listras'}},
+  rafael:{name:'Rafa',col:'#27ae60',look:{skin:0xb98058,shirt:0xf39c12,pants:0x2c3e50,shoes:0xffffff,hair:0x111111,hairStyle:'curto',hat:'bone',hatColor:0x27ae60,beard:'cav',shirtPat:'listras'}},
   helena:{name:'Helena',col:'#c0392b',look:{skin:0xf1c9a5,shirt:0x34495e,pants:0x1e1e1e,shoes:0x8a4b2a,hair:0x8a4b2a,hairStyle:'longo',hat:null,beard:null,shirtPat:'liso'}},
   augusto:{name:'Augusto Ferraz',col:'#b8902e',look:{skin:0xf1c9a5,shirt:0x1e1e1e,pants:0x1e1e1e,shoes:0x111111,hair:0xdddddd,hairStyle:'curto',hat:null,beard:'cav',shirtPat:'liso'}},
   moura:{name:'Delegado Moura',col:'#2a4a8a',look:{skin:0xd9a77c,shirt:0x2c3e50,pants:0x1e1e1e,shoes:0x111111,hair:0x2b1d14,hairStyle:'careca',hat:null,beard:'cheia',shirtPat:'liso'}},
-  marta:{name:'Dona Marta',col:'#e84393',look:{skin:0x8d5a3b,shirt:0x8e44ad,pants:0x6b4f3a,shoes:0x262626,hair:0x777777,hairStyle:'rabo',hat:null,beard:null,shirtPat:'flores'}},
+  marta:{name:'Vó Marta',col:'#e84393',look:{skin:0x8d5a3b,shirt:0x8e44ad,pants:0x6b4f3a,shoes:0x262626,hair:0x777777,hairStyle:'rabo',hat:null,beard:null,shirtPat:'flores'}},
   gabriel:{name:'Gabriel',col:'#16a085',look:{skin:0x8d5a3b,shirt:0x2980b9,pants:0x2c3e50,shoes:0xffffff,hair:0x111111,hairStyle:'afro',hat:null,beard:null,shirtPat:'dez'}},
   antonio:{name:'Seu Antônio',col:'#e67e22',look:{skin:0x5e3b26,shirt:0x34495e,pants:0x3a5a8c,shoes:0x262626,hair:0xdddddd,hairStyle:'careca',hat:'bone',hatColor:0xe67e22,beard:'cheia',shirtPat:'liso'}},
   beto:{name:'Beto',col:'#8e44ad',look:{skin:0xd9a77c,shirt:0xecf0f1,pants:0x7f6a50,shoes:0x8a4b2a,hair:0x777777,hairStyle:'curto',hat:'chapeu',hatColor:0xffffff,beard:'cheia',shirtPat:'flores'}},
@@ -18,6 +18,7 @@ const CAST={
   davi:{name:'Davi',col:'#2ecc71',look:{skin:0xd9a77c,shirt:0x111111,pants:0x34558a,shoes:0xffffff,hair:0x5a3a22,hairStyle:'curto',hat:'gorro',hatColor:0x2c3e50,beard:null,shirtPat:'bloco'}},
   samuel:{name:'Samuel',col:'#a0522d',look:{skin:0x5e3b26,shirt:0xbfb39a,pants:0x6b4f3a,shoes:0x8a4b2a,hair:0xdddddd,hairStyle:'curto',hat:'chapeu',hatColor:0xc8a060,beard:'cheia',shirtPat:'xadrez'}},
   vasconcelos:{name:'Prefeito Vasconcelos',col:'#2e7a3a',look:{skin:0xf1c9a5,shirt:0x2c3e50,pants:0x2c3e50,shoes:0x111111,hair:0x5a3a22,hairStyle:'curto',hat:null,beard:null,shirtPat:'liso'}},
+  capanga:{name:'Capanga do Sol',col:'#d4a017',look:{skin:0xb98058,shirt:0xf2c230,pants:0x1e1e1e,shoes:0xffffff,hair:0x111111,hairStyle:'careca',hat:'bone',hatColor:0x111111,beard:'cav',shirtPat:'liso'}},
   doutor:{name:'Doutor',col:'#777',look:{skin:0xf1c9a5,shirt:0xffffff,pants:0x555555,shoes:0x111111,hair:0x777777,hairStyle:'careca',hat:null,beard:null,shirtPat:'liso'}},
   playboy:{name:'Playboy',col:'#999',look:{skin:0xf1c9a5,shirt:0xff6fb5,pants:0xffffff,shoes:0xffffff,hair:0xc9a35b,hairStyle:'moicano',hat:null,beard:null,shirtPat:'flores'}},
   frentista:{name:'Frentista',col:'#d62828',look:{skin:0xb98058,shirt:0xd62828,pants:0x2c3e50,shoes:0x262626,hair:0x111111,hairStyle:'curto',hat:'bone',hatColor:0xd62828,beard:null,shirtPat:'liso'}},
@@ -65,12 +66,19 @@ const STEP={
     const seat=()=>{player.pos.set(v.pos.x+2,1.25,v.pos.z+0.62);player.group.rotation.y=v.heading;animPerson(player,0.1,{pose:'sit'});};seat();
     const world=(x,y,z)=>[p.x+x,y,p.z+z];
     playCutscene([
-      {dur:5,from:world(10,5,-9),to:world(7,4,-7),look:world(-8,1.7,2),look2:world(-5,1.7,2),title:'PORTO DOURADO — 17h40',text:'Cinco anos longe. Será que ainda vou me sentir em casa?',onUpdate(dt,k){v.pos.x=lerp(p.x-18,p.x-5,k);seat();}},
-      {dur:4,from:world(-1.5,3.05,2.1),look:world(-3,2.95,2.62),text:'O Gabriel disse que o Rafael vinha me buscar. Tomara que a mãe esteja bem.',onUpdate(){seat();}},
-      {dur:4,from:world(8,3.5,3),to:world(7,3,-2),look:world(2,1.2,3.6),look2:world(0,1.2,0),text:'Próxima parada: rodoviária. Hora de descer.',onUpdate(dt,k){
-        const door=busDoor(v,0.2);const q=Math.min(1,k*2);player.pos.set(lerp(door.x,p.x+3,q),lerp(1.25,groundY(p.x,p.z),q),lerp(door.z,p.z+3.6,q));
-        if(k>0.5){const t=(k-0.5)*2;player.pos.x=lerp(p.x+3,p.x,t);player.pos.z=lerp(p.z+3.6,p.z,t);}
-        player.group.rotation.y=k<0.5?-Math.PI/2:0;animPerson(player,Math.min(dt,0.05),{speed:k<1?2:0});}}
+      {dur:5,from:world(10,5,-9),to:world(7,4,-7),look:world(-8,1.7,2),look2:world(-5,1.7,2),title:'PORTO DOURADO — 17h40',text:'Dois dias de estrada. Quatro anos de Rio. E eu voltando com uma mochila e uma vergonha.',onUpdate(dt,k){v.pos.x=lerp(p.x-18,p.x-5,k);seat();}},
+      {dur:4,from:world(-1.5,3.05,2.1),look:world(-3,2.95,2.62),text:'A vó nem sabe que eu tô chegando. Tomara que ela esteja bem.',onUpdate(){seat();}},
+      {dur:9,from:world(9,3.2,5.5),to:world(6.5,2.6,-3),look:world(-1,1.3,3.2),look2:world(1,1.2,-0.5),text:'Rodoviária de Porto Dourado. Hora de descer.',onUpdate(dt,k){
+        // levanta, anda pelo corredor até a porta, desce os degraus, contorna a frente do ônibus e entra na rodoviária
+        if(!m.data.exitPath){const fx=-Math.sin(v.heading),fz=-Math.cos(v.heading),rx=Math.cos(v.heading),rz=-Math.sin(v.heading),L=v.parts.L,fl=0.95;
+          const dIn=busDoor(v,-0.75),dOut=busDoor(v,0.75),front=v.pos.x+fx*(L/2+1.6),g=groundY(dOut.x,dOut.z);
+          const pts=[[v.pos.x+2,fl,v.pos.z+0.2],[dIn.x-fx*0.6,fl,dIn.z],[dIn.x,fl,dIn.z],[dOut.x,g,dOut.z],[front,g,dOut.z+rz*0.6],[front,groundY(front,p.z),p.z-0.4],[p.x+0.6,groundY(p.x,p.z),p.z]];
+          const seg=[];let tot=0;for(let i=1;i<pts.length;i++){const l=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][2]-pts[i-1][2]);seg.push(l);tot+=l;}m.data.exitPath={pts,seg,tot};}
+        const E=m.data.exitPath,q=ss2(Math.min(1,k*1.08));let d=q*E.tot,i=0;while(i<E.seg.length-1&&d>E.seg[i]){d-=E.seg[i];i++;}
+        const a=E.pts[i],b=E.pts[i+1],t=E.seg[i]>0?Math.min(1,d/E.seg[i]):1,stepY=i===2?(t<0.5?a[1]-(a[1]-b[1])*0.45:b[1]+(a[1]-b[1])*0.1*(1-t)):lerp(a[1],b[1],t);
+        player.pos.set(lerp(a[0],b[0],t),stepY,lerp(a[2],b[2],t));
+        const hy=Math.atan2(-(b[0]-a[0]),-(b[2]-a[2]));player.group.rotation.y+=wrapAng(hy-player.group.rotation.y)*Math.min(1,dt*9);
+        animPerson(player,Math.min(dt,0.05),{speed:k<0.99?(i===2?0.9:1.6):0});}}
     ],()=>{player.storyMotion=false;player.pos.set(p.x,groundY(p.x,p.z),p.z);player.vel.set(0,0,0);m.data.arrivalDone=true;});
   },update(m){return m.data.arrivalDone;}},
   arriveFriend:{start(m,s){const p=P(s);m.data.arrivalT=0;m.data.cars.rafa=spawnVehicle({x:p.x+18,z:p.z-3,heading:Math.PI/2,mode:'parked',type:'fusca',color:0x8a6a3a});},update(m,s,dt){const p=P(s),v=m.data.cars.rafa;m.obj='Espere Rafael chegar';m.data.arrivalT+=dt;v.pos.x=lerp(p.x+18,p.x+6,ss2(Math.min(1,m.data.arrivalT/4)));return m.data.arrivalT>=4;}},

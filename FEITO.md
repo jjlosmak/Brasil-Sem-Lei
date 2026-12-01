@@ -668,3 +668,72 @@ Pedido do diretor: nas missões dos carros dos capangas, os tiros atravessavam p
 - **Missão**: a unidade só conta como eliminada quando o carro é destruído ou a dupla que desceu está no chão; limpeza remove capangas ainda de pé.
 - Testes: tests/capangas.scenarios.js (10 cenários) — todos passando no Chrome headless. Validação visual feita por capturas (agachado atrás do carro; saindo para atirar).
 - Pendências/limites: suíte completa (`npm test`) rodada só antes das mudanças finais (10 falhas preexistentes não relacionadas: concessionárias, fim de perseguição policial, VaiJá, rua do sertão) — rodar de novo; capangas a pé não contornam prédios (só carros); com poucas coberturas por perto um deles fica exposto; colisores 2D sem malha (ex.: alguns muros da fazenda) não seguram bala; testar no hardware alvo.
+
+## Roteiro "Conta Vencida": capítulo 1, encenação das cenas, fluxo das missões e cinemateca — 01/12/2026 (Claude, branch ai/claude/cutscenes-abertura)
+Pedido do fundador:
+- reescrever a história, mais verídica, comovente e nordestina;
+- refazer as cutscenes em cima dela, como filme;
+- personagens sempre de frente pra quem ouvem, com NPCs saindo da frente;
+- abraço de lado;
+- a vó sentada com as contas;
+- desembarque do ônibus sem bug;
+- menos bolinhas amarelas;
+- menu pra assistir as cenas.
+
+Perspectivas do catálogo aplicadas por uma IA, em sequência (sem agentes independentes): narrativa, cultura, psicologia, diálogos, game design, missões, urbanismo, cinematografia, animação, QA.
+
+- **Roteiro novo aprovado:** `docs/roteiro/ROTEIRO-V2.md` (v2.1, com as decisões do fundador).
+  - 5 cidades, facções fictícias (Bonde do Sol, Comando da Baía) e "Rio" como cidade fictícia;
+  - Lucas da Silva Ferreira, Vó Marta e a mãe no Rio;
+  - o Seu Antônio morre no incêndio e o Rafa morre em quase todos os caminhos, com um Final E secreto;
+  - violência adulta, sem violência gráfica.
+- **Capítulo 1 no jogo** (missões 1 a 6, `js/story_missions.js`): falas novas com direção de atuação.
+  - Dois dias de estrada, Casa da vó, Mão de graxa, Um corre só, Carro de quem?, A taxa (com a conversa noturna dos irmãos);
+  - no elenco, "Rafa" e "Vó Marta" e o novo Capanga do Sol.
+- **Desembarque do ônibus** (`js/story.js`): o Lucas levanta, anda pelo corredor, desce os degraus, contorna a frente do ônibus e entra na rodoviária, sempre de frente pra onde anda. Antes flutuava na diagonal, andava de lado e atravessava o ônibus.
+- **Encenação dos diálogos** (`js/cenas.js`, novo):
+  - **Atores e espaço:**
+    - se o Lucas está longe, entra na frente do interlocutor;
+    - os dois ficam de frente e parados durante a conversa;
+    - pedestres saem andando;
+    - moradores e figurantes parados que estejam no meio da conversa são afastados e voltam pro lugar depois.
+  - **Direção por fala:**
+    - `sit`: a atriz senta no banquinho;
+    - `stand`: levanta;
+    - `lookAt`: olha pra um ponto;
+    - `insert`: plano de detalhe.
+  - **Casa da vó:**
+    - a Vó Marta está **sentada com as contas**, leva um susto (close dela e close do Lucas feliz), levanta pra abraçar e senta de novo quando desaba;
+    - o Lucas olha de lado e a câmera mostra o aviso de corte, **sem micromissão até a mesa**;
+    - o Gabriel começa no sofá.
+  - **Abraço com as cabeças de lado:** cada um desliza pra própria esquerda e vira o rosto.
+  - **Câmera:** em interior apertado, plano próximo em vez de "sobre o ombro" (que tapava a tela com as costas do Lucas). O HUD some durante a conversa.
+- **Fluxo das missões (menos bolinha amarela):**
+  - a missão que termina perto do começo da próxima já emenda nela;
+  - parar o carro no ponto de início faz o Lucas descer e começar;
+  - a porta de interior pedida pela história abre sozinha ao chegar (usa a porta mais perto quando a casa tem duas);
+  - ponto de missão a pé alcançado de carro faz o Lucas descer.
+- **Cinemateca** (`js/cinemateca.js`, novo):
+  - menu de pausa → **"🎬 Cenas da história"**, com as missões por capítulo;
+  - a prévia roda só cutscenes e diálogos (deslocamentos viram teletransporte, a parte jogável é pulada);
+  - no fim, ou em "⏹ Encerrar prévia", tudo volta como estava (história, dinheiro, escolhas, procurado, lugar). Nada é salvo.
+- **Testes:**
+  - novos em `tests/cenas.scenarios.js` (6 casos): ficar de frente e parado com figurante saindo, sentar e levantar, abraço de lado, missão emendada, porta automática e restauração da cinemateca;
+  - atualizados pro roteiro novo:
+    - "Chegada…": tempo do desembarque novo;
+    - "Roteiro da casa…": as contas aparecem dentro da conversa;
+    - "Passageiros comentam…": usa o nome do elenco em vez de "Rafael" fixo.
+- **Resultado:**
+  - suíte principal com 255 ok e 14 falhas, as mesmas da `main` (`9e4dbef`, 249 ok e 14 falhas):
+    - 6 de concessionárias, 2 de polícia, tiro e marca de bala, VaiJá, sertão;
+    - "Bus stop… no prop", que falha por sorteio;
+    - o teste de salto da câmera de diálogo, que falhava na `main`, passou;
+  - cinemáticas 8/8, zero erros de página;
+  - capturas reais inspecionadas: desembarque, casa da vó (sofá, susto, abraço, plano das contas, sentar de novo), bar e conversa noturna.
+- **Limites e pendências:**
+  - capítulos 2 a 7 ainda têm as falas do protótipo;
+  - as cidades e lugares novos do roteiro (Feira Grande, Rio, escola, laje, Rádio Aurora) ainda não existem; a conversa da laje acontece na porta de casa;
+  - a placa do bar da Vila ainda diz "Bar do Zeca";
+  - expressões faciais em todos os NPCs ficam pra próxima etapa, como o fundador pediu;
+  - não houve partida humana completa nem medição no hardware alvo;
+  - nas capturas, títulos que somem com o relógio real aparecem por cima (efeito do teste acelerado).
