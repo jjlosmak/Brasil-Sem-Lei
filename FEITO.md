@@ -668,3 +668,14 @@ Pedido do diretor: nas missões dos carros dos capangas, os tiros atravessavam p
 - **Missão**: a unidade só conta como eliminada quando o carro é destruído ou a dupla que desceu está no chão; limpeza remove capangas ainda de pé.
 - Testes: tests/capangas.scenarios.js (10 cenários) — todos passando no Chrome headless. Validação visual feita por capturas (agachado atrás do carro; saindo para atirar).
 - Pendências/limites: suíte completa (`npm test`) rodada só antes das mudanças finais (10 falhas preexistentes não relacionadas: concessionárias, fim de perseguição policial, VaiJá, rua do sertão) — rodar de novo; capangas a pé não contornam prédios (só carros); com poucas coberturas por perto um deles fica exposto; colisores 2D sem malha (ex.: alguns muros da fazenda) não seguram bala; testar no hardware alvo.
+
+## QA da versão 0.12.1 — 01/12/2026
+
+O Codex testou `9e4dbef0ebd4a04b525b85f6717d75c3cf3ee797` (`main` no momento da execução) no Codex Cloud. A [matriz completa](tests/qa-results/2026-12-01-9e4dbef.json) registra os nomes e resultados de todos os cenários e as mensagens das falhas.
+
+- **Abertura normal no Chrome compartilhado — bloqueador.** O servidor estático respondeu HTTP 200, mas a tela permaneceu em “Construindo a cidade…”. O menu jogável não apareceu. O console repetiu `ReferenceError: Cannot access 'mission' before initialization` em [`js/opening.js:7`](js/opening.js#L7). A causa do travamento ainda precisa ser confirmada.
+- **Suíte geral — 250 de 263 cenários aprovados.** As 13 falhas envolveram concessionárias e garagem (7), fluxo policial (2), acerto na cabeça e marcas de projéteis no jogo (2), chegada do VaiJá elétrico (1) e bloqueios na Rua da Cerâmica, em São Bento do Sertão (1). Os 10 cenários de capangas passaram. A suíte registrou zero erros de página.
+- **Cinematografia — 8 de 8 cenários aprovados.** Passaram o avanço manual, as articulações e expressões, os abraços, a chegada e o desembarque, a sequência na casa da Dona Marta e a câmera com um ator ocultando outro. A execução gerou capturas da chegada do ônibus, de Lucas como passageiro, do desembarque e do abraço com Rafael. A suíte registrou zero erros de página.
+- **Como repetir.** Rode `BROWSER_PATH=/usr/bin/chromium npm test` e `BROWSER_PATH=/usr/bin/chromium npm run test:cinematics`. O Chromium no cache padrão estava ausente e o download retornou HTTP 403. As duas suítes usaram o Chromium do sistema em modo headless, com viewport de 1280 × 800, a dependência Three.js servida localmente e `requestAnimationFrame` desativado. Os oito cenários cinematográficos também fazem parte da suíte geral.
+
+O bloqueio de abertura tem prioridade sobre as falhas da suíte geral. A campanha completa e o desempenho no hardware alvo ficaram fora desta rodada.
