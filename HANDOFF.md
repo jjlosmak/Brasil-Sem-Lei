@@ -37,3 +37,11 @@ Claude · base `0541b67` · merge de `ai/claude/historia-de-volta` (PR #5), auto
 - A branch `ai/codex/corrige-desvio-porto-main` ficou como está.
 
 Próximo passo: capítulos 2–7 do roteiro v2.1.
+
+## Claude em 01/12/2026: vozes nas 5 primeiras cenas (branch ai/claude/vozes-cenas-1-5)
+
+Claude · base `40ec9d7` · branch `ai/claude/vozes-cenas-1-5`.
+
+- Novo: `js/vozes.js`, `js/vozes_manifest.js` (gerado), `assets/audio/vozes/`, `tools/cortar_vozes.py`, `tools/vozes/cenas-1-5.json`.
+- Para colocar voz em outra fala: gravar, cortar com `tools/cortar_vozes.py` (JSON novo com id/arquivo/início/fim) e acrescentar `voz:'mNN/id'` no objeto de atuação da fala (4º item). Nos planos de cutscene, `voz:` no plano; nas falas do carro, o id como 3º item de `talk`.
+- Detalhes e limites na seção "Vozes gravadas nas 5 primeiras cenas" do FEITO.md. Falta a cena do Gabriel (missão 2, 1ª cena) e as missões 3 a 6.

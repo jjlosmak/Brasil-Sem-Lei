@@ -66,9 +66,9 @@ const STEP={
     const seat=()=>{player.pos.set(v.pos.x+2,1.25,v.pos.z+0.62);player.group.rotation.y=v.heading;animPerson(player,0.1,{pose:'sit'});};seat();
     const world=(x,y,z)=>[p.x+x,y,p.z+z];
     playCutscene([
-      {dur:5,from:world(10,5,-9),to:world(7,4,-7),look:world(-8,1.7,2),look2:world(-5,1.7,2),title:'PORTO DOURADO — 17h40',text:'Dois dias de estrada. Quatro anos de Rio. E eu voltando com uma mochila e uma vergonha.',onUpdate(dt,k){v.pos.x=lerp(p.x-18,p.x-5,k);seat();}},
-      {dur:4,from:world(-1.5,3.05,2.1),look:world(-3,2.95,2.62),text:'A vó nem sabe que eu tô chegando. Tomara que ela esteja bem.',onUpdate(){seat();}},
-      {dur:9,from:world(9,3.2,5.5),to:world(6.5,2.6,-3),look:world(-1,1.3,3.2),look2:world(1,1.2,-0.5),text:'Rodoviária de Porto Dourado. Hora de descer.',onUpdate(dt,k){
+      {dur:5,from:world(10,5,-9),to:world(7,4,-7),look:world(-8,1.7,2),look2:world(-5,1.7,2),title:'PORTO DOURADO — 17h40',text:'Dois dias de estrada. Quatro anos de Rio. E eu voltando com uma mochila e uma vergonha.',voz:'m01/intro_1',onUpdate(dt,k){v.pos.x=lerp(p.x-18,p.x-5,k);seat();}},
+      {dur:4,from:world(-1.5,3.05,2.1),look:world(-3,2.95,2.62),text:'A vó nem sabe que eu tô chegando. Tomara que ela esteja bem.',voz:'m01/intro_2',onUpdate(){seat();}},
+      {dur:9,from:world(9,3.2,5.5),to:world(6.5,2.6,-3),look:world(-1,1.3,3.2),look2:world(1,1.2,-0.5),text:'Rodoviária de Porto Dourado. Hora de descer.',voz:'m01/intro_3',onUpdate(dt,k){
         // levanta, anda pelo corredor até a porta, desce os degraus, contorna a frente do ônibus e entra na rodoviária
         if(!m.data.exitPath){const fx=-Math.sin(v.heading),fz=-Math.cos(v.heading),rx=Math.cos(v.heading),rz=-Math.sin(v.heading),L=v.parts.L,fl=0.95;
           const dIn=busDoor(v,-0.75),dOut=busDoor(v,0.75),front=v.pos.x+fx*(L/2+1.6),g=groundY(dOut.x,dOut.z);
@@ -102,7 +102,7 @@ const STEP={
   goto:{start(m,s){m.data.talkI=0;m.data.talkT=3;},update(m,s,dt){const p=P(s.at?s:s.pos||s);m.obj=s.obj;
       if(!sameRegion(p)){away(m,p,s.obj);return false;}
       m.target={x:p.x,z:p.z,r:s.r||3,color:s.color||0xffd000};
-      if(s.talk&&m.data.talkI<s.talk.length){m.data.talkT-=dt;if(m.data.talkT<=0){const [w,t]=s.talk[m.data.talkI++];phoneMsg(CAST[w].name,t,6);m.data.talkT=8;}}
+      if(s.talk&&m.data.talkI<s.talk.length){m.data.talkT-=dt;if(m.data.talkT<=0){const [w,t,vz]=s.talk[m.data.talkI++];phoneMsg(CAST[w].name,t,6);if(vz&&typeof vozPlay==='function')vozPlay(vz,'fala');m.data.talkT=8;}}
       if(s.car&&!player.car){m.obj=s.obj+' (de carro)';return false;}
       return inZone(p.x,p.z,(s.r||3)+0.5)&&(!s.foot||!player.car)&&(!player.car||Math.abs(player.car.speed)<(s.maxSpeed||40));}},
   travel:{start(m,s){m.data.trav=false;},update(m,s){if(curMap===s.map&&!uiMode&&!indoor)return true;m.obj=s.obj||('Viaje para '+MAPS[s.map].name);if(indoor){m.obj=curMap===s.map?'Saia do prédio':m.obj+' — saia do prédio';m.target=null;return false;}

@@ -812,3 +812,37 @@ Relato do diretor: as cutscenes travam, mais ainda no PC de casa.
   - `resolveCar` precisa de um índice espacial dos colisores (grade). Não fiz porque `colliders` é alterado por muitos módulos em tempo de jogo, e isso exige combinar com quem mantém o trânsito;
   - o primeiro quadro de cada cena (montar atores e estágio) ainda leva ~200 ms; dá para esconder atrás do fade.
 - **Limite:** medi no Chrome sem GPU real (render por software), então os milissegundos absolutos mudam no PC dele. O ganho é de código e deve valer em qualquer máquina.
+
+## Vozes gravadas nas 5 primeiras cenas — 01/12/2026 (Claude, branch ai/claude/vozes-cenas-1-5; js/vozes.js, tools/cortar_vozes.py)
+Pedido do diretor: implementar os áudios que ele gravou (ElevenLabs) das 5 primeiras cenas.
+- **O que veio:** 10 arquivos MP3, cada um com uma cena inteira (várias falas e vozes na mesma faixa), sem os nomes das falas. Transcrevi com o Whisper (medium) e casei com o roteiro:
+  1. narração e monólogo do Lucas na rodoviária ("Lucas rodoviaria.mp3");
+  2. reencontro Rafa e Lucas ("Raffa e Lucas - Rodoviaria.mp3");
+  3. Rafa dentro do carro ("Raffa dentro do carro indo pra casa.mp3");
+  4. Vó Marta e as contas (ElevenLabs …15_15_14.mp3);
+  5. Escolha A (…15_17_01) e Escolha B ("Escolha B - Lucas e Vo Marta.mp3").
+- **Takes repetidos:** havia duplicatas. Usei o ElevenLabs …15_15_14 sem o "(1)", que bate com o texto (o "(1)" diz "a terminar" e "zaperreio"); a Escolha A …15_17_01 (o …15_17_02 diz "o trabalho é dobrado"); e a Escolha B é a mesma faixa nos três arquivos (conteúdo idêntico).
+- **Cortes:** 40 falas, uma por arquivo, em `assets/audio/vozes/m01/` e `m02/` (1,9 MB). Cada fala longa que o jogo divide em legendas toca numa gravação só.
+  - `tools/cortar_vozes.py` corta pelos tempos em `tools/vozes/cenas-1-5.json`, iguala o volume (alvo -18 LUFS) e gera `js/vozes_manifest.js` com as durações. Serve para as próximas cenas: basta um JSON novo.
+  - Conferi os cortes transcrevendo cada fala de novo e comparando com o texto do roteiro. As diferenças são só do transcritor (por exemplo "12" por "doze").
+- **No jogo (`js/vozes.js`):**
+  - a voz toca quando a legenda da fala aparece e para quando o jogador vai para outra fala;
+  - a legenda acompanha o ritmo da voz, e o texto termina um pouco antes da voz;
+  - um clique no meio da fala completa o texto, e o próximo clique avança (a voz é cortada);
+  - na narração da chegada, cada plano espera a fala terminar antes de liberar "continuar";
+  - a voz pausa junto com o jogo;
+  - fala sem gravação, ou arquivo que falha, continua só com legenda, sem erro;
+  - botão "🔊 Vozes: ligadas/desligadas" no menu de pausa, com a escolha guardada;
+  - funciona abrindo o `index.html` direto do disco (usa `<audio>` comum, testado em `file://` com áudio real).
+- **Mudanças no roteiro para casar com as gravações:**
+  - nas duas escolhas, o Lucas agora *diz* a frase escolhida (antes só aparecia como botão): ela virou a primeira fala da resposta, com voz;
+  - as falas dentro do carro agora têm voz ligada ao grupo certo: 5 frases gravadas viraram os 3 blocos do roteiro.
+- **Ficou sem voz:** a cena do Gabriel na sala (5 falas de "…Lucas?" até "A vó tá na cozinha") não veio nas gravações; segue só com legenda. As cenas do capítulo 1 depois da escolha (missões 3 a 6) também.
+- **Testes:**
+  - `tests/vozes.scenarios.js` (5 casos), com `Audio` falso para checar tocar/parar/sincronizar. Também confere que todos os 43 ids do roteiro têm arquivo e duração;
+  - cinemáticas 8/8. O teste da chegada foi ajustado, porque o 1º plano da narração agora dura o tempo da voz (11,5 s em vez de 5 s);
+  - suíte completa: ver abaixo.
+- **Limites:**
+  - **Não ouvi os áudios.** O casamento com o roteiro e a qualidade dos cortes foram checados por transcrição, não de ouvido. Vale o diretor escutar a abertura inteira;
+  - como a narração da chegada agora espera a voz, o ônibus anda mais devagar no primeiro plano;
+  - a interpretação (emoção) de cada fala é a do ElevenLabs; o roteiro não foi reescrito para ela.

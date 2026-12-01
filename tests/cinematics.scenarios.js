@@ -22,9 +22,9 @@ check('Abraços com Rafael, Gabriel e Marta resistem ao movimento normal dos NPC
 });
 check('Chegada encena viagem, espera manual e desembarque sem perder controle',()=>{
  const saved=player.pos.clone(),m={data:{}};uiMode=null;
- try{STEP.arrivalBus.start(m,{at:'rodov'});const start=m.data.bus.pos.x;for(let i=0;i<301;i++)updateCutscene(1/60);assert(m.data.bus.pos.x>start+10,'ônibus não percorreu trajeto');assert(player.storyMotion&&player.kneeL.rotation.x< -1,'Lucas não está sentado');
+ try{STEP.arrivalBus.start(m,{at:'rodov'});const start=m.data.bus.pos.x,n1=Math.ceil(cut.shots[0].dur*60)+1;/* o 1º plano dura o tempo da voz gravada */for(let i=0;i<n1;i++)updateCutscene(1/60);assert(m.data.bus.pos.x>start+10,'ônibus não percorreu trajeto');assert(player.storyMotion&&player.kneeL.rotation.x< -1,'Lucas não está sentado');
   player.group.updateMatrixWorld(true);assert(new THREE.Box3().setFromObject(player.head).max.y<m.data.bus.parts.top-0.08,'cabeça atravessa teto');
-  updateCutscene(30);assert(cut.i===0,'plano não esperou');advanceCutscene();updateCutscene(4);advanceCutscene();for(let i=0;i<420;i++)updateCutscene(1/60);assert(player.pos.y<0.95,'não desceu');updateCutscene(4);advanceCutscene();/* desembarque novo: corredor, degraus e volta pela frente do ônibus (9 s) */
+  updateCutscene(30);assert(cut.i===0,'plano não esperou');advanceCutscene();updateCutscene(30);/* o 2º plano também dura o tempo da voz */advanceCutscene();for(let i=0;i<420;i++)updateCutscene(1/60);assert(player.pos.y<0.95,'não desceu');updateCutscene(4);advanceCutscene();/* desembarque novo: corredor, degraus e volta pela frente do ônibus (9 s) */
   assert(!cut&&!player.storyMotion&&STEP.arrivalBus.update(m),'chegada não terminou');assert(player.pos.distanceTo(new THREE.Vector3(loc('rodov').x,groundY(loc('rodov').x,loc('rodov').z),loc('rodov').z))<0.01,'fora da rodoviária');
  }finally{if(cut)endCutscene();if(m.data.bus)removeVehicle(m.data.bus);player.storyMotion=false;player.pos.copy(saved);}
 });

@@ -46,6 +46,7 @@ const root=path.resolve(__dirname,'..'),artifacts=path.join(__dirname,'artifacts
  result=result.concat(await page.evaluate(fs.readFileSync(__dirname+'/transito-pista.scenarios.js','utf8')));
  result=result.concat(await page.evaluate(fs.readFileSync(__dirname+'/capangas.scenarios.js','utf8')));
  result=result.concat(await page.evaluate(fs.readFileSync(__dirname+'/gpsnav.scenarios.js','utf8')));
+ result=result.concat(await page.evaluate(fs.readFileSync(__dirname+'/vozes.scenarios.js','utf8')));
  console.log(JSON.stringify(result.map(r=>r.ok?'ok   '+r.name:'FAIL '+r.name+'\n'+r.error),null,1));fs.writeFileSync(artifacts+'/results.json',JSON.stringify({result,errors},null,2));
  await page.screenshot({path:artifacts+'/overview.png'});
  if(process.argv.includes('--screenshots')){
