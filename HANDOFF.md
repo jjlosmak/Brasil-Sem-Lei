@@ -26,3 +26,14 @@ Sobre o bloqueador do QA (`mission` antes da inicialização em `opening.js:7`):
 A física de veículos do Codex (`ai/codex/vehicle-physics-v2`) **não** entrou: aguarda decisão do diretor. Juntada localmente, passou nos testes dele e nos gerais.
 
 Próximo passo: capítulos 2–7 do roteiro v2.1.
+
+## Claude em 01/12/2026: correção do mapa do Codex + história/cutscenes + câmera leve na main
+
+Claude · base `0541b67` · merge de `ai/claude/historia-de-volta` (PR #5), autorizado pelo diretor.
+
+- Entrou a base `ai/codex/vehicle-physics-v2` (correção do traçado de Porto Dourado, física nova dos carros e laboratório) com a história "Conta Vencida", as cutscenes do cap. 1, a cinemateca, o GPS e o mapa (M) por cima. Nenhum arquivo de traçado/mundo foi alterado em relação à versão do Codex.
+- `js/dialogcam.js`: câmera de diálogo mais leve (quadros acima de 33 ms numa cena do cap. 1: 43 → 3 de 420). Detalhes na seção "Cutscenes travando" do FEITO.md.
+- Pendência de desempenho: `resolveCar` (vehicles9.js) testa cada carro contra todos os colisores, a cada quadro. Precisa de uma grade espacial, combinando com quem mantém o trânsito.
+- A branch `ai/codex/corrige-desvio-porto-main` ficou como está.
+
+Próximo passo: capítulos 2–7 do roteiro v2.1.
