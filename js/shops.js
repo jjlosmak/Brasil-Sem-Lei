@@ -28,6 +28,17 @@ function finishUp(v){applyUpgrades(v);v.owned=true;myCar=v;myCarSpec={type:v.typ
   for(let i=0;i<6;i++)setTimeout(()=>{if(v.pos)sparks(v.pos.x+(Math.random()-0.5)*2,0.8,v.pos.z+(Math.random()-0.5)*3,5);},i*120);}
 const NEON_COLS=[0x00e5ff,0xff2bd6,0x39ff14,0xffe600,0xff3030,0x8a5cff];
 const noCar=()=>[{label:'Traga um carro até a oficina',disabled:true}];
+function arsenalItem(i,variant,name){
+  const w=WEAPONS[i],owned=player.owned[i];
+  const selected=menu.snap.weapon===i&&(variant==null||menu.snap.variant[i]===variant);
+  return {
+    label:w.icon+' '+w.name+(name?' · '+name:'')+'  (tecla '+(i+1)+')',
+    price:owned?null:w.price,
+    tag:owned?(selected?'NA MÃO':'EQUIPAR'):null,
+    preview:()=>{player.weapon=i;if(variant!=null)setWeaponVariant(i,variant);},
+    onBuy:()=>{giveWeapon(i,w.pickupAmmo||0);showMsg(w.icon+' '+w.name+' comprada!');}
+  };
+}
 const SHOP_DEFS={
   clothes:{title:'👕 Bloco Wear',tabs:[
     {name:'Camisas',items:()=>SHIRTS.map(c=>colorItem('Camisa',c,'shirt',60))},
@@ -42,8 +53,11 @@ const SHOP_DEFS={
     {name:'Cor',items:()=>[0x111111,0x4a2f1c,0x8a4b2a,0xc9a35b,0xe0e0e0,0xd62828,0x2e86de,0xe84393,0x27ae60].map(c=>colorItem('Tinta',c,'hair',35))},
     {name:'Barba',items:()=>[[null,'Sem barba'],['cav','Cavanhaque'],['cheia','Barba cheia']].map(([b,n])=>{const on=SL().beard===b;return{label:n,price:on?null:25,tag:on?'ATUAL':null,preview:()=>setLook({beard:b})};})}]},
   guns:{title:'🔫 Arsenal',tabs:[
-    {name:'Armas',items:()=>WEAPONS.map((w,i)=>i===0?null:{label:w.icon+' '+w.name+'  (tecla '+(i+1)+')',price:player.owned[i]?null:w.price,tag:player.owned[i]?(menu.snap.weapon===i?'NA MÃO':'EQUIPAR'):null,
-      preview:()=>{player.weapon=i;},onBuy:()=>{giveWeapon(i,w.pickupAmmo||0);showMsg(w.icon+' '+w.name+' comprada!');}}).filter(Boolean)},
+    {name:'Armas',items:()=>WEAPONS.flatMap((_,i)=>{
+      if(i===0)return [];
+      const forms=WEAPON_FORMS[i];
+      return forms?forms.map(([name],variant)=>arsenalItem(i,variant,name)):[arsenalItem(i)];
+    })},
     {name:'Equipamento',items:()=>{const l=Object.keys(GEAR).map(k=>{const G2=GEAR[k],own=player.gearOwned[k],on=menu.snap.gear[k];
         return{label:G2.name+' — '+G2.desc,price:own?null:G2.price,tag:own?(on?'TIRAR':'VESTIR'):null,preview:()=>setGear({[k]:own?!on:true}),onBuy:()=>{player.gearOwned[k]=true;if(k==='vest')player.armor=100;showMsg(G2.name+' comprado!');}};});
       l.push({label:'🛡 Placas novas para o colete (proteção cheia)',price:player.gearOwned.vest&&player.armor<100?150:null,tag:player.gearOwned.vest?(player.armor>=100?'CHEIO':null):'compre o colete',disabled:!player.gearOwned.vest,
@@ -53,9 +67,7 @@ const SHOP_DEFS={
     {name:'Modelos',items:()=>{const items=Object.keys(WEAPON_FORMS).flatMap(key=>{
       const i=Number(key);
       if(!player.owned[i])return [];
-      return WEAPON_FORMS[i].map(([name],variant)=>({label:WEAPONS[i].name+' · '+name,price:null,
-        tag:menu.snap.variant[i]===variant?'SELECIONADO':'EQUIPAR',
-        preview:()=>{player.weapon=i;setWeaponVariant(i,variant);}}));
+      return WEAPON_FORMS[i].map(([name],variant)=>arsenalItem(i,variant,name));
     });return items.length?items:[{label:'Adquira uma arma de fogo para escolher seu modelo',disabled:true}];}},
     {name:'Skins',items:()=>{const ow=WEAPONS.map((w,i)=>i).filter(i=>i>0&&player.owned[i]);if(!ow.length)return[{label:'Compre uma arma primeiro',disabled:true}];
       if(!ow.includes(menu.skinW))menu.skinW=ow.includes(menu.snap.weapon)?menu.snap.weapon:ow[0];const wi=menu.skinW;
