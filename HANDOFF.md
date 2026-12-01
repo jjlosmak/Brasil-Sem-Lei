@@ -65,3 +65,20 @@ Base `7843554` · branch `ai/codex/armas-voxel`. A equipe de design revisou a re
 - Lucas mantém as mãos nos pontos de contato durante o porte e a mira. A animação ajusta cotovelos e pulsos usando o rig existente.
 - A lata de spray fica no Arsenal, tecla 9. Segurar o botão de ação produz névoa no bico. A tinta é um efeito temporário.
 - Aceite visual em jogo: comparar as silhuetas de lado na vitrine, andar e mirar com cada família, conferir a mão de apoio, trocar skin sobre a variante e observar onde nasce a névoa do spray.
+
+## Claude em 01/12/2026: placas, polícia como carro comum, zona sem parada e destravamento (na main)
+
+Claude · base `ad53309` (já com o arsenal voxel do Codex) · merges dos PRs #9 e #10, autorizados pelo diretor.
+
+- PR #9 (`ai/claude/placas`): placas fora da pista, 6,5 cm à frente do poste, lombadas na calçada, letreiro do ponto de ônibus (dois andares) e do ônibus (512×64). `tests/placas.scenarios.js` audita o mundo fixo (Porto, Vila, Sertão).
+- PR #10 (`ai/claude/transito-pontos-policia`, `js/transito2.js`):
+  - `POLICIA.crimesAmbiente=false` desliga os "furtos" simulados; luzes da viatura só em perseguição;
+  - zona sem parada nos pontos de ônibus (`registrarZonaSemParada` para depósito de lixo, quando existir);
+  - destravamento em estágios (5 / 7,5 / 11 / 16 / 22 s).
+- Medições e limites no FEITO.md (seções "Revisão das placas" e "Polícia como carro comum...").
+- Pendências:
+  - rotina de trabalho dos caminhões (entrega no meio-fio, coleta de lixo em depósito): só vale com decisão do diretor;
+  - viaturas sobrepostas (imagem 7 do diretor) não reproduzidas;
+  - o som que o diretor ouvia foi interpretado como a sirene (confirmar);
+  - `resolveCar` (vehicles9.js) ainda sem índice espacial;
+  - Ônibus 230 e VaiJá seguem instáveis na suíte.
