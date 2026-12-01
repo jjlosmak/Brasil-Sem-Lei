@@ -668,3 +668,37 @@ Pedido do diretor: nas missões dos carros dos capangas, os tiros atravessavam p
 - **Missão**: a unidade só conta como eliminada quando o carro é destruído ou a dupla que desceu está no chão; limpeza remove capangas ainda de pé.
 - Testes: tests/capangas.scenarios.js (10 cenários) — todos passando no Chrome headless. Validação visual feita por capturas (agachado atrás do carro; saindo para atirar).
 - Pendências/limites: suíte completa (`npm test`) rodada só antes das mudanças finais (10 falhas preexistentes não relacionadas: concessionárias, fim de perseguição policial, VaiJá, rua do sertão) — rodar de novo; capangas a pé não contornam prédios (só carros); com poucas coberturas por perto um deles fica exposto; colisores 2D sem malha (ex.: alguns muros da fazenda) não seguram bala; testar no hardware alvo.
+
+## GPS estilo Waze e mapa (M) novo — 01/12/2026 (Claude, branch ai/claude/gps-mapa; js/gpsnav.js, js/mapa2.js)
+Pedido do diretor: a linha do GPS ficava atrás do carro, a rota não pensava para onde o carro estava indo, e o mapa do M precisava ficar mais bonito, com clique em loja e em ponto livre funcionando.
+- **Diagnóstico:**
+  - a rota era refeita a cada 0,8 s a partir do cruzamento mais perto, mesmo que ele estivesse atrás do carro. A 80 km/h, a linha ficava até ~18 m para trás e às vezes mandava voltar na contramão (mão única da malha);
+  - no mapa, o código ouvia o "soltar o botão" na janela, mas o painel do mapa barrava o evento. Por isso o clique esquerdo nunca traçava rota e o arrasto ficava preso.
+- **GPS (js/gpsnav.js, por cima do phone.js e das camadas de rota de malha/Beira-Mar/ruas):**
+  - a rota fica guardada e é aparada a cada quadro: a linha nasce embaixo do carro;
+  - de carro, se a rota sairia para trás, tenta o próximo cruzamento à frente. Só manda fazer o retorno se isso for mais de ~110 m mais curto;
+  - recalcula na hora se o jogador sai mais de 13 m da rota (9 m a pé) ou passa da curva ("🔄 Recalculando rota…", em menos de 1 s). Faz também uma revisão a cada 5 s;
+  - painel novo com a próxima manobra (↱ Vire à direita em 70 m / ↰ / retorno), o destino, a distância e o tempo;
+  - linha azul com contorno, brilho e setinhas no sentido da rota, e ponto de chegada. Fica amarela quando é objetivo de missão.
+- **Mapa (js/mapa2.js, por cima do bigmap.js):**
+  - visual: fundo com profundidade, cores mais vivas em Porto Dourado e mais suaves na Vila/Sertão;
+  - alfinetes coloridos por tipo: lojas laranja, lugares verde-água, concessionárias verde, viagem roxo, pontos de ônibus azul, meus pontos vermelho;
+  - nomes das ruas escritos no mapa, sem alfinete, a partir do zoom 1,5. O mapa abre já aproximado no jogador;
+  - clique corrigido. Clicar numa loja ou lugar traça a rota na hora. Clicar num ponto vazio põe uma bandeira azul e traça a rota até ela;
+  - cartão embaixo com a distância pela rota, o tempo e os botões "Salvar ponto", "Limpar rota" e "Fechar". Salvar o ponto do destino dá o nome dele à rota;
+  - o botão direito continua salvando um ponto direto;
+  - filtros por categoria, busca na lista (Enter vai para o primeiro resultado), botões + / − / ◎ (centralizar) e escala;
+  - a rota do mapa usa o mesmo cálculo do GPS, então respeita a direção do carro.
+- **Testes:** `tests/gpsnav.scenarios.js` (7 casos, registrado no `player-feedback.cjs`):
+  - a linha começa no carro e acompanha o carro;
+  - a rota não volta na contramão;
+  - aparecem a manobra e o tempo;
+  - recalcula ao passar da curva;
+  - a rota some na chegada;
+  - clique em loja, em ponto livre e "limpar rota";
+  - salvar ponto dá nome à rota.
+- **Resultados:**
+  - suíte completa: 257 ok / 13 falhas. Todas as falhas já existiam na main 9e4dbef (concessionárias, polícia, tiro na cabeça, marcas de bala, sertão, VaiJá);
+  - o teste do VaiJá é de sorteio: rodado isolado, falhou e passou tanto na main quanto nesta branch;
+  - cinemática: 8/8, sem erros de página.
+- **Limites:** o cálculo pela direção do carro usa os cruzamentos da malha de Porto Dourado. Na Vila e no Sertão, as rotas continuam simples (rua principal). Os emojis dos alfinetes dependem da fonte do sistema (no Windows saem coloridos).
