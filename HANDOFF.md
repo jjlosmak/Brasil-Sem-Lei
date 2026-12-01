@@ -2,6 +2,12 @@
 
 Tarefa/issue; responsável; SHA base; branch; arquivos reservados; objetivo e critérios de aceite; decisões e alternativas; mudanças; testes executados e pendentes; evidências; riscos e conflitos; commit/PR; status de main; próximos passos. Nunca invente resultados. Consulte o estado remoto antes de retomar.
 
+## Codex em 01/12/2026 — trânsito universal, Marco 0
+
+Base `ad53309`, referência do laboratório `36a0b93` e branch isolada `ai/codex/transito-marco-0`. O [plano do Marco 0](PLANO.md#sistema-universal-de-trânsito--marco-0-01122026) registra arquitetura, testes, medições e critérios de migração. O [benchmark](tests/traffic-baseline.cjs) mede o custo da simulação e das colisões por cidade. Na próxima etapa, alinhar um adaptador de faixas da Travessa do Mercado com a geometria já carregada e validar as conexões em paralelo à rede atual.
+
+A preferência da Linha 230 em cruzamento e a obediência ao semáforo passaram. O trecho interno do corredor da Beira-Mar passou em isolamento. A suíte da Linha 230 teve 3/4 aprovações em `ad53309`. Mirante passou nessa rodada e falhou em `7843554`. O percurso completo da Beira-Mar falhou nas duas revisões. As causas ainda precisam ser isoladas com telemetria.
+
 ## QA em 01/12/2026
 
 Codex · versão 0.12.1 · base `9e4dbef` · branch de trabalho `ai/codex/relatorio-qa-2026-12-01`. Consulte os [resultados e comandos](FEITO.md#qa-da-versão-0121--01122026) e a [matriz por cenário](tests/qa-results/2026-12-01-9e4dbef.json). Prioridade para a próxima investigação é a abertura pelo Chrome sem as adaptações do runner; o aceite é chegar ao menu e iniciar um novo jogo no navegador normal.
