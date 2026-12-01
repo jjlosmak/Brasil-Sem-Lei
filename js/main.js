@@ -1,12 +1,73 @@
 'use strict';
 // ===================== JOGO PRINCIPAL: jogador, câmera, controles, HUD, loop =====================
 const player=Object.assign(makePerson(Object.assign({},LOOK_DEFAULT)),{vel:new THREE.Vector3(),onGround:true,car:null,down:0,getup:0,act:0,actDur:0.3,hitPending:0,
-  hp:100,lastHit:-99,weapon:0,owned:WEAPONS.map((w,i)=>i===0),ammo:WEAPONS.map(()=>0),clip:WEAPONS.map(()=>0),skin:WEAPONS.map(()=>0),ownedSkins:WEAPONS.map(()=>[0]),
+  hp:100,lastHit:-99,weapon:0,owned:WEAPONS.map((w,i)=>i===0),ammo:WEAPONS.map(()=>0),clip:WEAPONS.map(()=>0),skin:WEAPONS.map(()=>0),variant:WEAPONS.map(()=>0),propAim:0,paintPending:false,ownedSkins:WEAPONS.map(()=>[0]),
   fireCD:0,recoil:0,reload:0,faceT:0,flashT:0,moving:false,talking:false,gear:{vest:false,helmet:false,boots:false},gearOwned:{vest:false,helmet:false,boots:false},armor:0});
 player.pos=player.group.position;scene.add(player.group);
 const muzzleMat=new THREE.MeshBasicMaterial({color:0xffe080});
-player.wModels=WEAPONS.map((w,i)=>{if(i===0)return null;const m=makeWeaponModel(i);player.hand.add(m);m.visible=false;
-  const fl=new THREE.Mesh(G(0.2,0.28,0.2),muzzleMat);fl.position.copy(m.userData.tip.position);fl.position.y-=0.12;fl.visible=false;m.add(fl);m.userData.flash=fl;return m;});
+function makeHeldWeapon(i){
+  const m=makeWeaponModel(i,player.variant[i]);
+  player.hand.add(m);m.visible=false;
+  if(WEAPONS[i].clipSize){
+    const fl=new THREE.Mesh(G(.12,.19,.12),muzzleMat);
+    fl.position.copy(m.userData.tip.position);fl.position.y-=.07;fl.visible=false;m.add(fl);
+    m.userData.flash=fl;
+  }
+  applySkin(m,player.skin[i]||0);
+  return m;
+}
+player.wModels=WEAPONS.map((w,i)=>i?makeHeldWeapon(i):null);
+function setWeaponVariant(i,variant){
+  if(!WEAPON_FORMS[i]?.[variant]||player.variant[i]===variant)return;
+  player.variant[i]=variant;
+  player.hand.remove(player.wModels[i]);
+  player.wModels[i]=makeHeldWeapon(i);
+  updateWeaponModels();
+}
+
+// Os alvos ficam no espaço do tronco. O cotovelo dobra para baixo e para fora.
+const propDown=new THREE.Vector3(0,-1,0),propReach=new THREE.Vector3(),propBend=new THREE.Vector3();
+const propJoint=new THREE.Vector3(),propEnd=new THREE.Vector3(),propRotation=new THREE.Quaternion();
+const propRight=new THREE.Vector3(),propLeft=new THREE.Vector3(),propEuler=new THREE.Euler();
+function posePropArm(arm,elbow,hand,target,rotation,side){
+  const upperLength=-elbow.position.y,lowerLength=-hand.position.y;
+  propReach.subVectors(target,arm.position);
+  const length=clamp(propReach.length(),.02,upperLength+lowerLength-.002);
+  propReach.normalize();
+  const along=(length*length+upperLength*upperLength-lowerLength*lowerLength)/(2*length);
+  propBend.set(side*.46,-1,.08).addScaledVector(propReach,-propBend.dot(propReach)).normalize();
+  propJoint.copy(propReach).multiplyScalar(along).addScaledVector(propBend,Math.sqrt(upperLength*upperLength-along*along));
+  arm.quaternion.setFromUnitVectors(propDown,propEnd.copy(propJoint).normalize());
+  propRotation.copy(arm.quaternion).invert();
+  propEnd.copy(propReach).multiplyScalar(length).sub(propJoint).normalize().applyQuaternion(propRotation);
+  elbow.quaternion.setFromUnitVectors(propDown,propEnd);
+  hand.quaternion.copy(elbow.quaternion).invert().multiply(propRotation).multiply(rotation);
+}
+const weaponPropRotation=new THREE.Quaternion(),paintOrigin=new THREE.Vector3(),paintForward=new THREE.Vector3();
+function posePlayerProp(w,dt,active){
+  player.propAim=lerp(player.propAim,active?1:0,1-Math.exp(-dt*14));
+  const a=player.propAim;
+  const pitch=Math.PI/2+lerp(-.64,-(camPitch-.12)*.9,a)-(w.spray?0:player.recoil*.19);
+  weaponPropRotation.setFromEuler(propEuler.set(pitch,0,0));
+  propRight.set(w.spray?.27:w.pose==='pistol'?.12:.095,lerp(.35,.56,a),lerp(-.19,-.25,a));
+  posePropArm(player.armR,player.elbowR,player.hand,propRight,weaponPropRotation,1);
+  if(w.clipSize){
+    const form=weaponForm(player.weapon,player.variant[player.weapon]);
+    propLeft.set(w.pose==='pistol'?-.105:-.17,w.pose==='pistol'?-.045:-Math.min(.235,form[1]*.52),.035)
+      .applyQuaternion(weaponPropRotation).add(propRight);
+    posePropArm(player.armL,player.elbowL,player.handL,propLeft,weaponPropRotation,-1);
+  }
+  if(w.spray&&player.paintPending){
+    const model=player.wModels[player.weapon];
+    model.userData.tip.getWorldPosition(paintOrigin);
+    model.getWorldQuaternion(propRotation);
+    paintForward.copy(propDown).applyQuaternion(propRotation).multiplyScalar(2.7);
+    for(let i=0;i<5;i++)spawnFx('paintMist',paintOrigin.x,paintOrigin.y,paintOrigin.z,
+      paintForward.x+(Math.random()-.5)*.9,paintForward.y+(Math.random()-.5)*.9,
+      paintForward.z+(Math.random()-.5)*.9,.21+Math.random()*.1,.038,.115,0);
+    player.paintPending=false;
+  }
+}
 const focusPos=()=>player.car?player.car.pos:player.pos;
 function focusDist(x,z){const f=focusPos();return Math.hypot(f.x-x,f.z-z);}
 function spawnPoint(){if(curMap!=='porto'&&MAPS[curMap].respawn)return MAPS[curMap].respawn;const h=SHOPS_AT.house;return{x:h.x+1.2,z:h.z+2.5};}
@@ -56,6 +117,7 @@ function updatePlayer(dt){
   if(player.storyMotion)return;
   const k=c=>keys[c],w=WEAPONS[player.weapon];
   if(player.fireCD>0)player.fireCD-=dt;player.recoil=Math.max(0,player.recoil-dt*8);if(player.flashT>0)player.flashT-=dt;if(knockT>0)knockT-=dt;
+  if(!w.clipSize)player.reload=0;
   if(player.reload>0){player.reload-=dt;if(player.reload<=0){const i=player.weapon,n=Math.min(WEAPONS[i].clipSize-player.clip[i],player.ammo[i]);player.clip[i]+=n;player.ammo[i]-=n;beep(700,0.04,'square',0.06);}}
   if(T-player.lastHit>6&&player.hp<100)player.hp=Math.min(100,player.hp+3*dt);
   if(hurtFade>0){hurtFade-=dt;if(hurtFade<=0)$('hurt').style.opacity=0;}
@@ -96,8 +158,16 @@ function updatePlayer(dt){
   if(player.faceT>0)player.faceT-=dt;if(player.act>0)player.act=Math.max(0,player.act-dt/player.actDur);
   if(player.hitPending>0){player.hitPending-=dt;if(player.hitPending<=0)meleeHit();}
   let pose='none';
-  if(player.talking||player.emo)pose=emoPose(player.emo,player.talking);else if(w.melee)pose=player.weapon===1?'bat':(player.act>0?'punch':'none');else if(w.throw)pose=player.act>0?'throw':'none';else if(aiming||player.faceT>0)pose=w.pose;
+  if(player.talking||player.emo)pose=emoPose(player.emo,player.talking);else if(w.melee)pose=player.weapon===1?'bat':(player.act>0?'punch':'none');else if(w.throw)pose=player.act>0?'throw':'none';
   if(player.down<=0&&player.getup<=0)animPerson(player,dt,{speed:player.onGround?hs:0,air:!player.onGround,run:hs>6,pose,act:player.act,aimPitch:(camPitch-0.12)*0.9,recoil:player.recoil});
+  player.hand.rotation.set(0,0,0);
+  player.handL.rotation.set(0,0,0);
+  if(player.down<=0&&player.getup<=0&&!player.talking&&!player.emo&&(w.clipSize||w.spray)){
+    posePlayerProp(w,dt,aiming||player.faceT>0);
+  }else{
+    player.propAim=0;
+    player.paintPending=false;
+  }
   if(typeof phoneArm==='function')phoneArm(dt);}
 
 // ---------- câmera ----------
@@ -259,7 +329,7 @@ addEventListener('keydown',e=>{keys[e.code]=true;
   if(!started||paused)return;
   if(e.code==='KeyF')interact();if(e.code==='KeyE'){const it=getInteraction();if(it&&it.fn)it.fn();}
   if(e.code==='KeyY')setWeather((wIdx+1)%WEATHERS.length);if(e.code==='KeyH')horn();if(e.code==='KeyR')startReload();if(e.code==='KeyQ')cycleWeapon(1);
-  const dg=['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8'].indexOf(e.code);if(dg>=0){if(player.owned[dg])selectWeapon(dg);else showMsg('Você não tem: '+WEAPONS[dg].name+' (compre no Arsenal 🔫)');}});
+  const dg=['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9'].indexOf(e.code);if(dg>=0){if(player.owned[dg])selectWeapon(dg);else showMsg('Você não tem: '+WEAPONS[dg].name+' (compre no Arsenal 🔫)');}});
 addEventListener('keyup',e=>{keys[e.code]=false;});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mouseL=mouseR=false;});
 function look(dx,dy){if(player.car||uiMode)return;const s=aiming?0.0016:0.0026;camYaw-=dx*s;camPitch=clamp(camPitch+dy*s*0.85,-0.35,1.25);lastMouse=T;}

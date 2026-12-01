@@ -10,11 +10,12 @@ function pay(n){if(money<n){showMsg('Dinheiro insuficiente!');beep(150,0.2,'sawt
 function setLook(ch){applyLook(player,Object.assign({},player.look,ch));}
 function setGear(ch){applyGear(player,Object.assign({},player.gear,ch));}
 // ---------- pré-visualização: guarda o estado ao abrir e desfaz o que não foi comprado ----------
-function capture(){const v=player.car;return{look:Object.assign({},player.look),skin:player.skin.slice(),weapon:player.weapon,gear:Object.assign({},player.gear),
+function capture(){const v=player.car;return{look:Object.assign({},player.look),skin:player.skin.slice(),variant:player.variant.slice(),weapon:player.weapon,gear:Object.assign({},player.gear),
   car:v?{color:v.color,livery:v.livery||null,neon:v.up.neon,spoiler:v.up.spoiler}:null};}
 function revertPreview(){if(!menu)return;const s=menu.snap;
   if(JSON.stringify(player.look)!==JSON.stringify(s.look))applyLook(player,s.look);
   s.skin.forEach((si,i)=>{if(player.skin[i]!==si){player.skin[i]=si;if(player.wModels[i])applySkin(player.wModels[i],si);}});
+  s.variant.forEach((variant,i)=>setWeaponVariant(i,variant));
   player.weapon=s.weapon;if(JSON.stringify(player.gear)!==JSON.stringify(s.gear))applyGear(player,s.gear);
   const v=player.car;if(v&&s.car){if(v.color!==s.car.color||(v.livery||null)!==s.car.livery)paintCar(v,s.car.color,s.car.livery);if(v.up.neon!==s.car.neon||v.up.spoiler!==s.car.spoiler){v.up.neon=s.car.neon;v.up.spoiler=s.car.spoiler;applyUpgrades(v);}}
   menu.sel=-1;}
@@ -49,6 +50,13 @@ const SHOP_DEFS={
         buy:()=>{if(player.armor<100&&pay(150)){player.armor=100;showMsg('🛡 Colete recarregado!');}}});return l;}},
     {name:'Munição',items:()=>{const l=WEAPONS.map((w,i)=>w.ammoPrice&&player.owned[i]?{label:w.icon+' '+w.name+'  +'+w.ammoPack,price:w.ammoPrice,tag:'tem '+(player.ammo[i]+(player.clip[i]||0)),buy:()=>{if(pay(w.ammoPrice))player.ammo[i]+=w.ammoPack;}}:null).filter(Boolean);
       return l.length?l:[{label:'Compre uma arma de fogo primeiro',disabled:true}];}},
+    {name:'Modelos',items:()=>{const items=Object.keys(WEAPON_FORMS).flatMap(key=>{
+      const i=Number(key);
+      if(!player.owned[i])return [];
+      return WEAPON_FORMS[i].map(([name],variant)=>({label:WEAPONS[i].name+' · '+name,price:null,
+        tag:menu.snap.variant[i]===variant?'SELECIONADO':'EQUIPAR',
+        preview:()=>{player.weapon=i;setWeaponVariant(i,variant);}}));
+    });return items.length?items:[{label:'Adquira uma arma de fogo para escolher seu modelo',disabled:true}];}},
     {name:'Skins',items:()=>{const ow=WEAPONS.map((w,i)=>i).filter(i=>i>0&&player.owned[i]);if(!ow.length)return[{label:'Compre uma arma primeiro',disabled:true}];
       if(!ow.includes(menu.skinW))menu.skinW=ow.includes(menu.snap.weapon)?menu.snap.weapon:ow[0];const wi=menu.skinW;
       const items=[{label:'◀ '+WEAPONS[wi].icon+' '+WEAPONS[wi].name+' ▶  (clique p/ trocar de arma)',price:null,tag:'',buy:()=>{revertPreview();menu.skinW=ow[(ow.indexOf(wi)+1)%ow.length];player.weapon=menu.skinW;}}];
@@ -110,7 +118,7 @@ function sleep(h){if(wanted>0){showMsg('Não dá pra dormir com a polícia atrá
 const SAVE_KEY='santaesperanca_save_v1';
 function saveGame(silent){if(labMode||uiMode==='cutscene'||!started)return;if(myCar&&!myCar.dead)myCarSpec={type:myCar.type,color:myCar.color,livery:myCar.livery||null,up:Object.assign({},myCar.up)};
   const look=menu?menu.snap.look:player.look;
-  const d={money,story,tod,look,owned:player.owned,ammo:player.ammo,clip:player.clip,skin:player.skin,ownedSkins:player.ownedSkins,car:myCarSpec,sideDone,gear:player.gear,gearOwned:player.gearOwned,armor:player.armor,st:ST,map:curMap,life:LIFE};
+  const d={money,story,tod,look,owned:player.owned,ammo:player.ammo,clip:player.clip,skin:player.skin,variant:menu?menu.snap.variant:player.variant,ownedSkins:player.ownedSkins,car:myCarSpec,sideDone,gear:player.gear,gearOwned:player.gearOwned,armor:player.armor,st:ST,map:curMap,life:LIFE};
   try{localStorage.setItem(SAVE_KEY,JSON.stringify(d));if(!silent)showMsg('💾 Jogo salvo!');}catch(e){if(!silent)showMsg('Não foi possível salvar neste navegador');}}
 function readSave(){if(labMode)return null;try{const s=localStorage.getItem(SAVE_KEY);return s?JSON.parse(s):null;}catch(e){return null;}}
 function applySave(d){money=d.money||0;story=d.story||0;sideDone=d.sideDone||{};tod=d.tod||12;if(d.life)LIFE=Object.assign(JSON.parse(JSON.stringify(LIFE0)),d.life);if(d.st)ST=Object.assign(JSON.parse(JSON.stringify(ST0)),d.st);if(d.map&&d.map!==curMap&&MAPS[d.map])setMap(d.map);
@@ -118,6 +126,7 @@ function applySave(d){money=d.money||0;story=d.story||0;sideDone=d.sideDone||{};
   applyLook(player,Object.assign({},LOOK_DEFAULT,d.look||{}));
   ['owned','ammo','clip','skin'].forEach(k=>{if(d[k])d[k].forEach((v,i)=>{if(i<player[k].length)player[k][i]=v;});});
   if(d.ownedSkins)player.ownedSkins=WEAPONS.map((w,i)=>(d.ownedSkins[i]||[0]).slice());player.wModels.forEach((m,i)=>{if(m)applySkin(m,player.skin[i]||0);});
+  player.variant.forEach((_,i)=>setWeaponVariant(i,d.variant?.[i]??0));
   myCarSpec=d.car||null;if(myCarSpec)spawnMyCar(false);}
 function spawnMyCar(call){const spec=myCar&&!myCar.dead?{type:myCar.type,color:myCar.color,livery:myCar.livery,up:myCar.up}:myCarSpec;if(!spec)return;
   const spots=[[146.6,10],[146.6,22],[146.6,-20],[146.6,34]];let s=spots.find(p=>freeSpot(p[0],p[1],5))||spots[0];

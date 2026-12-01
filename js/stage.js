@@ -20,12 +20,12 @@ function enableStage(){stage.active=true;stage.mode=null;stage.rotX=0;stage.dist
 function disableStage(){stage.active=false;stage.key='';if(stage.subj){stage.pivot.remove(stage.subj);stage.subj=null;}$('stageHint').style.display='none';}
 function refreshStage(){if(!stage.active)return;const mode=stageModeFor();if(!mode){disableStage();return;}
   let w=player.weapon;if(mode==='weapon'&&menu.def.tabs[menu.tab].name==='Skins'&&menu.skinW>0)w=menu.skinW;
-  const key=mode+'|'+(mode==='weapon'?w+':'+player.skin[w]:JSON.stringify(player.look)+JSON.stringify(player.gear));
+  const key=mode+'|'+(mode==='weapon'?w+':'+player.skin[w]+':'+player.variant[w]:JSON.stringify(player.look)+JSON.stringify(player.gear));
   if(mode!==stage.mode){stage.rotY=mode==='weapon'?0.35:Math.PI+0.45;stage.rotX=mode==='weapon'?0.25:0;stage.dist=1;}
   stage.mode=mode;stage.plat.visible=mode!=='weapon';if(key===stage.key)return;stage.key=key;
   if(stage.subj)stage.pivot.remove(stage.subj);stage.subj=null;
   if(mode==='weapon'){if(w<=0){$('stageHint').textContent='✊ Punhos — escolha uma arma na lista';return;}
-    const outer=new THREE.Group(),m=makeWeaponModel(w);applySkin(m,player.skin[w]||0);m.rotation.set(Math.PI/2,-Math.PI/2,0,'YXZ');m.scale.setScalar(w===7?6:w===1?2.6:3.4);outer.add(m);outer.updateMatrixWorld(true);
+    const outer=new THREE.Group(),m=makeWeaponModel(w,player.variant[w]);applySkin(m,player.skin[w]||0);m.rotation.set(Math.PI/2,-Math.PI/2,0,'YXZ');m.scale.setScalar(w===7?6:w===1?2.6:3.4);outer.add(m);outer.updateMatrixWorld(true);
     const box=new THREE.Box3().setFromObject(outer),c=box.getCenter(new THREE.Vector3());m.position.sub(c);stage.subj=outer;stage.size=box.getSize(new THREE.Vector3()).length();
     $('stageHint').textContent='🖱 Arraste para girar a arma  •  Roda do mouse: zoom';}
   else{const p=makePerson(Object.assign({},player.look));applyGear(p,player.gear);ensureFace(p);stage.person=p;stage.subj=p.group;
