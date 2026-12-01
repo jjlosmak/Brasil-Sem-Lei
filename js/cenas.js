@@ -19,6 +19,26 @@ function cenaFree(x,z,r){for(const b of colliders){if(x<b.minX-r||x>b.maxX+r||z<
 function cenaSeatPose(p,dt){const s=p.seat;p.pos.set(s.x,s.y,s.z);p.vel&&p.vel.set(0,0,0);
   let ry=s.face;if(p.faceOverride!=null){const d=wrapAng(p.faceOverride-s.face);ry=s.face+clamp(d,-1.1,1.1);}// sentado: gira o tronco, não o banquinho inteiro
   p.group.rotation.y=ry;p.group.position.copy(p.pos);animPerson(p,dt,{pose:'sit'});}
+// ---------- distância de conversa: ninguém fica colado ----------
+// Lucas a ~1,8 m de quem fala com ele e os demais a ~1,4 m de todo mundo (o abraço aproxima depois, na hora certa).
+// Quem se afasta é o Lucas (ou o figurante da cena), nunca quem está sentado; sempre para um ponto livre.
+function cenaSpacing(ents,main){const all=[player].concat(ents).filter(e=>e&&e.pos);
+  const need=(a,b)=>((a===player&&b===main)||(a===main&&b===player))?1.8:1.4;
+  const place=(e,ox,oz,d,mx,mz)=>{// põe e a d metros de (ox,oz), na direção (mx,mz), girando até achar lugar livre
+    const base=Math.atan2(mx,mz);for(const off of [0,0.5,-0.5,1,-1,1.6,-1.6]){const x=ox+Math.sin(base+off)*d,z=oz+Math.cos(base+off)*d;
+      if(cenaFree(x,z,0.4)){e.pos.set(x,groundY(x,z),z);if(e.group)e.group.position.copy(e.pos);if(e.vel&&e.vel.set)e.vel.set(0,0,0);return true;}}return false;};
+  for(let it=0;it<4;it++){let moved=false;
+    for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){const A=all[i],B=all[j],n=need(A,B),dx=B.pos.x-A.pos.x,dz=B.pos.z-A.pos.z,d=Math.hypot(dx,dz);if(d>=n)continue;
+      let mover,fixed;
+      if(A.seat&&!A.seatOff&&B.seat&&!B.seatOff)continue;
+      if(A.seat&&!A.seatOff){mover=B;fixed=A;}else if(B.seat&&!B.seatOff){mover=A;fixed=B;}
+      else if(A===player||B===player){const o=A===player?B:A;mover=player;fixed=o;}   // com o Lucas na conversa, quem sai do lugar é o Lucas
+      else{mover=B===main?A:B;fixed=mover===A?B:A;}
+      if(mover.storyMotion)continue;
+      const ux=(mover.pos.x-fixed.pos.x)||(-(fixed.pos.z-mover.pos.z)),uz=(mover.pos.z-fixed.pos.z)||(fixed.pos.x-mover.pos.x);
+      if(place(mover,fixed.pos.x,fixed.pos.z,n,ux,uz))moved=true;}
+    if(!moved)break;}
+  player.group.rotation.y=faceTo(player,main.pos);}
 // ---------- diálogo: posicionar, segurar e liberar espaço ----------
 function cenaStage(){if(!dlg||player.car)return;const ents=dlgEnts().filter(e=>e&&e.pos&&e!==player);if(!ents.length)return;const main=dlg.npc&&dlg.npc!==player?dlg.npc:ents[0];
   // Lucas longe de quem vai falar com ele: entra na frente do interlocutor, a uma distância natural de conversa
@@ -31,6 +51,7 @@ function cenaStage(){if(!dlg||player.car)return;const ents=dlgEnts().filter(e=>e
   ents.forEach((e,i)=>{if(e===main||e.seat)return;if(Math.hypot(e.pos.x-player.pos.x,e.pos.z-player.pos.z)<3.6)return;
     const ux=main.pos.x-player.pos.x,uz=main.pos.z-player.pos.z,l=Math.hypot(ux,uz)||1,s=i%2?1:-1,x=main.pos.x+(-uz/l)*1.1*s,z=main.pos.z+(ux/l)*1.1*s;
     if(cenaFree(x,z,0.35))e.pos.set(x,groundY(x,z),z);});
+  cenaSpacing(ents,main);
   // ninguém anda no meio da fala: guarda a posição de cada ator (o abraço continua controlando quando precisa)
   CENA.held.clear();ents.forEach(e=>{if(!e.seat)CENA.held.set(e,{x:e.pos.x,z:e.pos.z});});
   // figurantes perto da conversa saem andando
