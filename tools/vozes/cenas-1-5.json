@@ -4,242 +4,242 @@
   {
    "id": "m01/intro_1",
    "src": "Lucas rodoviaria.mp3",
-   "start": 0.02,
-   "end": 11.52
+   "start": 0.0,
+   "end": 11.066
   },
   {
    "id": "m01/intro_2",
    "src": "Lucas rodoviaria.mp3",
-   "start": 11.36,
-   "end": 15.26
+   "start": 11.265,
+   "end": 14.941
   },
   {
    "id": "m01/intro_3",
    "src": "Lucas rodoviaria.mp3",
-   "start": 16.03,
-   "end": 19.34
+   "start": 15.084,
+   "end": 18.9
   },
   {
    "id": "m01/lucas_1",
    "src": "Lucas rodoviaria.mp3",
-   "start": 19.66,
-   "end": 23.92
+   "start": 18.95,
+   "end": 23.484
   },
   {
    "id": "m01/lucas_2",
    "src": "Lucas rodoviaria.mp3",
-   "start": 24.32,
-   "end": 29.56
+   "start": 23.502,
+   "end": 29.273
   },
   {
    "id": "m01/lucas_3",
    "src": "Lucas rodoviaria.mp3",
-   "start": 29.7,
-   "end": 35.34
+   "start": 29.349,
+   "end": 35.097
   },
   {
    "id": "m01/lucas_4",
    "src": "Lucas rodoviaria.mp3",
-   "start": 35.2,
-   "end": 38.68
+   "start": 35.206,
+   "end": 38.7
   },
   {
    "id": "m01/reuniao_01",
    "src": "Raffa e Lucas -  Rodoviaria.mp3",
-   "start": 0.02,
-   "end": 4.58
+   "start": 0.0,
+   "end": 4.222
   },
   {
    "id": "m01/reuniao_02",
    "src": "Raffa e Lucas -  Rodoviaria.mp3",
-   "start": 4.58,
-   "end": 7.88
+   "start": 4.234,
+   "end": 7.674
   },
   {
    "id": "m01/reuniao_03",
    "src": "Raffa e Lucas -  Rodoviaria.mp3",
-   "start": 7.74,
-   "end": 11.4
+   "start": 7.674,
+   "end": 11.308
   },
   {
    "id": "m01/reuniao_04",
    "src": "Raffa e Lucas -  Rodoviaria.mp3",
-   "start": 11.22,
-   "end": 14.18
+   "start": 11.308,
+   "end": 13.957
   },
   {
    "id": "m01/reuniao_05",
    "src": "Raffa e Lucas -  Rodoviaria.mp3",
-   "start": 14.16,
-   "end": 18.0
+   "start": 13.957,
+   "end": 17.917
   },
   {
    "id": "m01/reuniao_06",
    "src": "Raffa e Lucas -  Rodoviaria.mp3",
-   "start": 17.96,
-   "end": 19.54
+   "start": 17.989,
+   "end": 19.1
   },
   {
    "id": "m01/reuniao_07",
    "src": "Raffa e Lucas -  Rodoviaria.mp3",
-   "start": 19.32,
-   "end": 22.12
+   "start": 19.418,
+   "end": 22.028
   },
   {
    "id": "m01/reuniao_08",
    "src": "Raffa e Lucas -  Rodoviaria.mp3",
-   "start": 22.0,
-   "end": 25.46
+   "start": 22.028,
+   "end": 25.335
   },
   {
    "id": "m01/reuniao_09",
    "src": "Raffa e Lucas -  Rodoviaria.mp3",
-   "start": 25.28,
-   "end": 32.68
+   "start": 25.343,
+   "end": 32.7
   },
   {
    "id": "m01/carro_1",
    "src": "Raffa dentro do carro indo pra casa.mp3",
-   "start": 0.02,
-   "end": 5.82
+   "start": 0.0,
+   "end": 5.515
   },
   {
    "id": "m01/carro_2",
    "src": "Raffa dentro do carro indo pra casa.mp3",
-   "start": 5.88,
-   "end": 9.84
+   "start": 5.849,
+   "end": 9.68
   },
   {
    "id": "m01/carro_3",
    "src": "Raffa dentro do carro indo pra casa.mp3",
-   "start": 9.84,
-   "end": 12.98
+   "start": 9.718,
+   "end": 13.0
   },
   {
    "id": "m02/marta_01",
    "src": "ElevenLabs_2026-12-01T15_15_14__s50_sim75_v4.mp3",
-   "start": 0.78,
-   "end": 4.46
+   "start": 0.0,
+   "end": 4.407
   },
   {
    "id": "m02/marta_02",
    "src": "ElevenLabs_2026-12-01T15_15_14__s50_sim75_v4.mp3",
-   "start": 4.66,
-   "end": 8.0
+   "start": 4.537,
+   "end": 7.764
   },
   {
    "id": "m02/marta_03",
    "src": "ElevenLabs_2026-12-01T15_15_14__s50_sim75_v4.mp3",
-   "start": 7.8,
-   "end": 9.82
+   "start": 7.817,
+   "end": 10.068
   },
   {
    "id": "m02/marta_04",
    "src": "ElevenLabs_2026-12-01T15_15_14__s50_sim75_v4.mp3",
-   "start": 10.32,
-   "end": 13.86
+   "start": 10.293,
+   "end": 14.162
   },
   {
    "id": "m02/marta_05",
    "src": "ElevenLabs_2026-12-01T15_15_14__s50_sim75_v4.mp3",
-   "start": 14.08,
-   "end": 18.98
+   "start": 14.2,
+   "end": 18.695
   },
   {
    "id": "m02/marta_06",
    "src": "ElevenLabs_2026-12-01T15_15_14__s50_sim75_v4.mp3",
-   "start": 18.76,
-   "end": 21.26
+   "start": 18.775,
+   "end": 21.036
   },
   {
    "id": "m02/marta_07",
    "src": "ElevenLabs_2026-12-01T15_15_14__s50_sim75_v4.mp3",
-   "start": 21.3,
-   "end": 23.94
+   "start": 21.063,
+   "end": 23.69
   },
   {
    "id": "m02/marta_08",
    "src": "ElevenLabs_2026-12-01T15_15_14__s50_sim75_v4.mp3",
-   "start": 23.84,
-   "end": 29.96
+   "start": 23.707,
+   "end": 29.833
   },
   {
    "id": "m02/marta_09",
    "src": "ElevenLabs_2026-12-01T15_15_14__s50_sim75_v4.mp3",
-   "start": 30.34,
-   "end": 39.54
+   "start": 29.855,
+   "end": 39.378
   },
   {
    "id": "m02/marta_10",
    "src": "ElevenLabs_2026-12-01T15_15_14__s50_sim75_v4.mp3",
-   "start": 39.34,
-   "end": 40.96
+   "start": 39.396,
+   "end": 40.856
   },
   {
    "id": "m02/marta_11",
    "src": "ElevenLabs_2026-12-01T15_15_14__s50_sim75_v4.mp3",
-   "start": 40.86,
-   "end": 45.28
+   "start": 40.856,
+   "end": 45.145
   },
   {
    "id": "m02/marta_12",
    "src": "ElevenLabs_2026-12-01T15_15_14__s50_sim75_v4.mp3",
-   "start": 45.06,
-   "end": 49.24
+   "start": 45.145,
+   "end": 49.087
   },
   {
    "id": "m02/marta_13",
    "src": "ElevenLabs_2026-12-01T15_15_14__s50_sim75_v4.mp3",
-   "start": 49.02,
-   "end": 51.88
+   "start": 49.087,
+   "end": 51.794
   },
   {
    "id": "m02/marta_14",
    "src": "ElevenLabs_2026-12-01T15_15_14__s50_sim75_v4.mp3",
-   "start": 51.7,
-   "end": 52.98
+   "start": 51.794,
+   "end": 53.0
   },
   {
    "id": "m02/escA_0",
    "src": "ElevenLabs_2026-12-01T15_17_01__s50_sim75_v4.mp3",
-   "start": 0.02,
-   "end": 4.1
+   "start": 0.0,
+   "end": 3.808
   },
   {
    "id": "m02/escA_1",
    "src": "ElevenLabs_2026-12-01T15_17_01__s50_sim75_v4.mp3",
-   "start": 3.9,
-   "end": 6.42
+   "start": 3.865,
+   "end": 6.267
   },
   {
    "id": "m02/escA_2",
    "src": "ElevenLabs_2026-12-01T15_17_01__s50_sim75_v4.mp3",
-   "start": 6.24,
-   "end": 8.78
+   "start": 6.291,
+   "end": 8.8
   },
   {
    "id": "m02/escB_0",
    "src": "Escolha B - Lucas e Vo Marta.mp3",
-   "start": 0.02,
-   "end": 3.24
+   "start": 0.0,
+   "end": 3.128
   },
   {
    "id": "m02/escB_1",
    "src": "Escolha B - Lucas e Vo Marta.mp3",
-   "start": 3.14,
-   "end": 6.1
+   "start": 3.189,
+   "end": 5.979
   },
   {
    "id": "m02/escB_2",
    "src": "Escolha B - Lucas e Vo Marta.mp3",
-   "start": 5.96,
-   "end": 7.96
+   "start": 6.02,
+   "end": 7.816
   },
   {
    "id": "m02/escB_3",
    "src": "Escolha B - Lucas e Vo Marta.mp3",
-   "start": 7.8,
-   "end": 11.68
+   "start": 7.827,
+   "end": 11.7
   }
  ]
 }

@@ -824,7 +824,8 @@ Pedido do diretor: implementar os áudios que ele gravou (ElevenLabs) das 5 prim
 - **Takes repetidos:** havia duplicatas. Usei o ElevenLabs …15_15_14 sem o "(1)", que bate com o texto (o "(1)" diz "a terminar" e "zaperreio"); a Escolha A …15_17_01 (o …15_17_02 diz "o trabalho é dobrado"); e a Escolha B é a mesma faixa nos três arquivos (conteúdo idêntico).
 - **Cortes:** 40 falas, uma por arquivo, em `assets/audio/vozes/m01/` e `m02/` (1,9 MB). Cada fala longa que o jogo divide em legendas toca numa gravação só.
   - `tools/cortar_vozes.py` corta pelos tempos em `tools/vozes/cenas-1-5.json`, iguala o volume (alvo -18 LUFS) e gera `js/vozes_manifest.js` com as durações. Serve para as próximas cenas: basta um JSON novo.
-  - Conferi os cortes transcrevendo cada fala de novo e comparando com o texto do roteiro. As diferenças são só do transcritor (por exemplo "12" por "doze").
+  - Os tempos de palavra do transcritor erravam até ~0,8 s (a voz de "Ô coluna" começa em 19,09 s e ele marcava 19,90 s), e os primeiros cortes comiam o começo de algumas falas ("Rodoviária" saía "viária"). Os cortes finais usam as pausas reais do áudio (detecção de silêncio): o corte vai no meio da pausa mais longa entre duas falas, e o transcritor só diz qual fala vem depois de qual.
+  - Conferi os 40 cortes transcrevendo cada um de novo e comparando com o texto do roteiro: média de 97% de semelhança, a pior com 83%; as diferenças são só de palavra do transcritor (por exemplo "12" por "doze").
 - **No jogo (`js/vozes.js`):**
   - a voz toca quando a legenda da fala aparece e para quando o jogador vai para outra fala;
   - a legenda acompanha o ritmo da voz, e o texto termina um pouco antes da voz;
