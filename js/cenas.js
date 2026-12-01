@@ -1,0 +1,98 @@
+'use strict';
+// ===================== ENCENAÇÃO DAS CENAS E FLUXO DAS MISSÕES =====================
+// Diálogos encenados como filme (pedido do fundador, 01/12/2026):
+// · Quem conversa fica de frente para quem ouve, parado (a rotina do NPC não leva o ator embora no meio da fala).
+//   Se o Lucas estiver longe do interlocutor, ele é colocado na frente dele, a uma distância de conversa.
+// · Pedestres comuns perto da conversa saem andando e liberam o espaço.
+// · Ator pode estar sentado (sit) e levantar (stand) no meio da cena; quem fala pode olhar para um ponto (lookAt).
+// · Plano de detalhe num objeto (insert): a câmera mostra, por exemplo, as contas em cima da mesa.
+// Fluxo das missões (menos bolinha amarela):
+// · Missão que termina perto do começo da próxima já emenda na próxima.
+// · Porta de interior pedida pela história abre sozinha quando o Lucas chega nela.
+// · Chegar de carro num ponto de missão a pé: o Lucas desce sozinho.
+const CENA={held:new Map(),away:new Set(),homeBack:new Map(),chainT:-1};
+function cenaPt(room,p){if(!p)return null;if(room&&INTERIORS[room]){const R=INTERIORS[room];return{x:R.ox+p.x,y:p.y,z:R.oz+p.z,face:p.face||0};}return{x:p.x,y:p.y,z:p.z,face:p.face||0};}
+function cenaFree(x,z,r){for(const b of colliders){if(x<b.minX-r||x>b.maxX+r||z<b.minZ-r||z>b.maxZ+r)continue;const cx=clamp(x,b.minX,b.maxX),cz=clamp(z,b.minZ,b.maxZ);if((x-cx)**2+(z-cz)**2<r*r)return false;}return true;}
+// ---------- atores: sentar ----------
+{const a0=actor;actor=function(m,id,pos){const a=a0.apply(this,arguments);a.seat=null;a.seatOff=false;
+    if(pos&&pos.sit){const s=cenaPt(pos.room,pos.sit);a.seat={x:s.x,y:s.y!=null?s.y:-0.17,z:s.z,face:s.face};a.seatStand={x:a.pos.x,z:a.pos.z};}return a;};}
+function cenaSeatPose(p,dt){const s=p.seat;p.pos.set(s.x,s.y,s.z);p.vel&&p.vel.set(0,0,0);
+  let ry=s.face;if(p.faceOverride!=null){const d=wrapAng(p.faceOverride-s.face);ry=s.face+clamp(d,-1.1,1.1);}// sentado: gira o tronco, não o banquinho inteiro
+  p.group.rotation.y=ry;p.group.position.copy(p.pos);animPerson(p,dt,{pose:'sit'});}
+// ---------- diálogo: posicionar, segurar e liberar espaço ----------
+function cenaStage(){if(!dlg||player.car)return;const ents=dlgEnts().filter(e=>e&&e.pos&&e!==player);if(!ents.length)return;const main=dlg.npc&&dlg.npc!==player?dlg.npc:ents[0];
+  // Lucas longe de quem vai falar com ele: entra na frente do interlocutor, a uma distância natural de conversa
+  const d=Math.hypot(player.pos.x-main.pos.x,player.pos.z-main.pos.z);
+  if(d>2.6&&!main.seat){const base=main.home&&main.home.face!=null?main.home.face:main.group.rotation.y;
+    for(const off of [0,0.5,-0.5,1,-1,1.6,-1.6,Math.PI]){const a=base+off,x=main.pos.x-Math.sin(a)*1.35,z=main.pos.z-Math.cos(a)*1.35;
+      if(cenaFree(x,z,0.4)){player.pos.set(x,groundY(x,z),z);player.vel.set(0,0,0);break;}}}
+  player.group.rotation.y=faceTo(player,main.pos);
+  // outros atores que ficaram longe: chegam para o lado de quem fala
+  ents.forEach((e,i)=>{if(e===main||e.seat)return;if(Math.hypot(e.pos.x-player.pos.x,e.pos.z-player.pos.z)<3.6)return;
+    const ux=main.pos.x-player.pos.x,uz=main.pos.z-player.pos.z,l=Math.hypot(ux,uz)||1,s=i%2?1:-1,x=main.pos.x+(-uz/l)*1.1*s,z=main.pos.z+(ux/l)*1.1*s;
+    if(cenaFree(x,z,0.35))e.pos.set(x,groundY(x,z),z);});
+  // ninguém anda no meio da fala: guarda a posição de cada ator (o abraço continua controlando quando precisa)
+  CENA.held.clear();ents.forEach(e=>{if(!e.seat)CENA.held.set(e,{x:e.pos.x,z:e.pos.z});});
+  // figurantes perto da conversa saem andando
+  const mx=(player.pos.x+main.pos.x)/2,mz=(player.pos.z+main.pos.z)/2;
+  for(const p of peds){if(ents.includes(p)||p.down>0||p.inCar||!p.group.visible||p.storyMotion)continue;const dx=p.pos.x-mx,dz=p.pos.z-mz,dd=Math.hypot(dx,dz);
+    if(dd>7)continue;const k=(dd||1);
+    if(!p.npcId&&p.state!=='static'&&!p.home){p.tgt={x:p.pos.x+dx/k*11,z:p.pos.z+dz/k*11};p.state='walk';p.cross=null;p.walkPause=0;CENA.away.add(p);continue;}
+    // morador com rotina ou figurante parado: só sai se estiver no meio da conversa (entre os dois ou colado neles); depois volta sozinho
+    const sx=main.pos.x-player.pos.x,sz=main.pos.z-player.pos.z,sl2=sx*sx+sz*sz||1,t=clamp(((p.pos.x-player.pos.x)*sx+(p.pos.z-player.pos.z)*sz)/sl2,-0.25,1.25),
+      qx=player.pos.x+sx*t,qz=player.pos.z+sz*t,off=Math.hypot(p.pos.x-qx,p.pos.z-qz);
+    if(off<1.6){const ox=(p.pos.x-qx)||(-sz),oz=(p.pos.z-qz)||sx,ol=Math.hypot(ox,oz)||1,nx=p.pos.x+ox/ol*(3.2-off),nz=p.pos.z+oz/ol*(3.2-off);
+      if(cenaFree(nx,nz,0.35)){if(p.home&&!CENA.homeBack.has(p))CENA.homeBack.set(p,p.home);p.pos.set(nx,groundY(nx,nz),nz);p.group.position.copy(p.pos);if(p.home)p.home={x:nx,z:nz,face:p.home.face};CENA.away.add(p);}}}}
+{const od0=openDialog;openDialog=function(){const r=od0.apply(this,arguments);try{cenaStage();}catch(e){console.warn('cenaStage',e);}return r;};}
+{const cd0=closeDialog;closeDialog=function(){CENA.held.clear();CENA.away.clear();for(const [p,h] of CENA.homeBack)p.home=h;CENA.homeBack.clear();return cd0.apply(this,arguments);};}// quem foi afastado volta pro seu lugar (balconista, vendedor, morador)
+{const up0=updatePeds;updatePeds=function(dt){const r=up0.apply(this,arguments);
+    for(const [e,h] of CENA.held){if(!dlg){CENA.held.clear();break;}if(e.storyMotion||e.down>0||!peds.includes(e))continue;e.pos.x=h.x;e.pos.z=h.z;if(e.faceOverride!=null)e.group.rotation.y=e.faceOverride;}
+    for(const p of peds){if(p.seat&&!p.seatOff&&!p.storyMotion&&p.down<=0)cenaSeatPose(p,dt);}
+    if(dlg)for(const p of CENA.away){if(p.tgt&&Math.hypot(p.pos.x-p.tgt.x,p.pos.z-p.tgt.z)>1)p.state='walk';}
+    return r;};}
+// ---------- direção por fala: levantar, sentar, olhar para um ponto ----------
+{const ud0=updateDialog;updateDialog=function(dt){const r=ud0.apply(this,arguments);if(!dlg)return r;const pg=dlg.pages[dlg.i],a=pg&&pg.acting;if(!a)return r;
+    const who=id=>id==='lucas'||id==='player'?player:dlgEnt(id);
+    if(a.stand){const e=who(a.stand);if(e&&e.seat&&!e.seatOff){e.seatOff=true;e.pos.set(e.seatStand.x,groundY(e.seatStand.x,e.seatStand.z),e.seatStand.z);CENA.held.set(e,{x:e.pos.x,z:e.pos.z});}}
+    if(a.sit){const e=who(a.sit);if(e&&e.seat&&e.seatOff&&!(dlg.hugBeat)){e.seatOff=false;CENA.held.delete(e);}}
+    if(a.lookAt){const sp=who(pg.who);if(sp){const room=a.lookAt.room||(indoor||null),q=cenaPt(room,a.lookAt);const ry=Math.atan2(-(q.x-sp.pos.x),-(q.z-sp.pos.z));
+        if(sp===player)player.group.rotation.y=ry;else sp.faceOverride=ry;}}
+    return r;};}
+// ---------- plano de detalhe (insert) ----------
+{const dc0=dialogCamera;dialogCamera=function(dt){const pg=dlg&&dlg.pages[dlg.i],ins=pg&&pg.acting&&pg.acting.insert;
+    if(ins){const room=ins.room||indoor,p=cenaPt(room,{x:ins.pos[0],y:ins.pos[1],z:ins.pos[2]}),l=cenaPt(room,{x:ins.look[0],y:ins.look[1],z:ins.look[2]});
+      camera.position.set(p.x,p.y,p.z);lookCur.set(l.x,l.y,l.z);olharCidade(lookCur);const fv=ins.fov||38;if(Math.abs(camera.fov-fv)>0.05){camera.fov=fv;camera.updateProjectionMatrix();}
+      if(typeof DLIGHT!=='undefined')DLIGHT.intensity=0;cineOn=true;camInit=false;return;}
+    return dc0.apply(this,arguments);};}
+// ---------- abraço com as cabeças de lado ----------
+// O motor de abraço junta os dois de frente; aqui cada um desliza um pouco para a própria esquerda e vira o rosto,
+// então as cabeças passam uma ao lado da outra, como num abraço de verdade.
+function cenaHugSide(){const h=dlg&&dlg.hugBeat;if(!h||h.t<0.25||h.t>1.75)return;const k=h.t<0.55?(h.t-0.25)/0.3:h.t>1.5?1-(h.t-1.5)/0.25:1,q=clamp(k,0,1);
+  const lx=h.uz,lz=-h.ux,off=0.13*q;// esquerda de quem olha na direção (ux,uz)
+  h.a.pos.x+=lx*off;h.a.pos.z+=lz*off;h.b.pos.x-=lx*off;h.b.pos.z-=lz*off;
+  for(const e of [h.a,h.b]){e.group.position.copy(e.pos);if(e.neck){e.neck.rotation.y+=0.42*q;e.neck.rotation.z+=0.14*q;}}}
+{const ud1=updateDialog;updateDialog=function(dt){const r=ud1.apply(this,arguments);cenaHugSide();return r;};}
+// ---------- fluxo: emendar missões e cortar marcador redundante ----------
+{const em0=endMission;endMission=function(ok){const m=mission,r=em0.apply(this,arguments);
+    if(ok&&m&&m.kind==='story'){const nx=STORY[story];if(nx&&!nx.auto){const p=loc(nx.at);const f=focusPos();if(p&&p.map===curMap&&!indoor&&Math.hypot(f.x-p.x,f.z-p.z)<14)CENA.chainT=1.4;}}
+    return r;};}
+{const us0=updateStory;updateStory=function(dt){
+    if(CENA.chainT>0&&!mission&&!uiMode){CENA.chainT-=dt;if(CENA.chainT<=0){CENA.chainT=-1;const nx=STORY[story];if(nx&&!nx.auto){if(player.car&&Math.abs(player.car.speed)<4)exitCar();missionCD=0;startMission(nx,'story');}}}
+    // parou o carro em cima do começo da próxima missão: desce e começa
+    if(!mission&&!uiMode&&player.car&&!player.car.autopilot&&Math.abs(player.car.speed)<2.5){const nx=STORY[story];if(nx&&!nx.auto&&missionCD<=0){const p=loc(nx.at);if(p&&p.map===curMap&&!indoor&&inZone(p.x,p.z,5.5)){exitCar();startMission(nx,'story');}}}
+    return us0.apply(this,arguments);};}
+// porta de interior pedida pela missão de história abre sozinha quando o Lucas chega
+{const st=STEP.interior,u0=st.update;st.update=function(m,s,dt){const r=u0.apply(this,arguments);if(r||indoor||uiMode||m.kind!=='story'&&m.kind!=='preview')return r;
+    // a mesma casa pode ter mais de uma porta (frente e garagem): vale a mais perto
+    const f=focusPos();let door=null,bd=3.2;for(const o of DOORS){if(o.id!==s.id||o.map!==curMap)continue;const dd=Math.hypot(f.x-o.x,f.z-o.z);if(dd<bd){bd=dd;door=o;}}
+    if(door&&(!player.car||Math.abs(player.car.speed)<2.5)&&!m.data.autoDoor){if(player.car)exitCar();m.data.autoDoor=true;enterInterior(s.id,door.x,door.z,door.face||0);}
+    return r;};}
+// objetivo "vá até X" de missão a pé: chegando de carro, o Lucas desce
+{const st=STEP.goto,u0=st.update;st.update=function(m,s,dt){const r=u0.apply(this,arguments);if(!r&&s.foot&&player.car&&Math.abs(player.car.speed)<2.5){const p=P(s.at?s:s.pos||s);if(p&&sameRegion(p)&&inZone(p.x,p.z,(s.r||3)+3))exitCar();}return r;};}
+// ---------- linguagem de câmera ----------
+// Interior apertado: o "sobre o ombro" encosta nas costas de quem ouve e tapa metade da tela; vira plano próximo.
+{const ps0=pickShot;pickShot=function(){const r=ps0.apply(this,arguments);if(dlg&&indoor&&dlg.shot==='ots'){const pg=dlg.pages[dlg.i];if(!(pg.acting&&pg.acting.shot))dlg.shot='close';}return r;};}
+// Conversa encenada sem HUD (vida, estrelas, arma e minimapa somem e voltam no fim), como num filme.
+{const css=document.createElement('style');css.textContent='body.cena #hud,body.cena #minimap,body.cena #wheel,body.cena #watchBig{opacity:0!important;transition:opacity .35s}#hud,#minimap{transition:opacity .35s}';document.head.appendChild(css);
+  const od1=openDialog;openDialog=function(){const r=od1.apply(this,arguments);if(dlg)document.body.classList.add('cena');return r;};
+  const cd1=closeDialog;closeDialog=function(){document.body.classList.remove('cena');return cd1.apply(this,arguments);};}

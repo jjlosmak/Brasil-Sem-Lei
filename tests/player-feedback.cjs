@@ -32,6 +32,7 @@ const root=path.resolve(__dirname,'..'),artifacts=path.join(__dirname,'artifacts
  if(fs.existsSync(__dirname+'/beiramar.scenarios.js'))result=result.concat(await page.evaluate(fs.readFileSync(__dirname+'/beiramar.scenarios.js','utf8')));
  if(fs.existsSync(__dirname+'/vidabairros.scenarios.js'))result=result.concat(await page.evaluate(fs.readFileSync(__dirname+'/vidabairros.scenarios.js','utf8')));
  if(fs.existsSync(__dirname+'/bus230.scenarios.js'))result=result.concat(await page.evaluate(fs.readFileSync(__dirname+'/bus230.scenarios.js','utf8')));
+ if(fs.existsSync(__dirname+'/cenas.scenarios.js'))result=result.concat(await page.evaluate(fs.readFileSync(__dirname+'/cenas.scenarios.js','utf8')));
  result=result.concat(await page.evaluate(fs.readFileSync(__dirname+'/ruas.scenarios.js','utf8')));
  result=result.concat(await page.evaluate(fs.readFileSync(__dirname+'/tracado.scenarios.js','utf8')));
  result=result.concat(await page.evaluate(fs.readFileSync(__dirname+'/camera-tracado.scenarios.js','utf8')));
