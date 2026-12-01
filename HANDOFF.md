@@ -1,3 +1,28 @@
 # Handoff multi-IA
 
 Tarefa/issue; responsável; SHA base; branch; arquivos reservados; objetivo e critérios de aceite; decisões e alternativas; mudanças; testes executados e pendentes; evidências; riscos e conflitos; commit/PR; status de main; próximos passos. Nunca invente resultados. Consulte o estado remoto antes de retomar.
+
+## QA em 01/12/2026
+
+Codex · versão 0.12.1 · base `9e4dbef` · branch de trabalho `ai/codex/relatorio-qa-2026-12-01`. Consulte os [resultados e comandos](FEITO.md#qa-da-versão-0121--01122026) e a [matriz por cenário](tests/qa-results/2026-12-01-9e4dbef.json). Prioridade para a próxima investigação é a abertura pelo Chrome sem as adaptações do runner; o aceite é chegar ao menu e iniciar um novo jogo no navegador normal.
+
+## Claude em 01/12/2026: cutscenes do cap. 1, GPS e mapa na main
+
+Claude · base `e69a4a6` · merges de `ai/claude/cutscenes-abertura` (PR #2) e `ai/claude/gps-mapa` (PR #3), autorizados pelo diretor · main `a4871d3`.
+
+Detalhes nas seções "Roteiro 'Conta Vencida'" e "GPS estilo Waze" do FEITO.md.
+
+Testes na main juntada:
+- suíte geral: 262 ok / 14 falhas, todas já conhecidas;
+- "Ônibus 230 desce a Beira-Mar" falha também isolado na main antiga;
+- cinemática: 8/8;
+- abertura com `requestAnimationFrame` real em Chromium: menu em 1 s, sem erros.
+
+Sobre o bloqueador do QA (`mission` antes da inicialização em `opening.js:7`):
+- em `js/missions.js`, as linhas 3–7 usam `THREE` e `scene` antes de `let mission` (linha 8);
+- se o Three.js do CDN não carrega ou o WebGL falha, o script para ali e `mission` fica sem inicializar para sempre;
+- isso gera o erro em cascata. Vale checar a rede/CDN e o WebGL desse navegador antes de mexer no código.
+
+A física de veículos do Codex (`ai/codex/vehicle-physics-v2`) **não** entrou: aguarda decisão do diretor. Juntada localmente, passou nos testes dele e nos gerais.
+
+Próximo passo: capítulos 2–7 do roteiro v2.1.

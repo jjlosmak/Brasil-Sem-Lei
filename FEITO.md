@@ -668,3 +668,117 @@ Pedido do diretor: nas missões dos carros dos capangas, os tiros atravessavam p
 - **Missão**: a unidade só conta como eliminada quando o carro é destruído ou a dupla que desceu está no chão; limpeza remove capangas ainda de pé.
 - Testes: tests/capangas.scenarios.js (10 cenários) — todos passando no Chrome headless. Validação visual feita por capturas (agachado atrás do carro; saindo para atirar).
 - Pendências/limites: suíte completa (`npm test`) rodada só antes das mudanças finais (10 falhas preexistentes não relacionadas: concessionárias, fim de perseguição policial, VaiJá, rua do sertão) — rodar de novo; capangas a pé não contornam prédios (só carros); com poucas coberturas por perto um deles fica exposto; colisores 2D sem malha (ex.: alguns muros da fazenda) não seguram bala; testar no hardware alvo.
+
+## QA da versão 0.12.1 — 01/12/2026
+
+O Codex testou `9e4dbef0ebd4a04b525b85f6717d75c3cf3ee797` (`main` no momento da execução) no Codex Cloud. A [matriz completa](tests/qa-results/2026-12-01-9e4dbef.json) registra os nomes e resultados de todos os cenários e as mensagens das falhas.
+
+- **Abertura normal no Chrome compartilhado — bloqueador.** O servidor estático respondeu HTTP 200, mas a tela permaneceu em “Construindo a cidade…”. O menu jogável não apareceu. O console repetiu `ReferenceError: Cannot access 'mission' before initialization` em [`js/opening.js:7`](js/opening.js#L7). A causa do travamento ainda precisa ser confirmada.
+- **Suíte geral — 250 de 263 cenários aprovados.** As 13 falhas envolveram concessionárias e garagem (7), fluxo policial (2), acerto na cabeça e marcas de projéteis no jogo (2), chegada do VaiJá elétrico (1) e bloqueios na Rua da Cerâmica, em São Bento do Sertão (1). Os 10 cenários de capangas passaram. A suíte registrou zero erros de página.
+- **Cinematografia — 8 de 8 cenários aprovados.** Passaram o avanço manual, as articulações e expressões, os abraços, a chegada e o desembarque, a sequência na casa da Dona Marta e a câmera com um ator ocultando outro. A execução gerou capturas da chegada do ônibus, de Lucas como passageiro, do desembarque e do abraço com Rafael. A suíte registrou zero erros de página.
+- **Como repetir.** Rode `BROWSER_PATH=/usr/bin/chromium npm test` e `BROWSER_PATH=/usr/bin/chromium npm run test:cinematics`. O Chromium no cache padrão estava ausente e o download retornou HTTP 403. As duas suítes usaram o Chromium do sistema em modo headless, com viewport de 1280 × 800, a dependência Three.js servida localmente e `requestAnimationFrame` desativado. Os oito cenários cinematográficos também fazem parte da suíte geral.
+
+O bloqueio de abertura tem prioridade sobre as falhas da suíte geral. A campanha completa e o desempenho no hardware alvo ficaram fora desta rodada.
+
+## Roteiro "Conta Vencida": capítulo 1, encenação das cenas, fluxo das missões e cinemateca — 01/12/2026 (Claude, branch ai/claude/cutscenes-abertura)
+Pedido do fundador:
+- reescrever a história, mais verídica, comovente e nordestina;
+- refazer as cutscenes em cima dela, como filme;
+- personagens sempre de frente pra quem ouvem, com NPCs saindo da frente;
+- abraço de lado;
+- a vó sentada com as contas;
+- desembarque do ônibus sem bug;
+- menos bolinhas amarelas;
+- menu pra assistir as cenas.
+
+Perspectivas do catálogo aplicadas por uma IA, em sequência (sem agentes independentes): narrativa, cultura, psicologia, diálogos, game design, missões, urbanismo, cinematografia, animação, QA.
+
+- **Roteiro novo aprovado:** `docs/roteiro/ROTEIRO-V2.md` (v2.1, com as decisões do fundador).
+  - 5 cidades, facções fictícias (Bonde do Sol, Comando da Baía) e "Rio" como cidade fictícia;
+  - Lucas da Silva Ferreira, Vó Marta e a mãe no Rio;
+  - o Seu Antônio morre no incêndio e o Rafa morre em quase todos os caminhos, com um Final E secreto;
+  - violência adulta, sem violência gráfica.
+- **Capítulo 1 no jogo** (missões 1 a 6, `js/story_missions.js`): falas novas com direção de atuação.
+  - Dois dias de estrada, Casa da vó, Mão de graxa, Um corre só, Carro de quem?, A taxa (com a conversa noturna dos irmãos);
+  - no elenco, "Rafa" e "Vó Marta" e o novo Capanga do Sol.
+- **Desembarque do ônibus** (`js/story.js`): o Lucas levanta, anda pelo corredor, desce os degraus, contorna a frente do ônibus e entra na rodoviária, sempre de frente pra onde anda. Antes flutuava na diagonal, andava de lado e atravessava o ônibus.
+- **Encenação dos diálogos** (`js/cenas.js`, novo):
+  - **Atores e espaço:**
+    - se o Lucas está longe, entra na frente do interlocutor;
+    - os dois ficam de frente e parados durante a conversa;
+    - pedestres saem andando;
+    - moradores e figurantes parados que estejam no meio da conversa são afastados e voltam pro lugar depois.
+  - **Direção por fala:**
+    - `sit`: a atriz senta no banquinho;
+    - `stand`: levanta;
+    - `lookAt`: olha pra um ponto;
+    - `insert`: plano de detalhe.
+  - **Casa da vó:**
+    - a Vó Marta está **sentada com as contas**, leva um susto (close dela e close do Lucas feliz), levanta pra abraçar e senta de novo quando desaba;
+    - o Lucas olha de lado e a câmera mostra o aviso de corte, **sem micromissão até a mesa**;
+    - o Gabriel começa no sofá.
+  - **Abraço com as cabeças de lado:** cada um desliza pra própria esquerda e vira o rosto.
+  - **Câmera:** em interior apertado, plano próximo em vez de "sobre o ombro" (que tapava a tela com as costas do Lucas). O HUD some durante a conversa.
+- **Fluxo das missões (menos bolinha amarela):**
+  - a missão que termina perto do começo da próxima já emenda nela;
+  - parar o carro no ponto de início faz o Lucas descer e começar;
+  - a porta de interior pedida pela história abre sozinha ao chegar (usa a porta mais perto quando a casa tem duas);
+  - ponto de missão a pé alcançado de carro faz o Lucas descer.
+- **Cinemateca** (`js/cinemateca.js`, novo):
+  - menu de pausa → **"🎬 Cenas da história"**, com as missões por capítulo;
+  - a prévia roda só cutscenes e diálogos (deslocamentos viram teletransporte, a parte jogável é pulada);
+  - no fim, ou em "⏹ Encerrar prévia", tudo volta como estava (história, dinheiro, escolhas, procurado, lugar). Nada é salvo.
+- **Testes:**
+  - novos em `tests/cenas.scenarios.js` (6 casos): ficar de frente e parado com figurante saindo, sentar e levantar, abraço de lado, missão emendada, porta automática e restauração da cinemateca;
+  - atualizados pro roteiro novo:
+    - "Chegada…": tempo do desembarque novo;
+    - "Roteiro da casa…": as contas aparecem dentro da conversa;
+    - "Passageiros comentam…": usa o nome do elenco em vez de "Rafael" fixo.
+- **Resultado:**
+  - suíte principal com 255 ok e 14 falhas, as mesmas da `main` (`9e4dbef`, 249 ok e 14 falhas):
+    - 6 de concessionárias, 2 de polícia, tiro e marca de bala, VaiJá, sertão;
+    - "Bus stop… no prop", que falha por sorteio;
+    - o teste de salto da câmera de diálogo, que falhava na `main`, passou;
+  - cinemáticas 8/8, zero erros de página;
+  - capturas reais inspecionadas: desembarque, casa da vó (sofá, susto, abraço, plano das contas, sentar de novo), bar e conversa noturna.
+- **Limites e pendências:**
+  - capítulos 2 a 7 ainda têm as falas do protótipo;
+  - as cidades e lugares novos do roteiro (Feira Grande, Rio, escola, laje, Rádio Aurora) ainda não existem; a conversa da laje acontece na porta de casa;
+  - a placa do bar da Vila ainda diz "Bar do Zeca";
+  - expressões faciais em todos os NPCs ficam pra próxima etapa, como o fundador pediu;
+  - não houve partida humana completa nem medição no hardware alvo;
+  - nas capturas, títulos que somem com o relógio real aparecem por cima (efeito do teste acelerado).
+
+## GPS estilo Waze e mapa (M) novo — 01/12/2026 (Claude, branch ai/claude/gps-mapa; js/gpsnav.js, js/mapa2.js)
+Pedido do diretor: a linha do GPS ficava atrás do carro, a rota não pensava para onde o carro estava indo, e o mapa do M precisava ficar mais bonito, com clique em loja e em ponto livre funcionando.
+- **Diagnóstico:**
+  - a rota era refeita a cada 0,8 s a partir do cruzamento mais perto, mesmo que ele estivesse atrás do carro. A 80 km/h, a linha ficava até ~18 m para trás e às vezes mandava voltar na contramão (mão única da malha);
+  - no mapa, o código ouvia o "soltar o botão" na janela, mas o painel do mapa barrava o evento. Por isso o clique esquerdo nunca traçava rota e o arrasto ficava preso.
+- **GPS (js/gpsnav.js, por cima do phone.js e das camadas de rota de malha/Beira-Mar/ruas):**
+  - a rota fica guardada e é aparada a cada quadro: a linha nasce embaixo do carro;
+  - de carro, se a rota sairia para trás, tenta o próximo cruzamento à frente. Só manda fazer o retorno se isso for mais de ~110 m mais curto;
+  - recalcula na hora se o jogador sai mais de 13 m da rota (9 m a pé) ou passa da curva ("🔄 Recalculando rota…", em menos de 1 s). Faz também uma revisão a cada 5 s;
+  - painel novo com a próxima manobra (↱ Vire à direita em 70 m / ↰ / retorno), o destino, a distância e o tempo;
+  - linha azul com contorno, brilho e setinhas no sentido da rota, e ponto de chegada. Fica amarela quando é objetivo de missão.
+- **Mapa (js/mapa2.js, por cima do bigmap.js):**
+  - visual: fundo com profundidade, cores mais vivas em Porto Dourado e mais suaves na Vila/Sertão;
+  - alfinetes coloridos por tipo: lojas laranja, lugares verde-água, concessionárias verde, viagem roxo, pontos de ônibus azul, meus pontos vermelho;
+  - nomes das ruas escritos no mapa, sem alfinete, a partir do zoom 1,5. O mapa abre já aproximado no jogador;
+  - clique corrigido. Clicar numa loja ou lugar traça a rota na hora. Clicar num ponto vazio põe uma bandeira azul e traça a rota até ela;
+  - cartão embaixo com a distância pela rota, o tempo e os botões "Salvar ponto", "Limpar rota" e "Fechar". Salvar o ponto do destino dá o nome dele à rota;
+  - o botão direito continua salvando um ponto direto;
+  - filtros por categoria, busca na lista (Enter vai para o primeiro resultado), botões + / − / ◎ (centralizar) e escala;
+  - a rota do mapa usa o mesmo cálculo do GPS, então respeita a direção do carro.
+- **Testes:** `tests/gpsnav.scenarios.js` (7 casos, registrado no `player-feedback.cjs`):
+  - a linha começa no carro e acompanha o carro;
+  - a rota não volta na contramão;
+  - aparecem a manobra e o tempo;
+  - recalcula ao passar da curva;
+  - a rota some na chegada;
+  - clique em loja, em ponto livre e "limpar rota";
+  - salvar ponto dá nome à rota.
+- **Resultados:**
+  - suíte completa: 257 ok / 13 falhas. Todas as falhas já existiam na main 9e4dbef (concessionárias, polícia, tiro na cabeça, marcas de bala, sertão, VaiJá);
+  - o teste do VaiJá é de sorteio: rodado isolado, falhou e passou tanto na main quanto nesta branch;
+  - cinemática: 8/8, sem erros de página.
+- **Limites:** o cálculo pela direção do carro usa os cruzamentos da malha de Porto Dourado. Na Vila e no Sertão, as rotas continuam simples (rua principal). Os emojis dos alfinetes dependem da fonte do sistema (no Windows saem coloridos).
