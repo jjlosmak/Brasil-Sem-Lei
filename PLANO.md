@@ -308,4 +308,4 @@ O pico de desaceleração da referência inclui o quadro em que o controlador an
 
 **Regressões.** `npm run test:lane-network` passou. Passaram 27 de 28 cenários de ruas, piso, trânsito em pista e traçado da câmera. A falha de ré na fila foi reproduzida na `main` `fb82a40` com a mesma semente e ordem dos cenários. As execuções não registraram erros de página.
 
-**Limites.** A validação cobre um carro leve, pista seca e uma rota da Travessa. Outros perfis de veículo, condições de aderência e controle de vários veículos exigem ensaios próprios. A integração à `main` depende de autorização do diretor.
+**Limites e checkpoint.** A validação cobre um carro leve, pista seca e uma rota da Travessa. Outros perfis de veículo, condições de aderência e controle de vários veículos exigem ensaios próprios. O checkpoint de implementação é `5f87989` na branch `ai/codex/transito-marco-2`. A revisão será apresentada em pull request de rascunho. A integração à `main` depende de autorização do diretor.
