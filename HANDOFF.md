@@ -2,6 +2,10 @@
 
 Tarefa/issue; responsável; SHA base; branch; arquivos reservados; objetivo e critérios de aceite; decisões e alternativas; mudanças; testes executados e pendentes; evidências; riscos e conflitos; commit/PR; status de main; próximos passos. Nunca invente resultados. Consulte o estado remoto antes de retomar.
 
+## Codex em 01/12/2026 — trânsito universal, Marco 1
+
+Branch `ai/codex/transito-marco-1`, com Marco 0 em `b5f046e` e referência da `main` `c04d3d4`. Aprovado no piloto da Travessa do Mercado. Abra `?lane-debug=1` para inspecionar o mapa com 10 faixas e 11 conexões. Reproduza os testes com `npm run test:lane-network`. A falha de ré na fila também ocorre em `c04d3d4` sem o piloto. O próximo passo é fazer um NPC seguir uma faixa em ambiente isolado e comparar com o controlador atual. [Plano e evidências do Marco 1](PLANO.md#sistema-universal-de-trânsito--marco-1-01122026)
+
 ## Codex em 01/12/2026 — trânsito universal, Marco 0
 
 Base `ad53309`, referência do laboratório `36a0b93` e branch isolada `ai/codex/transito-marco-0`. O [plano do Marco 0](PLANO.md#sistema-universal-de-trânsito--marco-0-01122026) registra arquitetura, testes, medições e critérios de migração. O [benchmark](tests/traffic-baseline.cjs) mede o custo da simulação e das colisões por cidade. Na próxima etapa, alinhar um adaptador de faixas da Travessa do Mercado com a geometria já carregada e validar as conexões em paralelo à rede atual.
