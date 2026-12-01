@@ -4,7 +4,9 @@
  function coletar(){setMap('porto');scene.updateMatrixWorld(true);const veh=new Set();vehicles.forEach(v=>v.mesh&&v.mesh.traverse(o=>veh.add(o)));
    const zi=Object.values(INTERIORS).map(R=>({x0:R.ox-R.w/2-3,x1:R.ox+R.w/2+3,z0:R.oz-R.d/2-3,z1:R.oz+R.d/2+3}));
    const V=new THREE.Vector3(),Q=new THREE.Quaternion(),N=new THREE.Vector3(),signs=[],poles=[],S=new THREE.Vector3(),M4=new THREE.Matrix4(),IM=new THREE.Matrix4();
-   scene.traverse(o=>{if(veh.has(o))return;
+   const grupos=[portoGroup,mapGroups.vila,mapGroups.sertao].filter(Boolean);// só o mundo fixo: sobras de outros testes e marcadores de missão ficam na cena e não contam
+   const visit=fn=>grupos.forEach(g=>g.traverse(fn));
+   visit(o=>{if(veh.has(o))return;
      if(o.isInstancedMesh&&o.geometry.type==='BoxGeometry'){const bp=o.geometry.parameters;for(let i=0;i<o.count;i++){o.getMatrixAt(i,IM);M4.multiplyMatrices(o.matrixWorld,IM).decompose(V,Q,S);const w=bp.width*S.x,h=bp.height*S.y,d=bp.depth*S.z;if(h>=1.2&&w<=0.25&&d<=0.25)poles.push({x:V.x,y:V.y,z:V.z,hw:w/2,hd:d/2,h});}return;}
      if(!o.isMesh||!o.geometry)return;
      if(o.geometry.type==='BoxGeometry'){o.getWorldPosition(V);o.getWorldScale(S);const bp=o.geometry.parameters,w=bp.width*S.x,h=bp.height*S.y,d=bp.depth*S.z;if(h>=1.2&&w<=0.25&&d<=0.25)poles.push({x:V.x,y:V.y,z:V.z,hw:w/2,hd:d/2,h});return;}

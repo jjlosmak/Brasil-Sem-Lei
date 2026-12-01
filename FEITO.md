@@ -910,3 +910,4 @@ Pedido do diretor: "corrija as placas de ônibus, coloque como letreiro; as plac
   - o teste mede posição e geometria, não vê o quadro (capturas do ponto e da lombada conferidas);
   - sem depósito de lixo no jogo ainda: a regra de "não parar" aceita registrar um depois (branch do trânsito);
   - placas de interiores (SAÍDA, PROCURADOS etc.) ficaram fora desta revisão.
+- **Testes:** cinemáticas 8/8; suíte completa 279 ok (duas rodadas completas: 277 e 279). Falham as já conhecidas e, às vezes, o Ônibus 230 e o VaiJá (instáveis na main também). O teste de placas considera só os grupos fixos do mundo (Porto, Vila, Sertão), porque marcadores de missão e sobras de outros testes ficam direto na cena.
