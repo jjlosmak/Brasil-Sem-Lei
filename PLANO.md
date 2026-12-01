@@ -197,3 +197,84 @@ Falta. É uma reforma grande do gerador do mundo; fazer em blocos e commitar cad
    - ✅ IA nunca entra na contramão da rua de mão única;
    - ✅ IA faz o retorno na rua sem saída;
    - ✅ GPS acha rota respeitando a mão única.
+
+## Sistema universal de trânsito — Marco 0 (01/12/2026)
+
+**Objetivo.** Estabelecer o ponto de partida para migrar o trânsito para uma rede de faixas compartilhada entre cidades. Este marco registra diagnóstico, testes e desempenho. O próximo marco é a infraestrutura viária em modo de validação, com a condução atual ainda como fonte de execução.
+
+**Checkpoint.** O trabalho foi isolado em `ai/codex/transito-marco-0`. A investigação começou em `78435545f490e76bcaf9a8b5182b21df60a567bf` e foi repetida em `ad53309bd0b478e6537c240f71bbf18c99a1289e` após a atualização da `main`. A referência do laboratório é `36a0b936b3781c6eba20896f235f8b25567f51d9`, já ancestral dessas revisões. A `main` também tem a camada de impasses de `247294c` e as verificações de `74359e5`. Preserve esses comportamentos e a integração da história, do GPS e das correções visuais.
+
+### Arquitetura observada
+
+| Responsabilidade | O que já existe | Lacuna para a migração |
+|---|---|---|
+| Ruas e terreno | `ruas.js` amostra curvas 3D e compartilha os eixos entre geometria, mapa e navegação local. `RUAS_CELULAS` indexa segmentos. `PISOS_PORTO` registra a altura de pisos por células e triângulos. `ladeira.js` e `beiramar.js` modelam trechos especiais. | `ruaAdd` não entrega faixas completas, limites, regras e conexões atualizadas automaticamente. A malha base e os trechos especiais ainda têm representações diferentes. |
+| Grafos e rotas | `NODES` em `vehicles.js` representa a grade. `RUAS_GRAFOS` é direcional e cobre as três cidades. `roadPath` e `ruaGraphPath` calculam caminhos. `busPath` evita retornos imediatos. | O grafo local usa chaves X/Z e não distingue vias sobrepostas por nível. `ruaSlice` entrega pontos X/Z e a altura é resolvida pelo terreno. GPS, ônibus e tráfego não consomem um único contrato de rota por faixa. |
+| Motoristas e controle | `aiCiv` e `aiRoute` calculam direção e velocidade, com fila, frenagem antecipada e desvio validado em trechos existentes. `driveTraffic` delega a `driveCar` em `heavy.js`. | Decisão, percepção e recuperação dividem globais e wrappers. As rotas locais de NPCs ainda nascem de listas de ruas escolhidas por cidade. A física experimental é isolada no laboratório, com três perfis. |
+| Sinalização e preferência | `trafficYield` prevê conflito e dá preferência à Linha 230 em movimento perante tráfego comum. `lightStop` limita velocidade no vermelho. `giveWayAtGrid` reserva aproximações de carros comuns e procura uma saída livre. | A preferência reativa do ônibus e a reserva de cruzamento civil são mecanismos distintos. Falta um modelo comum de conflitos, saída, prioridades e sinalização independente do eixo da grade. |
+| Ônibus e recuperação | `buses.js` e `bus230.js` têm embarque, desembarque, pontos, itinerários e trechos dedicados. `transito2.js` permite sair devagar de um impasse se a carroceria couber. Reposicionamento de último recurso só vale para civis elegíveis longe do jogador. | A Linha 230 ainda falha em alguns percursos completos. Faltam restrições generalizadas por comprimento, raio de curva e faixa, mais diagnóstico seguro da causa da parada. |
+| Física, colisões e custo | `vehicles9.js` usa múltiplos pontos de contato contra AABBs. `traffic.js` verifica espaço para carrocerias. `updateVehicles` percorre veículos e testa pares; visibilidade reduz detalhes. | Colisões estáticas ainda fazem varredura global. Distância à câmera por si só não reduz o número de veículos resolvidos. O índice de colisão precisa acompanhar inserções e remoções durante o jogo. |
+| Jogador e laboratório | `usesTrafficLanes` separa direção manual de IA. O laboratório existente isola física, setores, save e telemetria. O traçado visual usa `portoTraçado` e sua inversa. | Faltam cenários específicos de interseção, faixa, recuperação, semente procedural e expansão dinâmica, além de um validador próprio. |
+
+### Verificação inicial
+
+- A verificação dirigida de `trafficYield` passou com a Linha 230 vindo pela esquerda, em comparação com o mesmo veículo sem a identificação da linha. `lightStop` também parou o ônibus no vermelho e o liberou no verde. Os dois testes passaram em `36a0b93`, `7843554` e `ad53309`. A preferência é reativa e não antecipa o verde nem reserva a saída do ponto.
+- Em `7843554` e `ad53309`, com semente `20261201`, passaram `transito2` (2/2), `beiramar` (6/6), `transito-pista` (9/9) e `camera-tracado` (6/6), sem erros de página. A suíte `bus230` passou em **3 de 4** casos em `ad53309`, incluindo o percurso completo do Mirante. O ônibus da Beira-Mar ficou em `x ≈ 64,6`, `z ≈ -81,9` ao fim de 400 segundos simulados. Em `7843554`, a suíte teve **2 de 4** aprovações. As viagens terminaram em `x ≈ -82,1`, `z ≈ -151,0` para o Mirante e `x ≈ 138,4`, `z ≈ 9,8` para a Beira-Mar sem atingir as paradas. A sequência anterior aos percursos diferiu entre as duas rodadas. Repetições com estado inicial idêntico são necessárias para atribuir a diferença do Mirante a uma revisão.
+- Em ensaios isolados em `7843554` e `ad53309`, o ônibus começou dentro do corredor, em `x = 130,25`, `z = 165`, com carros e pedestres afastados. Atingiu a parada, fez o retorno e percorreu a faixa oposta até `z ≈ 172`. Nos trechos retos monitorados, a posição ficou a até 1,6 m de um dos eixos das duas faixas. Esse cenário valida o trecho interno. A viagem integrada inclui a aproximação pela malha e a saída da avenida.
+- No laboratório (`36a0b93`), `beiramar` e `transito-pista` também passaram e `bus230` teve **2 de 4** aprovações em uma execução com tráfego. O ônibus parou no Mirante e não atingiu o ponto seguinte no prazo. O outro ficou a caminho da Beira-Mar, em `x ≈ 137,6`, `z ≈ -76,0`. Os ensaios reproduzem o sintoma, com a causa de cada parada ainda em aberto.
+- A `main` já contém uma recuperação de veículos comuns em `transito2.js`. O ensaio histórico de quatro minutos em três sorteios está em [FEITO.md](FEITO.md). Seus números são evidência anterior da equipe, com protocolo diferente da medição abaixo.
+
+### Medição de desempenho
+
+[traffic-baseline.cjs](tests/traffic-baseline.cjs) executa uma sessão com semente `20261201`, nas três cidades, à luz do dia e sem chuva. Usa 60 passos de aquecimento e 240 amostras por cidade a `dt = 1/30 s`, com posição inicial no ponto de chegada. O navegador é Chromium 156 headless com Three.js local, em Xeon Platinum 8573C com três CPUs lógicas disponíveis. Os valores medem CPU da simulação, inclusive a instrumentação de tempo. A renderização fica fora da medição. Cada revisão tem uma execução, com ganhos entre revisões ainda por medir.
+
+| Revisão | Cidade | Veículos locais / totais | Simulação média / p95 (ms) | Veículos média / p95 (ms) | Colisão estática média (ms) |
+|---|---|---:|---:|---:|---:|
+| `ad53309` | Porto Dourado | 40 / 59 | 11,607 / 37,4 | 8,867 / 34,1 | 5,054 |
+| `ad53309` | Vila Aurora | 13 / 59 | 11,332 / 39,4 | 9,082 / 37,4 | 5,038 |
+| `ad53309` | São Bento do Sertão | 6 / 59 | 5,468 / 9,5 | 4,377 / 7,4 | 2,691 |
+| `7843554` | Porto Dourado | 40 / 59 | 10,980 / 37,5 | 8,180 / 31,4 | 4,814 |
+| `7843554` | Vila Aurora | 13 / 59 | 7,840 / 35,1 | 6,113 / 7,6 | 4,222 |
+| `7843554` | São Bento do Sertão | 6 / 59 | 4,646 / 6,3 | 3,713 / 5,4 | 2,223 |
+| `36a0b93` | Porto Dourado | 40 / 59 | 10,593 / 36,5 | 8,176 / 33,4 | 4,609 |
+| `36a0b93` | Vila Aurora | 13 / 59 | 10,013 / 36,7 | 7,880 / 34,5 | 4,628 |
+| `36a0b93` | São Bento do Sertão | 6 / 59 | 5,237 / 9,2 | 4,149 / 7,3 | 2,604 |
+
+As três execuções registraram **2.028 colisores** e aproximadamente **59 chamadas de colisão por passo**, inclusive quando só seis veículos estavam na cidade ativa. Porto tem **53 nós e 148 arcos**, Vila tem **12 nós e 24 arcos** e Sertão tem **14 nós e 29 arcos** na rede de ruas. O grafo de grade separado soma **36 nós e 108 arcos**. Os ensaios curtos da `main` registraram zero ativações da recuperação. Ensaios prolongados, FPS gráfico, memória e hardware de referência ficam pendentes.
+
+Para repetir, instale as dependências do projeto e rode `BROWSER_PATH=/usr/bin/chromium node tests/traffic-baseline.cjs`. Um caminho absoluto de outro checkout como argumento repete o protocolo nesse checkout. No Windows, o runner usa Edge quando `BROWSER_PATH` está vazio.
+
+### Decisão e ordem de migração
+
+Considerei substituir todos os grafos e controladores juntos ou ampliar os caminhos ad hoc. Escolhi introduzir um adaptador de faixas em paralelo a `RUAS` e `NODES`. Ele permite comparar as rotas, reutilizar o terreno, os sensores e o controle existentes, ativar consumidores separadamente e voltar à rotina anterior quando a rota nova for inválida. Os controles manuais e o traçado visual permanecem fora do adaptador.
+
+| Marco | Estado | Entrega e critério para avançar |
+|---|---|---|
+| 0 · Diagnóstico e proteção | Aprovado nos critérios técnicos de diagnóstico | Base identificada, medições reproduzíveis, riscos e verificações registrados. |
+| 1 · Infraestrutura | Aprovado no piloto | A Travessa do Mercado e suas ligações passaram na validação de faixas, sentidos, piso, largura útil, obstáculos e separação vertical. A inspeção visual usa o mapa do jogo. |
+| 2 · Condução | Pendente | Um NPC segue a faixa por pontos à frente e limita velocidade pela curva. Comparar com o controle atual antes de escolher o algoritmo. Aceite inclui uma subida, manobra suave e direção manual independente. |
+| 3 · Circulação | Pendente | Preferir consulta por região/célula e manter resposta física de colisão. Validar com tráfego baixo e denso, filas, distância segura e zero invasões indevidas de calçada nos cenários de aceite. |
+| 4 · Cruzamentos | Pendente | Coordenar reservas, sinalização, conflitos, espaço de saída e preferência. Verificar vermelho, empate, emergência e ausência de bloqueios persistentes com sementes fixas. |
+| 5 · Veículos especiais | Pendente | Reproduzir os bloqueios de Mirante e Beira-Mar com telemetria de faixa, motivo de parada e envelope da carroceria. Validar os percursos completos e a saída do ponto da Linha 230 antes de expandir para os demais perfis. |
+| 6 · Recuperação | Pendente | Distinguir fila normal, falta de espaço, rota inválida e acidente. Testar espera, recálculo, manobra física e recuperação excepcional fora de vista. |
+| 7 · Expansão automática | Pendente | Atualizar conexões afetadas ao inserir uma rua. Integrar Vila e Sertão e gerar uma cidade de teste em duas sementes sem código novo na IA. |
+| 8 · Realismo e desempenho | Pendente | Introduzir perfis de condutor e variar demanda. Repetir o benchmark e o estresse com densidade comparável e medir p95, FPS no hardware alvo, bloqueios, recuperações e colisões evitáveis por veículo-quilômetro. |
+| 9 · Integração | Pendente | Validar missões, câmera, personagens, direção manual, salvamento e desenho das ruas. Publicar após validação e autorização do diretor. |
+
+**Riscos e proteção.** Uma mudança na ordem dos scripts pode trocar o controlador efetivo. Mudanças nas origens das coordenadas podem desalinhar GPS, colisões, paradas e saves. Um índice estático sem invalidação pode deixar colisores obsoletos. Preservar a fonte de coordenadas existente e testar o adaptador em paralelo reduz esses riscos. A rua de teste inicial deve poder ser desativada sem migração de save.
+
+## Sistema universal de trânsito — Marco 1 (01/12/2026)
+
+**Objetivo e base.** Validar uma rede dirigida de faixas sobre o acesso da Rua das Oficinas, a Travessa do Mercado e os quatro trechos adjacentes da malha de Porto Dourado. Branch `ai/codex/transito-marco-1`, a partir de `b5f046e` com as alterações da `main` até `c04d3d4`. O Codex aplicou em sequência os guias de arquitetura, trânsito, ferramentas e QA.
+
+**Decisão.** Considerei cadastrar o piloto à mão e converter toda a malha de uma vez. Escolhi derivar os seis trechos das ruas existentes. Assim, o validador usa os mesmos pontos de `ruaFrame`, a altura de `groundY` e os obstáculos do jogo. A seleção da Travessa é específica do diagnóstico. `LaneNetwork.build(roads, { surfaceAt, obstacles })` recebe dados de qualquer mapa, com o piso resolvido pelo nível informado.
+
+- [`js/lane-network.js`](js/lane-network.js) cria trajetórias 3D dirigidas, com largura, superfície, nível, extensão, inclinação máxima, limite de velocidade e classes permitidas. Conecta extremos compartilhados no mesmo mapa e nível, com diferença nominal de altura de até 0,35 m. As curvas de ligação partem da tangente das faixas. O validador verifica o centro e a largura de 2,10 m de um carro de referência em amostras com até 0,50 m de intervalo e testa os segmentos contra caixas de obstáculos.
+- [`js/lane-network-debug.js`](js/lane-network-debug.js) exibe a rede com `?lane-debug=1`. O painel desenha as setas e conexões sobre o mesmo mapa projetado usado no jogo. [`index.html`](index.html) carrega os módulos. O piloto só é construído ao abrir o diagnóstico e serve como fonte de validação para o próximo marco.
+- [`tests/lane-network.cjs`](tests/lane-network.cjs) testa o painel e a rede com a semente `20261201`. `npm run test:lane-network` reutiliza o servidor e o navegador de `tests/player-feedback.cjs`.
+
+**Evidências do piloto.** Foram validados 6 trechos, 10 faixas, 11 conexões e 2 interseções, com zero alertas. A faixa da Travessa tem 6,20 m de largura cadastrada e 0,56 m de variação de altura. Foi confirmada a ligação que vem da Rua das Oficinas e a saída sul, em `x = 137,8`, voltada para o sentido correto. A construção da rede levou cerca de 25 ms em uma execução no Chromium headless. O ensaio cobriu a largura útil, a contramão, a continuidade da ligação, um obstáculo fino entre amostras e a rejeição de conexões entre mapas e níveis distintos. As capturas do painel em desktop e celular estão em `tests/artifacts/` no ambiente de teste.
+
+**Regressões.** Passaram 48 de 49 cenários de ruas, piso, trânsito em pista, câmera, Beira-Mar, GPS, recuperação e placas. A falha de ré na fila reproduziu na `main` `c04d3d4` sem o piloto. O teste automatizado de navegação pelo menu até o laboratório atingiu o limite de espera nas duas branches. Num ensaio direto no setor A, o carro manteve o rumo e a posição lateral por 180 passos tanto na física atual quanto na experimental. A prévia também abriu e fechou no Chromium com animação ativa, usando o Three.js instalado no ambiente para contornar a falha de carregamento do CDN nesse navegador.
+
+**Limites e próximo marco.** A malha registra as faixas internas de circulação geral nas vias principais do piloto. As velocidades de 30 e 40 km/h são dados iniciais de teste. A validação cobre uma seção transversal de carro leve e obstáculos fixos. Raio de giro por veículo, envelope de carroceria, prioridades e inserção incremental de ruas serão avaliados nos marcos correspondentes. O Marco 2 começa com um NPC acompanhando uma faixa em ambiente isolado, com comparação de suavidade, altura e frenagem contra o controle atual. O GPS e os ônibus seguem usando suas rotas existentes durante o piloto.

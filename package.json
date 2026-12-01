@@ -7,6 +7,7 @@
     "test:visual": "node tests/player-feedback.cjs --screenshots",
     "test:cinematics": "node tests/cinematics.cjs",
     "test:laboratory": "node tests/player-feedback.cjs --laboratory",
+    "test:lane-network": "node tests/player-feedback.cjs --lane-network",
     "test:vehicle-physics-v2": "node tests/vehicle-physics-v2.cjs"
   },
   "devDependencies": {
