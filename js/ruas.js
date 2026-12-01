@@ -198,7 +198,7 @@ function ruaSign(group,road,i,side,label,bg,reverse=false){
   const x=p.x-tz*offset,z=p.z+tx*offset,y=TERR.base(x,z);
   const yaw=Math.atan2(reverse?tx:-tx,reverse?tz:-tz);
   addMesh(G(.08,2.1,.08),MAT.post,x,y+1.05,z,true,true,group);
-  signPlane(group,label,label.length>12?2.25:1.7,.55,x,y+2.05,z,yaw,bg,'#fff');
+  signPlane(group,label,label.length>12?2.25:1.7,.55,x+Math.sin(yaw)*.065,y+2.05,z+Math.cos(yaw)*.065,yaw,bg,'#fff');// 6,5 cm à frente do poste: o poste não corta as letras
   colliders.push(aabb(x,z,.12));
 }
 function ruaSidewalks(group){
