@@ -6,6 +6,8 @@ Tarefa/issue; responsável; SHA base; branch; arquivos reservados; objetivo e cr
 
 Branch `ai/codex/transito-marco-1`, com Marco 0 em `b5f046e` e referência da `main` `c04d3d4`. Aprovado no piloto da Travessa do Mercado. Abra `?lane-debug=1` para inspecionar o mapa com 10 faixas e 11 conexões. Reproduza os testes com `npm run test:lane-network`. A falha de ré na fila também ocorre em `c04d3d4` sem o piloto. O próximo passo é fazer um NPC seguir uma faixa em ambiente isolado e comparar com o controlador atual. [Plano e evidências do Marco 1](PLANO.md#sistema-universal-de-trânsito--marco-1-01122026)
 
+Validação para publicação na `main` sobre a base `b73ee4a`. Passaram 50 de 51 cenários dirigidos, incluindo as duas verificações de preferência e semáforo da Linha 230. A falha de ré na fila foi reproduzida na base sem o piloto, com a mesma semente `20261201`.
+
 ## Codex em 01/12/2026 — trânsito universal, Marco 0
 
 Base `ad53309`, referência do laboratório `36a0b93` e branch isolada `ai/codex/transito-marco-0`. O [plano do Marco 0](PLANO.md#sistema-universal-de-trânsito--marco-0-01122026) registra arquitetura, testes, medições e critérios de migração. O [benchmark](tests/traffic-baseline.cjs) mede o custo da simulação e das colisões por cidade. Na próxima etapa, alinhar um adaptador de faixas da Travessa do Mercado com a geometria já carregada e validar as conexões em paralelo à rede atual.
@@ -92,3 +94,11 @@ Claude · base `ad53309` (já com o arsenal voxel do Codex) · merges dos PRs #9
   - o som que o diretor ouvia foi interpretado como a sirene (confirmar);
   - `resolveCar` (vehicles9.js) ainda sem índice espacial;
   - Ônibus 230 e VaiJá seguem instáveis na suíte.
+
+## Codex em 01/12/2026 — piloto de arte no Bar do Zeca
+
+Base `ad53309`. Branch `ai/codex/bar-do-zeca-voxel`. Objetivo: testar a combinação de voxel pintado com iluminação quente em uma fachada da Vila Aurora.
+
+- `js/maps.js` desenha a fachada original do piloto em Canvas, com reboco creme, faixa verde-petróleo, tijolo exposto e letreiro pintado. A composição inclui um toldo curto e uma luminária. `js/env.js` sincroniza a luz com o ciclo ambiental. `index.html` atualiza as versões dos dois scripts.
+- A opção `?arte-zeca=original` recupera a apresentação anterior na mesma build para comparação. O ponto do boteco e seu colisor são os mesmos nas duas versões.
+- Comparação renderizada em Chrome de dia, à noite e à distância. Validação do colisor, posição, número total de colisores e intensidade da luz. Restam teste em hardware alvo e aprovação do visual antes de ampliar para outras fachadas.

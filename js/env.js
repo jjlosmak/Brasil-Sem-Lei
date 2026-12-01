@@ -89,6 +89,7 @@ function updateEnv(){
   MAT.asphalt.color.setScalar(lerp(1,0.62,wet));MAT.asphalt.specular.setScalar(wet*0.45);MAT.sidewalk.color.setScalar(lerp(1,0.78,wet));
   rainMat.color.copy(PAL.rainN).lerp(PAL.rainD,day);rainMat.opacity=0.55+0.4*Wc.rain;
   const lightsOn=Math.max(1-ss(0.02,0.2,h),Wc.rain*0.75,Wc.fog*0.6);
+  updateZecaLighting(lightsOn);
   const winI=lerp(1.5,0.15,day)+twi*0.6;FACADES.forEach(m=>m.emissiveIntensity=winI);SHOPMATS.forEach(m=>m.emissiveIntensity=lerp(1.4,0.4,day)+twi*0.3);
   MAT.lamp.emissiveIntensity=lerp(0.25,1.8,lightsOn);MAT_HEAD.emissiveIntensity=lerp(0.6,1.6,lightsOn);MAT_TAIL.emissiveIntensity=lerp(0.9,1.5,lightsOn);
   glowMat.opacity=lightsOn*0.85;beamMat.opacity=lightsOn*0.55;

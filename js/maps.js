@@ -51,6 +51,117 @@ function cHouse(x,z,w,d,mi){const h=3.6;colParts[mi].push({geo:worldBox(w,h,d,4,
 function signPlane(g,text,w,h,x,y,z,ry,bg,fg){const t=textTex(text,512,Math.round(512*h/w),bg||'#222',fg||'#fff',{border:fg||'#fff',bw:5,font:'900 '+Math.round(512*h/w*0.5)+'px "Arial Black", Arial'});
   const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshLambertMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:0.3}));m.position.set(x,y,z);m.rotation.y=ry||0;g.add(m);return ancoraCenarioPorto?objetoComAncoraPorto(m):m;}
 function plane(g,w,h,mat,x,y,z,ry){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);m.position.set(x,y,z);m.rotation.y=ry||0;g.add(m);return m;}
+
+let zecaLighting;
+function buildZecaFacade(parent, x, z) {
+  const width = 12, height = 3.6, depth = 8;
+  const shell = new THREE.Mesh(
+    mergeBoxes([{geo: worldBox(width,height,depth,4,3), x, y: height/2, z: z-depth/2}]),
+    [M(0xe0c6a2,'paint'), LAJE]
+  );
+  shell.castShadow = shell.receiveShadow = true;
+  parent.add(shell);
+  solid.push(shell);
+
+  const facade = makeCanvas(256,128), g = facade.getContext('2d');
+  const emission = makeCanvas(256,128), e = emission.getContext('2d');
+  const paint = (color,x,y,w,h) => {g.fillStyle = color;g.fillRect(x,y,w,h);};
+  let noise = 0x2011;
+  paint('#dec7a2',0,0,256,128);
+  paint('#346964',0,86,256,42);
+  paint('#a78c6e',0,0,256,4);
+  paint('#284f4c',0,122,256,6);
+  for (let i=0;i<950;i++) {
+    noise = (Math.imul(noise,1664525)+1013904223) >>> 0;
+    const px = (noise >>> 24), py = (noise >>> 13) & 127;
+    const tone = py >= 86 ? ['#3d736b','#305f5a','#48766b'] : ['#dbc19a','#e5cda9','#d4ba93'];
+    paint(tone[i%tone.length],px,py,2+((noise>>>21)&3),1+((noise>>>19)&1));
+  }
+  for (const [bx,by,span] of [[8,64,3],[21,106,4],[200,72,2],[217,110,3],[235,45,2]]) {
+    for (let row=0;row<3;row++) {
+      for (let brick=0;brick<span-(row%2);brick++) {
+        const tx=bx+brick*8+(row%2)*4, ty=by+row*4;
+        paint('#a77856',tx,ty,8,4);
+        paint((row+brick)%2 ? '#b76645' : '#a95038',tx,ty,7,3);
+      }
+    }
+  }
+
+  paint('#7d5f4d',42,43,80,54);
+  paint('#382722',46,48,72,45);
+  paint('#6a4935',49,51,66,38);
+  paint('#604535',142,43,49,85);
+  paint('#342621',146,48,41,80);
+  paint('#5d3e30',150,51,33,77);
+  paint('#73513e',152,100,29,28);
+  paint('#513528',150,117,33,11);
+  for (const shelf of [63,77]) {
+    paint('#422c22',51,shelf+8,61,3);
+    for (let bottle=0;bottle<9;bottle++) {
+      paint(['#7a7040','#8e6743','#9a724c'][bottle%3],53+bottle*6,shelf+(bottle%2),3,8-(bottle%2));
+    }
+  }
+  paint('#bca084',41,92,82,5);
+  paint('#594033',41,97,82,2);
+  paint('#e8cd91',204,52,21,26);
+  paint('#547d72',206,54,17,11);
+  paint('#a7553a',206,68,17,2);
+  paint('#a7553a',206,72,11,2);
+
+  g.save();
+  g.translate(128,34);
+  g.scale(1.07,1.3);
+  g.font = '900 17px Arial';
+  g.textAlign = 'center';
+  g.fillStyle = '#873928';
+  g.fillText('BAR DO ZECA',0,0);
+  g.restore();
+  paint('#9a4730',76,37,104,2);
+
+  // Luz pintada na fachada e nos vãos, limitada à textura do estabelecimento.
+  e.fillStyle = '#000';
+  e.fillRect(0,0,256,128);
+  const halo = e.createRadialGradient(128,18,2,128,18,91);
+  halo.addColorStop(0,'#bf7d42');
+  halo.addColorStop(1,'#000');
+  e.save();
+  e.scale(1,0.75);
+  e.fillStyle = halo;
+  e.fillRect(37,5,182,114);
+  e.restore();
+  for (const [x,y,w,h,color] of [[49,51,66,38,'#9c683b'],[150,51,33,77,'#b47742']]) {
+    e.drawImage(facade,x,y,w,h,x,y,w,h);
+    e.save();
+    e.globalCompositeOperation = 'multiply';
+    e.fillStyle = color;
+    e.fillRect(x,y,w,h);
+    e.restore();
+  }
+  e.save();
+  e.globalCompositeOperation = 'multiply';
+  e.drawImage(facade,28,10,200,26,28,10,200,26);
+  e.restore();
+  e.fillStyle = '#ffc67c';
+  e.fillRect(160,55,9,4);
+
+  const material = new THREE.MeshLambertMaterial({map:toTex(facade),emissiveMap:toTex(emission),emissive:0xffdbaf,emissiveIntensity:0});
+  plane(parent,width,height,material,x,height/2,z+0.018,0).receiveShadow = true;
+  const awning = addMesh(G(3.9,0.12,0.65),M(0x777671),x-2.2,2.43,z+0.29,true,true,parent);
+  awning.rotation.x = 0.16;
+  const lamp = new THREE.MeshLambertMaterial({color:0xb18757,emissive:0xffb655,emissiveIntensity:0});
+  addMesh(G(0.27,0.15,0.18),lamp,x,3.5,z+0.16,false,false,parent);
+  const light = new THREE.PointLight(0xffac62,0,10,2);
+  light.position.set(x,3.17,z+0.9);
+  parent.add(light);
+  zecaLighting = {material,lamp,light};
+}
+
+function updateZecaLighting(lightsOn) {
+  if (!zecaLighting) return;
+  zecaLighting.material.emissiveIntensity = 0.7*lightsOn;
+  zecaLighting.lamp.emissiveIntensity = 1.3*lightsOn;
+  zecaLighting.light.intensity = 1.7*lightsOn;
+}
 function moto(x,z,ry,col){const c=Math.cos(ry),s=Math.sin(ry),body=M(col);inst(body,x,0.6,z,0.4,0.45,1.5,true,ry);inst(M(0x1a1a1a),x+s*0.65,0.32,z+c*0.65,0.15,0.6,0.6,true,ry);
   inst(M(0x1a1a1a),x-s*0.65,0.32,z-c*0.65,0.15,0.6,0.6,true,ry);inst(MAT.post,x-s*0.55,1.0,z-c*0.55,0.6,0.06,0.06,true,ry);colliders.push(aabb(x,z,0.5));}
 function streetPoles(g,list,y){const pts=[];for(const p of list){inst(M(0x8a7a66),p[0],y/2,p[1],0.25,y,0.25);inst(MAT.post,p[0],y-0.3,p[1],1.2,0.1,0.1);inst(MAT.lamp,p[0]+0.5,y-0.5,p[1],0.4,0.3,0.4,false);lampPos.push([p[0]+0.5,p[1]]);colliders.push(aabb(p[0],p[1],0.2));}
@@ -93,7 +204,13 @@ function buildVila(){const g=mapGroups.vila,O=VZ;
   {let x=-116;while(x<112){const w=ri(6,9),d=ri(8,10),cx=x+w/2;x+=w+rr(0,1);if(skipN.some(([a,b])=>cx+w/2>a&&cx-w/2<b)||Math.abs(cx)<6+w/2)continue;vHouse(cx,O+12-d/2,w,d,ri(1,3),ri(0,9),0);}}
   {let x=-116;while(x<44){const w=ri(6,9),d=8,cx=x+w/2;x+=w+rr(0,1);if(Math.abs(cx)<6+w/2||(cx>-106&&cx<-84)||(cx>12&&cx<34))continue;vHouse(cx,O-14,w,d,ri(1,3),ri(0,9),0);}}
   // Bar do Zeca
-  favParts[1].push({geo:worldBox(12,3.6,8,4,3),x:-28,y:1.8,z:O+8});plane(g,8,2.4,M(0x1a1410),-28,1.2,O+12.03,0);signPlane(g,'BAR DO ZECA',8,1.1,-28,3.3,O+12.08,0,'#c0392b','#ffe600');
+  if (new URLSearchParams(location.search).get('arte-zeca') === 'original') {
+    favParts[1].push({geo:worldBox(12,3.6,8,4,3),x:-28,y:1.8,z:O+8});
+    plane(g,8,2.4,M(0x1a1410),-28,1.2,O+12.03,0);
+    signPlane(g,'BAR DO ZECA',8,1.1,-28,3.3,O+12.08,0,'#c0392b','#ffe600');
+  } else {
+    buildZecaFacade(g,-28,O+12);
+  }
   colliders.push({minX:-34,maxX:-22,minZ:O+4,maxZ:O+12});
   for(const tx of[-32,-28,-24]){inst(M(0xd62828),tx,0.75,O+13.2,0.8,0.06,0.8);inst(M(0xd62828),tx,0.37,O+13.2,0.08,0.74,0.08);inst(M(0xd62828),tx-0.6,0.25,O+13.2,0.4,0.5,0.4);inst(M(0xd62828),tx+0.6,0.25,O+13.2,0.4,0.5,0.4);}
   MAPS.vila.boteco={x:-28,z:O+13.6};
