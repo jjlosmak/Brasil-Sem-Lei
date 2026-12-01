@@ -2,6 +2,10 @@
 
 Tarefa/issue; responsável; SHA base; branch; arquivos reservados; objetivo e critérios de aceite; decisões e alternativas; mudanças; testes executados e pendentes; evidências; riscos e conflitos; commit/PR; status de main; próximos passos. Nunca invente resultados. Consulte o estado remoto antes de retomar.
 
+## Codex em 01/12/2026 — trânsito universal, Marco 2
+
+Base publicada `fb82a40`, branch local `ai/codex/transito-marco-2`. O ensaio individual da Travessa do Mercado passou a 30 e 60 Hz, com zero quadros fora da pista e erro de parada de 0,21 m. Use `npm run test:lane-driving` para comparar com `aiRoute`. O módulo experimental é invocado no ensaio isolado. A integração aguarda autorização do diretor. [Método, métricas e limites](PLANO.md#sistema-universal-de-trânsito--marco-2-01122026)
+
 ## Codex em 01/12/2026 — trânsito universal, Marco 1
 
 Branch `ai/codex/transito-marco-1`, com Marco 0 em `b5f046e` e referência da `main` `c04d3d4`. Aprovado no piloto da Travessa do Mercado. Abra `?lane-debug=1` para inspecionar o mapa com 10 faixas e 11 conexões. Reproduza os testes com `npm run test:lane-network`. A falha de ré na fila também ocorre em `c04d3d4` sem o piloto. O próximo passo é fazer um NPC seguir uma faixa em ambiente isolado e comparar com o controlador atual. [Plano e evidências do Marco 1](PLANO.md#sistema-universal-de-trânsito--marco-1-01122026)
