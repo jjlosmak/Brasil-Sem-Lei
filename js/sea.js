@@ -20,24 +20,26 @@ function seaWave(x,z){const r=typeof Wc!=='undefined'?Wc.rain:0;return(0.13*Math
 function buildMarina(){const g=portoGroup,z=MARINA.z,wood=M(0x9a7048,'trunk'),dark=M(0x6b4a2a,'trunk');
   const deck=[[28.6,0.2,2.4,183,0.05,z]],posts=[];for(const xf of MARINA.fingers)deck.push([1.4,0.2,7.8,xf,0.05,z+5.1]);
   for(let x=170;x<=197;x+=3)for(const s of[-1,1])posts.push([0.22,1.4,0.22,x,-0.55,z+s*1.1]);for(const xf of MARINA.fingers)for(let zz=z+2;zz<=z+8.8;zz+=2.2)posts.push([0.2,1.4,0.2,xf+0.62,-0.55,zz]);
-  v6boxes(deck,wood,g);v6boxes(posts,dark,g);
+  superficiePorto(v6boxes(deck,wood,g));v6boxes(posts,dark,g);
   const cleats=[];for(const xf of MARINA.fingers)for(let zz=z+3;zz<=z+8;zz+=2.5)cleats.push([0.16,0.12,0.3,xf+0.6,0.21,zz]);v6boxes(cleats,M(0x333333),g,false);
   signPlane(g,'MARINA PORTO DOURADO',4.4,0.6,169.2,2.6,z,-Math.PI/2,'#1d4fa0','#fff');v6boxes([[0.12,2.6,0.12,169.2,1.3,z-1.9],[0.12,2.6,0.12,169.2,1.3,z+1.9]],MAT.post,g,false);
   DOCKS.push({minX:168.6,maxX:197.2,minZ:z-1.15,maxZ:z+1.15,kind:'marina'});for(const xf of MARINA.fingers)DOCKS.push({minX:xf-0.65,maxX:xf+0.65,minZ:z+1,maxZ:z+8.9,kind:'marina'});
   DOCKS.push({minX:168.6,maxX:181.8,minZ:98.9,maxZ:101.1,kind:'trapiche'});
   BOAT_BLOCK.push({minX:160,maxX:197.6,minZ:z-1.3,maxZ:z+1.3});for(const xf of MARINA.fingers)BOAT_BLOCK.push({minX:xf-0.85,maxX:xf+0.85,minZ:z,maxZ:z+9.1});BOAT_BLOCK.push({minX:160,maxX:182.4,minZ:98.7,maxZ:101.3});
   // Loja do Pescador
-  const S=MARINA.shop,sh=M(0x2e86de),wh=M(0xf4f4f0,'stone');solidAdd(g,worldBox(3.4,2.6,2.4,2),wh,S.x,1.3,S.z);addMesh(G(3.9,0.18,3.2),sh,S.x,2.7,S.z+0.3,true,false,g);
+  const S=MARINA.shop,sh=M(0x2e86de),wh=M(0xf4f4f0,'stone');
+  comAncoraPorto(S.x,S.z,()=>{solidAdd(g,worldBox(3.4,2.6,2.4,2),wh,S.x,1.3,S.z);addMesh(G(3.9,0.18,3.2),sh,S.x,2.7,S.z+0.3,true,false,g);
   addMesh(G(3.4,0.9,0.5),M(0x9a7048,'trunk'),S.x,0.45,S.z+1.45,true,false,g);signPlane(g,'LOJA DO PESCADOR',3.4,0.5,S.x,3.15,S.z+1.25,0,'#2e86de','#fff');
-  for(let i=0;i<4;i++)addMesh(G(0.05,2,0.05),M(0x6b4423,'trunk'),S.x-1.2+i*0.8,1.6,S.z+1.25,false,false,g);colliders.push({minX:S.x-1.75,maxX:S.x+1.75,minZ:S.z-1.25,maxZ:S.z+1.75});
+  for(let i=0;i<4;i++)addMesh(G(0.05,2,0.05),M(0x6b4423,'trunk'),S.x-1.2+i*0.8,1.6,S.z+1.25,false,false,g);});colliders.push({minX:S.x-1.75,maxX:S.x+1.75,minZ:S.z-1.25,maxZ:S.z+1.75});
   // navio cargueiro no cais (cenário)
   const sx=196,szc=-122,hull=M(0x8a1f1f),blk=M(0x1c1d20),white=M(0xf2f2ee,'stone');const hb=[[12,6.5,58,sx,2.2,szc],[10,6.5,4,sx,2.2,szc-31],[7,6.5,3,sx,2.2,szc-34.5],[12.1,1.6,58.1,sx,-0.4,szc]];
+  comAncoraPorto(sx,szc,()=>{
   v6boxes(hb.slice(0,3),hull,g);v6boxes([hb[3]],blk,g,false);v6boxes([[11,0.3,62,sx,5.5,szc-1]],M(0x5a5d62),g,false);
   v6boxes([[11,9,9,sx,10,szc+24],[8,3,7,sx,16,szc+23],[12.4,0.3,3,sx,17.6,szc+21]],white,g);const wins=[];for(let y=7.5;y<15;y+=2.4)wins.push([11.06,0.7,8,sx,y,szc+24]);v6boxes(wins,M(0x24344a),g,false);
   addMesh(G(1.3,5,1.3),M(0xd62828),sx,20,szc+26,true,false,g);addMesh(G(1.4,1,1.4),blk,sx,23,szc+26,true,false,g);
   const CC=[0xd62828,0x1d4fa0,0x27ae60,0xf2c230,0xe67e22,0x8e44ad,0x7f8c8d],ct=[];for(let row=0;row<7;row++)for(let col=0;col<4;col++)for(let lv=0;lv<1+((row*3+col)%3);lv++){
     const m=M(CC[(row*5+col*3+lv)%CC.length],'paint');addMesh(G(2.5,2.5,6),m,sx-3.9+col*2.6,6.9+lv*2.55,szc-24+row*6.5,true,false,g);}
-  signPlane(g,'SANTA ESPERANÇA · PORTO DOURADO',10,0.9,sx-6.06,4,szc,-Math.PI/2,'#8a1f1f','#fff');BOAT_BLOCK.push({minX:sx-6.6,maxX:sx+6.6,minZ:szc-37,maxZ:szc+30});
+  signPlane(g,'SANTA ESPERANÇA · PORTO DOURADO',10,0.9,sx-6.06,4,szc,-Math.PI/2,'#8a1f1f','#fff');});BOAT_BLOCK.push({minX:sx-6.6,maxX:sx+6.6,minZ:szc-37,maxZ:szc+30});
   for(let x=185;x<470;x+=30)for(const s of[-1,1])BOAT_BLOCK.push({minX:x-1.4,maxX:x+1.4,minZ:-240+s*4.5-1.4,maxZ:-240+s*4.5+1.4});
   BOAT_BLOCK.push({minX:227,maxX:233,minZ:111.5,maxZ:128.5});
   // caminhar no píer da marina
@@ -75,7 +77,7 @@ function makeBoatMesh(type){const g=new THREE.Group(),B=BOAT_TYPES[type],L=B.L,W
   if(type==='jetski'){const c=M(0xf2c230,'paint'),k=M(0x1c1d20);bx(g,W,0.45,L-0.6,c,0,0.1,0.1);bx(g,W*0.6,0.4,0.5,c,0,0.12,-L/2+0.1);bx(g,0.5,0.22,1.2,k,0,0.45,0.35);bx(g,0.5,0.4,0.35,c,0,0.5,-0.45);bx(g,0.8,0.05,0.05,k,0,0.78,-0.5,false);bx(g,W+0.02,0.1,L-0.6,k,0,-0.08,0.1,false);}
   return g;}
 const boats=[];
-function spawnBoat(type,x,z,h,moored){const b={type,B:BOAT_TYPES[type],mesh:makeBoatMesh(type),pos:new THREE.Vector3(x,-0.55,z),heading:h,speed:0,steer:0,turnRate:0,moor:moored?{x,z,h}:null,idleT:0,wakeT:0};scene.add(b.mesh);boats.push(b);placeBoat(b,0);return b;}
+function spawnBoat(type,x,z,h,moored){const b={type,B:BOAT_TYPES[type],mesh:makeBoatMesh(type),pos:new THREE.Vector3(x,-0.55,z),heading:h,speed:0,steer:0,turnRate:0,moor:moored?{x,z,h}:null,idleT:0,wakeT:0};scene.add(b.mesh);registrarModeloRígido(b.mesh);boats.push(b);placeBoat(b,0);return b;}
 function placeBoat(b,dt){const w=seaWave(b.pos.x,b.pos.z),wf=seaWave(b.pos.x-Math.sin(b.heading)*1.5,b.pos.z-Math.cos(b.heading)*1.5),wr=seaWave(b.pos.x+Math.cos(b.heading)*0.8,b.pos.z-Math.sin(b.heading)*0.8);
   const sp=Math.abs(b.speed),plane=b.type==='lancha'||b.type==='jetski'?Math.min(0.12,sp*0.006):0.02*Math.min(1,sp/8),lake=b.lake?0.25:1;
   b.mesh.position.set(b.pos.x,(b.lake?0.03:-0.6)+0.22+w*lake+plane,b.pos.z);b.mesh.rotation.order='YXZ';b.mesh.rotation.y=b.heading;b.mesh.rotation.x=((wf-w)*0.5*lake)+plane*0.9;b.mesh.rotation.z=(wr-w)*0.6*lake-b.turnRate*Math.min(1,sp/10)*(b.type==='jetski'?0.35:0.12);}
@@ -148,7 +150,7 @@ function fishSpot(){if(indoor||player.car)return null;const p=player.pos;
   if(curMap==='sertao'&&p.x>ACUDE.x-ACUDE.r+3&&Math.abs(p.z-ACZ())<1)return{kind:'acude',dir:-Math.PI/2};return null;}
 let fishRod=null,fishLine=null,bobber=null;
 function fishProps(on){if(!fishRod){fishRod=new THREE.Group();const m=M(0x6b4423,'trunk');bx(fishRod,0.05,0.05,2.4,m,0,0,-1.2,false);bx(fishRod,0.09,0.09,0.3,M(0x222222),0,0,0.05,false);bx(fishRod,0.12,0.12,0.12,M(0x888888),0.06,-0.05,-0.15,false);
-    fishLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:0xeeeeee}));scene.add(fishLine);
+    fishLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:0xeeeeee}));superficiePorto(fishLine);scene.add(fishLine);
     bobber=new THREE.Group();bx(bobber,0.16,0.12,0.16,M(0xffffff),0,0.06,0,false);bx(bobber,0.16,0.12,0.16,M(0xd62828,'paint',{emissive:0x661010}),0,-0.04,0,false);scene.add(bobber);}
   if(on){player.group.add(fishRod);fishRod.position.set(0.25,1.15,-0.25);fishRod.rotation.set(0.6,0,0);}else player.group.remove(fishRod);fishLine.visible=bobber.visible=false;}
 function rodTip(out){fishRod.updateMatrixWorld(true);out.set(0,0,-2.4);fishRod.localToWorld(out);return out;}

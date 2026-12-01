@@ -48,9 +48,16 @@ driveCar=function(c,thr,steer,hb,dt,boost){const P=c.phys||(c.phys=physFor(c.typ
   const sp=Math.abs(c.speed),turn=c.steer*2.3*P.turn*Math.min(1,sp/5)/(1+sp/(28*grip))*(hb?P.drift+wet*0.6:1)*(1-0.12*wet)*(c.speed>=0?1:-1);
   const followsRoute=(c.busLine||c.ruaLocal)&&c.mode==='route'&&Number.isFinite(c.routeHeading)&&usesTrafficLanes(c)
     &&Math.abs(wrapAng(c.routeHeading-c.heading))<(c.ruaLocal?1.25:.9);
-  const heading=followsRoute?c.heading+clamp(wrapAng(c.routeHeading-c.heading),-dt*1.1,dt*1.1):c.heading+turn*dt;
+  let heading=followsRoute?c.heading+clamp(wrapAng(c.routeHeading-c.heading),-dt*1.1,dt*1.1):c.heading+turn*dt;
   const movement=followsRoute?c.routeHeading:heading;
-  const x=c.pos.x-Math.sin(movement)*c.speed*dt,z=c.pos.z-Math.cos(movement)*c.speed*dt;
+  let x=c.pos.x-Math.sin(movement)*c.speed*dt,z=c.pos.z-Math.cos(movement)*c.speed*dt;
+  const inPorto=c===player.car&&c.mode==='player'&&!c.autopilot&&curMap==='porto'&&!indoor
+    &&(typeof labMode==='undefined'||!labMode);
+  let cameraCorrection=0;
+  if(inPorto&&c.speed!==0){
+    ({x,z,heading}=passoManualPorto(c.pos.x,c.pos.z,c.heading,turn*dt,c.speed*dt));
+    cameraCorrection=wrapAng(heading-c.heading-turn*dt);
+  }
   if((x!==c.pos.x||z!==c.pos.z)&&usesTrafficLanes(c)){
     const samples=Math.ceil(Math.hypot(x-c.pos.x,z-c.pos.z)/.6);
     for(let i=1;i<=samples;i++){
@@ -59,7 +66,8 @@ driveCar=function(c,thr,steer,hb,dt,boost){const P=c.phys||(c.phys=physFor(c.typ
       c.speed=0;c.steer=0;c.turnRate=0;return;
     }
   }
-  c.turnRate=turn;c.heading=heading;c.pos.x=x;c.pos.z=z;};
+  c.turnRate=turn;c.heading=heading;c.pos.x=x;c.pos.z=z;
+  return cameraCorrection;};
 
 // ---------- peças comuns ----------
 function baseParts(g,bg,det,L){const beam=new THREE.Mesh(beamGeo,beamMat);beam.position.set(0,0.06,-L/2-5);beam.renderOrder=1;g.add(beam);

@@ -16,24 +16,24 @@ function avBuild(){if(AVB.built)return;AVB.built=true;const PG=portoGroup,rnd=la
   // calçadão e calçada sul da cidade: abre espaço para a avenida
   scene.children.slice().forEach(o=>{if(!o.isMesh||!o.geometry||!o.geometry.parameters)return;const P=o.geometry.parameters;
     if(P.width===22&&P.depth===700&&Math.abs(o.position.x-159)<0.01){o.visible=false;
-      addMesh(worldBox(22,1,498,4),o.material,159,-0.35,-101,false,true,PG);const w=170-AVB.NE;addMesh(worldBox(w,1,202,4),o.material,AVB.NE+w/2,-0.35,249,false,true,PG);}
-    if(P.width===302&&Math.abs(o.position.z-151)<0.01){o.visible=false;const L=AVB.SB+154;addMesh(worldBox(L,0.15,6,2),MAT.sidewalk,-154+L/2,0.075,151,false,true,PG);}});
+      addSurface(worldBox(22,1,498,4),o.material,159,-0.35,-101,false,true,PG);const w=170-AVB.NE;addSurface(worldBox(w,1,202,4),o.material,AVB.NE+w/2,-0.35,249,false,true,PG);}
+    if(P.width===302&&Math.abs(o.position.z-151)<0.01){o.visible=false;const L=AVB.SB+154;addSurface(worldBox(L,0.15,6,2),MAT.sidewalk,-154+L/2,0.075,151,false,true,PG);}});
   // pista, calçada do lado dos prédios e canteiro central
-  const len=AVB.ZE-AVB.ZC;addMesh(worldBox(AVB.NE-AVB.SB,0.3,len,4),MAT.asphalt,(AVB.SB+AVB.NE)/2,-0.15,AVB.ZC+len/2,false,true,PG);
-  addMesh(worldBox(AVB.WS-AVB.XB,0.15,AVB.ZE+6-AVB.ZS,2),MAT.sidewalk,(AVB.XB+AVB.WS)/2,0.075,(AVB.ZS+AVB.ZE+6)/2,false,true,PG);
-  addMesh(worldBox(AVB.NE-AVB.XB,0.15,6,2),MAT.sidewalk,(AVB.XB+AVB.NE)/2,0.075,AVB.ZE+3,false,true,PG);
+  const len=AVB.ZE-AVB.ZC;addSurface(worldBox(AVB.NE-AVB.SB,0.3,len,4),MAT.asphalt,(AVB.SB+AVB.NE)/2,-0.15,AVB.ZC+len/2,false,true,PG);
+  addSurface(worldBox(AVB.WS-AVB.XB,0.15,AVB.ZE+6-AVB.ZS,2),MAT.sidewalk,(AVB.XB+AVB.WS)/2,0.075,(AVB.ZS+AVB.ZE+6)/2,false,true,PG);
+  addSurface(worldBox(AVB.NE-AVB.XB,0.15,6,2),MAT.sidewalk,(AVB.XB+AVB.NE)/2,0.075,AVB.ZE+3,false,true,PG);
   const segs=[];let z0=AVB.ZS;for(const r of AVB.RET){segs.push([z0,r-AVB.GAP]);z0=r+AVB.GAP;}if(z0<AVB.ZE)segs.push([z0,AVB.ZE]);
-  for(const [a,b] of segs){const L=b-a,cz=(a+b)/2;addMesh(worldBox(AVB.CE-AVB.CW,0.15,L,1),MAT.cornice,140,0.075,cz,false,true,PG);addMesh(worldBox(AVB.CE-AVB.CW-0.3,0.06,L-0.3,2),MAT.grass,140,0.18,cz,false,true,PG);
+  for(const [a,b] of segs){const L=b-a,cz=(a+b)/2;addSurface(worldBox(AVB.CE-AVB.CW,0.15,L,1),MAT.cornice,140,0.075,cz,false,true,PG);addSurface(worldBox(AVB.CE-AVB.CW-0.3,0.06,L-0.3,2),MAT.grass,140,0.18,cz,false,true,PG);
     for(let z=a+5;z<b-3;z+=12)palm(140,z);for(let z=a+11;z<b-3;z+=24)lamp(140,z);}
   // pintura: corredor de ônibus vermelho, linhas de faixa, bordas amarelas junto ao canteiro, faixas de pedestre
   const W=MAT.white,Y=MAT.yellow,red=M(0x8e3a30);
   const bus=c=>{const c2=document.createElement('canvas');c2.width=128;c2.height=64;const g=c2.getContext('2d');g.fillStyle='#fff';g.font='900 34px Arial';g.textAlign='center';g.fillText('ÔNIBUS',64,44);return new THREE.CanvasTexture(c2);};
   const busMat=new THREE.MeshLambertMaterial({map:bus(),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}),busGeo=new THREE.PlaneGeometry(3.2,1.6).rotateX(-Math.PI/2);
-  for(const [x0,x1,face] of[[AVB.SB,AVB.BUSW,Math.PI],[AVB.BUSE,AVB.NE,0]]){inst(red,(x0+x1)/2,0.012,AVB.ZS+len/2-3,x1-x0,0.02,AVB.ZE-AVB.ZS,false);
-    for(let z=AVB.ZS+12;z<AVB.ZE-6;z+=45){if(avGap(z))continue;const m=new THREE.Mesh(busGeo,busMat);m.position.set((x0+x1)/2,0.03,z);m.rotation.y=face;m.renderOrder=2;PG.add(m);}}
-  for(const x of[AVB.BUSW,AVB.BUSE])inst(W,x,0.025,(AVB.ZS+AVB.ZE)/2,0.2,0.04,AVB.ZE-AVB.ZS,false);
-  for(const x of[135.5,144.5])for(let z=AVB.ZS+2;z<AVB.ZE-2;z+=6)inst(W,x,0.025,z,0.14,0.04,3,false);
-  for(const [a,b] of segs)for(const x of[AVB.CW-0.25,AVB.CE+0.25])inst(Y,x,0.025,(a+b)/2,0.14,0.04,b-a,false);
+  for(const [x0,x1,face] of[[AVB.SB,AVB.BUSW,Math.PI],[AVB.BUSE,AVB.NE,0]]){instSurface(red,(x0+x1)/2,0.012,AVB.ZS+len/2-3,x1-x0,0.02,AVB.ZE-AVB.ZS,false);
+    for(let z=AVB.ZS+12;z<AVB.ZE-6;z+=45){if(avGap(z))continue;const m=new THREE.Mesh(busGeo,busMat);m.position.set((x0+x1)/2,0.03,z);m.rotation.y=face;m.renderOrder=2;superficiePorto(m);PG.add(m);}}
+  for(const x of[AVB.BUSW,AVB.BUSE])instSurface(W,x,0.025,(AVB.ZS+AVB.ZE)/2,0.2,0.04,AVB.ZE-AVB.ZS,false);
+  for(const x of[135.5,144.5])for(let z=AVB.ZS+2;z<AVB.ZE-2;z+=6)instSurface(W,x,0.025,z,0.14,0.04,3,false);
+  for(const [a,b] of segs)for(const x of[AVB.CW-0.25,AVB.CE+0.25])instSurface(Y,x,0.025,(a+b)/2,0.14,0.04,b-a,false);
   const intertravado=M(0xb08478,'paver');
   for(const zc of [200,290]){
     for(const [left,right] of [[AVB.SB,AVB.CW],[AVB.CE,AVB.NE]]){
@@ -45,10 +45,10 @@ function avBuild(){if(AVB.built)return;AVB.built=true;const PG=portoGroup,rnd=la
         const along=pos.getZ(i),rise=.065*Math.cos(Math.PI*along/6.3)**2;
         pos.setY(i,.024+rise);
       }
-      deck.computeVertexNormals();addMesh(deck,intertravado,center,0,zc,false,true,PG);
+      deck.computeVertexNormals();addSurface(deck,intertravado,center,0,zc,false,true,PG);
       for(let x=left+.45;x<right-.35;x+=1)for(let i=-2;i<=2;i++){
         const z=zc+i*.6,y=.026+.065*Math.cos(Math.PI*i*.6/6.3)**2;
-        inst(W,x,y,z,.50,.017,.605,false);
+        instSurface(W,x,y,z,.50,.017,.605,false);
       }
       const x=left===AVB.SB?left-.52:right+.52;
       for(const side of [-2.9,-2.1,2.1,2.9]){
@@ -61,10 +61,10 @@ function avBuild(){if(AVB.built)return;AVB.built=true;const PG=portoGroup,rnd=la
   // prédios de frente para o mar
   const towers=STYLES.map(()=>[]),shops=SHOPMATS.map(()=>[]);let z=AVB.ZS+3;
   while(z<AVB.ZE-8){const w=rr(16,26),d=rr(24,32),fl=ri(8,22),st=ri(0,STYLES.length-1),si=ri(0,SHOPMATS.length-1),x1=AVB.XB,x0=x1-d,cx=(x0+x1)/2,cz=z+w/2,gh=4.5,th=fl*3.2;
-    shops[si].push({geo:worldBox(d,gh,w,4,4),x:cx,y:0.15+gh/2,z:cz});towers[st].push({geo:worldBox(d-1.5,th,w-1.5,32,28),x:cx-0.75,y:0.15+gh+th/2,z:cz});
+    shops[si].push({geo:worldBox(d,gh,w,4,4),x:cx,y:0.15+gh/2,z:cz});towers[st].push({geo:worldBox(d-1.5,th,w-1.5,32,28),x:cx-0.75,y:0.15+gh+th/2,z:cz,anchor:{x:cx,z:cz}});
     inst(MAT.cornice,cx,0.15+gh,cz,d+0.4,0.35,w+0.4,false);colliders.push({minX:x0,maxX:x1,minZ:z,maxZ:z+w});buildRects.push([x0,z,d,w]);z+=w+rr(2.5,5);}
-  towers.forEach((l,i)=>{if(l.length){const m=new THREE.Mesh(mergeBoxes(l),[FACADES[i],MAT.roof]);m.castShadow=m.receiveShadow=true;PG.add(m);solid.push(m);}});
-  shops.forEach((l,i)=>{if(l.length){const m=new THREE.Mesh(mergeBoxes(l),[SHOPMATS[i],MAT.roof]);m.castShadow=m.receiveShadow=true;PG.add(m);solid.push(m);}});
+  towers.forEach((l,i)=>{if(l.length){const m=malhaComAncorasPorto(new THREE.Mesh(mergeBoxes(l,true),[FACADES[i],MAT.roof]));m.castShadow=m.receiveShadow=true;PG.add(m);solid.push(m);}});
+  shops.forEach((l,i)=>{if(l.length){const m=malhaComAncorasPorto(new THREE.Mesh(mergeBoxes(l,true),[SHOPMATS[i],MAT.roof]));m.castShadow=m.receiveShadow=true;PG.add(m);solid.push(m);}});
   // calçada: postes do lado dos prédios e do calçadão
   for(let z=AVB.ZS+8;z<AVB.ZE;z+=24){lamp(AVB.XB+1.2,z);lamp(AVB.NE+1.2,z+12);}
   // quiosques na orla

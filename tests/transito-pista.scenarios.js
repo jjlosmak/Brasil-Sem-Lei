@@ -13,11 +13,34 @@
       player.car=v;wet=.65;v.speed=14;
       for(const steering of [-1,1]){
         for(let i=0;i<8;i++)driveCar(v,1,steering,false,1/60);
-        const heading=v.heading;
+        const heading=direçãoTraçada(curMap,v.pos.x,v.pos.z,v.heading);
         for(let i=0;i<30;i++)driveCar(v,1,0,false,1/60);
-        assert(v.heading===heading&&v.turnRate===0,'volante continuou virando depois de soltar a tecla');
+        const diff=wrapAng(direçãoTraçada(curMap,v.pos.x,v.pos.z,v.heading)-heading);
+        assert(Math.abs(diff)<1e-9&&v.turnRate===0,'rumo mudou '+(diff*180/Math.PI).toFixed(2)+'° ao soltar a direção');
       }
     }finally{player.car=original;wet=wasWet;removeVehicle(v);}
+  });
+
+  check('Porto Dourado: acelerar sem esterçar mantém uma trajetória reta no espaço visível',()=>{
+    const original=player.car;
+    const v=spawnVehicle({x:28,z:16,heading:0,type:'fusca',mode:'player',fixed:true});
+    try{
+      player.car=v;
+      for(const [x,z,heading,throttle=1] of [[28,16,0],[28,-48,Math.PI],[-61,84,-Math.PI/2],[-355,400,0],[28,-48,0,-1]]){
+        v.pos.set(x,0,z);v.heading=heading;v.speed=12*throttle;
+        const start=portoTraçado(x,z),yaw=direçãoTraçada('porto',x,z,heading);
+        for(let i=0;i<300;i++){
+          driveCar(v,throttle,0,false,1/60);
+          const current=portoTraçado(v.pos.x,v.pos.z);
+          const lateral=Math.abs((current.x-start.x)*Math.cos(yaw)-(current.z-start.z)*Math.sin(yaw));
+          assert(lateral<1e-8,'deslocamento lateral de '+lateral.toExponential(3)+' m em '+x+', '+z);
+        }
+        const end=portoTraçado(v.pos.x,v.pos.z),finalYaw=direçãoTraçada('porto',v.pos.x,v.pos.z,v.heading);
+        const dx=end.x-start.x,dz=end.z-start.z;
+        assert(-(dx*Math.sin(yaw)+dz*Math.cos(yaw))*throttle>15,'carro não se moveu na direção comandada');
+        assert(Math.abs(wrapAng(finalYaw-yaw))<1e-9,'rumo visual mudou durante a reta');
+      }
+    }finally{player.car=original;removeVehicle(v);}
   });
 
   check('A moto NPC freia antes do passeio e o jogador pode dirigir por lá',()=>{

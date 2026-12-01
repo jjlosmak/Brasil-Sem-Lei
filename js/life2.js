@@ -80,7 +80,7 @@ function updateReactions(dt){reactT-=dt;if(reactT>0)return;reactT=0.4;const f=fo
     if(!c&&d<2.3&&Math.random()<0.25){say(p,mpick([hi,hi,'Opa!','E aí!','Tudo bom?']),1.8);reacted.set(p,T);return;}}}
 // ---------------------------------------------------------------- bichos
 function bxs(g,list,m){for(const b of list){const me=new THREE.Mesh(G(b[0],b[1],b[2]),m);me.position.set(b[3],b[4],b[5]);me.castShadow=false;g.add(me);}return g;}
-function makeAnimal(kind,col){const g=new THREE.Group(),A={kind,group:g,pos:g.position,legs:[],speed:1,t:0,state:'idle'};const m=M(col),dk=M(0x222222);
+function makeAnimal(kind,col){const g=new THREE.Group(),A={kind,group:g,pos:g.position,legs:[],speed:1,t:0,state:'idle'};registrarModeloRígido(g);const m=M(col),dk=M(0x222222);
   if(kind==='dog'||kind==='cat'){const s=kind==='cat'?0.55:1;bxs(g,[[0.32*s,0.3*s,0.75*s,0,0.45*s,0]],m);A.head=new THREE.Group();A.head.position.set(0,0.62*s,-0.42*s);g.add(A.head);bxs(A.head,[[0.3*s,0.28*s,0.3*s,0,0,0],[0.16*s,0.12*s,0.16*s,0,-0.05*s,-0.2*s]],m);
     bxs(A.head,kind==='cat'?[[0.07,0.1,0.05,-0.08,0.15*s+0.03,0],[0.07,0.1,0.05,0.08,0.15*s+0.03,0]]:[[0.08,0.14,0.06,-0.12,0.1,0.05],[0.08,0.14,0.06,0.12,0.1,0.05]],kind==='cat'?m:M(0x5a3a22));bxs(A.head,[[0.05,0.05,0.02,-0.08*s,0.04,-0.16*s],[0.05,0.05,0.02,0.08*s,0.04,-0.16*s]],dk);
     for(const [x,z] of[[-0.1,-0.27],[0.1,-0.27],[-0.1,0.27],[0.1,0.27]]){const l=new THREE.Group();l.position.set(x*s,0.32*s,z*s);g.add(l);bxs(l,[[0.09*s,0.32*s,0.09*s,0,-0.16*s,0]],m);A.legs.push(l);}
@@ -121,7 +121,7 @@ const EXTRAS=[];
 function makeExtra(look,map,x,z,face,o){const p=makePerson(look||randomLook());p.group.position.set(x,groundY(x,z),z);p.group.rotation.y=face||0;p.pos=p.group.position;scene.add(p.group);
   const e=Object.assign({p,map,pose:'none',hours:null,speed:0,pos:p.group.position,group:p.group},o||{});if(e.kid)p.group.scale.setScalar(0.72);EXTRAS.push(e);return e;}
 const OLD=()=>Object.assign(randomLook(),{hair:0xdddddd,hairStyle:mpick(['careca','curto']),hat:mpick([null,'chapeu','bone'])});
-function cart(g,x,z,col,top,ry){const c=new THREE.Group();c.position.set(x,0,z);c.rotation.y=ry||0;bxs(c,[[1.4,0.8,0.8,0,0.75,0]],M(col,'paint'));bxs(c,[[1.42,0.12,0.82,0,0.4,0]],M(0x222222));
+function cart(g,x,z,col,top,ry){const c=new THREE.Group();registrarModeloRígido(c);c.position.set(x,0,z);c.rotation.y=ry||0;bxs(c,[[1.4,0.8,0.8,0,0.75,0]],M(col,'paint'));bxs(c,[[1.42,0.12,0.82,0,0.4,0]],M(0x222222));
   for(const s of[-1,1]){const w=new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.28,0.08,10).rotateZ(Math.PI/2),M(0x222222));w.position.set(s*0.74,0.28,0);c.add(w);}bxs(c,[[0.05,0.05,0.7,0.85,0.95,0]],M(0x9aa0a6));
   if(top==='popcorn'){bxs(c,[[0.9,0.6,0.6,0,1.45,0]],GLASS_MAT);bxs(c,[[0.8,0.35,0.5,0,1.3,0]],M(0xf8e48a));bxs(c,[[1,0.08,0.7,0,1.8,0]],M(0xd62828));}
   if(top==='umbrella'){bxs(c,[[0.05,1.8,0.05,0,1.9,0]],M(0x9aa0a6));const u=new THREE.Mesh(new THREE.ConeGeometry(1.2,0.5,8),M(0xf2c230,'paint'));u.position.set(0,2.85,0);c.add(u);bxs(c,[[1.2,0.3,0.6,0,1.25,0]],M(0x2e86de));}
