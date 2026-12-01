@@ -1,5 +1,6 @@
 # Física veicular 2.0 — handoff
 
+- **Projeção de Porto Dourado — 01/12/2026.** Superfícies contínuas conservam o traçado por vértice. Objetos conservam suas dimensões por uma transformação rígida, com âncoras compartilhadas em construções compostas. O navegador verifica as duas formas pela imagem renderizada. A inversão das coordenadas e a câmera do motorista têm regressões próprias para a reta com o volante solto. Colisões continuam nas coordenadas originais.
 - **Porto Dourado — 01/12/2026.** Em uma reta, o traçado visual deslocava lateralmente um Besouro em 0,72 m ao acelerar por dois segundos com o volante neutro. A condução manual na cidade passou a aplicar o giro e o deslocamento no espaço visível e convertê-los para as coordenadas usadas pelas colisões. Os cenários de traçado, câmera, piso e trânsito cobrem esse ajuste. O laboratório usa a geometria própria da pista e conserva os dois modos de física.
 - Setor E aprovado pelo usuário. A Física Atual segue como padrão. A faixa direita tem três buracos que afetam a suspensão, e a rampa central permite perder contato em velocidade e pousar. O ajuste é restrito ao veículo do jogador no laboratório.
 - Marco atual: 02 — núcleo físico aprovado pelo usuário em 30/11/2026. Marco 01 publicado no commit `b8aedce`.

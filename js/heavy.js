@@ -53,8 +53,10 @@ driveCar=function(c,thr,steer,hb,dt,boost){const P=c.phys||(c.phys=physFor(c.typ
   let x=c.pos.x-Math.sin(movement)*c.speed*dt,z=c.pos.z-Math.cos(movement)*c.speed*dt;
   const inPorto=c===player.car&&c.mode==='player'&&!c.autopilot&&curMap==='porto'&&!indoor
     &&(typeof labMode==='undefined'||!labMode);
+  let cameraCorrection=0;
   if(inPorto&&c.speed!==0){
     ({x,z,heading}=passoManualPorto(c.pos.x,c.pos.z,c.heading,turn*dt,c.speed*dt));
+    cameraCorrection=wrapAng(heading-c.heading-turn*dt);
   }
   if((x!==c.pos.x||z!==c.pos.z)&&usesTrafficLanes(c)){
     const samples=Math.ceil(Math.hypot(x-c.pos.x,z-c.pos.z)/.6);
@@ -64,7 +66,8 @@ driveCar=function(c,thr,steer,hb,dt,boost){const P=c.phys||(c.phys=physFor(c.typ
       c.speed=0;c.steer=0;c.turnRate=0;return;
     }
   }
-  c.turnRate=turn;c.heading=heading;c.pos.x=x;c.pos.z=z;};
+  c.turnRate=turn;c.heading=heading;c.pos.x=x;c.pos.z=z;
+  return cameraCorrection;};
 
 // ---------- peças comuns ----------
 function baseParts(g,bg,det,L){const beam=new THREE.Mesh(beamGeo,beamMat);beam.position.set(0,0.06,-L/2-5);beam.renderOrder=1;g.add(beam);

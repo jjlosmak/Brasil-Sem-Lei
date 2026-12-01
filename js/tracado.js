@@ -21,19 +21,33 @@ function portoTraçado(x,z){
   const X=x+pesoTracado(x,TRACADO_LIM_X)*pesoTracado(z,TRACADO_LIM_Z)*curvaTracado(z,TRACADO_X);
   return {x:X,z:z+pesoTracado(z,TRACADO_LIM_Z)*pesoTracado(X,TRACADO_LIM_X)*curvaTracado(X,TRACADO_Z)};
 }
+function inverterEixoPorto(target,shift,limits){
+  const [inner,outer]=limits;
+  if(shift===0||Math.abs(target)>=outer)return target;
+  if(Math.abs(target-shift)<=inner)return target-shift;
+
+  // O cisalhamento é monotônico e o peso está entre zero e um.
+  let low=target-Math.max(0,shift),high=target-Math.min(0,shift);
+  let value=target-shift*pesoTracado(target,limits);
+  for(let i=0;i<48;i++){
+    const error=(value-target)+shift*pesoTracado(value,limits);
+    if(Math.abs(error)<=1e-12)return value;
+    if(error<0)low=value;
+    else high=value;
+
+    const t=clamp((Math.abs(value)-inner)/(outer-inner),0,1);
+    const derivative=1-shift*6*t*(1-t)*Math.sign(value)/(outer-inner);
+    const candidate=value-error/derivative;
+    // Na borda, mantém o passo de Newton dentro do intervalo da solução.
+    value=candidate>low&&candidate<high?candidate:(low+high)*.5;
+  }
+  return value;
+}
 function portoOrigem(X,Z){
-  // As duas etapas são cisalhamentos monotônicos amortecidos nas bordas.
-  // Dentro da cidade o peso é 1, então cada etapa se inverte diretamente.
   const dz=pesoTracado(X,TRACADO_LIM_X)*curvaTracado(X,TRACADO_Z);
-  let z=Z-dz*pesoTracado(Z,TRACADO_LIM_Z);
-  if(Math.abs(Z)+Math.abs(dz)>TRACADO_LIM_Z[0]){
-    for(let i=0;i<18;i++)z=Z-dz*pesoTracado(z,TRACADO_LIM_Z);
-  }
+  const z=inverterEixoPorto(Z,dz,TRACADO_LIM_Z);
   const dx=pesoTracado(z,TRACADO_LIM_Z)*curvaTracado(z,TRACADO_X);
-  let x=X-dx*pesoTracado(X,TRACADO_LIM_X);
-  if(Math.abs(X)+Math.abs(dx)>TRACADO_LIM_X[0]){
-    for(let i=0;i<18;i++)x=X-dx*pesoTracado(x,TRACADO_LIM_X);
-  }
+  const x=inverterEixoPorto(X,dx,TRACADO_LIM_X);
   return {x,z};
 }
 function posiçãoTraçada(map,x,z){return map==='porto'?portoTraçado(x,z):{x,z};}
@@ -55,10 +69,6 @@ function passoManualPorto(x,z,heading,turn,distance){
   const sin=Math.sin(yaw),cos=Math.cos(yaw);
   const {origin}=base;
   const next=portoOrigem(origin.x-sin*distance,origin.z-cos*distance);
-  // Compensa o erro numérico da inversão nas bordas antes de aplicar o deslocamento.
-  const original=portoOrigem(origin.x,origin.z);
-  next.x+=x-original.x;
-  next.z+=z-original.z;
   const end=baseDirecionalPorto(next.x,next.z);
   // Inverte a base local para que o rumo desenhado continue sendo o comandado.
   next.heading=Math.atan2(end.zz*sin-end.xz*cos,end.xx*cos-end.zx*sin);
@@ -85,6 +95,9 @@ function instalarTraçado(){
   };
   const weight=(value,[a,b])=>`(1.0 - smoothstep(${number(a)}, ${number(b)}, abs(${value})))`;
   const fn=`
+    #ifdef PORTO_ANCORA
+    attribute vec2 portoAnchor;
+    #endif
     #ifdef USE_FOG
     float portoDobra(float d, float width){
       float q=clamp(d+width,0.0,2.0*width);
@@ -96,6 +109,12 @@ function instalarTraçado(){
       float x=p.x+wx*wz*(${formula('p.y',TRACADO_X)});
       return vec2(x,p.y+wz*${weight('x',TRACADO_LIM_X)}*(${formula('x',TRACADO_Z)}));
     }
+    vec2 portoObject(vec2 point, vec2 anchor){
+      vec2 center=portoLayout(anchor);
+      vec2 north=normalize(portoLayout(anchor+vec2(0.0,0.1))-center);
+      vec2 offset=point-anchor;
+      return center+vec2(north.y*offset.x+north.x*offset.y,north.y*offset.y-north.x*offset.x);
+    }
     #endif
   `;
   const project=`
@@ -105,9 +124,21 @@ function instalarTraçado(){
     #endif
     #if defined(USE_FOG) && !defined(PORTO_RIGIDO)
       vec4 cityPosition=modelMatrix*mvPosition;
-      if (abs(cityPosition.x)<${number(TRACADO_LIM_X[1])} && abs(cityPosition.z)<${number(TRACADO_LIM_Z[1])}) {
+      #ifdef PORTO_SUPERFICIE
         cityPosition.xz=portoLayout(cityPosition.xz);
-      }
+      #else
+        #ifdef PORTO_ANCORA
+          vec4 anchor=vec4(portoAnchor.x,0.0,portoAnchor.y,1.0);
+        #elif defined(USE_INSTANCING)
+          vec4 anchor=instanceMatrix[3];
+        #else
+          vec4 anchor=vec4(0.0,0.0,0.0,1.0);
+        #endif
+        vec2 cityAnchor=(modelMatrix*anchor).xz;
+        if(abs(cityAnchor.x)<${number(TRACADO_LIM_X[1])}&&abs(cityAnchor.y)<${number(TRACADO_LIM_Z[1])}){
+          cityPosition.xz=portoObject(cityPosition.xz,cityAnchor);
+        }
+      #endif
       mvPosition=viewMatrix*cityPosition;
     #else
       mvPosition=modelViewMatrix*mvPosition;
@@ -119,41 +150,61 @@ function instalarTraçado(){
     const shader=THREE.ShaderLib[type];
     if(!shader||seen.has(shader))continue;
     seen.add(shader);
-    shader.vertexShader=fn+shader.vertexShader.replace('#include <project_vertex>',project);
+    const flexible=type==='points'||type==='dashed'?'#define PORTO_SUPERFICIE\n':'';
+    shader.vertexShader=flexible+fn+shader.vertexShader.replace('#include <project_vertex>',project);
   }
 }
 
-const raízesRígidas=new WeakSet(),matrizesRígidas=new WeakMap(),estadoRígido=new WeakMap();
-const materiaisRígidos=new WeakMap(),listaRígida=[];
+const raízesRígidas=new WeakMap(),matrizesRígidas=new WeakMap(),estadoRígido=new WeakMap();
+const materiaisTraçado={PORTO_RIGIDO:new WeakMap(),PORTO_SUPERFICIE:new WeakMap(),PORTO_ANCORA:new WeakMap()},listaRígida=[];
 const origemRígida=new THREE.Vector3(),rotaçãoRígida=new THREE.Quaternion();
 const cameraTraçada=new THREE.PerspectiveCamera();
-function registrarModeloRígido(root){raízesRígidas.add(root);}
+function registrarModeloRígido(root,anchor=null){raízesRígidas.set(root,anchor);}
 function matrizModeloRígido(root){
   let matrix=matrizesRígidas.get(root);
   if(!matrix){matrix=new THREE.Matrix4();matrizesRígidas.set(root,matrix);}
   const world=root.matrixWorld;
-  origemRígida.setFromMatrixPosition(world);
-  const heading=Math.atan2(world.elements[8],world.elements[10]);
+  const anchor=raízesRígidas.get(root);
+  if(anchor)origemRígida.set(anchor.x,0,anchor.z);
+  else origemRígida.setFromMatrixPosition(world);
+  const heading=anchor?0:Math.atan2(world.elements[8],world.elements[10]);
   const {x,z}=origemRígida,p=portoTraçado(x,z);
   matrix.makeRotationY(direçãoTraçada('porto',x,z,heading)-heading);
   origemRígida.applyMatrix4(matrix);
   matrix.setPosition(p.x-origemRígida.x,0,p.z-origemRígida.z);
   return matrix;
 }
-function materialModeloRígido(material){
-  let visual=materiaisRígidos.get(material);
+function materialComTraçado(material,define){
+  if(material.defines?.[define])return material;
+  const cache=materiaisTraçado[define];
+  let visual=cache.get(material);
   if(!visual){
     visual=material.clone();
-    visual.defines={...material.defines,PORTO_RIGIDO:1};
+    visual.defines={...material.defines,[define]:1};
     // A variante tem seu próprio programa e lê os valores do material original.
     // Luz de freio, cor, transparência e textura continuam respondendo à animação.
     for(const key of Object.keys(material)){
       if(['id','uuid','defines','type','_listeners'].includes(key))continue;
       Object.defineProperty(visual,key,{configurable:true,enumerable:true,get:()=>material[key]});
     }
-    materiaisRígidos.set(material,visual);
+    cache.set(material,visual);
   }
   return visual;
+}
+function materiaisComTraçado(material,define){
+  return Array.isArray(material)?material.map(m=>materialComTraçado(m,define)):materialComTraçado(material,define);
+}
+function superficiePorto(mesh){
+  mesh.material=materiaisComTraçado(mesh.material,'PORTO_SUPERFICIE');
+  return mesh;
+}
+function objetoComAncoraPorto(mesh,anchor=ancoraCenarioPorto){
+  if(anchor)registrarModeloRígido(mesh,anchor);
+  return mesh;
+}
+function malhaComAncorasPorto(mesh){
+  mesh.material=materiaisComTraçado(mesh.material,'PORTO_ANCORA');
+  return mesh;
 }
 function antesDeDesenharRígido(...args){
   const state=estadoRígido.get(this);
@@ -181,7 +232,7 @@ function prepararModelosRígidos(object){
     state.before=mesh.onBeforeRender;state.after=mesh.onAfterRender;
     if(state.source!==mesh.material){
       state.source=mesh.material;
-      state.variant=Array.isArray(mesh.material)?mesh.material.map(materialModeloRígido):materialModeloRígido(mesh.material);
+      state.variant=materiaisComTraçado(mesh.material,'PORTO_RIGIDO');
     }
     mesh.material=state.variant;
     mesh.onBeforeRender=antesDeDesenharRígido;mesh.onAfterRender=depoisDeDesenharRígido;

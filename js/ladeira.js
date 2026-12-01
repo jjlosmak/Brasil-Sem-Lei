@@ -129,7 +129,7 @@ function ladStrip(rows,mat,parent,uvS){// rows: lista de linhas de pontos [x,y,z
     let across=0;for(let j=0;j<nc;j++){const p=rows[i][j];if(j){const q=rows[i][j-1];across+=Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2]);}P.push(p[0],p[1],p[2]);U.push(across/uvS,along/uvS);}}
   for(let i=0;i<nr-1;i++){if(rows[i].skip)continue;for(let j=0;j<nc-1;j++){const a=i*nc+j,b=a+1,c=a+nc,d=c+1;I.push(a,c,b,b,c,d);}}
   if(!I.length)return null;const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));
-  geo.setIndex(I);geo.computeVertexNormals();const m=new THREE.Mesh(geo,ladDS(mat));m.receiveShadow=true;parent.add(m);return m;}
+  geo.setIndex(I);geo.computeVertexNormals();const m=new THREE.Mesh(geo,ladDS(mat));m.receiveShadow=true;superficiePorto(m);parent.add(m);return m;}
 function ladMeshH(x,z){let h=ladBase(x,z);const r=ladNear(x,z);if(r&&r.d<LAD.HW+LAD.SW+0.3)h=Math.min(h,r.h)-0.45;
   for(const st of LAD.stairs)if(Math.abs(x-st.x)<st.hw+0.6&&z<=st.zs+0.4&&z>=st.ze-0.4)h=Math.min(h,ladBase(st.x,z))-0.7;
   const m=LAD.mirante;if(x>m.minX-0.3&&x<m.maxX+0.3&&z>m.minZ-0.3&&z<m.maxZ+0.3)h=Math.min(h,m.h-0.6);return h;}
@@ -138,7 +138,7 @@ function ladSpans(a,b){const out=[];let x=a;for(const g of LAD.GAPS.slice().sort
 function ladBuild(){if(LAD.built)return;LAD.built=true;const PG=portoGroup,rnd=ladRand(777),S=LAD.road.S,A=LAD.HW,SW=LAD.SW,C=LAD.CURB;
   // calçada do limite norte da cidade: abre a passagem para a ladeira
   scene.children.slice().forEach(o=>{if(o.isMesh&&o.geometry&&o.geometry.parameters&&o.geometry.parameters.width===302&&Math.abs(o.position.z+151)<0.01){o.visible=false;
-    ladSpans(-154,148).forEach(([a,b])=>addMesh(worldBox(b-a,0.15,6,2),MAT.sidewalk,(a+b)/2,0.075,-151,false,true,PG));}});
+    ladSpans(-154,148).forEach(([a,b])=>addSurface(worldBox(b-a,0.15,6,2),MAT.sidewalk,(a+b)/2,0.075,-151,false,true,PG));}});
   // terreno em pedaços (para a câmera e os tiros testarem só o pedaço perto)
   const tMat=new THREE.MeshLambertMaterial({map:TEX.grass,vertexColors:true}),SX=27,SZ=33;
   for(let x0=LAD.X0;x0<LAD.X1-0.01;x0+=SX)for(let z1=LAD.ZS;z1>LAD.ZN+0.01;z1-=SZ){const x1=Math.min(LAD.X1,x0+SX),z0=Math.max(LAD.ZN,z1-SZ),nx=Math.round(x1-x0),nz=Math.round(z1-z0);
@@ -147,7 +147,7 @@ function ladBuild(){if(LAD.built)return;LAD.built=true;const PG=portoGroup,rnd=l
       Cc.push(nearR?0.86:1-0.1*k,nearR?0.82:1-0.32*k,nearR?0.74:1-0.45*k);}
     for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,b=a+1,c=a+nx+1,d=c+1;I.push(a,c,b,b,c,d);}
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(Cc,3));
-    geo.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));geo.setIndex(I);geo.computeVertexNormals();const m=new THREE.Mesh(geo,tMat);m.receiveShadow=true;PG.add(m);solid.push(m);}
+    geo.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));geo.setIndex(I);geo.computeVertexNormals();const m=new THREE.Mesh(geo,tMat);m.receiveShadow=true;superficiePorto(m);PG.add(m);solid.push(m);}
   // asfalto, faixa dupla amarela, meio-fio e calçada dos dois lados
   const onBalao=(x,z)=>Math.hypot(x-LAD.balao.x,z-LAD.balao.z)<LAD.balao.r+0.2;
   const mainS=LAD.road.S,nearMain=(x,z)=>{let b=1e9;for(const q of mainS){const d=(q.x-x)**2+(q.z-z)**2;if(d<b)b=d;}return Math.sqrt(b);};
@@ -165,7 +165,7 @@ function ladBuild(){if(LAD.built)return;LAD.built=true;const PG=portoGroup,rnd=l
     ladStrip(top,MAT.sidewalk,PG,2);ladStrip(curb,MAT.cornice,PG,1);ladStrip(skirt,MAT.cornice,PG,1);}}
   // balão de retorno: disco de asfalto e anel de calçada (aberto onde a rua chega)
   {const B=LAD.balao,N=48,rows=[],ring=[],curb=[],skirt=[];
-    const disc=new THREE.Mesh(new THREE.CircleGeometry(B.r,N).rotateX(-Math.PI/2),MAT.asphalt);disc.position.set(B.x,B.h+0.007,B.z);disc.receiveShadow=true;PG.add(disc);
+    const disc=new THREE.Mesh(new THREE.CircleGeometry(B.r,N).rotateX(-Math.PI/2),MAT.asphalt);disc.position.set(B.x,B.h+0.007,B.z);disc.receiveShadow=true;superficiePorto(disc);PG.add(disc);
     for(let k=0;k<=N;k++){const a=k/N*Math.PI*2,cx=Math.cos(a),cz=Math.sin(a),ix=B.x+cx*B.r,iz=B.z+cz*B.r,ox=B.x+cx*(B.r+SW),oz=B.z+cz*(B.r+SW),y=B.h+C;
       let open=false;for(const sg of LAD.segs.filter(q=>q.road===0).slice(-24)){const vx=sg.bx-sg.ax,vz=sg.bz-sg.az;let t=((ix-sg.ax)*vx+(iz-sg.az)*vz)/sg.l2;t=clamp(t,0,1);if(Math.hypot(sg.ax+vx*t-ix,sg.az+vz*t-iz)<A+0.6){open=true;break;}}
       const t2=[[ix,y,iz],[ox,y,oz]],c2=[[ix,B.h,iz],[ix,y,iz]],k2=[[ox,y,oz],[ox,B.h-0.8,oz]];t2.skip=c2.skip=k2.skip=open;ring.push(t2);curb.push(c2);skirt.push(k2);}
@@ -173,7 +173,7 @@ function ladBuild(){if(LAD.built)return;LAD.built=true;const PG=portoGroup,rnd=l
   // casas em degraus
   const parts={},addPart=(fm,rm,geo,x,y,z)=>{const k=fm.uuid+'|'+rm.uuid;(parts[k]||(parts[k]={fm,rm,list:[]})).list.push({geo,x,y,z});};
   const stoneM=MAT.stone,telha=M(0xffffff,'telha'),door=M(0x5a3a22,'trunk'),garage=M(0x6c6f74),beiral=M(0xf2ede2),lw=(h,lx,lz)=>[h.x+lx*Math.cos(h.ry)+lz*Math.sin(h.ry),h.z-lx*Math.sin(h.ry)+lz*Math.cos(h.ry)];
-  for(const h of LAD.houses){const fm=h.mat<0.55?COLMATS[Math.floor(h.mat/0.55*COLMATS.length)%COLMATS.length]:FAVMATS[Math.floor((h.mat-0.55)/0.45*8)%8],H=h.floors*3,top=h.floorY+H;
+  for(const h of LAD.houses)comAncoraPorto(h.x,h.z,()=>{const fm=h.mat<0.55?COLMATS[Math.floor(h.mat/0.55*COLMATS.length)%COLMATS.length]:FAVMATS[Math.floor((h.mat-0.55)/0.45*8)%8],H=h.floors*3,top=h.floorY+H;
     const base=h.floorY-(h.minY-0.5);addPart(stoneM,stoneM,worldBox(h.w,base,h.d,2,2).rotateY(h.ry),h.x,h.minY-0.5+base/2,h.z);
     addPart(fm,LAJE,worldBox(h.w,H,h.d,4,3).rotateY(h.ry),h.x,h.floorY+H/2,h.z);
     inst(MAT.cornice,h.x,top+0.1,h.z,h.w+0.25,0.2,h.d+0.25,true,h.ry);
@@ -186,13 +186,13 @@ function ladBuild(){if(LAD.built)return;LAD.built=true;const PG=portoGroup,rnd=l
     if(h.roof==='telha'){const a=0.42,rise=h.hd*Math.tan(a),L=(h.hd+0.5)/Math.cos(a);
       for(const k of[-1,1]){const [rx,rz]=lw(h,0,k*h.hd/2);inst(telha,rx,top+0.2+rise/2,rz,h.w+0.6,0.16,L,true,h.ry,k*a);}
       inst(beiral,h.x,top+0.2+rise*0.3,h.z,h.w-0.1,rise*0.6,h.d*0.55,true,h.ry);}
-    else{inst(beiral,h.x,top+0.45,h.z,h.w+0.1,0.5,0.12,true,h.ry);if(h.caixa){const [cx,cz]=lw(h,(h.door-0.5)*(h.w-2.5),h.hd*0.3);inst(CAIXA,cx,top+0.85,cz,1.3,1.1,1.3,true,h.ry);inst(CAIXA2,cx,top+1.46,cz,1.38,0.12,1.38,true,h.ry);}}}
-  for(const k in parts){const p=parts[k],m=new THREE.Mesh(mergeBoxes(p.list),[p.fm,p.rm]);m.castShadow=m.receiveShadow=true;PG.add(m);solid.push(m);}
+    else{inst(beiral,h.x,top+0.45,h.z,h.w+0.1,0.5,0.12,true,h.ry);if(h.caixa){const [cx,cz]=lw(h,(h.door-0.5)*(h.w-2.5),h.hd*0.3);inst(CAIXA,cx,top+0.85,cz,1.3,1.1,1.3,true,h.ry);inst(CAIXA2,cx,top+1.46,cz,1.38,0.12,1.38,true,h.ry);}}});
+  for(const k in parts){const p=parts[k],m=malhaComAncorasPorto(new THREE.Mesh(mergeBoxes(p.list,true),[p.fm,p.rm]));m.castShadow=m.receiveShadow=true;PG.add(m);solid.push(m);}
   // escadaria: degraus de pedra, muretas laterais (com colisão), corrimão no meio e balizadores nas pontas
   for(const st of LAD.stairs){let i0=0;const zAt=i=>st.zs-i*0.1;
     for(let i=1;i<=st.prof.length;i++){if(i<st.prof.length&&Math.abs(st.prof[i]-st.prof[i0])<1e-4)continue;const za=zAt(i0)+0.05,zb=zAt(i-1)-0.05,L=st.prof[i0],zc=(za+zb)/2,dl=za-zb;
-      inst(stoneM,st.x,L-0.6,zc,st.hw*2,1.2,dl,true);
-      if(zc<st.zA-0.2&&zc>st.zB+0.2)for(const s of[-1,1]){const side=Math.max(ladBase(st.x+s*(st.hw+0.9),za),ladBase(st.x+s*(st.hw+0.9),zb)),t=Math.max(L+0.45,side+0.15),b=L-1.9;inst(MAT.cornice,st.x+s*(st.hw+0.15),(t+b)/2,zc,0.3,t-b,dl+0.02,true);}
+      instSurface(stoneM,st.x,L-0.6,zc,st.hw*2,1.2,dl,true);
+      if(zc<st.zA-0.2&&zc>st.zB+0.2)for(const s of[-1,1]){const side=Math.max(ladBase(st.x+s*(st.hw+0.9),za),ladBase(st.x+s*(st.hw+0.9),zb)),t=Math.max(L+0.45,side+0.15),b=L-1.9;instSurface(MAT.cornice,st.x+s*(st.hw+0.15),(t+b)/2,zc,0.3,t-b,dl+0.02,true);}
       i0=i;}
     for(const s of[-1,1])colliders.push({minX:Math.min(st.x+s*st.hw,st.x+s*(st.hw+0.3)),maxX:Math.max(st.x+s*st.hw,st.x+s*(st.hw+0.3)),minZ:st.zB+0.2,maxZ:st.zA-0.2});
     for(let z=st.zA-1;z>st.zB+1;z-=2){const y=ladStairAt(st.x,z);inst(MAT.post,st.x,y+0.5,z,0.06,1.0,0.06,true);}
@@ -201,7 +201,7 @@ function ladBuild(){if(LAD.built)return;LAD.built=true;const PG=portoGroup,rnd=l
     const yb=ladH(st.x+st.hw+0.9,st.zA+0.6);signPlane(PG,'ESCADARIA DO ROSÁRIO',3.4,0.55,st.x+st.hw+0.9,yb+2.6,st.zA+0.6,0,'#1e5a8a','#fff');inst(MAT.post,st.x+st.hw+0.9,yb+1.15,st.zA+0.68,0.08,2.3,0.08,true);}
   // mirante: deck de pedra sobre pilares, guarda-corpo nos três lados abertos, bancos, luneta e placa
   {const m=LAD.mirante,w=m.maxX-m.minX,d=m.maxZ-m.minZ,cx=(m.minX+m.maxX)/2,cz=(m.minZ+m.maxZ)/2;
-    addMesh(worldBox(w,0.4,d,2),MAT.paver,cx,m.h-0.2,cz,true,true,PG);
+    addSurface(worldBox(w,0.4,d,2),MAT.paver,cx,m.h-0.2,cz,true,true,PG);
     for(let x=m.minX+1.5;x<m.maxX;x+=5)for(const z of[m.maxZ-0.8,cz]){const g=Math.min(ladBase(x,z),m.h)-1;inst(stoneM,x,(g+m.h-0.4)/2,z,0.7,m.h-0.4-g,0.7,true);}
     const rail=(x0,z0,x1,z1)=>{const L=Math.hypot(x1-x0,z1-z0),ax=x1!==x0;inst(MAT.cornice,(x0+x1)/2,m.h+0.5,(z0+z1)/2,ax?L:0.3,1.0,ax?0.3:L,true);inst(MAT.white,(x0+x1)/2,m.h+1.03,(z0+z1)/2,ax?L+0.1:0.38,0.06,ax?0.38:L+0.1,true);
       colliders.push({minX:Math.min(x0,x1)-0.15,maxX:Math.max(x0,x1)+0.15,minZ:Math.min(z0,z1)-0.15,maxZ:Math.max(z0,z1)+0.15});};

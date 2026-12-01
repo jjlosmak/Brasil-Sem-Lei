@@ -190,7 +190,7 @@ function ruaRibbon(road,group,mat,side=0,shoulder){
   geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
   geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   geo.computeVertexNormals();
-  const mesh=new THREE.Mesh(geo,shoulder?[mat,shoulder]:mat);mesh.receiveShadow=true;group.add(mesh);
+  const mesh=new THREE.Mesh(geo,shoulder?[mat,shoulder]:mat);mesh.receiveShadow=true;superficiePorto(mesh);group.add(mesh);
   if(road.map==='porto')registrarPisoPoligonal(geo);
 }
 function ruaSign(group,road,i,side,label,bg,reverse=false){
@@ -209,7 +209,7 @@ function ruaSidewalks(group){
         const u=x+dx*18.5-dz*i,v=z+dz*18.5+dx*i;
         if(ruaReserva(u,v,.8))continue;
         const w=Math.abs(dx)?3:1.01,d=Math.abs(dz)?3:1.01;
-        inst(MAT.sidewalk,u,.078,v,w,.15,d,false);
+        instSurface(MAT.sidewalk,u,.078,v,w,.15,d,false);
         registrarPisoPorto(u-w/2,u+w/2,v-d/2,v+d/2,()=>.153);
       }
     }
@@ -218,7 +218,7 @@ function ruaSidewalks(group){
 function ruaCircle(group,road,material){
   const p=road.points[road.points.length-1],radius=road.width*.72;
   const geo=new THREE.CircleGeometry(radius,24).rotateX(-Math.PI/2);
-  const m=new THREE.Mesh(geo,material);m.position.set(p.x,p.y+.022,p.z);m.receiveShadow=true;group.add(m);
+  const m=new THREE.Mesh(geo,material);m.position.set(p.x,p.y+.022,p.z);m.receiveShadow=true;superficiePorto(m);group.add(m);
   if(road.map==='porto')registrarPisoPoligonal(geo,p.x,m.position.y,p.z);
   const {tx,tz}=ruaFrame(road,road.points.length-1);
   for(const side of [-2.4,-1.2,0,1.2,2.4]){
@@ -279,7 +279,7 @@ function ruaArrows(road,group){
   if(!indices.length)return;
   const geo=new THREE.BufferGeometry();geo.setIndex(indices);
   geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.computeVertexNormals();
-  const markings=new THREE.Mesh(geo,MAT.white);markings.receiveShadow=true;group.add(markings);
+  const markings=new THREE.Mesh(geo,MAT.white);markings.receiveShadow=true;superficiePorto(markings);group.add(markings);
 }
 
 function ruaDetails(road,group){
@@ -324,7 +324,7 @@ function ruaVilaHillside(){
   geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
   geo.computeVertexNormals();
   const ground=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:TEX.terra2,vertexColors:true}));
-  ground.receiveShadow=true;group.add(ground);
+  ground.receiveShadow=true;superficiePorto(ground);group.add(ground);
 }
 
 function ruasBuild(){

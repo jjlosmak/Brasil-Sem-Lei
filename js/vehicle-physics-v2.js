@@ -137,6 +137,6 @@ driveCar = function (car, throttle, steering, handbrake, dt, boost) {
     driveVehicleV2(car, throttle, steering, handbrake, dt, boost,
       (dirt ? 0.65 : 1) * (1 - 0.35 * wet) * car.gripMul, dirt);
   } else {
-    driveVehicleLegacy(car, throttle, steering, handbrake, dt, boost);
+    return driveVehicleLegacy(car, throttle, steering, handbrake, dt, boost);
   }
 };

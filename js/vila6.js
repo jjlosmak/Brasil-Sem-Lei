@@ -15,7 +15,11 @@ Object.assign(LIFE0,{obra:{start:1,shown:0,inaugDay:0,met:0,beat:0,sawInaug:fals
   caramelo:{fed:0,petDay:0},evDone:{}});
 LIFE=Object.assign(JSON.parse(JSON.stringify(LIFE0)),LIFE);
 // ---------- utilidades ----------
-function v6boxes(list,mat,parent,cast){if(!list.length)return null;const m=new THREE.Mesh(mergeBoxes(list.map(b=>({geo:worldBox(b[0],b[1],b[2],b[6]||2),x:b[3],y:b[4],z:b[5]}))),[mat,mat]);
+function v6boxes(list,mat,parent,cast){if(!list.length)return null;
+  const porto=parent===portoGroup;
+  const boxes=list.map(b=>({geo:worldBox(b[0],b[1],b[2],b[6]||2),x:b[3],y:b[4],z:b[5],anchor:ancoraCenarioPorto}));
+  const m=new THREE.Mesh(mergeBoxes(boxes,porto),[mat,mat]);
+  if(porto)malhaComAncorasPorto(m);
   m.castShadow=cast!==false;m.receiveShadow=true;parent.add(m);return m;}
 function v6addCol(list,minX,maxX,minZ,maxZ){const c={minX,maxX,minZ,maxZ};colliders.push(c);list.push(c);return c;}
 function v6dropCols(list){for(const c of list){const i=colliders.indexOf(c);if(i>=0)colliders.splice(i,1);}list.length=0;}
@@ -176,7 +180,7 @@ function buyBread(){const p=resEnt.jorge,P=LIFE.padaria;if(money<4){showMsg('Voc
 // =====================================================================================
 //  TRAPICHE (Porto Dourado) — onde o Seu Francisco pesca
 // =====================================================================================
-function buildPier(){const g=portoGroup,z=100;v6boxes([[12.4,0.2,2.4,176,0.05,z]],M(0x9a7048,'trunk'),g);const posts=[];for(let x=170.5;x<=182;x+=2.3)for(const s of[-1,1])posts.push([0.22,1.6,0.22,x,-0.6,z+s*1.1]);
+function buildPier(){const g=portoGroup,z=100;superficiePorto(v6boxes([[12.4,0.2,2.4,176,0.05,z]],M(0x9a7048,'trunk'),g));const posts=[];for(let x=170.5;x<=182;x+=2.3)for(const s of[-1,1])posts.push([0.22,1.6,0.22,x,-0.6,z+s*1.1]);
   v6boxes(posts,M(0x6b4a2a,'trunk'),g);const rail=[];for(const s of[-1,1]){rail.push([12,0.08,0.08,176.2,0.95,z+s*1.15]);for(let x=170.6;x<=182;x+=1.6)rail.push([0.07,0.9,0.07,x,0.55,z+s*1.15]);}v6boxes(rail,M(0x6b4a2a,'trunk'),g,false);
   signPlane(g,'TRAPICHE',2.2,0.5,170.2,2.3,z,-Math.PI/2,'#6b4a2a','#fff');v6boxes([[0.1,2.4,0.1,170.2,1.2,z-1],[0.1,2.4,0.1,170.2,1.2,z+1]],MAT.post,g,false);
   const _bf=boundFor;boundFor=function(x,zz){const b=_bf(x,zz);if(b&&regionOf(x,zz)==='porto'&&Math.abs(zz-z)<0.95&&x>166)return Object.assign({},b,{maxX:181.6});return b;};}
