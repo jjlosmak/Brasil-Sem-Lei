@@ -782,3 +782,33 @@ Pedido do diretor: a linha do GPS ficava atrás do carro, a rota não pensava pa
   - o teste do VaiJá é de sorteio: rodado isolado, falhou e passou tanto na main quanto nesta branch;
   - cinemática: 8/8, sem erros de página.
 - **Limites:** o cálculo pela direção do carro usa os cruzamentos da malha de Porto Dourado. Na Vila e no Sertão, as rotas continuam simples (rua principal). Os emojis dos alfinetes dependem da fonte do sistema (no Windows saem coloridos).
+
+## Cutscenes travando: câmera de diálogo mais leve — 01/12/2026 (Claude, branch ai/claude/historia-de-volta; js/dialogcam.js)
+Relato do diretor: as cutscenes travam, mais ainda no PC de casa.
+- **Diagnóstico:** perfil do Chrome (CPU) numa cena do capítulo 1 (Casa da vó, 420 quadros).
+  - Antes: 43 de 420 quadros acima de 33 ms (p95 60 ms, pico 138–179 ms). Os desenhos eram poucos (~160 chamadas, ≤18 mil triângulos), então o problema era código, não placa de vídeo.
+  - Causa 1, a câmera de diálogo (~1,9 s dos 4,5 s medidos). A cada 0,3 s e a cada fala ela refazia tudo:
+    - `scene.updateMatrixWorld(true)` na cena inteira;
+    - uma varredura da cena para listar obstáculos;
+    - até 48 enquadramentos candidatos, cada um com vários raios;
+    - cada raio percorria TODAS as instâncias de postes, árvores e prédios em lote.
+  - Efeito colateral: a câmera "pulava" a cada 0,3 s quando os atores se mexiam (sentar, levantar, abraço, estágio).
+  - Causa 2, `resolveCar` (~1,2 s): cada carro do trânsito é testado contra todos os colisores da cidade, a cada quadro. É custo do jogo em geral (não só de cena) e **não foi alterado aqui**.
+- **Correção (só `js/dialogcam.js`):**
+  - os obstáculos instanciados viram pequenas malhas-proxy, só das instâncias perto da conversa, uma vez por busca;
+  - a busca de candidatos para no primeiro que já é o melhor possível (lado atual, tipo pedido, sem elevação e todos os alvos visíveis);
+  - a busca completa só roda no corte de plano. A cada 0,3 s só se valida o enquadramento atual (poucos raios), e só refaz a busca se ele ficou bloqueado;
+  - entre os cortes, a câmera recalcula o mesmo plano com as posições de agora e suaviza o movimento. No corte, e quando o plano precisa mudar por bloqueio, o corte é seco, sem deslizar através de obstáculo.
+- **Resultado (mesma cena, mesma máquina):**
+  - quadros acima de 33 ms: 43 → 3 (os 3 são o início da cena e uma troca de plano);
+  - p95: 60 → 16 ms;
+  - custo da câmera: 1860 ms → ~200 ms nos 420 quadros;
+  - cada busca de enquadramento: 20–60 ms → 6–10 ms.
+- **Testes:**
+  - cinemáticas 8/8;
+  - suíte completa 264, 266 e 267 ok. As falhas são as já conhecidas, mais testes sensíveis ao trânsito sorteado. Duas falhas de cruzamento apareceram numa rodada e não se repetiram nas duas seguintes nem isoladas;
+  - capturas conferidas: rostos enquadrados e o abraço com cabeças de lado.
+- **Pendências:**
+  - `resolveCar` precisa de um índice espacial dos colisores (grade). Não fiz porque `colliders` é alterado por muitos módulos em tempo de jogo, e isso exige combinar com quem mantém o trânsito;
+  - o primeiro quadro de cada cena (montar atores e estágio) ainda leva ~200 ms; dá para esconder atrás do fade.
+- **Limite:** medi no Chrome sem GPU real (render por software), então os milissegundos absolutos mudam no PC dele. O ganho é de código e deve valer em qualquer máquina.

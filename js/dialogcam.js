@@ -5,10 +5,18 @@
 const DCAM={key:'',t:0,side:1,pos:new THREE.Vector3(),look:new THREE.Vector3(),fov:50,ray:new THREE.Raycaster(),v:new THREE.Vector3(),w:new THREE.Vector3()};
 function dcamHead(e,h){return new THREE.Vector3(e.pos.x,(e.pos.y||0)+h,e.pos.z);}
 let DCAM_OCC=[];
+// Malhas instanciadas (postes, árvores, prédios em lote) têm milhares de instâncias, e o raio do Three percorre TODAS a cada teste.
+// Aqui, uma vez por busca, só as instâncias perto da conversa viram pequenas malhas-proxy (com a mesma geometria e material) para os raios.
+const DCAM_IM=new THREE.Matrix4(),DCAM_IW=new THREE.Matrix4(),DCAM_IC=new THREE.Vector3();
+function dcamNearInstances(o,mx,mz){const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const bs=g.boundingSphere;if(!bs||!o.instanceMatrix)return;
+  o.updateWorldMatrix(true,false);const W=o.matrixWorld,arr=o.instanceMatrix.array,n=o.count;
+  for(let i=0;i<n;i++){DCAM_IM.fromArray(arr,i*16);DCAM_IW.multiplyMatrices(W,DCAM_IM);DCAM_IC.copy(bs.center).applyMatrix4(DCAM_IW);
+    const r=bs.radius*DCAM_IW.getMaxScaleOnAxis();if(r>400)continue;
+    if(Math.hypot(DCAM_IC.x-mx,DCAM_IC.z-mz)-r<16){const p=new THREE.Mesh(g,o.material);p.matrixAutoUpdate=false;p.matrixWorld.copy(DCAM_IW);p.isInstancedMesh=true;DCAM_OCC.push(p);}}}
 function dcamGather(a,b){// tudo que é visível e está perto da conversa (paredes, postes, colunas, carros, outras pessoas), menos os dois atores
   DCAM_OCC=[];const mx=a.pos.x,mz=a.pos.z,skip=new Set();[a,b].forEach(e=>{if(e&&e.group)e.group.traverse(o=>skip.add(o));});
   if(typeof busRiderModel!=='undefined'&&busRiderModel&&busRiderModel.group)busRiderModel.group.traverse(o=>skip.add(o));
-  const c=DCAM.w;scene.traverseVisible(o=>{if(!(o.isMesh)||skip.has(o))return;const g=o.geometry;if(!g)return;if(o.isInstancedMesh){DCAM_OCC.push(o);return;}const m=o.material;if(m&&(Array.isArray(m)?false:(m.transparent&&m.opacity<0.6)))return;
+  const c=DCAM.w;scene.traverseVisible(o=>{if(!(o.isMesh)||skip.has(o))return;const g=o.geometry;if(!g)return;if(o.isInstancedMesh){dcamNearInstances(o,mx,mz);return;}const m=o.material;if(m&&(Array.isArray(m)?false:(m.transparent&&m.opacity<0.6)))return;
     if(!g.boundingSphere)g.computeBoundingSphere();const bs=g.boundingSphere;if(!bs)return;c.copy(bs.center).applyMatrix4(o.matrixWorld);const sc=o.matrixWorld.getMaxScaleOnAxis(),r=bs.radius*sc;
     if(r>400)return;// céu, chão inteiro, mar
     if(Math.hypot(c.x-mx,c.z-mz)-r<14)DCAM_OCC.push(o);});}
@@ -95,41 +103,55 @@ function cineFramed(e,sh,full){
     if(!Number.isFinite(p.x)||Math.abs(p.x)>0.88||Math.abs(p.y)>0.72||p.z< -1||p.z>1)return false;
   }return true;
 }
+// Um enquadramento é descrito por {type,side,k,up}; cineShotFor monta o plano atual a partir dele (acompanha os atores se mexerem).
+function cineShotFor(c,fc,a,b){
+  const sh=dcamShot(c.type,fc,a,b,c.side,c.k);
+  if(b&&c.type==='wide')sh.look.y=(a.pos.y+b.pos.y)/2+1.05;
+  if(c.k<1)sh.fov=Math.min(55,sh.fov+5);
+  if(c.up)sh.pos.y+=0.65;
+  return sh;
+}
 function cineCandidates(fc,a,b,kind,actors){
   const S=kind==='react'?(fc.le||a):(fc.se||a);
   const focus=b?(kind==='wide'?[a,b]:[S,b===S?a:b]):[a];
-  const shots=[];
-  for(const side of [DCAM.side,-DCAM.side])for(const k of [1,1.2,0.85,1.45]){
-    for(const type of [...new Set([kind,'wide','close'])]){
-      if(!b&&type==='wide')continue;
-      const sh=dcamShot(type,fc,a,b,side,k);
-      if(b&&type==='wide')sh.look.y=(a.pos.y+b.pos.y)/2+1.05;
-      if(k<1)sh.fov=Math.min(55,sh.fov+5);
-      shots.push({sh,type,side});
-      const elevated={pos:sh.pos.clone().add(new THREE.Vector3(0,0.65,0)),look:sh.look.clone(),fov:sh.fov};
-      shots.push({sh:elevated,type,side});
-    }
-  }
+  const types=[...new Set([kind,'wide','close'])].filter(t=>b||t!=='wide');
   let best=null;
-  for(const c of shots){const sh=c.sh;
+  // Ordem de preferência: lado atual, depois o outro; distância 1 primeiro; o tipo pedido primeiro; sem elevação antes de elevado.
+  // Quem já enxerga todos os alvos, no lado atual e com o tipo pedido, só pode ser superado por uma diferença mínima de lente: para aí.
+  for(const side of [DCAM.side,-DCAM.side])for(const k of [1,1.2,0.85,1.45])for(const type of types)for(const up of [false,true]){
+    const c={type,side,k,up},sh=cineShotFor(c,fc,a,b);
     if(!dcamFits(sh)||sh.pos.distanceTo(sh.look)<1.15)continue;
-    const seen=focus.filter(e=>cineVisible(e,sh.pos,actors)&&cineFramed(e,sh,c.type==='wide'));
+    const seen=focus.filter(e=>cineVisible(e,sh.pos,actors)&&cineFramed(e,sh,type==='wide'));
     if(!seen.includes(focus[0]))continue;
-    const score=seen.length*20+(c.side===DCAM.side?5:0)+(c.type===kind?3:0)-Math.abs(sh.fov-42)*0.025;
-    if(!best||score>best.score)best={...c,score};
-  }return best;
+    const score=seen.length*20+(side===DCAM.side?5:0)+(type===kind?3:0)-Math.abs(sh.fov-42)*0.025;
+    if(!best||score>best.score)best={...c,sh,score};
+    if(seen.length===focus.length&&side===DCAM.side&&type===kind&&!up&&k===1)break;
+  }
+  return best;
 }
 function dialogCamera(dt){
   const {fc,a,b}=dcamPair(),kind=fc.shot||'ots',actors=[...new Set([a,...dlgEnts()])].filter(e=>e&&e.group&&e.group.visible);
-  if(DCAM.dlg!==dlg){DCAM.dlg=dlg;DCAM.key='';DCAM.safe=null;DCAM.side=1;DCAM.refresh=0;}
-  DCAM.refresh=(DCAM.refresh||0)+dt;
+  if(DCAM.dlg!==dlg){DCAM.dlg=dlg;DCAM.cutKey='';DCAM.key='';DCAM.safe=null;DCAM.desc=null;DCAM.side=1;DCAM.refresh=0;DCAM.gatherAge=0;}
+  DCAM.refresh=(DCAM.refresh||0)+dt;DCAM.gatherAge=(DCAM.gatherAge||0)+dt;
   const key=dlg.i+'|'+kind;
-  if(key!==DCAM.key||DCAM.refresh>=0.3){
-    scene.updateMatrixWorld(true);dcamGather(a,b);
+  const solve=cut=>{// busca completa (cara): só no corte de plano ou quando o enquadramento atual deixou de servir
+    scene.updateMatrixWorld(true);dcamGather(a,b);DCAM.gatherAge=0;
     if(!DCAM.key&&b)DCAM.side=dcamPickSide(a,b);
     const best=cineCandidates(fc,a,b,kind,actors);
-    if(best){DCAM.safe=best.sh;DCAM.side=best.side;DCAM.safeKey=key;}
-    DCAM.key=key;DCAM.refresh=0;
+    if(best){DCAM.desc=best;DCAM.safe=best.sh;DCAM.side=best.side;DCAM.safeKey=key;}
+    DCAM.key=key;DCAM.refresh=0;if(!cut)DCAM.cutKey='';};// re-solve por bloqueio: corte seco, nunca desliza através de obstáculo
+  if(key!==DCAM.key)solve(true);
+  else if(DCAM.refresh>=0.3){// validação barata do plano atual (alguns raios); a lista de obstáculos só é refeita de tempos em tempos
+    DCAM.refresh=0;
+    if(DCAM.desc){const tgt=cineShotFor(DCAM.desc,fc,a,b),S=kind==='react'?(fc.le||a):(fc.se||a),f0=b?(kind==='wide'?a:S):a;
+      if(DCAM.gatherAge>1.2){scene.updateMatrixWorld(true);dcamGather(a,b);DCAM.gatherAge=0;}
+      if(!dcamFits(tgt)||!cineVisible(f0,tgt.pos,actors))solve(false);}
+    else solve(false);}
+  // enquadramento atual: o mesmo plano escolhido, recalculado com as posições de agora e suavizado (a câmera acompanha quem anda, sem pular)
+  if(DCAM.desc&&DCAM.safeKey===key){
+    const tgt=cineShotFor(DCAM.desc,fc,a,b);
+    if(DCAM.cutKey!==key){DCAM.cutKey=key;DCAM.safe=tgt;}// corte seco: vai direto
+    else{const k=1-Math.exp(-dt*9),cur=DCAM.safe;cur.pos.lerp(tgt.pos,k);cur.look.lerp(tgt.look,k);cur.fov+=(tgt.fov-cur.fov)*k;}
   }
   // Corte seco entre planos: evita atravessar atores/paredes durante uma órbita.
   let sh=DCAM.safe;
