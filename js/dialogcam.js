@@ -120,12 +120,12 @@ function cineRect(c,e,hw,y0,y1){let x0=9,x1=-9,ya=9,yb=-9;const by=e.pos.y||0;
   return{x0:x0*c.aspect,x1:x1*c.aspect,y0:ya,y1:yb};}
 function cineQuality(S,sh,actors){// {occ: fração da cabeça de S coberta por quem está mais perto, fore: maior área de primeiro plano, face: S de frente para a câmera (-1..1)}
   const c=cineProj(sh),Rs=cineRect(c,S,0.26,1.32,1.82),aS=Math.max(1e-6,(Rs.x1-Rs.x0)*(Rs.y1-Rs.y0)),dS=sh.pos.distanceTo(CINE_V.set(S.pos.x,(S.pos.y||0)+1.55,S.pos.z));
-  let occ=0,fore=0;
-  for(const O of actors){if(O===S||!O||!O.group||!O.group.visible)continue;const dO=sh.pos.distanceTo(CINE_V.set(O.pos.x,(O.pos.y||0)+1.5,O.pos.z));if(dO>=dS-0.2)continue;
+  let occ=0,fore=0,near=9;
+  for(const O of actors){if(O===S||!O||!O.group||!O.group.visible)continue;near=Math.min(near,Math.hypot(sh.pos.x-O.pos.x,sh.pos.z-O.pos.z));const dO=sh.pos.distanceTo(CINE_V.set(O.pos.x,(O.pos.y||0)+1.5,O.pos.z));if(dO>=dS-0.2)continue;
     const Ro=cineRect(c,O,0.3,0.7,1.84),w=Math.max(0,Math.min(Rs.x1,Ro.x1)-Math.max(Rs.x0,Ro.x0)),h=Math.max(0,Math.min(Rs.y1,Ro.y1)-Math.max(Rs.y0,Ro.y0));
     occ=Math.max(occ,w*h/aS);fore=Math.max(fore,(Ro.x1-Ro.x0)*(Ro.y1-Ro.y0)/(4*c.aspect));}
-  const ry=S.faceOverride!=null?S.faceOverride:S.group.rotation.y,vx=sh.pos.x-S.pos.x,vz=sh.pos.z-S.pos.z,vl=Math.hypot(vx,vz)||1;
-  return{occ,fore,face:(-Math.sin(ry)*vx-Math.cos(ry)*vz)/vl};}
+  const ry=S.group.rotation.y,vx=sh.pos.x-S.pos.x,vz=sh.pos.z-S.pos.z,vl=Math.hypot(vx,vz)||1;// para onde o corpo está virado de verdade (sentado, o giro é limitado)
+  return{occ,fore,near,face:(-Math.sin(ry)*vx-Math.cos(ry)*vz)/vl};}
 function cineCandidates(fc,a,b,kind,actors){
   const S=kind==='react'?(fc.le||a):(fc.se||a);
   const focus=b?(kind==='wide'?[a,b]:[S,b===S?a:b]):[a];
@@ -138,16 +138,16 @@ function cineCandidates(fc,a,b,kind,actors){
     const c={type,side,k,up},sh=cineShotFor(c,fc,a,b);
     if(sh.pos.distanceTo(sh.look)<1.15)continue;
     const q=cineQuality(focus[0],sh,actors);
-    if(q.occ>0.14||(type!=='wide'&&q.face<0.05)){ruins.push({c,sh,q});continue;}// cabeça de quem fala coberta ou rosto de costas: só se não houver nada melhor
+    if(q.occ>0.14||q.near<0.9||q.fore>0.45||(type!=='wide'&&q.face<0.05)){ruins.push({c,sh,q});continue;}// cabeça de quem fala coberta ou rosto de costas: só se não houver nada melhor
     if(!dcamFits(sh))continue;
     const seen=focus.filter(e=>cineVisible(e,sh.pos,actors)&&cineFramed(e,sh,type==='wide'));
     if(!seen.includes(focus[0]))continue;
-    const score=seen.length*20+(side===DCAM.side?5:0)+(base(type)===kind?3:0)-Math.abs(sh.fov-42)*0.025-q.occ*40-Math.max(0,q.fore-0.14)*40+q.face*3;
+    const score=seen.length*20+(side===DCAM.side?5:0)+(base(type)===kind?3:0)-Math.abs(sh.fov-42)*0.025-q.occ*40-Math.max(0,q.fore-0.24)*60+q.face*3;
     if(!best||score>best.score)best={...c,sh,score};
     if(seen.length===focus.length&&side===DCAM.side&&base(type)===kind&&!up&&k===1&&q.occ<0.04&&q.fore<0.2)break;
   }
   if(!best){// nenhum plano limpo: o menos pior (menos cobertura primeiro), ainda respeitando parede e visão
-    ruins.sort((x,y)=>(x.q.occ-x.q.face*0.1)-(y.q.occ-y.q.face*0.1));
+    ruins.sort((x,y)=>(x.q.occ+Math.max(0,x.q.fore-0.3)+(x.q.near<0.9?1:0)-x.q.face*0.1)-(y.q.occ+Math.max(0,y.q.fore-0.3)+(y.q.near<0.9?1:0)-y.q.face*0.1));
     for(const r of ruins.slice(0,8)){if(!dcamFits(r.sh))continue;if(!cineVisible(focus[0],r.sh.pos,actors)||!cineFramed(focus[0],r.sh,r.c.type==='wide'))continue;best={...r.c,sh:r.sh,score:0};break;}
   }
   return best;

@@ -43,7 +43,7 @@ const MDEFS=[
     ['gabriel','…Lucas?','surprise',{shot:'close'}],['lucas','Cresceu, foi? Tá maior que eu, rapaz.','joy',{shot:'close'}],
     ['gabriel','Tu nem avisou, mah!','joy',{stand:'gabriel'}],['lucas','Vem cá, Biel.','affection',{hug:'gabriel',shot:'wide'}],
     ['gabriel','A vó tá na cozinha. Vai devagar, que ela é cardíaca.','calm',{reaction:'amused'}]],{tp:{room:'marta_house',x:-2.2,z:-0.6,face:Math.PI*0.85}}),
-  SC([Object.assign(RA('marta','marta_house',3.25,-1.35,Math.PI/2),{sit:{x:2.7,z:-2,face:Math.PI/2}}),RA('gabriel','marta_house',0.6,0.9,Math.PI)],[
+  SC([Object.assign(RA('marta','marta_house',3.25,-1.35,Math.PI/2),{sit:{x:2.7,z:-2,face:Math.PI*0.8}}),RA('gabriel','marta_house',0.6,0.9,Math.PI)],[
     ['marta','Oxe… Lucas?! Tu não vinha só no fim do mês?','surprise',{voz:'m02/marta_01',shot:'close'}],
     ['lucas','Vim antes, vó. Tava com saudade da senhora.','joy',{voz:'m02/marta_02',shot:'close'}],
     ['marta','Deixa eu olhar pra tu…','joy',{voz:'m02/marta_03',stand:'marta',shot:'wide'}],

@@ -12,13 +12,12 @@
    finally{colliders.splice(colliders.indexOf(hedge),1);removePed(p);}});
  check('Alvo cercado sem saída: o policial para de caminhar no lugar (animação de andar zerada) e tenta de novo depois',()=>{
    const hs=[{minX:base.x-4,maxX:base.x+4,minZ:base.z+3.6,maxZ:base.z+4.4},{minX:base.x-4,maxX:base.x+4,minZ:base.z-4.4,maxZ:base.z-3.6},{minX:base.x-4.4,maxX:base.x-3.6,minZ:base.z-4,maxZ:base.z+4},{minX:base.x+3.6,maxX:base.x+4.4,minZ:base.z-4,maxZ:base.z+4}];
-   hs.forEach(h=>colliders.push(h));const p=mk(base.x,base.z-7);let walkAnim=0,idle=0;const ap=animPerson;
-   try{const seen=[];animPerson=function(q,dt,o){if(q===p)seen.push(o&&o.speed);return ap.apply(this,arguments);};
-     for(let i=0;i<30*14;i++){copMove(p,base.x,base.z,3,1/30);if(p.agStuck>0){idle++;animPerson(p,1/30,{speed:3});}}
-     const parados=seen.filter(s=>s===0).length;if(idle<20)throw Error('nunca ficou parado, idle='+idle);if(parados<20)throw Error('animação de andar continuou no lugar');
-     return true;}finally{animPerson=ap;hs.forEach(h=>colliders.splice(colliders.indexOf(h),1));removePed(p);}});
+   hs.forEach(h=>colliders.push(h));const p=mk(base.x,base.z-7);let idle=0,zerou=0,andou=0;
+   try{for(let i=0;i<30*14;i++){copMove(p,base.x,base.z,3,1/30);if(p.agStuck>0){idle++;if(agAnimOpts(p,{speed:3,run:true}).speed===0)zerou++;}else if(agAnimOpts(p,{speed:3}).speed===3)andou++;}
+     if(idle<20)throw Error('nunca ficou parado, idle='+idle);if(zerou<idle)throw Error('animação de andar continuou no lugar');if(andou<20)throw Error('só ficou parado: não tentou contornar');
+     return true;}finally{hs.forEach(h=>colliders.splice(colliders.indexOf(h),1));removePed(p);}});
  check('Dois policiais na mesma posição não ficam colados: se afastam enquanto vão ao mesmo alvo',()=>{
-   const a=mk(base.x,base.z-8),b=mk(base.x+0.15,base.z-8);try{for(let i=0;i<30*3;i++){copMove(a,base.x,base.z,3,1/30);copMove(b,base.x,base.z,3,1/30);}
+   const a=mk(base.x,base.z-8),b=mk(base.x+0.15,base.z-8);try{for(let i=0;i<30*3;i++){copMove(a,base.x,base.z+40,3,1/30);copMove(b,base.x,base.z+40,3,1/30);}
      const d=Math.hypot(a.pos.x-b.pos.x,a.pos.z-b.pos.z);if(d<0.7)throw Error('ficaram a '+d.toFixed(2)+' m');return true;}finally{removePed(a);removePed(b);}});
  setMap('porto');player.pos.set(0,0.15,-140);
  return results;

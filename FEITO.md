@@ -847,3 +847,33 @@ Pedido do diretor: implementar os áudios que ele gravou (ElevenLabs) das 5 prim
   - **Não ouvi os áudios.** O casamento com o roteiro e a qualidade dos cortes foram checados por transcrição, não de ouvido. Vale o diretor escutar a abertura inteira;
   - como a narração da chegada agora espera a voz, o ônibus anda mais devagar no primeiro plano;
   - a interpretação (emoção) de cada fala é a do ElevenLabs; o roteiro não foi reescrito para ela.
+
+## Cenas sem personagem colado ou tapado, policiais que contornam obstáculo e trânsito sem impasse — 01/12/2026 (Claude, branch ai/claude/cenas-espacamento)
+Pedido do diretor: personagens "colados demais ou andando" nas cutscenes e nos policiais a pé (5 imagens); engarrafamento ("escarrafamento") nos cruzamentos (3 imagens); tirar o som do semáforo. Equipes de cinematografia, animação, arte, IA de NPC e trânsito aplicadas em sequência (o catálogo de skills é de instruções, não de agentes independentes).
+- **Auditoria das cenas** (`audit.cjs` fora do repositório, 42 missões, 191 falas, após 10 quadros de cada fala):
+  - antes: cabeça de quem fala coberta por outro personagem em 20; rosto virado de costas em 21; personagens a menos de 1,2 m em 25; personagem ocupando mais de 45% do quadro em 38;
+  - depois: **0 / 10 / 0 / 6**. As 10 sobras são perfis levemente laterais (0,12–0,14 no critério, câmera longe) e a Vó Marta sentada (de costas −0,92 para quase de perfil −0,22).
+- **Câmera de diálogo** (`js/dialogcam.js`):
+  - cada plano candidato é medido em projeção na tela: sobreposição da cabeça de quem fala, primeiro plano e rosto de frente (pelo giro real do corpo, não o desejado);
+  - planos com cabeça coberta, rosto de costas, ator a menos de 0,9 m da lente ou primeiro plano acima de 45% só entram se não houver nada melhor;
+  - dois planos novos: `ots2` (ombro mais afastado e câmera mais atrás) e `close2` (3/4 mais aberto);
+  - antes de testar raios (caro), descarta o que já é ruim por projeção.
+- **Distância de conversa** (`js/cenas.js`, `cenaSpacing`): o Lucas fica a ~1,8 m de quem fala com ele e os demais a ~1,4 m de todos, em ponto livre de colisor. Quem sai do lugar é o Lucas ou o figurante, nunca quem está sentado. O abraço aproxima depois, na hora certa. O assento da Vó Marta virou um pouco em direção à sala.
+- **Policiais a pé** (`js/agentes.js`):
+  - causa: na perseguição a pé o policial ia em linha reta e só se empurrava para fora do obstáculo, caminhando no lugar contra a cerca viva, e não se afastava do colega;
+  - agora ele contorna (anda de lado até a frente ficar livre), mantém ~1 m dos outros e, sem caminho, para de andar no lugar e tenta de novo depois de ~1,8 s;
+  - `tests/agentes.scenarios.js`: cerca viva larga contornada, cercado sem saída (animação de andar zerada) e dois na mesma posição se afastando.
+- **Trânsito** (`js/transito2.js`):
+  - teste de estresse (`traf.cjs`, 4 min simulados de Porto Dourado, 3 sorteios): 14, 15 e 16 carros parados mais de 30 s, quase todos em cruzamentos;
+  - caso típico: ônibus de 12 m na curva e um carro ao lado, cada um esperando o outro (folga −0,3 m);
+  - agora quem fica parado dentro do cruzamento por mais de 4 s engatinha para fora (1,9 m/s), só se a carroceria couber (mesma checagem física do trânsito). Quem continua preso mais de 25 s fora da vista é reposicionado numa rua livre longe da câmera. O sinal vermelho continua valendo na linha de retenção;
+  - depois: **3, 2 e 5** presos; carros parados dentro de cruzamento: 2, 1 e 0 antes, **0** depois. Os que sobram são a fila da entrada do morro (regra de pista única, de propósito).
+- **Não reproduzido:**
+  - viaturas sobrepostas na imagem 7: nem com procurado nível 2 no teste de estresse (0 sobreposições), então não mexi;
+  - a faixa amarela e preta da imagem 8 é lombada pintada (carro desacelera antes), não barreira.
+- **Som do semáforo:** nada no código toca som ligado ao semáforo (um teste de 10 s num cruzamento registrou 0 bipes e 0 ruídos), então **não alterei nada**; falta saber qual som é.
+- **Testes:** cinemáticas 8/8; suíte completa 273 ok. Falham as já conhecidas e, nesta rodada da suíte, os dois testes do Ônibus 230. Isolados, eles passaram 3 de 3 nesta branch; na main, um deles falhou 1 de 3 (instabilidade que já existia, sensível ao trânsito sorteado).
+- **Limites:**
+  - o teste de estresse e a auditoria são do Chrome sem GPU, medem lógica e projeção (não mostram o quadro final);
+  - a escolha de câmera é por regra de enquadramento; o diretor deve rever as cenas no jogo;
+  - o reposicionamento de carro preso só vale para carros de trânsito comuns (não ônibus, polícia nem aplicativo).
