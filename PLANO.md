@@ -356,3 +356,20 @@ As 12 falhas do PR ocorreram também na `main`. Quatro são de tiro/polícia, se
 ### Encerramento do piloto e publicação
 
 Com autorização do diretor, o PR #15 foi integrado à `main` no commit `e4a6d69353110c0a7616dfc0d93558ce1741be57`. O Marco 3 está encerrado no escopo do ensaio piloto. Os resultados, as 12 falhas também observadas na `main` anterior e os limites descritos acima permanecem válidos. A circulação coletiva não foi ativada no jogo completo. O próximo marco começa em branch isolada, por um cruzamento piloto; a implementação não foi iniciada nesta sessão.
+
+## Sistema universal de trânsito — Marco 4, cruzamento piloto
+
+Base `main` `5193404`, branch `ai/codex/transito-marco-4`. O piloto é a junção da Rua das Oficinas com a Travessa do Mercado. A solução experimental reutiliza `LaneNetwork` para localizar as conexões, `LaneDriving` para frear e a função `lightState` do jogo para ler o sinal por eixo. Quando não há sinal, a via preferencial é configurada pela estrada de entrada. Antes da linha de retenção, o controlador impede a entrada se a saída estiver ocupada ou se outra passagem tiver a reserva da junção. A reserva é liberada quando a traseira do carro sai da conexão ou se o veículo deixa de ser elegível. A física move os carros; o teste remove somente o obstáculo temporário.
+
+`npm run test:lane-junction` passou localmente no Chromium headless com semente `20261201`. Os cenários foram ampliados de um para dois e quatro NPCs:
+
+| Cenário | NPCs | Duração simulada | Cruzaram e saíram | Sobreposição | Quadros fora da pista | Maior desvio lateral | Maior avanço durante retenção |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Vermelho por 17 s, depois verde | 1 | 58 s | 1/1 | 0 | 0 | 0,38 m | 0,013 m |
+| Saída bloqueada por 15 s | 1 | 54 s | 1/1 | 0 | 0 | 0,38 m | 0,012 m |
+| Preferência sem sinal | 2 | 48 s | 2/2, preferencial primeiro | 0 | 0 | 0,38 m | 0 m |
+| Dois fluxos alternados | 4 | 65 s | 4/4 | 0 | 0 | 0,39 m | 0 m |
+
+As restrições por sinal, saída ocupada, preferência e reserva foram observadas no relatório `tests/artifacts/lane-junction.json` gerado pelo teste. Os valores de retenção representam quadros em que a regra limitou a velocidade, não tempo de espera contínuo. A regressão específica `npm run test:lane-driving` passou, preservando o ensaio dos Marcos 2 e 3, inclusive os comandos do jogador; a suíte geral de 295 cenários não foi repetida por não haver alteração no tráfego normal.
+
+**Limites.** O ensaio cobre uma junção e carros leves em piso seco, com o controlador adicionado somente na página de teste. A luz usa a função real de estado do semáforo, mas o piloto ainda não foi integrado à circulação normal, aos sinais visuais de um cruzamento específico nem a fluxos de pedestres. Faltam testes com mais chegadas simultâneas, tipos de veículo e carga prolongada. Este é um checkpoint funcional para revisão; não integrar à `main` nem avançar ao Marco 5 sem revisão.

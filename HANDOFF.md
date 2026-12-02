@@ -2,6 +2,14 @@
 
 Tarefa/issue; responsável; SHA base; branch; arquivos reservados; objetivo e critérios de aceite; decisões e alternativas; mudanças; testes executados e pendentes; evidências; riscos e conflitos; commit/PR; status de main; próximos passos. Nunca invente resultados. Consulte o estado remoto antes de retomar.
 
+## Codex em 01/12/2026 — Marco 4, cruzamento piloto experimental
+
+Base `main` `5193404`, branch `ai/codex/transito-marco-4`. Foram alterados apenas `js/lane-driving.js`, o novo `js/lane-junction.js`, `tests/lane-junction.cjs`, o seletor e script do teste, e estes documentos. A Travessa do Mercado com a Rua das Oficinas foi escolhida como único cruzamento piloto. `LaneJunction` usa as conexões da rede de faixas, a função existente `lightState` por eixo, preferência configurável quando não há sinal, espaço na faixa de saída e reserva única da junção. O controlador de faixa aplica a velocidade de retenção antes da conexão. Não há reposicionamento de veículos durante o ensaio nem ativação desse controle no tráfego normal.
+
+`npm run test:lane-junction` passou no Chromium headless com a semente `20261201`: um carro aguardou 17 s simulados no vermelho e saiu após abertura; outro aguardou 15 s com a faixa de saída ocupada e saiu após a remoção do obstáculo; dois carros respeitaram a via preferencial; quatro carros em dois fluxos alternados cruzaram e saíram. Houve zero sobreposições de carrocerias e zero quadros fora da pista em todos os cenários. O maior desvio lateral foi 0,39 m e a maior passagem além da linha de retenção durante bloqueio foi 0,013 m. A regressão `npm run test:lane-driving` também passou, incluindo as filas do Marco 3 e a independência do controle manual. Métricas detalhadas e limites estão no [plano](PLANO.md).
+
+Checkpoint funcional do **piloto isolado**. Ainda faltam integração explícita com semáforos e fluxos do jogo completo, mais cruzamentos, volumes e tipos de veículo, cruzamentos com pedestres, carga prolongada e validação de recuperação quando o veículo muda de modo dentro da junção. A suíte geral do Marco 3 já registrou 12 falhas preexistentes também observadas na `main`; não foi repetida nesta etapa. Não integrar à `main` sem revisão e não iniciar o Marco 5.
+
 ## Codex em 01/12/2026 — ponto de partida do Marco 4
 
 Branch isolada `ai/codex/transito-marco-4`, criada da `main` `51934041c550fa1d6b20ddef27c2b7e5e9eef15c`. O PR #15 integrou o Marco 3 em `e4a6d69`; o commit seguinte da `main` registrou seu encerramento no escopo piloto. Não há implementação do Marco 4 nesta sessão, nem arquivos de código reservados.
