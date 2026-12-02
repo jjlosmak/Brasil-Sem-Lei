@@ -2,6 +2,14 @@
 
 Tarefa/issue; responsável; SHA base; branch; arquivos reservados; objetivo e critérios de aceite; decisões e alternativas; mudanças; testes executados e pendentes; evidências; riscos e conflitos; commit/PR; status de main; próximos passos. Nunca invente resultados. Consulte o estado remoto antes de retomar.
 
+## Codex em 02/12/2026 — Marco 4 encerrado no escopo piloto
+
+O diretor autorizou a integração do PR #16 após revisão documental do checkpoint `3af21ba`. Antes do merge, o SHA revisado permaneceu inalterado, a `main` estava em `5193404` e o PR estava sem conflitos. O PR foi integrado à `main` pelo commit `c37528c0e4dcb60c509ad9af17a4f5ceaec8e7f7`, confirmado no remoto. O Marco 4 está encerrado **no escopo experimental**: duas junções da rede piloto, sem ativação da gestão de cruzamentos na circulação normal.
+
+Evidência preservada: 6/6 e 10/10 NPCs atravessaram e saíram; na simulação de 600 s e 30 ciclos, 30/30 veículos admitidos atravessaram e concluíram (15 oeste, 8 sul, 7 norte). Espera máxima para atravessar: 51,98 s; zero sobreposições de carrocerias, invasões de calçada e veículos pendentes. Conversões, preferências opostas, saída bloqueada temporariamente e liberação da reserva após mudança de estado foram validadas. `npm run test:lane-driving` passou, inclusive a independência dos controles manuais. Na regressão geral, **282/295** cenários passaram, com 13 falhas e zero erros de página. As 13 falhas coincidem com uma linha de base anterior documentada; **não houve nova execução comparativa na `main` atual**. Permanecem limitações de carros leves, piso seco, associação apenas experimental aos semáforos e ausência de validação com pedestres e no jogo completo. Consulte o [plano](PLANO.md) e o registro do PR #16 abaixo.
+
+Próximo passo: criar `ai/codex/transito-marco-5` da `main` já atualizada e registrar o ponto de partida. Nenhuma implementação do Marco 5 nesta sessão.
+
 ## Codex em 01/12/2026 — Marco 4, ensaio ampliado do PR #16
 
 Branch `ai/codex/transito-marco-4`, base `main` `5193404`. O ensaio ampliado revelou bloqueio mútuo entre um carro fazendo a conversão e outro parado na linha de retenção; a linha foi afastada 3,5 m da entrada da conexão. A projeção inicial do controlador de faixa também passou a começar no ponto mais próximo do veículo, para que NPCs gerados em diferentes posições da faixa tenham estação correta. A junção agora verifica ocupação física da conexão mesmo após a liberação de uma reserva por mudança de estado. O código do trânsito normal continua sem ativar esses módulos experimentais.
