@@ -94,7 +94,11 @@ const LaneDriving = (() => {
     const { points, crossings } = route;
     planSpeeds(points);
     if (junctionControl) junctionControl.register(vehicle, crossings, points);
-    let index = 0;
+    let index = 0, nearest = Infinity;
+    for (let i = 0; i < points.length - 1; i++) {
+      const d = distance(vehicle.pos, points[i]);
+      if (d < nearest) { nearest = d; index = i; }
+    }
     const end = points.at(-1).station;
 
     return {
