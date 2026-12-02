@@ -32,6 +32,11 @@ const root=path.resolve(__dirname,'..'),artifacts=path.join(__dirname,'artifacts
    finally{await browser.close();server.close();}
    return;
  }
+ if(process.argv.includes('--lane-bus-stability')){
+   try{await require('./lane-bus-stability.cjs')(page,url,artifacts);}
+   finally{await browser.close();server.close();}
+   return;
+ }
  await page.addInitScript(()=>{window.requestAnimationFrame=()=>0;});
  page.on('pageerror',e=>{errors.push(e.message);console.log('ERROR',e.stack);});
  await page.route('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',route=>route.fulfill({path:require.resolve('three/build/three.min.js'),contentType:'text/javascript'}));
