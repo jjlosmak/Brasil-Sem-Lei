@@ -50,7 +50,7 @@ const LaneDriving = (() => {
     return { x: lerp(a.x, b.x, t), z: lerp(a.z, b.z, t), speed };
   }
 
-  function planSpeeds(points) {
+  function planSpeeds(points, brake = comfortableBrake) {
     const end = points.at(-1);
     const curveWindow = 1.8;
     for (const p of points) {
@@ -65,7 +65,7 @@ const LaneDriving = (() => {
     end.speed = 0;
     for (let i = points.length - 2; i >= 0; i--) {
       const a = points[i], b = points[i + 1];
-      a.speed = Math.min(a.speed, Math.sqrt(b.speed ** 2 + 2 * comfortableBrake * (b.station - a.station)));
+      a.speed = Math.min(a.speed, Math.sqrt(b.speed ** 2 + 2 * brake * (b.station - a.station)));
     }
   }
 
@@ -86,13 +86,16 @@ const LaneDriving = (() => {
     return { index: bestIndex, station };
   }
 
-  function create(vehicle, network, laneIds, cruiseSpeed = 7.6, traffic = false, junctionControl = null) {
+  function create(vehicle, network, laneIds, cruiseSpeed = 7.6, traffic = false, junctionControl = null,
+    serviceControl = null) {
     const canControl = () => vehicle !== player.car && vehicle.mode === 'route' && vehicle.driver && vehicle.ruaLocal && !vehicle.dead;
     if (!canControl()) return null;
-    const route = buildRoute(network, laneIds, cruiseSpeed);
+    const isBus = vehicle.type === 'bus';
+    const brake = isBus ? 1.35 : comfortableBrake;
+    const route = buildRoute(network, laneIds, isBus ? Math.min(3.5, cruiseSpeed) : cruiseSpeed);
     if (!route || route.points.length < 2) return null;
     const { points, crossings } = route;
-    planSpeeds(points);
+    planSpeeds(points, brake);
     if (junctionControl) junctionControl.register(vehicle, crossings, points);
     let index = 0, nearest = Infinity;
     for (let i = 0; i < points.length - 1; i++) {
@@ -122,12 +125,14 @@ const LaneDriving = (() => {
             gap = Math.min(gap, ahead - (vLen(vehicle) + vLen(other)) / 2);
           }
           const clearance = 4;
-          speed = Math.min(speed, Math.sqrt(2 * comfortableBrake * Math.max(0, gap - clearance)));
+          speed = Math.min(speed, Math.sqrt(2 * brake * Math.max(0, gap - clearance)));
         }
-        if (junctionControl) speed = Math.min(speed, junctionControl.speedLimit(vehicle, at.station, comfortableBrake));
+        if (junctionControl) speed = Math.min(speed, junctionControl.speedLimit(vehicle, at.station, brake));
+        if (serviceControl) speed = Math.min(speed, serviceControl.speedLimit(vehicle, at.station, dt, brake));
         const stopped = inStopZone && vehicle.speed === 0;
         // Em baixa velocidade, pedal solto deixa a física parar o carro sem engatar a ré.
-        const throttle = clamp((speed - vehicle.speed) * .42, vehicle.speed > .5 ? -.17 : 0, .24);
+        const throttle = clamp((speed - vehicle.speed) * .42, vehicle.speed > .5 ? -.17 : 0,
+          isBus ? .12 : .24);
         // A posição e o rumo saem da física comum, com esterçamento nas rodas.
         vehicle.routeHeading = undefined;
         driveCar(vehicle, throttle, stopped ? 0 : steer, false, dt);
