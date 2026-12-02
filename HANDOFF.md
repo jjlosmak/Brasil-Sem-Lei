@@ -2,6 +2,12 @@
 
 Tarefa/issue; responsável; SHA base; branch; arquivos reservados; objetivo e critérios de aceite; decisões e alternativas; mudanças; testes executados e pendentes; evidências; riscos e conflitos; commit/PR; status de main; próximos passos. Nunca invente resultados. Consulte o estado remoto antes de retomar.
 
+## Codex em 02/12/2026 — ponto de partida do Marco 5
+
+Branch isolada `ai/codex/transito-marco-5`, criada da `main` `ab8e4aebda4ffdbe6935579a936d2bb8536c8058`, após integração do PR #16 (`c37528c`) e registro oficial do encerramento do Marco 4 no escopo piloto. Nenhuma implementação do Marco 5 foi iniciada e nenhum arquivo de código está reservado nesta sessão.
+
+Para retomar, consultar este handoff e o `PLANO.md`, conferir a `main` remota e alterações de outras IAs, e definir o escopo do Marco 5 antes de editar. Linha de base preservada: ensaio piloto do Marco 4 com 6/6 e 10/10 NPCs, 30/30 veículos em 600 s, zero sobreposições e saídas da pista; `npm run test:lane-driving` passou. A regressão geral do PR teve 282/295 aprovações e 13 falhas coincidentes com uma linha de base anterior, **sem nova execução comparativa na `main` atual**. A gestão de cruzamentos ainda não foi ativada no tráfego normal; permanecem os limites documentados de carros leves, piso seco, sinais visuais específicos, pedestres e jogo completo. Aguardar retomada e orientação do diretor.
+
 ## Codex em 02/12/2026 — Marco 4 encerrado no escopo piloto
 
 O diretor autorizou a integração do PR #16 após revisão documental do checkpoint `3af21ba`. Antes do merge, o SHA revisado permaneceu inalterado, a `main` estava em `5193404` e o PR estava sem conflitos. O PR foi integrado à `main` pelo commit `c37528c0e4dcb60c509ad9af17a4f5ceaec8e7f7`, confirmado no remoto. O Marco 4 está encerrado **no escopo experimental**: duas junções da rede piloto, sem ativação da gestão de cruzamentos na circulação normal.
