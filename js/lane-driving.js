@@ -9,7 +9,7 @@ const LaneDriving = (() => {
   function buildRoute(network, laneIds, cruiseSpeed) {
     const lanes = laneIds.map(id => network.lanes.find(lane => lane.id === id && lane.allowed.includes('car')));
     if (!lanes.length || lanes.some(lane => !lane)) return null;
-    const points = [];
+    const points = [], crossings = [];
     function append(item, speedLimit) {
       for (const point of item.points) {
         const previous = points.at(-1), step = previous ? distance(previous, point) : 0;
@@ -26,10 +26,13 @@ const LaneDriving = (() => {
       const a = lanes[i - 1], b = lanes[i];
       const connection = network.connections.find(link => link.from === a.id && link.to === b.id && link.allowed.includes('car'));
       if (!connection) return null;
+      const entry = points.at(-1).station;
       append(connection, Math.min(limit(a), limit(b)));
+      crossings.push({ junction: connection.junction, from: a.id, to: b.id,
+        entry, exit: points.at(-1).station });
       append(b, limit(b));
     }
-    return points;
+    return { points, crossings };
   }
 
   function pointAt(points, station) {
@@ -83,17 +86,23 @@ const LaneDriving = (() => {
     return { index: bestIndex, station };
   }
 
-  function create(vehicle, network, laneIds, cruiseSpeed = 7.6, traffic = false) {
+  function create(vehicle, network, laneIds, cruiseSpeed = 7.6, traffic = false, junctionControl = null) {
     const canControl = () => vehicle !== player.car && vehicle.mode === 'route' && vehicle.driver && vehicle.ruaLocal && !vehicle.dead;
     if (!canControl()) return null;
-    const points = buildRoute(network, laneIds, cruiseSpeed);
-    if (!points || points.length < 2) return null;
+    const route = buildRoute(network, laneIds, cruiseSpeed);
+    if (!route || route.points.length < 2) return null;
+    const { points, crossings } = route;
     planSpeeds(points);
-    let index = 0;
+    if (junctionControl) junctionControl.register(vehicle, crossings, points);
+    let index = 0, nearest = Infinity;
+    for (let i = 0; i < points.length - 1; i++) {
+      const d = distance(vehicle.pos, points[i]);
+      if (d < nearest) { nearest = d; index = i; }
+    }
     const end = points.at(-1).station;
 
     return {
-      points,
+      points, crossings,
       step(dt) {
         if (!canControl()) return false;
         const at = project(points, vehicle.pos, index);
@@ -115,6 +124,7 @@ const LaneDriving = (() => {
           const clearance = 4;
           speed = Math.min(speed, Math.sqrt(2 * comfortableBrake * Math.max(0, gap - clearance)));
         }
+        if (junctionControl) speed = Math.min(speed, junctionControl.speedLimit(vehicle, at.station, comfortableBrake));
         const stopped = inStopZone && vehicle.speed === 0;
         // Em baixa velocidade, pedal solto deixa a física parar o carro sem engatar a ré.
         const throttle = clamp((speed - vehicle.speed) * .42, vehicle.speed > .5 ? -.17 : 0, .24);
