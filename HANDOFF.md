@@ -2,6 +2,14 @@
 
 Tarefa/issue; responsável; SHA base; branch; arquivos reservados; objetivo e critérios de aceite; decisões e alternativas; mudanças; testes executados e pendentes; evidências; riscos e conflitos; commit/PR; status de main; próximos passos. Nunca invente resultados. Consulte o estado remoto antes de retomar.
 
+## Codex em 01/12/2026 — ponto de partida do Marco 4
+
+Branch isolada `ai/codex/transito-marco-4`, criada da `main` `51934041c550fa1d6b20ddef27c2b7e5e9eef15c`. O PR #15 integrou o Marco 3 em `e4a6d69`; o commit seguinte da `main` registrou seu encerramento no escopo piloto. Não há implementação do Marco 4 nesta sessão, nem arquivos de código reservados.
+
+Na retomada, começar por **um cruzamento piloto** usando a rede e o controlador experimentais existentes. Validar progressivamente sentidos, preferência e semáforos; impedir entrada sem espaço de saída; evitar colisões e bloqueios mútuos; confirmar retomada das filas após abertura do sinal. Depois ampliar os fluxos, mantendo os controles do jogador e os resultados dos Marcos 0–3. Registrar métricas e limites em `HANDOFF.md` e `PLANO.md`. Não avançar ao Marco 5 sem revisão.
+
+Linha de base já documentada: testes de rede e condução do Marco 3 passaram, inclusive 10 NPCs por 635 s simulados; a regressão geral teve 283/295 aprovações no PR e 282/295 na `main` anterior. As 12 falhas do PR também ocorreram na base. Permanecem as falhas preexistentes e os limites do piloto descritos abaixo. Antes de implementar, conferir o SHA remoto e mudanças de outras IAs; não repetir testes sem necessidade.
+
 ## Codex em 01/12/2026 — Marco 3 encerrado no piloto
 
 O diretor aprovou a integração do PR #15 após a revisão do checkpoint `9aa85ad`. O PR foi integrado à `main` pelo commit `e4a6d69353110c0a7616dfc0d93558ce1741be57`, confirmado no remoto. Antes da integração, a `main` permanecia em `ff89ef9`, o PR mantinha o SHA revisado e não havia conflitos de mesclagem. O escopo aprovado é a circulação coletiva **experimental** da Travessa do Mercado; ela não foi ativada na circulação normal do jogo.
