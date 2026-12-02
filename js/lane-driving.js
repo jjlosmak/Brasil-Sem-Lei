@@ -1,0 +1,119 @@
+'use strict';
+
+// Controle experimental invocado pelo ensaio individual.
+const LaneDriving = (() => {
+  const distance = (a, b) => Math.hypot(b.x - a.x, b.z - a.z);
+  const comfortableBrake = 2;
+  const lateralAcceleration = 2;
+
+  function buildRoute(network, laneIds, cruiseSpeed) {
+    const lanes = laneIds.map(id => network.lanes.find(lane => lane.id === id && lane.allowed.includes('car')));
+    if (!lanes.length || lanes.some(lane => !lane)) return null;
+    const points = [];
+    function append(item, speedLimit) {
+      for (const point of item.points) {
+        const previous = points.at(-1), step = previous ? distance(previous, point) : 0;
+        if (previous && step < 1e-6) {
+          previous.speed = Math.min(previous.speed, speedLimit);
+          continue;
+        }
+        points.push({ ...point, station: (previous?.station ?? 0) + step, speed: speedLimit });
+      }
+    }
+    const limit = lane => Math.min(cruiseSpeed, lane.speedLimitKmh / 3.6);
+    append(lanes[0], limit(lanes[0]));
+    for (let i = 1; i < lanes.length; i++) {
+      const a = lanes[i - 1], b = lanes[i];
+      const connection = network.connections.find(link => link.from === a.id && link.to === b.id && link.allowed.includes('car'));
+      if (!connection) return null;
+      append(connection, Math.min(limit(a), limit(b)));
+      append(b, limit(b));
+    }
+    return points;
+  }
+
+  function pointAt(points, station) {
+    const end = points.at(-1).station;
+    let low = 0, high = points.length - 1;
+    while (high - low > 1) {
+      const middle = Math.floor((low + high) / 2);
+      if (points[middle].station <= station) low = middle;
+      else high = middle;
+    }
+    const a = points[low], b = points[high];
+    // Mantém a tangente de saída durante os últimos metros de frenagem.
+    const t = (station - a.station) / (b.station - a.station);
+    const speed = station <= end ? lerp(a.speed, b.speed, t) : 0;
+    return { x: lerp(a.x, b.x, t), z: lerp(a.z, b.z, t), speed };
+  }
+
+  function planSpeeds(points) {
+    const end = points.at(-1);
+    const curveWindow = 1.8;
+    for (const p of points) {
+      const enter = pointAt(points, Math.max(0, p.station - curveWindow));
+      const leave = pointAt(points, Math.min(end.station, p.station + curveWindow));
+      const ax = p.x - enter.x, az = p.z - enter.z;
+      const bx = leave.x - p.x, bz = leave.z - p.z;
+      const angle = Math.abs(Math.atan2(ax * bz - az * bx, ax * bx + az * bz));
+      const bend = angle / curveWindow;
+      if (bend > .001) p.speed = Math.min(p.speed, Math.sqrt(lateralAcceleration / bend));
+    }
+    end.speed = 0;
+    for (let i = points.length - 2; i >= 0; i--) {
+      const a = points[i], b = points[i + 1];
+      a.speed = Math.min(a.speed, Math.sqrt(b.speed ** 2 + 2 * comfortableBrake * (b.station - a.station)));
+    }
+  }
+
+  function project(points, position, index) {
+    let bestDistance = Infinity, bestIndex = index, station;
+    const limit = points[index].station + 12;
+    for (let i = Math.max(0, index - 3); i + 1 < points.length && points[i].station <= limit; i++) {
+      const a = points[i], b = points[i + 1];
+      const dx = b.x - a.x, dz = b.z - a.z;
+      const t = ruaProject(position.x, position.z, a, dx, dz, dx * dx + dz * dz);
+      const offset = Math.hypot(position.x - (a.x + dx * t), position.z - (a.z + dz * t));
+      if (offset < bestDistance) {
+        bestDistance = offset;
+        bestIndex = i;
+        station = lerp(a.station, b.station, t);
+      }
+    }
+    return { index: bestIndex, station };
+  }
+
+  function create(vehicle, network, laneIds, cruiseSpeed = 7.6) {
+    const canControl = () => vehicle !== player.car && vehicle.mode === 'route' && vehicle.driver && vehicle.ruaLocal && !vehicle.dead;
+    if (!canControl()) return null;
+    const points = buildRoute(network, laneIds, cruiseSpeed);
+    if (!points || points.length < 2) return null;
+    planSpeeds(points);
+    let index = 0;
+    const end = points.at(-1).station;
+
+    return {
+      points,
+      step(dt) {
+        if (!canControl()) return false;
+        const at = project(points, vehicle.pos, index);
+        index = at.index;
+        const target = pointAt(points, at.station + clamp(2.1 + vehicle.speed * .23, 2.1, 4));
+        const error = wrapAng(Math.atan2(vehicle.pos.x - target.x, vehicle.pos.z - target.z) - vehicle.heading);
+        const curvature = 2 * Math.sin(error) / Math.max(1, distance(vehicle.pos, target));
+        const steer = clamp(curvature * (2.8 + .21 * vehicle.speed), -1, 1);
+        const inStopZone = end - at.station <= .24;
+        const speed = inStopZone ? 0 : Math.min(terrBumpAhead(vehicle), pointAt(points, at.station + .12).speed);
+        const stopped = inStopZone && vehicle.speed === 0;
+        // Em baixa velocidade, pedal solto deixa a física parar o carro sem engatar a ré.
+        const throttle = clamp((speed - vehicle.speed) * .42, vehicle.speed > .5 ? -.17 : 0, .24);
+        // A posição e o rumo saem da física comum, com esterçamento nas rodas.
+        vehicle.routeHeading = undefined;
+        driveCar(vehicle, throttle, stopped ? 0 : steer, false, dt);
+        return true;
+      },
+    };
+  }
+
+  return { create };
+})();

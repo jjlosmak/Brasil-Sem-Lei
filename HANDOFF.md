@@ -2,6 +2,12 @@
 
 Tarefa/issue; responsável; SHA base; branch; arquivos reservados; objetivo e critérios de aceite; decisões e alternativas; mudanças; testes executados e pendentes; evidências; riscos e conflitos; commit/PR; status de main; próximos passos. Nunca invente resultados. Consulte o estado remoto antes de retomar.
 
+## Codex em 01/12/2026 — trânsito universal, Marco 2
+
+Base publicada `fb82a40`, branch isolada `ai/codex/transito-marco-2`, checkpoint inicial `5f87989`. O ensaio individual da Travessa do Mercado passou a 30 e 60 Hz. A 60 Hz, o erro de parada caiu de 1,13 para 0,21 m e o desvio máximo do eixo caiu de 0,94 para 0,66 m. O novo controle parou em 26,90 s, ante 23,90 s do anterior, com pico de desaceleração de 4,86 ante 29,07 m/s². Não houve quadros fora da pista ou em ré, e os comandos do jogador foram independentes. Use `npm run test:lane-driving` para reproduzir a comparação com `aiRoute`.
+
+`npm run test:lane-network` passou. Nos testes de regressão, 27 de 28 cenários passaram. A falha de ré na fila também se reproduziu na `main` `fb82a40` com a mesma semente. O módulo experimental é invocado no ensaio isolado. A validação cobre um carro leve, piso seco e uma rota. A revisão técnica em PR de rascunho e a autorização do diretor precedem qualquer integração à `main`. [Método, métricas e limites](PLANO.md#sistema-universal-de-trânsito--marco-2-01122026)
+
 ## Codex em 01/12/2026 — trânsito universal, Marco 1
 
 Branch `ai/codex/transito-marco-1`, com Marco 0 em `b5f046e` e referência da `main` `c04d3d4`. Aprovado no piloto da Travessa do Mercado. Abra `?lane-debug=1` para inspecionar o mapa com 10 faixas e 11 conexões. Reproduza os testes com `npm run test:lane-network`. A falha de ré na fila também ocorre em `c04d3d4` sem o piloto. O próximo passo é fazer um NPC seguir uma faixa em ambiente isolado e comparar com o controlador atual. [Plano e evidências do Marco 1](PLANO.md#sistema-universal-de-trânsito--marco-1-01122026)

@@ -252,7 +252,7 @@ Considerei substituir todos os grafos e controladores juntos ou ampliar os camin
 |---|---|---|
 | 0 · Diagnóstico e proteção | Aprovado nos critérios técnicos de diagnóstico | Base identificada, medições reproduzíveis, riscos e verificações registrados. |
 | 1 · Infraestrutura | Aprovado no piloto | A Travessa do Mercado e suas ligações passaram na validação de faixas, sentidos, piso, largura útil, obstáculos e separação vertical. A inspeção visual usa o mapa do jogo. |
-| 2 · Condução | Pendente | Um NPC segue a faixa por pontos à frente e limita velocidade pela curva. Comparar com o controle atual antes de escolher o algoritmo. Aceite inclui uma subida, manobra suave e direção manual independente. |
+| 2 · Condução | Aprovado no ensaio individual | Um NPC percorreu a Travessa e a saída sul a 30 e 60 Hz. A comparação mediu aceleração, freio, desvio, elevação e estabilidade. O teste confirmou a independência da direção manual. |
 | 3 · Circulação | Pendente | Preferir consulta por região/célula e manter resposta física de colisão. Validar com tráfego baixo e denso, filas, distância segura e zero invasões indevidas de calçada nos cenários de aceite. |
 | 4 · Cruzamentos | Pendente | Coordenar reservas, sinalização, conflitos, espaço de saída e preferência. Verificar vermelho, empate, emergência e ausência de bloqueios persistentes com sementes fixas. |
 | 5 · Veículos especiais | Pendente | Reproduzir os bloqueios de Mirante e Beira-Mar com telemetria de faixa, motivo de parada e envelope da carroceria. Validar os percursos completos e a saída do ponto da Linha 230 antes de expandir para os demais perfis. |
@@ -278,3 +278,34 @@ Considerei substituir todos os grafos e controladores juntos ou ampliar os camin
 **Regressões.** Passaram 48 de 49 cenários de ruas, piso, trânsito em pista, câmera, Beira-Mar, GPS, recuperação e placas. A falha de ré na fila reproduziu na `main` `c04d3d4` sem o piloto. O teste automatizado de navegação pelo menu até o laboratório atingiu o limite de espera nas duas branches. Num ensaio direto no setor A, o carro manteve o rumo e a posição lateral por 180 passos tanto na física atual quanto na experimental. A prévia também abriu e fechou no Chromium com animação ativa, usando o Three.js instalado no ambiente para contornar a falha de carregamento do CDN nesse navegador.
 
 **Limites e próximo marco.** A malha registra as faixas internas de circulação geral nas vias principais do piloto. As velocidades de 30 e 40 km/h são dados iniciais de teste. A validação cobre uma seção transversal de carro leve e obstáculos fixos. Raio de giro por veículo, envelope de carroceria, prioridades e inserção incremental de ruas serão avaliados nos marcos correspondentes. O Marco 2 começa com um NPC acompanhando uma faixa em ambiente isolado, com comparação de suavidade, altura e frenagem contra o controle atual. O GPS e os ônibus seguem usando suas rotas existentes durante o piloto.
+
+## Sistema universal de trânsito — Marco 2 (01/12/2026)
+
+**Objetivo.** Um veículo NPC segue a rede publicada em `fb82a40`, da Rua das Oficinas pela Travessa do Mercado até a conversão sul. O percurso mede 136,75 m no plano da pista. O Codex aplicou em sequência os guias de trânsito, física e QA na branch local `ai/codex/transito-marco-2`.
+
+**Decisão.** Considerei reutilizar `aiRoute` com pontos da rede e usar seguimento por um alvo à frente. Escolhi a segunda opção para antecipar a frenagem pelas curvas e fazer o esterçamento passar pela física comum de `driveCar`. O controlador `LaneDriving` monta a rota pelas conexões dirigidas já validadas. A velocidade é limitada pela curvatura, pela aproximação da parada e pelas lombadas. Em baixa velocidade, o carro para fisicamente com o pedal solto. As coordenadas e o rumo são calculados pela física existente. O módulo é carregado apenas com `npm run test:lane-driving`.
+
+**Método.** Chromium headless, semente `20261201`, piso seco e passos fixos de 1/30 s e 1/60 s. Um Popular por rodada, partindo parado com a mesma posição e orientação, sem tráfego móvel ou pedestres na simulação. Colisores fixos, suspensão e verificação de pista de Porto Dourado ativos. A referência roda o `aiRoute` publicado com pontos da mesma geometria espaçados em aproximadamente 2,6 m e a marca de parada do jogo. Ambos têm velocidade nominal de 7,6 m/s. O tempo é medido até a primeira parada que se mantém por um segundo.
+
+| Medida | Anterior a 60 Hz | Experimental a 60 Hz | Anterior a 30 Hz | Experimental a 30 Hz |
+|---|---:|---:|---:|---:|
+| Tempo até parar (s) | 23,90 | 26,90 | 24,73 | 26,93 |
+| Distância ao alvo após parar (m) | 1,13 | 0,21 | 1,14 | 0,21 |
+| Tempo até 5 m/s (s) | 0,48 | 4,63 | 0,50 | 4,63 |
+| Pico de aceleração (m/s²) | 11,90 | 2,86 | 11,90 | 2,86 |
+| Pico de desaceleração (m/s²) | 29,07 | 4,86 | 28,57 | 4,00 |
+| Maior velocidade na conversão sul (m/s) | 5,15 | 4,91 | 5,15 | 4,92 |
+| Desvio máximo do eixo (m) | 0,94 | 0,66 | 0,92 | 0,67 |
+| Erro lateral RMS (m) | 0,117 | 0,096 | 0,112 | 0,099 |
+| Pico de rotação da carroceria (°/s) | 63,03 | 62,88 | 63,03 | 62,84 |
+| Pico do ângulo entre carroceria e deslocamento (°) | 62,43 | < 0,01 | 62,07 | < 0,01 |
+| Inversões de esterço com comando acima da faixa neutra | 2 | 3 | 2 | 3 |
+| Quadros fora da pista ou em ré | 0 | 0 | 0 | 0 |
+
+O pico de desaceleração da referência inclui o quadro em que o controlador anterior zera a velocidade na parada. O experimental demorou cerca de três segundos a mais a 60 Hz, acelerou e freou de forma mais gradual e manteve o rumo alinhado ao movimento. A carroceria acompanhou uma variação vertical de 0,65 m, com diferença máxima de 0,17 m em relação à altura do chão sob o centro. O teste repetiu 180 passos de `updatePlayer` com os mesmos comandos e obteve a mesma posição, velocidade, orientação e correção de câmera. Alternar as teclas durante o ensaio do NPC também preservou o resultado.
+
+**Arquivos e reprodução.** `js/lane-driving.js` contém o controlador experimental. `tests/lane-driving.cjs` usa o servidor de testes de `tests/player-feedback.cjs`. `npm run test:lane-driving` gera `tests/artifacts/lane-driving.json` com os resultados. Em Linux, indique `BROWSER_PATH` para usar o Chromium do sistema. O cenário verifica as duas frequências, a faixa, a aproximação e a independência dos comandos manuais.
+
+**Regressões.** `npm run test:lane-network` passou. Passaram 27 de 28 cenários de ruas, piso, trânsito em pista e traçado da câmera. A falha de ré na fila foi reproduzida na `main` `fb82a40` com a mesma semente e ordem dos cenários. As execuções não registraram erros de página.
+
+**Limites e checkpoint.** A validação cobre um carro leve, pista seca e uma rota da Travessa. Outros perfis de veículo, condições de aderência e controle de vários veículos exigem ensaios próprios. O checkpoint de implementação é `5f87989` na branch `ai/codex/transito-marco-2`. A revisão será apresentada em pull request de rascunho. A integração à `main` depende de autorização do diretor.

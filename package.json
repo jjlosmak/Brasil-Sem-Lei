@@ -8,6 +8,7 @@
     "test:cinematics": "node tests/cinematics.cjs",
     "test:laboratory": "node tests/player-feedback.cjs --laboratory",
     "test:lane-network": "node tests/player-feedback.cjs --lane-network",
+    "test:lane-driving": "node tests/player-feedback.cjs --lane-driving",
     "test:vehicle-physics-v2": "node tests/vehicle-physics-v2.cjs"
   },
   "devDependencies": {
