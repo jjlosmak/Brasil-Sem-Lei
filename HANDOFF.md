@@ -2,6 +2,10 @@
 
 Tarefa/issue; responsável; SHA base; branch; arquivos reservados; objetivo e critérios de aceite; decisões e alternativas; mudanças; testes executados e pendentes; evidências; riscos e conflitos; commit/PR; status de main; próximos passos. Nunca invente resultados. Consulte o estado remoto antes de retomar.
 
+## Codex em 01/12/2026 — trânsito universal, início do Marco 3
+
+O Marco 2 foi integrado à `main` em `ff89ef9` pelo PR #14, conforme autorização do diretor. Branch de trabalho do Marco 3 `ai/codex/transito-marco-3`. `npm run test:lane-driving` confirmou filas com um, dois e quatro NPCs atrás de um carro parado, com retomada após a remoção e distância mínima entre centros superior a 6,05 m. O [plano](PLANO.md#sistema-universal-de-trânsito--marco-3-ensaio-inicial-01122026) registra o método e os cenários pendentes. O Marco 3 está em desenvolvimento.
+
 ## Codex em 01/12/2026 — trânsito universal, Marco 2
 
 Base publicada `fb82a40`, branch isolada `ai/codex/transito-marco-2`, checkpoint inicial `5f87989`. O ensaio individual da Travessa do Mercado passou a 30 e 60 Hz. A 60 Hz, o erro de parada caiu de 1,13 para 0,21 m e o desvio máximo do eixo caiu de 0,94 para 0,66 m. O novo controle parou em 26,90 s, ante 23,90 s do anterior, com pico de desaceleração de 4,86 ante 29,07 m/s². Não houve quadros fora da pista ou em ré, e os comandos do jogador foram independentes. Use `npm run test:lane-driving` para reproduzir a comparação com `aiRoute`.

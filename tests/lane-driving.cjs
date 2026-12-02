@@ -166,7 +166,41 @@ module.exports = async function testLaneDriving(page, url, artifacts) {
     const legacy30 = run(true, 30), new30 = run(false, 30);
     const withKeys = run(false, 60, true);
     const baselineManual = manual(false), manualWithController = manual(true);
+    function queue(count) {
+      const guide = LaneDriving.create(spawn(first, Math.atan2(first.x-next.x,first.z-next.z)), network, laneIds).points;
+      removeVehicle(vehicles[0]);
+      const at = station => guide.find(point => point.station >= station);
+      const heading = Math.atan2(first.x-next.x,first.z-next.z);
+      const blocker = spawn(at(count > 2 ? 65 : 37), heading);
+      blocker.mode = 'parked';
+      blocker.driver = false;
+      const cars = Array.from({length:count}, (_, i) => {
+        const car = spawn(at(3 + i * 12), heading);
+        return {car, controller:LaneDriving.create(car, network, laneIds, 7.6, true)};
+      }).reverse();
+      let minSeparation = Infinity, maxOffset = 0, offRoad = 0;
+      function tick() {
+        T += 1/60;
+        for(const {car,controller} of cars){controller.step(1/60);resolveCar(car);updateCarSuspension(car,1/60);
+          maxOffset = Math.max(maxOffset,measureRoute(guide,car.pos).offset);
+          offRoad += Number(trafficOffRoad(car,car.pos.x,car.pos.z,car.heading)>0);}
+        for(let i=0;i<cars.length;i++)for(const other of [blocker,...cars.slice(i+1).map(o=>o.car)]){
+          const car=cars[i].car;
+          if(vehicles.includes(other))minSeparation=Math.min(minSeparation,distance(car.pos,other.pos));
+        }
+      }
+      for(let f=0;f<60*20;f++)tick();
+      const waiting = cars.every(({car})=>car.speed < .5 && car.pos.x < blocker.pos.x - 4);
+      removeVehicle(blocker);
+      for(let f=0;f<60*75;f++)tick();
+      const resumed = cars.every(({car})=>car.pos.x > 135 && car.pos.z > -50 && car.speed < .5);
+      const positions = cars.map(({car})=>({x:car.pos.x,z:car.pos.z,speed:car.speed}));
+      for(const {car} of cars)removeVehicle(car);
+      return {count,waiting,resumed,minSeparation,maxOffset,offRoad,positions};
+    }
+    const sparseQueue=queue(1), denseQueue=queue(2), heavyQueue=queue(4);
     return { legacy60, new60, legacy30, new30,
+      sparseQueue,denseQueue,heavyQueue,
       manualIndependent: manualWithController.refused && JSON.stringify(baselineManual.states) === JSON.stringify(manualWithController.states),
       npcIgnoresKeys: JSON.stringify(withKeys) === JSON.stringify(new60) };
   });
@@ -187,4 +221,9 @@ module.exports = async function testLaneDriving(page, url, artifacts) {
       'aderência ao eixo e frenagem comparadas com o controle anterior');
   }
   assert(report.manualIndependent && report.npcIgnoresKeys, 'os comandos manuais e o NPC são independentes');
+  for(const result of [report.sparseQueue,report.denseQueue,report.heavyQueue]){
+    assert(result.waiting && result.resumed, 'fila deve parar e retomar');
+    assert(result.offRoad===0 && result.minSeparation>3.8 && result.maxOffset<1.2,
+      'fila deve manter espaço e pista');
+  }
 };

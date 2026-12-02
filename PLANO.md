@@ -253,7 +253,7 @@ Considerei substituir todos os grafos e controladores juntos ou ampliar os camin
 | 0 · Diagnóstico e proteção | Aprovado nos critérios técnicos de diagnóstico | Base identificada, medições reproduzíveis, riscos e verificações registrados. |
 | 1 · Infraestrutura | Aprovado no piloto | A Travessa do Mercado e suas ligações passaram na validação de faixas, sentidos, piso, largura útil, obstáculos e separação vertical. A inspeção visual usa o mapa do jogo. |
 | 2 · Condução | Aprovado no ensaio individual | Um NPC percorreu a Travessa e a saída sul a 30 e 60 Hz. A comparação mediu aceleração, freio, desvio, elevação e estabilidade. O teste confirmou a independência da direção manual. |
-| 3 · Circulação | Pendente | Preferir consulta por região/célula e manter resposta física de colisão. Validar com tráfego baixo e denso, filas, distância segura e zero invasões indevidas de calçada nos cenários de aceite. |
+| 3 · Circulação | Em desenvolvimento | Fila controlada na Travessa passou com um, dois e quatro NPCs atrás de um carro parado. Ainda faltam vias variadas, tráfego cruzado e estresse prolongado. |
 | 4 · Cruzamentos | Pendente | Coordenar reservas, sinalização, conflitos, espaço de saída e preferência. Verificar vermelho, empate, emergência e ausência de bloqueios persistentes com sementes fixas. |
 | 5 · Veículos especiais | Pendente | Reproduzir os bloqueios de Mirante e Beira-Mar com telemetria de faixa, motivo de parada e envelope da carroceria. Validar os percursos completos e a saída do ponto da Linha 230 antes de expandir para os demais perfis. |
 | 6 · Recuperação | Pendente | Distinguir fila normal, falta de espaço, rota inválida e acidente. Testar espera, recálculo, manobra física e recuperação excepcional fora de vista. |
@@ -309,3 +309,13 @@ O pico de desaceleração da referência inclui o quadro em que o controlador an
 **Regressões.** `npm run test:lane-network` passou. Passaram 27 de 28 cenários de ruas, piso, trânsito em pista e traçado da câmera. A falha de ré na fila foi reproduzida na `main` `fb82a40` com a mesma semente e ordem dos cenários. As execuções não registraram erros de página.
 
 **Limites e checkpoint.** A validação cobre um carro leve, pista seca e uma rota da Travessa. Outros perfis de veículo, condições de aderência e controle de vários veículos exigem ensaios próprios. O checkpoint de implementação é `5f87989` na branch `ai/codex/transito-marco-2`. A revisão será apresentada em pull request de rascunho. A integração à `main` depende de autorização do diretor.
+
+## Sistema universal de trânsito — Marco 3, ensaio inicial (01/12/2026)
+
+A integração do Marco 2 foi autorizada e publicada na `main` em `ff89ef9` pelo PR #14. O desenvolvimento do Marco 3 começou na branch isolada `ai/codex/transito-marco-3` sobre esse commit.
+
+O ensaio inicial habilita a percepção de espaço à frente do NPC no controlador experimental. Ele aproveita `trafficGap` e a física de `driveCar`, com 2,6 m de folga nominal e limite de velocidade calculado pela distância de frenagem. A ativação é explícita no teste. A circulação normal do jogo segue no controlador publicado.
+
+`npm run test:lane-driving` passou com a semente `20261201`. Em três cenários, um, dois e quatro NPCs aguardaram atrás de um carro estacionado e retomaram o trajeto após sua retirada. A menor distância entre centros foi respectivamente 6,05 m, 6,05 m e 6,23 m. O maior desvio lateral foi de 0,66 m nos três cenários, com zero quadros fora da pista. Os ensaios anteriores do Marco 2, a 30 e 60 Hz, também passaram na mesma execução. As posições e demais métricas estão em `tests/artifacts/lane-driving.json` após o teste.
+
+O Marco 3 permanece em desenvolvimento. O teste cobre uma rota, piso seco e um tipo de carro. É preciso verificar fluxo com ruas e cruzamentos variados, veículos de comprimentos diferentes, pedestres e bloqueios persistentes antes de aceitar circulação coletiva no jogo. A medição de desempenho inicial dos Marcos 0 e 1 ainda não foi repetida com esse tráfego. Não há publicação desta branch na `main`.
