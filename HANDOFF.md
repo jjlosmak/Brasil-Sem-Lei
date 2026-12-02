@@ -2,6 +2,14 @@
 
 Tarefa/issue; responsável; SHA base; branch; arquivos reservados; objetivo e critérios de aceite; decisões e alternativas; mudanças; testes executados e pendentes; evidências; riscos e conflitos; commit/PR; status de main; próximos passos. Nunca invente resultados. Consulte o estado remoto antes de retomar.
 
+## Codex em 01/12/2026 — Marco 3 encerrado no piloto
+
+O diretor aprovou a integração do PR #15 após a revisão do checkpoint `9aa85ad`. O PR foi integrado à `main` pelo commit `e4a6d69353110c0a7616dfc0d93558ce1741be57`, confirmado no remoto. Antes da integração, a `main` permanecia em `ff89ef9`, o PR mantinha o SHA revisado e não havia conflitos de mesclagem. O escopo aprovado é a circulação coletiva **experimental** da Travessa do Mercado; ela não foi ativada na circulação normal do jogo.
+
+Os testes finais de rede e direção experimental passaram. No ensaio de 10 NPCs, houve 635 s simulados, com 600 s após a retirada do obstáculo, sem colisão entre carrocerias, invasão de calçada ou travamento sem outro veículo próximo. A regressão geral registrou 283/295 aprovações no PR e 282/295 na `main` anterior; todas as 12 falhas do PR também ocorreram na base. Permanecem registradas as falhas de tiro/polícia, concessionárias/garagem e Rua da Cerâmica, além da falha preexistente de marcha à ré em fila, que não interferiu no piloto. Os limites incluem carros leves, pista seca, rede experimental e obstáculo removível; não houve validação de circulação coletiva no jogo completo.
+
+Marco 3 oficialmente encerrado **no escopo piloto**. O próximo trabalho será o Marco 4 na branch `ai/codex/transito-marco-4`, criada da `main` após este registro. Ponto de partida: um único cruzamento piloto, com semáforos, preferência, sentido das vias e espaço de saída; ampliar os fluxos somente após validar o cenário inicial. Preservar controle manual e resultados dos Marcos 0–3. Nenhuma implementação do Marco 4 nesta sessão e nenhum avanço ao Marco 5 sem revisão.
+
 ## Codex em 01/12/2026 — trânsito universal, fechamento do Marco 3
 
 Branch `ai/codex/transito-marco-3`, PR #15 em rascunho, base `main` `ff89ef9`; checkpoint anterior `a667549`. `git fetch` confirmou que a `main` remota ainda está nessa base. A comparação `origin/main...HEAD` mostrou somente `HANDOFF.md`, `PLANO.md`, `js/lane-driving.js` e `tests/lane-driving.cjs`; `git merge-tree` não mostrou conflitos e o PR estava `MERGEABLE`. Não foram alterados arquivos de outras IAs nesta etapa.
