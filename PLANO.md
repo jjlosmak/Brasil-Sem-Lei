@@ -339,3 +339,16 @@ O controlador experimental considera a menor distância entre a detecção de tr
 Uma entrada alternativa da rede experimental, com conversão pela Travessa e saída por outra via compatível, também passou: zero quadros fora da pista, 0,39 m de desvio lateral máximo e parada a 0,21 m do destino. Os testes do Marco 2 a 30/60 Hz e os controles do jogador passaram sem nova regressão. Na comparação a 60 Hz, o novo controlador manteve erro final de 0,21 m contra 1,13 m do anterior e desvio lateral máximo de 0,66 m contra 0,94 m.
 
 O ensaio confirma os critérios de aceitação **nesses cenários controlados**: zero colisões entre NPCs, zero invasões de calçada, retomada de todos após a retirada do obstáculo e nenhuma nova regressão observada. A falha preexistente de marcha à ré em fila não interferiu: nenhum veículo precisou inverter o sentido para concluir a rota. Permanecem fora da evidência o jogo completo com tráfego ativo, outros perfis de veículo, aderência adversa, pedestres, cruzamentos concorrentes e obstáculo que não pode ser removido. Checkpoint no PR #15, na branch `ai/codex/transito-marco-3`; Marco 4 e integração à `main` aguardam autorização.
+
+### Fechamento do Marco 3 — regressão final e integração pendente
+
+Após o checkpoint `a667549`, foram repetidos somente os testes finais de rede, condução experimental e regressão geral. `npm run test:lane-network` e `npm run test:lane-driving` passaram. O painel da rede mostrou 10 faixas, 11 conexões, 2 junções e zero alerta. A circulação de 10 NPCs manteve os resultados do ensaio ampliado, inclusive 600 s simulados após a retirada do obstáculo, zero sobreposições de carrocerias, zero saídas da pista e zero travamentos sem veículo próximo.
+
+| Suíte geral (`npm test`) | Cenários | Aprovados | Falhas | Erros de página |
+| --- | ---: | ---: | ---: | ---: |
+| PR #15 | 295 | 283 | 12 | 0 |
+| `main` `ff89ef9`, cópia isolada | 295 | 282 | 13 | 0 |
+
+As 12 falhas do PR ocorreram também na `main`. Quatro são de tiro/polícia, sete de concessionárias/garagem e uma da Rua da Cerâmica no Sertão; nenhuma é exclusiva da branch. Na execução da `main`, falhou ainda o cenário de acordar, receber mensagem e chamar o VaiJá elétrico, que passou na branch. Como a suíte geral não está integralmente verde na base, o resultado demonstra ausência de falha nova observada nessa comparação, não aprovação total do jogo. O código do PR não é carregado pela circulação normal; a ativação permanece restrita ao ensaio experimental.
+
+`git fetch` confirmou a `main` remota em `ff89ef9`. A branch contém apenas as alterações do Marco 3 em `js/lane-driving.js`, `tests/lane-driving.cjs` e estes documentos. `git merge-tree` não apontou conflito com a `main`, e o PR #15 permaneceu em rascunho e mesclável. O Marco 3 está finalizado para revisão do piloto. A integração à `main` exige autorização do diretor. Após essa autorização e integração, o Marco 4 deve começar na branch isolada `ai/codex/transito-marco-4`, com um cruzamento piloto e aumento progressivo de fluxos; sem avanço ao Marco 5 antes de revisão.

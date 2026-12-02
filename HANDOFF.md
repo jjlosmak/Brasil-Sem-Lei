@@ -2,6 +2,14 @@
 
 Tarefa/issue; responsável; SHA base; branch; arquivos reservados; objetivo e critérios de aceite; decisões e alternativas; mudanças; testes executados e pendentes; evidências; riscos e conflitos; commit/PR; status de main; próximos passos. Nunca invente resultados. Consulte o estado remoto antes de retomar.
 
+## Codex em 01/12/2026 — trânsito universal, fechamento do Marco 3
+
+Branch `ai/codex/transito-marco-3`, PR #15 em rascunho, base `main` `ff89ef9`; checkpoint anterior `a667549`. `git fetch` confirmou que a `main` remota ainda está nessa base. A comparação `origin/main...HEAD` mostrou somente `HANDOFF.md`, `PLANO.md`, `js/lane-driving.js` e `tests/lane-driving.cjs`; `git merge-tree` não mostrou conflitos e o PR estava `MERGEABLE`. Não foram alterados arquivos de outras IAs nesta etapa.
+
+Testes finais locais: `npm run test:lane-network` passou (10 faixas, 11 conexões, 2 junções, zero alerta no painel); `npm run test:lane-driving` passou novamente (filas de 1/2/4/6/10 NPCs, 635 s simulados no cenário de 10, sem sobreposição de carrocerias, saída da pista ou veículo travado sem outro próximo, além de rota alternativa e controle manual independentes). `npm test` executou 295 cenários na branch: 283 passaram e 12 falharam, sem erros de página. Para estabelecer a linha de base, a mesma suíte foi executada em uma cópia isolada da `main` `ff89ef9`: 282 passaram e 13 falharam. Todas as 12 falhas da branch ocorreram também na `main`; a falha adicional da `main` foi no cenário de acordar em casa, receber mensagem e usar o VaiJá elétrico. Não há falha exclusiva do Marco 3 nessa comparação. As falhas compartilhadas envolvem tiro/polícia, concessionárias/garagem e bloqueios da Rua da Cerâmica no Sertão; não foram modificadas neste PR.
+
+Conclusão: critérios do Marco 3 cumpridos no ambiente piloto controlado, sem nova regressão observada. A suíte geral permanece com falhas preexistentes e a circulação coletiva não foi ativada no jogo completo. Limites adicionais no [plano](PLANO.md#sistema-universal-de-trânsito--marco-3-ensaio-inicial-01122026). Atualizar o PR #15 com esta evidência e aguardar autorização do diretor para integrar à `main`. Somente depois da integração, iniciar o Marco 4 na branch `ai/codex/transito-marco-4`, começando por um cruzamento piloto. Não iniciar o Marco 5 sem revisão.
+
 ## Codex em 01/12/2026 — trânsito universal, checkpoint ampliado do Marco 3
 
 Base: `main` em `ff89ef9` (Marco 2, PR #14). Branch isolada `ai/codex/transito-marco-3`; revisão no PR #15, sem integração à `main`. O controlador experimental agora considera também a distância ao longo da rota na antecipação de frenagem nas curvas; a circulação normal do jogo não foi ativada por esta alteração.
