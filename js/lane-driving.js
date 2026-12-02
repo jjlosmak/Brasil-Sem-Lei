@@ -83,7 +83,7 @@ const LaneDriving = (() => {
     return { index: bestIndex, station };
   }
 
-  function create(vehicle, network, laneIds, cruiseSpeed = 7.6) {
+  function create(vehicle, network, laneIds, cruiseSpeed = 7.6, traffic = false) {
     const canControl = () => vehicle !== player.car && vehicle.mode === 'route' && vehicle.driver && vehicle.ruaLocal && !vehicle.dead;
     if (!canControl()) return null;
     const points = buildRoute(network, laneIds, cruiseSpeed);
@@ -103,7 +103,18 @@ const LaneDriving = (() => {
         const curvature = 2 * Math.sin(error) / Math.max(1, distance(vehicle.pos, target));
         const steer = clamp(curvature * (2.8 + .21 * vehicle.speed), -1, 1);
         const inStopZone = end - at.station <= .24;
-        const speed = inStopZone ? 0 : Math.min(terrBumpAhead(vehicle), pointAt(points, at.station + .12).speed);
+        let speed = inStopZone ? 0 : Math.min(terrBumpAhead(vehicle), pointAt(points, at.station + .12).speed);
+        if (traffic) {
+          let gap = trafficGap(vehicle, false);
+          for (const other of vehicles) {
+            if (other === vehicle || distance(vehicle.pos, other.pos) > 19) continue;
+            const ahead = project(points, other.pos, index).station - at.station;
+            if (ahead <= 0 || distance(other.pos, pointAt(points, at.station + ahead)) > 2.5) continue;
+            gap = Math.min(gap, ahead - (vLen(vehicle) + vLen(other)) / 2);
+          }
+          const clearance = 4;
+          speed = Math.min(speed, Math.sqrt(2 * comfortableBrake * Math.max(0, gap - clearance)));
+        }
         const stopped = inStopZone && vehicle.speed === 0;
         // Em baixa velocidade, pedal solto deixa a física parar o carro sem engatar a ré.
         const throttle = clamp((speed - vehicle.speed) * .42, vehicle.speed > .5 ? -.17 : 0, .24);
