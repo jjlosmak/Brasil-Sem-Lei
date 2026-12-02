@@ -166,41 +166,85 @@ module.exports = async function testLaneDriving(page, url, artifacts) {
     const legacy30 = run(true, 30), new30 = run(false, 30);
     const withKeys = run(false, 60, true);
     const baselineManual = manual(false), manualWithController = manual(true);
-    function queue(count) {
+    function queue(count, duration = 75) {
       const guide = LaneDriving.create(spawn(first, Math.atan2(first.x-next.x,first.z-next.z)), network, laneIds).points;
       removeVehicle(vehicles[0]);
-      const at = station => guide.find(point => point.station >= station);
-      const heading = Math.atan2(first.x-next.x,first.z-next.z);
-      const blocker = spawn(at(count > 2 ? 65 : 37), heading);
+      const at = station => guide.findIndex(point => point.station >= station);
+      const spawnAt = station => {
+        const index = at(station), point = guide[index], nextPoint = guide[index + 1] || point;
+        const previous = guide[index - 1] || point;
+        return spawn(point, Math.atan2(previous.x - nextPoint.x, previous.z - nextPoint.z));
+      };
+      const blockerStation = count > 4 ? 125 : count > 2 ? 65 : 37;
+      const blocker = spawnAt(blockerStation);
       blocker.mode = 'parked';
       blocker.driver = false;
       const cars = Array.from({length:count}, (_, i) => {
-        const car = spawn(at(3 + i * 12), heading);
+        const car = spawnAt(3 + i * (count > 4 ? 10.4 : 12));
         return {car, controller:LaneDriving.create(car, network, laneIds, 7.6, true)};
       }).reverse();
-      let minSeparation = Infinity, maxOffset = 0, offRoad = 0;
+      let minSeparation = Infinity, maxOffset = 0, offRoad = 0, maxOverlap = 0;
+      let updateMs = 0, samples = 0;
       function tick() {
+        const start = performance.now();
         T += 1/60;
         for(const {car,controller} of cars){controller.step(1/60);resolveCar(car);updateCarSuspension(car,1/60);
           maxOffset = Math.max(maxOffset,measureRoute(guide,car.pos).offset);
           offRoad += Number(trafficOffRoad(car,car.pos.x,car.pos.z,car.heading)>0);}
         for(let i=0;i<cars.length;i++)for(const other of [blocker,...cars.slice(i+1).map(o=>o.car)]){
           const car=cars[i].car;
-          if(vehicles.includes(other))minSeparation=Math.min(minSeparation,distance(car.pos,other.pos));
+          if(vehicles.includes(other)){
+            minSeparation=Math.min(minSeparation,distance(car.pos,other.pos));
+            maxOverlap=Math.max(maxOverlap,trafficOverlap(car,car.pos.x,car.pos.z,car.heading,other));
+          }
         }
+        updateMs += performance.now()-start;
+        samples++;
       }
-      for(let f=0;f<60*20;f++)tick();
-      const waiting = cars.every(({car})=>car.speed < .5 && car.pos.x < blocker.pos.x - 4);
+      for(let f=0;f<60*35;f++)tick();
+      const waiting = cars.every(({car})=>car.speed < .5);
+      const before = cars.map(({car})=>measureRoute(guide,car.pos).station);
       removeVehicle(blocker);
-      for(let f=0;f<60*75;f++)tick();
-      const resumed = cars.every(({car})=>car.pos.x > 135 && car.pos.z > -50 && car.speed < .5);
+      const stationary=Array(count).fill(0);
+      let stuckAfterClear=0;
+      for(let f=0;f<60*duration;f++){
+        tick();
+        cars.forEach(({car},i)=>{
+          const station=measureRoute(guide,car.pos).station;
+          const unblocked=vehicles.every(other=>other===car || distance(car.pos,other.pos)>25);
+          stationary[i]=car.speed<.2 && station<guide.at(-1).station-10 && unblocked
+            ?stationary[i]+1:0;
+          if(stationary[i]===60*15)stuckAfterClear++;
+        });
+      }
+      const resumed = cars.every(({car},i)=>measureRoute(guide,car.pos).station > before[i] + 5);
       const positions = cars.map(({car})=>({x:car.pos.x,z:car.pos.z,speed:car.speed}));
       for(const {car} of cars)removeVehicle(car);
-      return {count,waiting,resumed,minSeparation,maxOffset,offRoad,positions};
+      return {count,waiting,resumed,stuckAfterClear,minSeparation,maxOverlap,maxOffset,offRoad,
+        simulatedSeconds:35+duration,meanUpdateMs:updateMs/samples,positions};
     }
     const sparseQueue=queue(1), denseQueue=queue(2), heavyQueue=queue(4);
+    const sixQueue=queue(6), tenQueue=queue(10,600);
+    function alternateRoute() {
+      const entry=network.lanes.find(lane=>lane.to===market.from && lane.id!==approach.id && lane.direction===1);
+      const north=network.connections.find(link=>link.from===market.id && link.to!==exit.id);
+      const driverStart=entry.points[0], nextPoint=entry.points[1];
+      const car=spawn(driverStart,Math.atan2(driverStart.x-nextPoint.x,driverStart.z-nextPoint.z));
+      const driver=LaneDriving.create(car,network,[entry.id,market.id,north.to],7.6,true);
+      let offRoad=0,maxOffset=0;
+      for(let frame=0;frame<60*60;frame++){
+        T+=1/60;driver.step(1/60);resolveCar(car);updateCarSuspension(car,1/60);
+        offRoad+=Number(trafficOffRoad(car,car.pos.x,car.pos.z,car.heading)>0);
+        maxOffset=Math.max(maxOffset,measureRoute(driver.points,car.pos).offset);
+      }
+      const endPoint=driver.points.at(-1);
+      const result={offRoad,maxOffset,error:distance(car.pos,endPoint),speed:car.speed};
+      removeVehicle(car);
+      return result;
+    }
+    const alternate=alternateRoute();
     return { legacy60, new60, legacy30, new30,
-      sparseQueue,denseQueue,heavyQueue,
+      sparseQueue,denseQueue,heavyQueue,sixQueue,tenQueue,alternate,
       manualIndependent: manualWithController.refused && JSON.stringify(baselineManual.states) === JSON.stringify(manualWithController.states),
       npcIgnoresKeys: JSON.stringify(withKeys) === JSON.stringify(new60) };
   });
@@ -221,9 +265,11 @@ module.exports = async function testLaneDriving(page, url, artifacts) {
       'aderência ao eixo e frenagem comparadas com o controle anterior');
   }
   assert(report.manualIndependent && report.npcIgnoresKeys, 'os comandos manuais e o NPC são independentes');
-  for(const result of [report.sparseQueue,report.denseQueue,report.heavyQueue]){
+  for(const result of [report.sparseQueue,report.denseQueue,report.heavyQueue,report.sixQueue,report.tenQueue]){
     assert(result.waiting && result.resumed, 'fila deve parar e retomar');
-    assert(result.offRoad===0 && result.minSeparation>3.8 && result.maxOffset<1.2,
+    assert(result.stuckAfterClear===0 && result.offRoad===0 && result.maxOverlap===0 && result.minSeparation>3.8 && result.maxOffset<1.2,
       'fila deve manter espaço e pista');
   }
+  assert(report.alternate.offRoad===0 && report.alternate.maxOffset<.8 && report.alternate.error<.5 && report.alternate.speed===0,
+    'a entrada alternativa e a conversão devem permanecer na pista');
 };

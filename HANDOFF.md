@@ -2,9 +2,13 @@
 
 Tarefa/issue; responsável; SHA base; branch; arquivos reservados; objetivo e critérios de aceite; decisões e alternativas; mudanças; testes executados e pendentes; evidências; riscos e conflitos; commit/PR; status de main; próximos passos. Nunca invente resultados. Consulte o estado remoto antes de retomar.
 
-## Codex em 01/12/2026 — trânsito universal, início do Marco 3
+## Codex em 01/12/2026 — trânsito universal, checkpoint ampliado do Marco 3
 
-O Marco 2 foi integrado à `main` em `ff89ef9` pelo PR #14, conforme autorização do diretor. Branch de trabalho do Marco 3 `ai/codex/transito-marco-3`. `npm run test:lane-driving` confirmou filas com um, dois e quatro NPCs atrás de um carro parado, com retomada após a remoção e distância mínima entre centros superior a 6,05 m. O [plano](PLANO.md#sistema-universal-de-trânsito--marco-3-ensaio-inicial-01122026) registra o método e os cenários pendentes. O Marco 3 está em desenvolvimento.
+Base: `main` em `ff89ef9` (Marco 2, PR #14). Branch isolada `ai/codex/transito-marco-3`; revisão no PR #15, sem integração à `main`. O controlador experimental agora considera também a distância ao longo da rota na antecipação de frenagem nas curvas; a circulação normal do jogo não foi ativada por esta alteração.
+
+`npm run test:lane-driving` passou localmente. Com 1, 2, 4, 6 e 10 NPCs, todos pararam atrás do veículo temporariamente estacionado e avançaram mais de 5 m após sua retirada. A menor distância entre centros nos ensaios de 6 e 10 NPCs foi 5,68 m e 5,67 m; sobreposições de carrocerias, quadros fora da pista e travamentos sem veículo próximo após a liberação: zero. O maior desvio lateral foi 0,66 m. O cenário de 10 NPCs durou 635 s simulados, incluindo 600 s após a retirada do obstáculo. Uma rota alternativa de entrada e saída da Travessa completou a conversão com desvio máximo de 0,39 m e zero quadros fora da pista. Controle manual e independência das teclas do NPC passaram; a comparação do Marco 2 a 30/60 Hz continuou aprovada.
+
+A média medida por passo no ensaio de 10 NPCs foi 0,42 ms no Chromium headless local, incluindo controle, física e verificações do teste; não representa FPS do jogo completo. O ensaio usa somente carros leves, pista seca, a rede experimental da Travessa e um obstáculo removível. A falha preexistente de marcha à ré em fila na circulação normal não interferiu nesses cenários, que não exigiram marcha à ré; permanece pendente para quando houver esse caso na rede experimental. O [plano](PLANO.md#sistema-universal-de-trânsito--marco-3-ensaio-inicial-01122026) contém a tabela e as limitações. Checkpoint para revisão técnica no PR #15; não iniciar o Marco 4 nem integrar à `main` sem autorização.
 
 ## Codex em 01/12/2026 — trânsito universal, Marco 2
 

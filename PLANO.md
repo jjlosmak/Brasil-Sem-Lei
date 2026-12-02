@@ -319,3 +319,23 @@ O ensaio inicial habilita a percepção de espaço à frente do NPC no controlad
 `npm run test:lane-driving` passou com a semente `20261201`. Em três cenários, um, dois e quatro NPCs aguardaram atrás de um carro estacionado e retomaram o trajeto após sua retirada. A menor distância entre centros foi respectivamente 6,05 m, 6,05 m e 6,23 m. O maior desvio lateral foi de 0,66 m nos três cenários, com zero quadros fora da pista. Os ensaios anteriores do Marco 2, a 30 e 60 Hz, também passaram na mesma execução. As posições e demais métricas estão em `tests/artifacts/lane-driving.json` após o teste.
 
 O Marco 3 permanece em desenvolvimento. O teste cobre uma rota, piso seco e um tipo de carro. É preciso verificar fluxo com ruas e cruzamentos variados, veículos de comprimentos diferentes, pedestres e bloqueios persistentes antes de aceitar circulação coletiva no jogo. A medição de desempenho inicial dos Marcos 0 e 1 ainda não foi repetida com esse tráfego. Não há publicação desta branch na `main`.
+
+### Ensaio ampliado e checkpoint de revisão
+
+O controlador experimental considera a menor distância entre a detecção de tráfego existente e a projeção dos outros veículos sobre a rota à frente. Nas curvas, isso antecipa a frenagem quando a distância direta entre carrocerias ainda parece suficiente. A folga de frenagem no ensaio passou a 4 m. Os veículos não foram reposicionados durante a simulação; somente o obstáculo temporário foi retirado.
+
+`npm run test:lane-driving` passou localmente no Chromium headless com a semente `20261201`. Os carros começaram em posições sucessivas da mesma faixa. Após 35 s simulados, foi conferida a parada de todos; o obstáculo foi removido e todos percorreram mais 5 m. O cenário de 10 NPCs prosseguiu por outros 600 s simulados (635 s no total). A instrumentação mediu sobreposição entre carrocerias, distância entre centros, saída da pista, desvio lateral e parada prolongada sem carro a menos de 25 m. Resultado:
+
+| NPCs | Distância mínima entre centros | Sobreposição máxima | Saídas da pista | Travamentos após liberação | Desvio lateral máximo | Tempo simulado | Média por passo* |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 7,69 m | 0 | 0 | 0 | 0,66 m | 110 s | 0,08 ms |
+| 2 | 7,69 m | 0 | 0 | 0 | 0,66 m | 110 s | 0,17 ms |
+| 4 | 6,77 m | 0 | 0 | 0 | 0,66 m | 110 s | 0,24 ms |
+| 6 | 5,68 m | 0 | 0 | 0 | 0,66 m | 110 s | 0,32 ms |
+| 10 | 5,67 m | 0 | 0 | 0 | 0,66 m | 635 s | 0,42 ms |
+
+\* Média local por passo de simulação, incluindo controlador, física, suspensão e verificações do teste; não equivale ao tempo de quadro do jogo completo. Os valores exatos e as posições finais são gerados em `tests/artifacts/lane-driving.json` por essa execução.
+
+Uma entrada alternativa da rede experimental, com conversão pela Travessa e saída por outra via compatível, também passou: zero quadros fora da pista, 0,39 m de desvio lateral máximo e parada a 0,21 m do destino. Os testes do Marco 2 a 30/60 Hz e os controles do jogador passaram sem nova regressão. Na comparação a 60 Hz, o novo controlador manteve erro final de 0,21 m contra 1,13 m do anterior e desvio lateral máximo de 0,66 m contra 0,94 m.
+
+O ensaio confirma os critérios de aceitação **nesses cenários controlados**: zero colisões entre NPCs, zero invasões de calçada, retomada de todos após a retirada do obstáculo e nenhuma nova regressão observada. A falha preexistente de marcha à ré em fila não interferiu: nenhum veículo precisou inverter o sentido para concluir a rota. Permanecem fora da evidência o jogo completo com tráfego ativo, outros perfis de veículo, aderência adversa, pedestres, cruzamentos concorrentes e obstáculo que não pode ser removido. Checkpoint no PR #15, na branch `ai/codex/transito-marco-3`; Marco 4 e integração à `main` aguardam autorização.
