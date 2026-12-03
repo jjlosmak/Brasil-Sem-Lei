@@ -440,3 +440,11 @@ Ambulância comum segue a ordem do tráfego; atendimento ativo só ganha prefer�
 ### Laboratório jogável do Marco 5
 
 No menu, **Laboratório de Testes** continua individual. **Laboratório de Trânsito** abre Porto Dourado com fluxo misto, saída bloqueada e ambulância, câmera de observação e carro manual. O cenário não cruza o save da campanha. Aceite: comparação do bloqueio e da retomada, carros fora da pista, contatos, chegada e isolamento do save. O Marco 6 usará esse ambiente para reproduzir bloqueios reais antes de corrigir o controlador.
+
+### Marco 6.1 — primeiro diagnosticar, depois recuperar
+
+Painel do laboratório conta suspeitas de travamento separadas das paradas normais. Primeiro verificar se volta a andar quando a causa desaparece; registrar a ocorrência sem teletransporte. Próximo recorte: reproduzir bloqueios persistentes e aplicar a menor correção segura para cada causa.
+
+### Marco 6.2 — recuperação sem teletransporte
+
+Concluído no escopo do laboratório de Porto Dourado: diagnosticar, refazer a referência sobre a própria faixa e testar desvio por uma conversão validada sem remover a obstrução. Comportamento da campanha inalterado. Marco 7 começa em rodada separada: expansão automática da malha e validação em novas ruas e cidades.

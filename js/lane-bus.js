@@ -31,7 +31,7 @@ const LaneBus = (() => {
       },
     };
     const driver = LaneDriving.create(vehicle, network, laneIds, 3.5, true, junctionControl, service);
-    return { points: driver.points, crossings: driver.crossings, service,
+    return { points: driver.points, crossings: driver.crossings, telemetry: driver.telemetry, service, reanchor: driver.reanchor,
       step(dt) {
         const active = driver.step(dt);
         if (active && service.state === 'dwell') busPassengers(vehicle, dt);

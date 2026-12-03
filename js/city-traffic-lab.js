@@ -3,6 +3,7 @@
 const CityTrafficLab = (() => {
   let network, market, west, south, junction, obstacle, queue, active, scenario;
   let clock, nextSpawn, finished, rejected, outside, contacts, wasOutside, overlapping, sampledAt;
+  let stallMonitor, recovery;
   let halted = false, overlook = true, showAt = 0, residual = 0;
   let nextId = 0;
   const idsForMetric = new WeakMap();
@@ -65,7 +66,7 @@ const CityTrafficLab = (() => {
   function complete(what) {
     const last = what.guide.points.at(-1);
     if (clock - what.born > 2 && distance(what.v.pos, last) < .7 && Math.abs(what.v.speed) < .25) {
-      finished++; active.delete(what.v); removeVehicle(what.v);
+      finished++; stallMonitor.remove(what.v); recovery.remove(what.v); active.delete(what.v); removeVehicle(what.v);
     }
   }
 
@@ -94,20 +95,21 @@ const CityTrafficLab = (() => {
     vehicles.slice().forEach(removeVehicle);
     scenario = $('cityTrafficScenario').value;
     clock = nextSpawn = finished = rejected = outside = contacts = sampledAt = showAt = 0;
-    obstacle = null; active = new Map(); wasOutside = new Set(); overlapping = new Set(); halted = false;
+    obstacle = null; stallMonitor = LaneStallMonitor.create(); recovery = LaneRecovery.create(); active = new Map(); wasOutside = new Set(); overlapping = new Set(); halted = false;
     junction = LaneJunction.create(network, market.from, {
       signalState: axis => lightState(axis), footprint: LaneTrailer.footprint,
       rearReach: LaneTrailer.rearReach, emergencyVehicle: LaneRoadPilot.isEmergency,
     });
     TL.t = scenario === 'emergency' ? 10 : 13;
     const item = (type, side, d, at = 0, reference) => ({ type, side, d, at, reference });
-    queue = scenario === 'blocked' ? [item('carreta','west',25), item('popular','south',2,2), item('popular','west',8,5)] :
+    queue = scenario === 'recovery' ? [item('popular','west',32), item('popular','west',10,3)] :
+      scenario === 'blocked' ? [item('carreta','west',25), item('popular','south',2,2), item('popular','west',8,5)] :
       scenario === 'emergency' ? [item('ambulance','west',34), item('popular','south',1,1), item('popular','west',14,4)] :
       [item('bus','west',25), item('popular','south',1,1), item('truck','west',14,5),
         item('moto','south',1,7), item('carreta','west',25,12), item('ambulance','west',8,15)];
     resetPlayer();
     tell('Cenário reiniciado. Observe o cruzamento ou dirija o carro verde.');
-    if (scenario === 'blocked') toggleBlock();
+    if (scenario === 'blocked' || scenario === 'recovery') toggleBlock();
     updateControls(); updateMetrics();
   }
 
@@ -137,10 +139,32 @@ const CityTrafficLab = (() => {
     }
   }
   function updateMetrics() {
+    const stalls = stallMonitor.snapshot(), actions = recovery.snapshot();
     const summary = [...active.keys()].map(v => types[v.type]).join(', ') || 'nenhum';
     $('cityTrafficMetrics').textContent = clock.toFixed(1) + ' s · Em rota: ' + active.size + ' · Fila de entrada: ' +
       queue.length + ' · Concluídos: ' + finished + ' · Rotas recusadas: ' + rejected + ' · Contatos: ' + contacts +
-      ' · Saídas da via: ' + outside + ' · Esperas pela saída: ' + junction.metrics.exitStops + ' amostras. Ativos: ' + summary + '.';
+      ' · Saídas da via: ' + outside + ' · Suspeitas de travamento: ' + stalls.active +
+      ' · Ocorrências no teste: ' + stalls.total + ' · Relocalizações: ' + actions.relocalized +
+      ' · Desvios: ' + actions.diverted + ' · Esperas pela saída: ' + junction.metrics.exitStops + ' amostras. Ativos: ' + summary + '.';
+  }
+
+  function tryDetour(a) {
+    const current = a.driver.crossings[0], progress = a.driver.telemetry;
+    if (a.v.type !== 'popular' || !current || junction.owner === a.v ||
+      progress.station + vLen(a.v)/2 >= current.entry) return false;
+    for (const connection of network.connections) {
+      if (connection.from !== current.from || connection.to === current.to ||
+        connection.junction !== market.from) continue;
+      const ids = [current.from, connection.to];
+      const guide = LaneDriving.create(a.v, network, ids, 7.6, true);
+      if (!guide || !LaneDriving.routeFits(a.v, guide.points, .95) ||
+        !junction.canDivert(a.v, guide.crossings, guide.points)) continue;
+      const driver = LaneDriving.create(a.v, network, ids, 7.6, true, junction);
+      if (!driver) continue;
+      a.ids = ids; a.guide = driver; a.driver = driver;
+      return true;
+    }
+    return false;
   }
 
   // Mesmo passo de física em testes reproduzíveis e no quadro jogável.
@@ -149,7 +173,19 @@ const CityTrafficLab = (() => {
     T += dt;
     if (!halted) { clock += dt; updateTrafficLights(dt); dispatch(); }
     updatePlayer(dt); updateVehicles(dt); updateCarsExtra(dt); updateHeavyExtra(dt); updateFX(dt);
-    if (!halted) for (const a of active.values()) complete(a);
+    if (!halted) for (const a of active.values()) {
+      const t = a.driver.telemetry;
+      if (t) {
+        const eligible = a.v !== player.car && !a.v.dead && a.v.mode === 'route';
+        const sample = { ...t, speed: a.v.speed, dt, eligible };
+        const suspected = stallMonitor.observe(a.v, sample);
+        const result = recovery.update(a.v, { ...sample, suspected, allowDetour: scenario === 'recovery',
+          reanchor: () => a.driver.reanchor(), divert: () => tryDetour(a) });
+        if (result === 'detour') tell('Saída principal segue bloqueada: carro encontrou uma conversão livre.');
+        if (result === 'reanchor') tell('Travamento suspeito: referência da faixa recalculada, sem mover o carro.');
+      }
+      complete(a);
+    }
     if (clock >= sampledAt) { sample(); sampledAt = clock + .10; }
   }
 
@@ -175,9 +211,9 @@ const CityTrafficLab = (() => {
     $('cityTrafficExit').onclick = () => navigateLaboratory(false);
     for (const id of ['Scenario','Reset','Pause','Block','View','Emergency']) $('cityTraffic'+id).disabled = true;
     try {
-      for (const file of ['lane-driving','lane-junction','lane-bus','lane-road-pilot','lane-trailer']) {
+      for (const file of ['lane-driving','lane-junction','lane-bus','lane-road-pilot','lane-trailer','lane-stall-monitor','lane-recovery']) {
         await new Promise((resolve,reject)=>{
-          const s=document.createElement('script');s.src='js/'+file+'.js?v=citylab1';s.onload=resolve;s.onerror=reject;document.head.append(s);
+          const s=document.createElement('script');s.src='js/'+file+'.js?v=citylab3';s.onload=resolve;s.onerror=reject;document.head.append(s);
         });
       }
       buildCity(); setMap('porto'); started = true;

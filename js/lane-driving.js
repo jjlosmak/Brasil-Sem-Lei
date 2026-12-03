@@ -124,9 +124,24 @@ const LaneDriving = (() => {
       if (d < nearest) { nearest = d; index = i; }
     }
     const end = points.at(-1).station;
+    const telemetry = { station: 0, remaining: end, reason: null };
 
     return {
-      points, crossings,
+      points, crossings, telemetry,
+      reanchor() {
+        if (!canControl()) return false;
+        let best = Infinity, selected = null;
+        for (let i = 0; i < points.length - 1; i++) {
+          const a = points[i], b = points[i + 1], dx = b.x - a.x, dz = b.z - a.z;
+          const t = ruaProject(vehicle.pos.x, vehicle.pos.z, a, dx, dz, dx * dx + dz * dz);
+          const offset = distance(vehicle.pos, { x: a.x + dx*t, z: a.z + dz*t });
+          if (offset > 2.5 || offset >= best ||
+            Math.abs(wrapAng(Math.atan2(-dx,-dz) - vehicle.heading)) > 1.05) continue;
+          best = offset; selected = i;
+        }
+        if (selected === null) return false;
+        index = selected; return true;
+      },
       step(dt) {
         if (!canControl()) return false;
         const at = project(points, vehicle.pos, index);
@@ -136,6 +151,7 @@ const LaneDriving = (() => {
         const curvature = 2 * Math.sin(error) / Math.max(1, distance(vehicle.pos, target));
         const steer = clamp(curvature * (2.8 + .21 * vehicle.speed), -1, 1);
         const inStopZone = end - at.station <= .24;
+        let reason = inStopZone ? 'destino' : null;
         let speed = inStopZone ? 0 : Math.min(terrBumpAhead(vehicle), pointAt(points, at.station + .12).speed);
         if (traffic) {
           let gap = trafficGap(vehicle, false);
@@ -152,10 +168,23 @@ const LaneDriving = (() => {
             gap = Math.min(gap, ahead - (vLen(vehicle) + vLen(other)) / 2);
           }
           const clearance = 4;
-          speed = Math.min(speed, Math.sqrt(2 * brake * Math.max(0, gap - clearance)));
+          const queueLimit = Math.sqrt(2 * brake * Math.max(0, gap - clearance));
+          speed = Math.min(speed, queueLimit);
+          if (!reason && queueLimit < .8) reason = 'fila';
         }
-        if (junctionControl) speed = Math.min(speed, junctionControl.speedLimit(vehicle, at.station, brake));
-        if (serviceControl) speed = Math.min(speed, serviceControl.speedLimit(vehicle, at.station, dt, brake));
+        if (junctionControl) {
+          const limit = junctionControl.speedLimit(vehicle, at.station, brake);
+          speed = Math.min(speed, limit);
+          if (limit < .8) reason = junctionControl.holdReason?.(vehicle) ?? reason;
+        }
+        if (serviceControl) {
+          const limit = serviceControl.speedLimit(vehicle, at.station, dt, brake);
+          speed = Math.min(speed, limit);
+          if (serviceControl.state === 'dwell' && limit === 0) reason = 'embarque';
+        }
+        telemetry.station = at.station;
+        telemetry.remaining = end - at.station;
+        telemetry.reason = reason;
         const stopped = inStopZone && vehicle.speed === 0;
         // Em baixa velocidade, pedal solto deixa a física parar o carro sem engatar a ré.
         const throttle = clamp((speed - vehicle.speed) * .42, vehicle.speed > .5 ? -.17 : 0,

@@ -111,6 +111,7 @@ const LaneJunction = (() => {
     function speedLimit(vehicle, station, brake) {
       const entry = entries.get(vehicle);
       if (!entry) return Infinity;
+      entry.hold = null;
       if (owner && (!vehicles.includes(owner) || owner.dead || owner === player.car || owner.mode !== 'route')) owner = null;
       entry.station = station;
       const { crossing } = entry;
@@ -127,10 +128,18 @@ const LaneJunction = (() => {
         return Infinity;
       }
       if (station <= stop + .2) metrics[reason]++;
+      entry.hold = reason;
       return Math.sqrt(2 * brake * Math.max(0, stop - station));
     }
 
-    return { register, speedLimit, footprint, metrics, get owner() { return owner; } };
+    function canDivert(vehicle, crossings, points) {
+      if (owner === vehicle) return false;
+      const crossing = crossings.find(c => c.junction === junctionId);
+      return !!crossing && crossingClear(vehicle, { crossing, points }) && exitClear(vehicle, { crossing, points });
+    }
+
+    return { register, speedLimit, footprint, metrics, canDivert, holdReason: v => entries.get(v)?.hold ?? null,
+      get owner() { return owner; } };
   }
 
   return { create };

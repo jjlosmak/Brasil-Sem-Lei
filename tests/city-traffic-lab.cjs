@@ -46,7 +46,7 @@ module.exports = async function testCityTrafficLab(page, url, artifacts) {
     for(let i=0;i<frames;i++) CityTrafficLab.advance(1/60);
     CityTrafficLab.updateMetrics();
   },frames);
-  const read=text=>Object.fromEntries([...text.matchAll(/(Em rota|Fila de entrada|Concluídos|Rotas recusadas|Contatos|Saídas da via): (\d+)/g)].map(m=>[m[1],Number(m[2])]));
+  const read=text=>Object.fromEntries([...text.matchAll(/(Em rota|Fila de entrada|Concluídos|Rotas recusadas|Contatos|Saídas da via|Suspeitas de travamento|Ocorrências no teste|Relocalizações|Desvios): (\d+)/g)].map(m=>[m[1],Number(m[2])]));
   const capture={};
   const select=page.getByLabel('Cenário');
   const reset=page.getByRole('button',{name:'Reiniciar',exact:true});
@@ -89,8 +89,36 @@ module.exports = async function testCityTrafficLab(page, url, artifacts) {
   assert.equal(capture.released.Concluídos,3,JSON.stringify(capture.released));
   assert.equal(capture.emergency.Concluídos,3,JSON.stringify(capture.emergency));
   for (const c of [capture.mixed,capture.released,capture.emergency]) {
-    assert.equal(c['Rotas recusadas']+c['Saídas da via']+c.Contatos,0,JSON.stringify(c));
+    assert.equal(c['Rotas recusadas']+c['Saídas da via']+c.Contatos+c['Ocorrências no teste'],0,JSON.stringify(c));
   }
+  await select.selectOption('mixed');
+  await advance(2);
+  const afterFreeze = await page.evaluate(() => {
+    const bus = vehicles.find(v=>v.type==='bus');
+    if (!bus) throw new Error('Ônibus não inicializado');
+    const original = driveCar;
+    driveCar = (v, ...args) => {
+      if (v === bus) { v.speed=0; return; }
+      return original(v,...args);
+    };
+    try { for(let i=0;i<545;i++) CityTrafficLab.advance(1/60); }
+    finally { driveCar=original; }
+    CityTrafficLab.updateMetrics();
+    return $('cityTrafficMetrics').textContent;
+  });
+  assert.equal(read(afterFreeze)['Suspeitas de travamento'],1,afterFreeze);
+  assert.equal(read(afterFreeze).Relocalizações,1,afterFreeze);
+  await advance(3500);
+  assert.equal(read(await metrics())['Suspeitas de travamento'],0);
+  await select.selectOption('recovery');
+  await page.getByRole('button',{name:'Liberar saída'}).waitFor();
+  await advance(7800);
+  const recovered = read(await metrics());
+  console.log('recovery',recovered);
+  assert.equal(recovered.Concluídos,2,JSON.stringify(recovered));
+  assert.equal(recovered.Desvios,2,JSON.stringify(recovered));
+  assert.equal(recovered.Contatos+recovered['Saídas da via'],0,JSON.stringify(recovered));
+  assert(await page.getByRole('button',{name:'Liberar saída'}).isVisible(), 'obstáculo não foi retirado para forçar a retomada');
   await page.evaluate(()=>{saveGame(true);});
   await page.getByRole('button',{name:'Voltar ao menu'}).click();
   await button.waitFor();
