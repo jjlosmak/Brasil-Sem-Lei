@@ -64,6 +64,10 @@ na lista de cenários do laboratório de trânsito. O cenário anterior
   **Física do carro verde** alterna **Experimental** (inicial) e **Atual**
   sem reiniciar a simulação. Apenas o carro do jogador utiliza essa física:
   os NPCs conservam o controlador próprio de faixas.
+- O mesmo seletor fica visível ao entrar por **Laboratório de trânsito**
+  nos cenários de Porto Dourado, inclusive **Fluxo misto** e **Demonstração**.
+  Neles, o padrão é **Atual**; a troca para **Experimental** não reinicia o fluxo.
+  A escolha não aparece nos mapas de Vila e Sertão, nem na campanha.
 - O simulador não é uma simulação de toda a cidade: não há viagens livres
   entre todos os bairros, fluxo de pedestres ou persistência. O modo não
   modifica a campanha, os saves nem o laboratório individual já existente.

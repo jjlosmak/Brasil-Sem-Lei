@@ -131,6 +131,27 @@ module.exports = async function testCityTrafficLab(page, url, artifacts) {
   const capture={};
   const select=page.getByLabel('Cenário');
   const reset=page.getByRole('button',{name:'Reiniciar',exact:true});
+  // Regressão da entrada que o jogador já usava: Laboratório de trânsito
+  // abre em Fluxo misto, não no atalho separado Simulador de Cidade.
+  const physicsPicker=page.getByLabel('Física do carro verde');
+  assert(await physicsPicker.isVisible());
+  assert.equal(await physicsPicker.inputValue(),'current');
+  await advance(100);
+  await page.evaluate(()=>{window.trafficBeforePhysics=vehicles.find(v=>v!==player.car && v.mode==='route');});
+  const beforePhysics=await page.evaluate(()=>CityTrafficLab.visualReport().clock);
+  await physicsPicker.selectOption('experimental');
+  const normalLabPhysics=await page.evaluate(()=>{
+    const v=player.car;
+    const x=v.pos.x,z=v.pos.z;
+    for(let i=0;i<65;i++)driveCar(v,1,0,false,1/60);
+    return { experimental:!!v.physicsV2, distance:Math.hypot(x-v.pos.x,z-v.pos.z),
+      sameTraffic:!!window.trafficBeforePhysics && vehicles.includes(window.trafficBeforePhysics),
+      clock:CityTrafficLab.visualReport().clock };
+  });
+  assert(normalLabPhysics.experimental && normalLabPhysics.distance>1 && normalLabPhysics.sameTraffic &&
+    normalLabPhysics.clock>=beforePhysics,JSON.stringify(normalLabPhysics));
+  await physicsPicker.selectOption('current');
+  assert(await page.evaluate(()=>!cityVehiclePhysicsEnabled() && !player.car.physicsV2));
   let timeline = new Set();
   await reset.click();
   for(let i=0;i<12;i++){
@@ -210,6 +231,8 @@ module.exports = async function testCityTrafficLab(page, url, artifacts) {
     const info=await page.locator('#cityTrafficNetworkInfo').textContent();
     assert.match(info,/faixas.*conexões.*Rota:/);
     assert.equal(await page.evaluate(()=>curMap),map);
+    assert.equal(await physicsPicker.isVisible(),map==='porto');
+    if(map!=='porto') assert(await page.evaluate(()=>!cityVehiclePhysicsEnabled()));
     await advance(9400);
     const run=read(await metrics());
     cities[map]={info,run};
@@ -218,6 +241,8 @@ module.exports = async function testCityTrafficLab(page, url, artifacts) {
     assert.equal(run.Contatos+run['Saídas da via']+run['Rotas recusadas'],0,JSON.stringify(cities[map]));
   }
   await select.selectOption('demo');
+  assert(await physicsPicker.isVisible());
+  assert.equal(await physicsPicker.inputValue(),'current');
   const zonePicker=page.getByLabel('Ponto de observação');
   const viewReport=()=>page.evaluate(()=>CityTrafficLab.visualReport());
   await advance(500);
@@ -323,7 +348,8 @@ module.exports = async function testCityTrafficLab(page, url, artifacts) {
   await fs.writeFile(path.join(artifacts,'city-simulator.json'),JSON.stringify({cityFlow,driven},null,2)+'\n');
   await select.selectOption('mixed');
   assert(await page.evaluate(()=>!cityVehiclePhysicsEnabled()));
-  assert(!await cityMode.isVisible());
+  assert(await cityMode.isVisible());
+  assert.equal(await cityMode.inputValue(),'current');
   await page.evaluate(()=>saveGame(true));
   assert.equal(await page.evaluate(()=>localStorage.getItem('santaesperanca_save_v1')),'{"story":17,"money":1234}');
   assert.deepEqual(errors,[]);

@@ -8,6 +8,7 @@ const CityTrafficLab = (() => {
   const demoColors = [0xe8a450,0x42a3ed,0xe77168,0xe3eaf1];
   const isCity = () => scenario === 'citysim';
   const isDemo = () => scenario === 'demo' || isCity();
+  const canChoosePhysics = () => curMap === 'porto' && typeof setCityVehiclePhysics === 'function';
   const isLoad = () => scenario === 'load' || scenario === 'corridor';
   let halted = false, overlook = true, showAt = 0, residual = 0;
   let nextId = 0;
@@ -68,7 +69,7 @@ const CityTrafficLab = (() => {
       (overlook ? 'Câmera do jogador' : 'Câmera do cruzamento');
     $('cityTrafficView').disabled = isDemo() && !demoCar;
     $('cityTrafficZoneRow').hidden = !isDemo();
-    $('cityTrafficPhysicsRow').hidden = !isCity();
+    $('cityTrafficPhysicsRow').hidden = !canChoosePhysics();
     $('cityTrafficZone').disabled = !overlook || !zones.length;
     if (isDemo()) $('cityTrafficLocation').textContent = 'Porto Dourado · ' +
       (overlook ? (zones[inspected]?.name ?? 'nenhum ponto seguro') : 'carro verde');
@@ -312,13 +313,14 @@ const CityTrafficLab = (() => {
   function reset() {
     player.car = null;
     vehicles.slice().forEach(removeVehicle);
-    const wasCity=isCity();
+    const previousScenario=scenario;
     scenario = $('cityTrafficScenario').value;
-    if(isCity()&&!wasCity) $('cityTrafficPhysics').value='experimental';
-    if(typeof setCityVehiclePhysics==='function')setCityVehiclePhysics(isCity()&&$('cityTrafficPhysics').value==='experimental');
+    if(scenario!==previousScenario) $('cityTrafficPhysics').value=isCity()?'experimental':'current';
     zones = []; inspected = 0; demoCar = null; cityPeak = 0;
     if (isDemo()) overlook = true;
     configureNetwork();
+    // Escolha restrita ao laboratório em Porto. O mapa pode mudar em Rede automática.
+    if(typeof setCityVehiclePhysics==='function')setCityVehiclePhysics(canChoosePhysics()&&$('cityTrafficPhysics').value==='experimental');
     clock = nextSpawn = finished = rejected = outside = contacts = sampledAt = showAt = 0;
     obstacle = null; stallMonitor = LaneStallMonitor.create(); recovery = LaneRecovery.create(); active = new Map(); wasOutside = new Set(); overlapping = new Set(); halted = false;
     const controlOptions = {
@@ -558,11 +560,18 @@ const CityTrafficLab = (() => {
         // são interações do jogo normal e poderiam tirar o jogador do carro.
         if (isDemo() && (e.code === 'KeyF' || e.code === 'KeyE')) e.stopImmediatePropagation();
       }, true);
-      $('cityTrafficPhysics').onchange = () => {
-        if(!isCity()||typeof setCityVehiclePhysics!=='function')return;
-        setCityVehiclePhysics($('cityTrafficPhysics').value==='experimental');
+      const physicsSelect=$('cityTrafficPhysics');
+      let physicsPointer=false;
+      physicsSelect.onpointerdown = () => { physicsPointer=true; };
+      physicsSelect.onkeydown = () => { physicsPointer=false; };
+      physicsSelect.onblur = () => { physicsPointer=false; };
+      physicsSelect.onchange = () => {
+        if(!canChoosePhysics())return;
+        setCityVehiclePhysics(physicsSelect.value==='experimental');
         if(demoCar){demoCar.physicsV2=null;demoCar.steer=0;demoCar.turnRate=0;}
-        tell('Física '+($('cityTrafficPhysics').value==='experimental'?'experimental':'atual')+' no carro verde. O trânsito continua.');
+        tell('Física '+(physicsSelect.value==='experimental'?'experimental':'atual')+' no carro verde. O trânsito continua.');
+        // Após clicar na opção, WASD volta ao jogo. Pelo teclado, mantenha o foco acessível.
+        if(physicsPointer)physicsSelect.blur();
       };
       $('cityTrafficZone').onchange = () => { inspected = Number($('cityTrafficZone').value); updateControls(); };
       $('cityTrafficView').onclick = () => {
