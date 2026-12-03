@@ -2,6 +2,16 @@
 
 Tarefa/issue; responsável; SHA base; branch; arquivos reservados; objetivo e critérios de aceite; decisões e alternativas; mudanças; testes executados e pendentes; evidências; riscos e conflitos; commit/PR; status de main; próximos passos. Nunca invente resultados. Consulte o estado remoto antes de retomar.
 
+## Dot em 03/12/2026 — Marco 8.2, corredor misto e medição local
+
+Base `5be5c8c` na branch experimental do Marco 8. Objetivo: atravessar duas junções de Porto Dourado com carros, motos, ônibus, caminhões, carretas e ambulâncias no mesmo ensaio. O cenário **Corredor misto · 2 cruzamentos**, dentro do Laboratório de Trânsito, escolhe um corredor válido da malha. As reservas continuam separadas: só solicita a próxima junção depois que a cauda saiu da primeira. O usuário pode escolher 6, 12 ou 24 veículos e aderência molhada. O painel mostra passagens nas duas junções, p95 da simulação e, com renderização ativa, FPS e p95 dos quadros deste navegador.
+
+O ensaio molhado revelou que um ônibus cruzava o destino virtual, mas parava cerca de 0,8 m depois e não era contabilizado, prendendo a fila. A correção é restrita ao destino do cenário molhado: só aceita a chegada quando o controlador confirma o fim, o veículo está praticamente parado e ainda dentro da via. Não remove veículos no caminho nem antecipa a passagem da cauda.
+
+Aceite via `npm run test:lane-corridor`: 6 seco, 12 molhado e 24 seco; todas as seis categorias concluem e passam pelas duas junções, sem contato, saída da pista, rota recusada ou reserva presa. Pico de 6 veículos simultâneos nos ensaios de 12 e 24, não 24 simultâneos. `npm run test:lane-junction-group` verifica ordem das reservas; `npm run test:lane-frame` verifica FPS no navegador renderizado. Passaram as regressões anteriores de carga individual, laboratório urbano, ordem e recuperação.
+
+Limites: uma direção de um corredor com duas junções, execução representativa no Chromium da nuvem; não mede FPS no PC de Jerônimo, não simula a cidade inteira ao mesmo tempo e não ativa o sistema na campanha. Preservar a main enquanto faltar o ensaio no hardware de jogo e/ou escopo maior.
+
 ## Dot em 03/12/2026 — Marco 8.1, carga e estabilidade de fila
 
 Base `10c3ec7`, branch experimental `ai/dot/transito-marco-8`. Objetivo: testar densidade crescente e medir o custo da simulação sem misturar com FPS. **Laboratório de Trânsito → Carga de trânsito** oferece 6, 12 ou 24 veículos por ensaio, entradas alternadas, velocidades diferentes e aderência de pista molhada. O painel distingue total previsto, pico simultâneo e p95 da simulação por passo, sem renderização.

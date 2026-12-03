@@ -7,7 +7,7 @@ const root=path.resolve(__dirname,'..'),artifacts=path.join(__dirname,'artifacts
  const browser=await chromium.launch({...(process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:process.platform==='win32'?{channel:'msedge'}:{}),headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const page=await browser.newPage({viewport:{width:1280,height:800}}),errors=[];
  const url='http://127.0.0.1:'+server.address().port;
- if(process.argv.includes('--lane-load')){
+ if(process.argv.includes('--lane-load')||process.argv.includes('--lane-corridor')||process.argv.includes('--lane-frame')){
    try{await require('./lane-load.cjs')(page,url,artifacts);}
    finally{await browser.close();server.close();}
    return;

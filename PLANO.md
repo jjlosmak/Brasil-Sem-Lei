@@ -456,3 +456,7 @@ Concluído no escopo do laboratório de Porto Dourado: diagnosticar, refazer a r
 ### Marco 8.1 — carga no cruzamento piloto
 
 **Laboratório de Trânsito → Carga de trânsito.** Ensaios de 6, 12 e 24 veículos previstos, com pico simultâneo medido e teste de pista molhada. Corrigida a reserva concedida ao seguidor antes do líder. Logs em `tests/artifacts/lane-load.json`. Antes do Marco 9, medir carga em cruzamentos múltiplos, veículos mistos e FPS no hardware alvo.
+
+### Marco 8.2 — corredor misto
+
+**Laboratório de Trânsito → Corredor misto · 2 cruzamentos.** Mistura seis tipos de veículo, mede tempo de simulação e taxa de quadros do navegador, e mantém as reservas das duas junções em sequência. Ensaios seco e molhado no Chromium; falta validar FPS no hardware alvo antes da decisão de integrar. A campanha continua usando o sistema atual.

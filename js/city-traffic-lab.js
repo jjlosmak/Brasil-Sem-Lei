@@ -3,7 +3,8 @@
 const CityTrafficLab = (() => {
   let network, market, west, south, junction, obstacle, queue, active, scenario;
   let clock, nextSpawn, finished, rejected, outside, contacts, wasOutside, overlapping, sampledAt;
-  let stallMonitor, recovery, automaticRoute, loadStats;
+  let stallMonitor, recovery, automaticRoute, loadStats, corridor;
+  const isLoad = () => scenario === 'load' || scenario === 'corridor';
   let halted = false, overlook = true, showAt = 0, residual = 0;
   let nextId = 0;
   const idsForMetric = new WeakMap();
@@ -40,11 +41,11 @@ const CityTrafficLab = (() => {
   }
 
   function resetPlayer() {
-    const candidate = scenario === 'network' ?
+    const candidate = scenario === 'network' || scenario === 'corridor' ?
       network?.lanes.find(l=>l.roadId===market?.roadId&&l.direction!==market.direction) :
       network.lanes.find(l => l.from === market.from && l.id !== market.id &&
         Math.abs(l.points[0].x - 84) < 5 && l.points.at(-1).z > -42);
-    const lane = candidate ?? (scenario === 'network' ? null : market);
+    const lane = candidate ?? (scenario === 'network' || scenario === 'corridor' ? null : market);
     const p = lane?.points[Math.min(24, lane.points.length - 2)] ?? MAPS[curMap].arriveCar;
     const q = lane?.points[Math.min(25, lane.points.length - 1)];
     const heading = q ? Math.atan2(p.x - q.x, p.z - q.z) : (p.h ?? 0);
@@ -59,13 +60,13 @@ const CityTrafficLab = (() => {
     $('cityTrafficEmergencyLabel').hidden = scenario !== 'emergency';
     $('cityTrafficMapRow').hidden = scenario !== 'network';
     $('cityTrafficNetworkInfo').hidden = scenario !== 'network';
-    $('cityTrafficLoadRow').hidden = scenario !== 'load';
-    $('cityTrafficLoadInfo').hidden = scenario !== 'load';
-    $('cityTrafficBlock').disabled = !market;
+    $('cityTrafficLoadRow').hidden = !isLoad();
+    $('cityTrafficLoadInfo').hidden = !isLoad();
+    $('cityTrafficBlock').disabled = !market || scenario === 'corridor';
   }
 
   function toggleBlock() {
-    if (!market) return;
+    if (!market || scenario === 'corridor') return;
     if (obstacle) { removeVehicle(obstacle); obstacle = null; tell('Saída liberada. Observe a fila retomar.'); updateControls(); return; }
     const actor = spawnOn('popular', 'west', 8, 'exit');
     if (!actor) return;
@@ -78,8 +79,13 @@ const CityTrafficLab = (() => {
   }
 
   function complete(what) {
-    const last = what.guide.points.at(-1);
-    if (clock - what.born > 2 && distance(what.v.pos, last) < .7 && Math.abs(what.v.speed) < .25) {
+    const last = what.guide.points.at(-1), gap = distance(what.v.pos,last);
+    // Frenagem em pista molhada pode passar alguns centímetros do ponto
+    // virtual. Só encerra se o controlador confirmou o fim da rota.
+    const wetTerminal = scenario==='corridor' && wet>0 && what.driver.telemetry.remaining<=.24 &&
+      gap<1.25 && !trafficOffRoad(what.v,what.v.pos.x,what.v.pos.z,what.v.heading);
+    if (clock - what.born > 2 && (gap < .7 || wetTerminal) && Math.abs(what.v.speed) < .25) {
+      if (isLoad()) loadStats.types[what.v.type]=(loadStats.types[what.v.type]??0)+1;
       finished++; junction.unregister?.(what.v); stallMonitor.remove(what.v); recovery.remove(what.v); active.delete(what.v); removeVehicle(what.v);
     }
   }
@@ -116,10 +122,11 @@ const CityTrafficLab = (() => {
   }
 
   function configureNetwork() {
-    automaticRoute = null;
+    automaticRoute = null; corridor = null;
     const map = scenario === 'network' ? $('cityTrafficMap').value : 'porto';
     if (curMap !== map) { setMap(map); updateEnv(); }
     $('cityTrafficLocation').textContent = MAPS[map].name + (scenario === 'network' ? ' · Rede automática' : ' · Travessa do Mercado');
+    if (scenario === 'corridor') { configureCorridor(map); return; }
     if (scenario !== 'network') {
       network = marketLaneNetwork();
       market = network?.lanes.find(lane => network.roads.some(road => road.pilot && road.id === lane.roadId));
@@ -150,6 +157,43 @@ const CityTrafficLab = (() => {
       ' Nenhuma rota segura foi escolhida; nenhum NPC será iniciado.');
   }
 
+  function configureCorridor(map) {
+    network = LaneExpansion.live(map);
+    market = west = south = null;
+    if (!network) return;
+    const links = LaneExpansion.routes(network).outgoing;
+    const outer = LaneExpansion.demonstrations(network);
+    const straight = edge => {
+      const a=edge.points[0],b=edge.points.at(-1);
+      return distance(a,b)/Math.max(edge.length,.01)>.985;
+    };
+    for (const pair of outer) {
+      if (pair.entry.length < 35 || pair.exit.length < 34) continue;
+      const first = (links.get(pair.entry.id) ?? []).find(e=>e.to===pair.exit.id);
+      if (!first || !straight(first)) continue;
+      for (const second of links.get(pair.exit.id) ?? []) {
+        const lastLane = network.lanes.find(l=>l.id===second.to);
+        if (second.junction===first.junction || lastLane.length<35 || !straight(second)) continue;
+        const laneIds=[pair.entry.id,pair.exit.id,lastLane.id];
+        const vehicle={type:'popular',mode:'route',ruaLocal:true,driver:true,pos:pair.entry.points[0]};
+        const guide=LaneDriving.create(vehicle,network,laneIds);
+        if (!guide || !LaneDriving.routeFits(vehicle,guide.points,.5)) continue;
+        const start=pointAt(guide.points,20), heading=headingAt(guide.points,20);
+        // Prévia conservadora de comprimento; o modelo real volta a validar no spawn.
+        const bus={...vehicle,type:'bus',pos:start,heading,parts:{L:12.42}};
+        const trailer={...vehicle,type:'carreta',pos:start,heading,parts:{L:6,trailerYaw:0,
+          trailer:{position:{z:1.6},userData:{len:11}}}};
+        if (!LaneBus.create(bus,network,laneIds,null) || !LaneTrailer.create(trailer,network,laneIds,null)) continue;
+        automaticRoute={laneIds}; west=pair.entry; market=pair.exit;
+        corridor={junctions:[first.junction,second.junction], end:lastLane};
+        const road=network.roads.find(r=>r.id===market.roadId)?.name ?? 'Via principal';
+        $('cityTrafficLocation').textContent=MAPS[map].name+' · '+road+' · 2 cruzamentos';
+        return;
+      }
+    }
+    $('cityTrafficLocation').textContent=MAPS[map].name+' · corredor seguro não encontrado';
+  }
+
   function reset() {
     player.car = null;
     vehicles.slice().forEach(removeVehicle);
@@ -157,21 +201,27 @@ const CityTrafficLab = (() => {
     configureNetwork();
     clock = nextSpawn = finished = rejected = outside = contacts = sampledAt = showAt = 0;
     obstacle = null; stallMonitor = LaneStallMonitor.create(); recovery = LaneRecovery.create(); active = new Map(); wasOutside = new Set(); overlapping = new Set(); halted = false;
-    junction = market ? LaneJunction.create(network, market.from, {
+    const controlOptions = {
       signalState: curMap === 'porto' ? axis => lightState(axis) : null,
       priorityRoadIds: scenario === 'network' ? network.roads.filter(r=>r.backbone).map(r=>r.id) : [],
       footprint: LaneTrailer.footprint, rearReach: LaneTrailer.rearReach, emergencyVehicle: LaneRoadPilot.isEmergency,
-    }) : null;
+    };
+    junction = corridor ? LaneJunctionGroup.create(network,corridor.junctions,controlOptions) :
+      market ? LaneJunction.create(network,market.from,controlOptions) : null;
     TL.t = scenario === 'emergency' ? 10 : 13;
     const item = (type, side, d, at = 0, reference) => ({ type, side, d, at, reference });
     const loadSize = [6,12,24].includes(Number($('cityTrafficLoad').value)) ? Number($('cityTrafficLoad').value) : 12;
-    wet = scenario === 'load' && $('cityTrafficWet').checked ? .55 : 0;
-    loadStats = { scheduled:loadSize, peak:0, ticks:0, samples:[], cursor:0 };
+    wet = isLoad() && $('cityTrafficWet').checked ? .55 : 0;
+    loadStats = { scheduled:loadSize, peak:0, ticks:0, samples:[], cursor:0, frame:[], frameCursor:0, types:{} };
     const loadQueue = () => Array.from({length:loadSize},(_,i)=>({
       ...item('popular',i%3===1 ? 'south' : 'west',i%3===1 ? 0 : 9, i*.85+[0,.2,.55,.15][i%4]),
       cruise:[6.7,7.25,7.75,8.2][i%4],
     }));
-    queue = scenario === 'load' ? loadQueue() :
+    const corridorFleet = ['popular','bus','moto','truck','ambulance','carreta'];
+    queue = scenario === 'corridor' ? (corridor ? Array.from({length:loadSize},(_,i)=>({
+      ...item(corridorFleet[i%6],'west',20,i*1.15), cruise:[6.7,7.25,7.75,8.2][i%4],
+    })) : []) :
+      scenario === 'load' ? loadQueue() :
       scenario === 'network' ? (automaticRoute ?
       [item('popular','west',-15,0,'entry'),item('popular','west',-29,4,'entry')] : []) :
       scenario === 'recovery' ? [item('popular','west',32), item('popular','west',10,3)] :
@@ -211,10 +261,12 @@ const CityTrafficLab = (() => {
     }
   }
   function updateMetrics() {
-    if (scenario==='load') {
+    if (isLoad()) {
       const stats = loadReport();
       $('cityTrafficLoadInfo').textContent = stats.scheduled + ' previstos · Pico de ' + stats.peak +
-        ' NPCs simultâneos · p95 da simulação: ' + stats.p95.toFixed(2) + ' ms/passo (sem desenho).';
+        ' NPCs simultâneos · p95 da simulação: ' + stats.p95.toFixed(2) + ' ms/passo (sem desenho).' +
+        (stats.fps ? ' FPS deste navegador: '+stats.fps.toFixed(0)+' · p95 quadro: '+stats.frameP95.toFixed(1)+' ms.' : '') +
+        (stats.junctions ? ' Passagens por cruzamento: '+stats.junctions.passed.join(' / ')+'.' : '');
     }
     const stalls = stallMonitor.snapshot(), actions = recovery.snapshot();
     const summary = [...active.keys()].map(v => types[v.type]).join(', ') || 'nenhum';
@@ -248,9 +300,12 @@ const CityTrafficLab = (() => {
     if (!loadStats) return null;
     const ordered=loadStats.samples.slice().sort((a,b)=>a-b);
     const pct=x=>ordered[Math.max(0,Math.ceil(ordered.length*x)-1)] ?? 0;
+    const frames=loadStats.frame.slice().sort((a,b)=>a-b);
     return { scheduled:loadStats.scheduled, peak:loadStats.peak, samples:ordered.length, p50:pct(.5), p95:pct(.95),
-      finished, rejected, outside, contacts, clock, ...(withPending ? {pending:[...active.values()].map(a=>({
-        x:a.v.pos.x,z:a.v.pos.z,speed:a.v.speed,station:a.driver.telemetry?.station,reason:a.driver.telemetry?.reason,
+      frameSamples:frames.length, fps:frames.length ? 1000*frames.length/frames.reduce((a,b)=>a+b,0) : null,
+      frameP95:frames[Math.floor((frames.length-1)*.95)]??null, finishedByType:{...loadStats.types},
+      junctions:junction?.report?.()??null, finished, rejected, outside, contacts, clock, ...(withPending ? {pending:[...active.values()].map(a=>({
+        type:a.v.type,x:a.v.pos.x,z:a.v.pos.z,speed:a.v.speed,station:a.driver.telemetry?.station,reason:a.driver.telemetry?.reason,
         remaining:a.driver.telemetry?.remaining, owner:junction?.owner===a.v, entry:a.driver.crossings[0]?.entry,
       }))} : {}) };
   }
@@ -258,7 +313,7 @@ const CityTrafficLab = (() => {
   // Mesmo passo de física em testes reproduzíveis e no quadro jogável.
   function advance(dt) {
     if (!cityTrafficLabMode || !active) return;
-    const measure = scenario === 'load' && !halted && active.size > 0 && loadStats.ticks++ % 3 === 0;
+    const measure = isLoad() && !halted && active.size > 0 && loadStats.ticks++ % 3 === 0;
     const start = measure ? performance.now() : 0;
     T += dt;
     if (!halted) { clock += dt; updateTrafficLights(dt); dispatch(); }
@@ -277,7 +332,7 @@ const CityTrafficLab = (() => {
       complete(a);
     }
     if (clock >= sampledAt) { sample(); sampledAt = clock + .10; }
-    if (scenario === 'load') loadStats.peak = Math.max(loadStats.peak,active.size);
+    if (isLoad()) loadStats.peak = Math.max(loadStats.peak,active.size);
     if (measure) {
       loadStats.samples[loadStats.cursor] = performance.now() - start;
       loadStats.cursor = (loadStats.cursor+1)%1800;
@@ -285,16 +340,21 @@ const CityTrafficLab = (() => {
   }
 
   function loop(now) {
-    const dt = Math.min(.065, Math.max(0, (now - last) / 1000)); last = now;
+    const frameTime = now-last;
+    const dt = Math.min(.065, Math.max(0, frameTime/1000)); last=now;
+    if (isLoad() && !halted && active.size && !document.hidden && frameTime>0 && frameTime<1000) {
+      loadStats.frame[loadStats.frameCursor]=frameTime; loadStats.frameCursor=(loadStats.frameCursor+1)%240;
+    }
     residual += dt;
     while (residual >= 1/60) { advance(1/60); residual -= 1/60; }
     if (now > showAt) { updateMetrics(); showAt = now + 250; }
     updateCamera(dt); placeSky();
     if (overlook && market) {
       const point = network.junctions.find(j => j.id === market.from).point;
-      const x = point.x, z = point.z;
+      const other = corridor ? network.junctions.find(j=>j.id===corridor.junctions[1]).point : point;
+      const x = (point.x+other.x)/2, z = (point.z+other.z)/2;
       probeCamera.aspect = innerWidth / innerHeight; probeCamera.updateProjectionMatrix();
-      probeCamera.position.set(x + 7, point.y + 75, z + 9);
+      probeCamera.position.set(x + 7, point.y + (corridor ? 105 : 75), z + 9);
       probeCamera.lookAt(x + 7, point.y, z + 1);
       renderizarMundo(probeCamera);
     } else renderizarMundo(atualizarCameraTraçada());
@@ -306,9 +366,9 @@ const CityTrafficLab = (() => {
     $('cityTrafficExit').onclick = () => navigateLaboratory(false);
     for (const id of ['Scenario','Reset','Pause','Block','View','Emergency']) $('cityTraffic'+id).disabled = true;
     try {
-      for (const file of ['lane-driving','lane-junction','lane-bus','lane-road-pilot','lane-trailer','lane-stall-monitor','lane-recovery','lane-expansion']) {
+      for (const file of ['lane-driving','lane-junction','lane-bus','lane-road-pilot','lane-trailer','lane-stall-monitor','lane-recovery','lane-expansion','lane-junction-group']) {
         await new Promise((resolve,reject)=>{
-          const s=document.createElement('script');s.src='js/'+file+'.js?v=citylab5';s.onload=resolve;s.onerror=reject;document.head.append(s);
+          const s=document.createElement('script');s.src='js/'+file+'.js?v=citylab6';s.onload=resolve;s.onerror=reject;document.head.append(s);
         });
       }
       buildCity(); setMap('porto'); started = true;
