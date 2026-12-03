@@ -18,6 +18,8 @@ const CityTrafficLab = (() => {
   const idsForMetric = new WeakMap();
   const identity = v => { if (!idsForMetric.has(v)) idsForMetric.set(v, ++nextId); return idsForMetric.get(v); };
   const probeCamera = cityTrafficLabMode ? new THREE.PerspectiveCamera(55, innerWidth / innerHeight, .1, 850) : null;
+  const fpsMeter = cityTrafficLabMode ? CityFpsMeter.create() : null;
+  let fpsContext = null;
   const types = { bus: 'Ônibus', truck: 'Caminhão', carreta: 'Carreta',
     moto: 'Moto', ambulance: 'Ambulância', popular: 'Carro' };
   const colors = { bus: 0x2563eb, truck: 0xdfad42, carreta: 0x806bd1,
@@ -458,6 +460,7 @@ const CityTrafficLab = (() => {
   }
 
   function reset() {
+    if(fpsMeter.running())finishFps('Medição cancelada: o cenário foi reiniciado.');
     clearPopulation();
     player.car = null;
     vehicles.slice().forEach(removeVehicle);
@@ -670,7 +673,48 @@ const CityTrafficLab = (() => {
       // matriz por veículo; o shader não pode girar rodas e carroceria separados.
       renderizarMundo(probeCamera, curMap === 'porto');
     } else renderizarMundo(atualizarCameraTraçada());
+    if(fpsMeter.running()) recordFps(now);
     requestAnimationFrame(loop);
+  }
+
+  function fpsConfigKey() {
+    return [curMap,scenario,overlook,inspected,!!population,halted,!!obstacle,lowGfx,wet,
+      innerWidth,innerHeight,renderer.getPixelRatio(),scenario==='emergency'&&$('cityTrafficEmergency').checked].join('|');
+  }
+  function startFps() {
+    if(fpsMeter.running()){finishFps('Medição cancelada. Você pode começar outra.');return;}
+    const name=$('cityTrafficScenario').selectedOptions[0].textContent;
+    const view=overlook ? 'câmera aérea' : 'câmera do jogador';
+    const physics=!overlook && canChoosePhysics() && cityVehiclePhysicsEnabled() ? 'física experimental' : !overlook ? 'física atual' : '';
+    const zoom=renderer.getPixelRatio();
+    fpsContext={ key:fpsConfigKey(), settings:[MAPS[curMap].name,name,view,physics,
+      'tráfego extra '+(population?'ligado':'desligado'), lowGfx?'Leve':'Normal',
+      `${Math.floor(innerWidth*zoom)}×${Math.floor(innerHeight*zoom)}`].filter(Boolean).join(' · ') };
+    fpsMeter.start();
+    $('cityTrafficFpsButton').textContent='Cancelar medição';
+    $('cityTrafficFpsProgress').hidden=false;
+    $('cityTrafficFpsProgress').textContent='Aquecendo a câmera por 1 s…';
+    $('cityTrafficFpsResult').textContent='Medição em andamento. Mantenha esta aba visível.';
+  }
+  function finishFps(text) {
+    fpsMeter.cancel();
+    $('cityTrafficFpsButton').textContent='Medir FPS (20 s)';
+    $('cityTrafficFpsProgress').hidden=true;
+    $('cityTrafficFpsResult').textContent=text;
+  }
+  function recordFps(now) {
+    if(document.hidden){finishFps('Medição cancelada: a aba ficou em segundo plano.');return;}
+    if(fpsConfigKey()!==fpsContext.key){finishFps('Medição cancelada: a configuração mudou. Inicie outra com o novo ajuste.');return;}
+    const result=fpsMeter.record(now,active.size+populationActors.size);
+    if(result){
+      const n=(value,digits)=>value.toFixed(digits).replace('.',',');
+      finishFps(`${n(result.fps,1)} FPS médios · 95% dos quadros em até ${n(result.p95,1)} ms · `+
+        `${n(result.elapsed/1000,1)} s · pico de ${result.peak} veículos controlados. ${fpsContext.settings}.`);
+    } else if(fpsMeter.state()==='measuring') {
+      const next='Medindo… '+Math.ceil(fpsMeter.remaining()/1000)+' s restantes';
+      const label=$('cityTrafficFpsProgress');
+      if(label.textContent!==next)label.textContent=next;
+    }
   }
 
   async function start(buildCity) {
@@ -748,6 +792,11 @@ const CityTrafficLab = (() => {
       };
       $('cityTrafficEmergency').onchange = () => { for (const v of active.keys()) if (v.type === 'ambulance')
         v.emergencyResponse = $('cityTrafficEmergency').checked; };
+      $('cityTrafficFpsButton').onclick=startFps;
+      $('cityTrafficFpsButton').disabled=false;
+      document.addEventListener('visibilitychange',()=>{
+        if(document.hidden&&fpsMeter.running())finishFps('Medição cancelada: a aba ficou em segundo plano.');
+      });
       for (const button of panel.querySelectorAll('button')) button.addEventListener('click', e => {
         if (e.detail) button.blur();
       });

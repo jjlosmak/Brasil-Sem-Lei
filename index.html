@@ -122,6 +122,8 @@ canvas{display:block}
 #cityTrafficPopulateRow label{display:flex;gap:7px;align-items:center;cursor:pointer}
 #cityTrafficPopulate{accent-color:#86cefb}
 #cityTrafficDriverStatus,#cityTrafficPopulateStats{color:#bbcede;font-size:12px}
+#cityTrafficFpsResult{display:block;color:#bfe4fd;overflow-wrap:anywhere;user-select:text}
+#cityTrafficFpsPanel{border-top:1px solid #4e6476;padding-top:3px;margin-top:8px}
 #cityTrafficMetrics{display:block;font-family:monospace;color:#bfe4fd}
 #btnCityTraffic,#btnCitySimulator{background:#28667b!important;box-shadow:0 6px 0 #173d4c!important}
 #labPanel label,#labHint{display:block;margin-top:8px}
@@ -217,6 +219,11 @@ canvas{display:block}
       <output id="cityTrafficPopulateStats" aria-live="off">Tráfego extra desligado</output>
     </div>
   </fieldset>
+  <div id="cityTrafficFpsPanel">
+    <div class="cityRow"><button id="cityTrafficFpsButton" disabled>Medir FPS (20 s)</button></div>
+    <p id="cityTrafficFpsProgress" hidden></p>
+    <output id="cityTrafficFpsResult" aria-live="polite">Meça o FPS enquanto observa ou dirige.</output>
+  </div>
   <p id="cityTrafficNotice" role="status">Preparando cenário…</p>
   <output id="cityTrafficMetrics" aria-live="off"></output>
   <p>WASD ou setas para dirigir · Espaço freia. Seu save não é usado aqui.</p>
@@ -337,6 +344,7 @@ canvas{display:block}
 <script src="js/main.js?v=46"></script>
 <script src="js/lane-network.js?v=1"></script>
 <script src="js/lane-network-debug.js?v=1"></script>
-<script src="js/city-traffic-lab.js?v=12"></script>
+<script src="js/city-fps-meter.js?v=1"></script>
+<script src="js/city-traffic-lab.js?v=13"></script>
 </body>
 </html>

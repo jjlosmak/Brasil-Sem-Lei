@@ -97,3 +97,13 @@ separado e fora de Porto Dourado.
 
 `npm run test:city-player-controls` verifica essa entrada do menu, o fluxo
 em quatro sentidos e a troca de física ao volante com o tráfego ligado.
+
+### Medir desempenho no próprio computador
+
+No **Laboratório de trânsito**, configure a câmera, a qualidade gráfica e o
+tráfego como quer testar. Clique **Medir FPS (20 s)** e observe ou dirija com a
+aba em primeiro plano. Após 1 s de aquecimento, o resultado mostra FPS médio,
+tempo de quadro no percentil 95, duração, pico de veículos e a configuração
+da rodada. O relógio é o dos quadros reais do navegador, não o passo fixo da
+simulação. Sair da aba, reiniciar ou mudar a configuração cancela a medição.
+Para comparar duas opções, use a mesma resolução, câmera e trecho.

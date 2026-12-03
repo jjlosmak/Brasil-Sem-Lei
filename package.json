@@ -8,6 +8,7 @@
     "test:cinematics": "node tests/cinematics.cjs",
     "test:city-traffic-lab": "node tests/player-feedback.cjs --city-traffic-lab",
     "test:city-player-controls": "node tests/player-feedback.cjs --city-player-controls",
+    "test:city-fps-meter": "node tests/city-fps-meter.cjs && node tests/player-feedback.cjs --city-fps-meter",
     "test:laboratory": "node tests/player-feedback.cjs --laboratory",
     "test:lane-order": "node tests/lane-order.cjs",
     "test:lane-junction-group": "node tests/lane-junction-group.cjs",

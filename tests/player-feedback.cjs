@@ -27,6 +27,11 @@ const root=path.resolve(__dirname,'..'),artifacts=path.join(__dirname,'artifacts
    finally{await browser.close();server.close();}
    return;
  }
+ if(process.argv.includes('--city-fps-meter')){
+   try{await require('./city-fps-browser.cjs')(page,url);}
+   finally{await browser.close();server.close();}
+   return;
+ }
  if(process.argv.includes('--laboratory')){
    try{await require('./laboratory.cjs')(page,url);}
    finally{await browser.close();server.close();}
