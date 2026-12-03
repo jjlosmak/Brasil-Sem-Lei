@@ -432,3 +432,7 @@ Comparação dirigida da falha lateral: `main` `ab8e4ae` e branch `fddab91` com 
 ### Marco 5.4 — carreta articulada no cruzamento piloto
 
 Adicionar uma carreta e dois carros no laboratório da Travessa do Mercado. O piloto só aceita uma entrada onde as duas partes caibam; a reserva considera o reboque, não só a cabine. Aceite no Chromium: saída bloqueada por 20 s, retomada sem contato, zero amostras fora da pista, 3/3 veículos concluíram e reserva liberada. Não habilitar no jogo normal. Pendentes para fechar o Marco 5: ambulância, validação jogável e regressão geral.
+
+### Marco 5.5 — ambulância no cruzamento piloto
+
+Ambulância comum segue a ordem do tráfego; atendimento ativo só ganha preferência na próxima reserva livre e com acesso permitido. Testar prioridade ativa e inativa, vermelho, saída bloqueada, reserva anterior e seguimento na mesma faixa (`npm run test:lane-ambulance`). Não ligar ao tráfego normal até validar o conjunto da etapa 5.

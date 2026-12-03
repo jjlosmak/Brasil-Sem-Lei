@@ -2,6 +2,16 @@
 
 Tarefa/issue; responsável; SHA base; branch; arquivos reservados; objetivo e critérios de aceite; decisões e alternativas; mudanças; testes executados e pendentes; evidências; riscos e conflitos; commit/PR; status de main; próximos passos. Nunca invente resultados. Consulte o estado remoto antes de retomar.
 
+## Dot em 03/12/2026 — Marco 5.5, ambulância no laboratório
+
+Base publicada: `e104d39`, branch `ai/dot/transito-marco-5`. Objetivo: diferenciar atendimento ativo de circulação comum sem liberar vermelho, saída bloqueada ou reserva ocupada. Não há mudança no trânsito normal, no som, na sirene, no acionamento de missões, nem na main.
+
+Escolha: passar uma regra opcional para `LaneJunction`, em vez de trocar semáforos ou abrir espaço artificialmente. O perfil experimental da ambulância valida a geometria da rota e reaproveita a física do jogo. Só `emergencyResponse === true` pede preferência, de perto, em rota válida para NPC; a preferência não tira a reserva de outro veículo, não ultrapassa o carro à frente na própria faixa e não se aplica se a aproximação está no vermelho. A reserva só é dada depois da checagem de espaço.
+
+`npm run test:lane-ambulance`, Chromium headless, semente 20261201, pista seca na Travessa do Mercado. Passaram seis cenários: ambulância normal, atendimento ativo, vermelho seguido de saída bloqueada, carro com reserva prévia, vermelho só na aproximação da ambulância e carro à frente na mesma faixa. Todos concluíram; zero sobreposição, zero amostras fora da pista, zero entrada indevida e nenhuma reserva presa. Em fluxo livre, o carro passou primeiro com ambulância comum; em atendimento, a ambulância passou primeiro. Com bloqueio, a pista abriu aos 18 s e os dois concluíram. Testes de regressão: cruzamento, carreta, estabilidade do ônibus, cenário misto e unidade do piloto passaram.
+
+Limites: um cruzamento, dois veículos em movimento por cenário, sem lógica de emergência em produção. Os sinais das aproximações foram controlados no teste para reproduzir disputas; não se cria novo tempo de semáforo. Arquivos: `js/lane-junction.js`, `js/lane-road-pilot.js`, `tests/lane-ambulance.cjs`, `tests/player-feedback.cjs`, `package.json` e documentação. Próximo passo: regressão geral comparativa e ensaio jogável em branch experimental; não iniciar Marco 6 ainda.
+
 ## Dot em 03/12/2026 — Marco 5.4, carreta articulada no laboratório
 
 Base publicada: `3565375`, branch experimental `ai/dot/transito-marco-5`. Objetivo: uma carreta e dois carros no cruzamento da Travessa do Mercado, sem modificar o trânsito do jogo normal. Comparado com reaproveitar a caixa de um caminhão rígido, o novo controlador piloto verifica o cavalo e o corpo do reboque separadamente, a partir da pose real de entrada. Rejeita saída incompatível ou entrada com reboque fora da via. No cruzamento piloto, o comprimento da carreta afeta a distância de segurança e a reserva dura até depois da passagem do reboque. O cenário mede o movimento do reboque pelo atual `updateHeavyExtra` e não altera o modelo nem a física de produção.

@@ -5,11 +5,20 @@ const LaneJunction = (() => {
   const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   const stopMargin = 3.5;
 
-  function create(network, junctionId, { signalState = null, priorityRoadIds = [], footprint = null, rearReach = v => vLen(v) / 2 } = {}) {
+  function create(network, junctionId, { signalState = null, priorityRoadIds = [], footprint = null, rearReach = v => vLen(v) / 2, emergencyVehicle = null } = {}) {
     if (!network.junctions.some(junction => junction.id === junctionId)) return null;
     const entries = new Map(), priority = new Set(priorityRoadIds);
     let owner = null;
     const metrics = { signalStops: 0, priorityStops: 0, exitStops: 0, occupiedStops: 0, grants: 0 };
+    if (emergencyVehicle) metrics.emergencyYields = 0;
+    const stopAt = (vehicle, entry) => entry.crossing.entry - vLen(vehicle) / 2 - stopMargin;
+    const signal = entry => signalState?.(entry.axis, entry.lane, entry.crossing);
+    const eligible = v => vehicles.includes(v) && !v.dead && v.mode === 'route' &&
+      v.ruaLocal && v.driver && v !== player.car;
+    const closeEnough = (v, entry) => {
+      const remaining = stopAt(v, entry) - entry.station;
+      return remaining >= -1 && remaining <= 9;
+    };
 
     function register(vehicle, crossings, points) {
       const crossing = crossings.find(item => item.junction === junctionId);
@@ -63,12 +72,23 @@ const LaneJunction = (() => {
     }
 
     function allowed(vehicle, entry) {
-      const state = signalState?.(entry.axis, entry.lane, entry.crossing);
+      const state = signal(entry);
       if (state && state !== 'G') return 'signalStops';
       if (owner && owner !== vehicle) return 'occupiedStops';
+      // Atendimento só desempata uma reserva nova. Não abre o semáforo,
+      // não toma uma reserva em uso e não pede passagem de longe.
+      const emergency = emergencyVehicle?.(vehicle) && closeEnough(vehicle, entry);
+      if (emergencyVehicle && !emergency && !owner) for (const [other, candidate] of entries) {
+        if (other === vehicle || !emergencyVehicle(other) || !eligible(other) || !closeEnough(other, candidate)) continue;
+        const otherState = signal(candidate);
+        if (otherState && otherState !== 'G') continue;
+        // Se o veículo da frente está na mesma faixa, ele precisa sair primeiro.
+        if (entry.lane.id === candidate.lane.id && entry.station >= candidate.station) continue;
+        if (crossingClear(other, candidate) && exitClear(other, candidate)) return 'emergencyYields';
+      }
       // Sem sinal, veículos da via preferencial passam primeiro. Empates são
       // resolvidos pela distância à linha de retenção e pela ordem de registro.
-      if (!state) {
+      if (!state && !emergency) {
         const myPriority = priority.has(entry.lane.roadId);
         const myStop = entry.crossing.entry - vLen(vehicle) / 2 - stopMargin;
         for (const [other, candidate] of entries) {
@@ -96,8 +116,10 @@ const LaneJunction = (() => {
       const { crossing } = entry;
       if (owner === vehicle && station > crossing.exit + rearReach(vehicle) + 1) owner = null;
       if (station > crossing.exit + rearReach(vehicle) + 1) return Infinity;
+      if (owner === vehicle && emergencyVehicle?.(vehicle) &&
+        station + vLen(vehicle) / 2 < crossing.entry && signal(entry) === 'R') owner = null;
       if (owner === vehicle) return Infinity;
-      const stop = crossing.entry - vLen(vehicle) / 2 - stopMargin;
+      const stop = stopAt(vehicle, entry);
       if (station < stop - 26) return Infinity;
       const reason = allowed(vehicle, entry);
       if (!reason) {

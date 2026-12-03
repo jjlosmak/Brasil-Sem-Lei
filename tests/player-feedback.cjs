@@ -32,6 +32,11 @@ const root=path.resolve(__dirname,'..'),artifacts=path.join(__dirname,'artifacts
    finally{await browser.close();server.close();}
    return;
  }
+ if(process.argv.includes('--lane-ambulance')){
+   try{await require('./lane-ambulance.cjs')(page,url,artifacts);}
+   finally{await browser.close();server.close();}
+   return;
+ }
  if(process.argv.includes('--lane-trailer')){
    try{await require('./lane-trailer.cjs')(page,url,artifacts);}
    finally{await browser.close();server.close();}
