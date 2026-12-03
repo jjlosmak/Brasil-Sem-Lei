@@ -1,0 +1,100 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+
+module.exports = async function testCityTrafficLab(page, url, artifacts) {
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => { if (m.type() === 'error' && !m.text().includes('404')) console.error(m.text()); });
+  await page.route('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', route =>
+    route.fulfill({ path: require.resolve('three/build/three.min.js'), contentType: 'text/javascript' }));
+  await page.addInitScript(() => {
+    let seed = 20261201;
+    Math.random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+    if (!localStorage.getItem('santaesperanca_save_v1')) localStorage.setItem('santaesperanca_save_v1','{"story":17,"money":1234}');
+    localStorage.setItem('bc_gfx', '1');
+    if (!new URLSearchParams(location.search).has('cenario')) requestAnimationFrame = () => 0;
+  });
+  await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 80000 });
+  const button = page.getByRole('button', { name: 'LABORATÓRIO DE TRÂNSITO', exact: true });
+  assert(await page.getByRole('button', { name: 'LABORATÓRIO DE TESTES', exact: true }).isVisible());
+  assert(await page.evaluate(() => typeof LaneRoadPilot === 'undefined'));
+  await button.click({timeout:80000});
+  const panel = page.getByRole('region', { name: 'Laboratório de trânsito' });
+  await panel.waitFor({timeout:80000});
+  await page.waitForFunction(() => started && curMap==='porto' && player.car && typeof LaneRoadPilot!=='undefined',
+    null,{timeout:80000});
+  const before = await page.evaluate(() => ({ x:player.car.pos.x,z:player.car.pos.z, T }));
+  await page.getByRole('button',{name:'Câmera do jogador'}).click();
+  await page.keyboard.down('w');
+  try {
+    await page.waitForFunction(p => Math.hypot(player.car.pos.x-p.x,player.car.pos.z-p.z)>1,
+      before,{timeout:65000});
+  } finally { await page.keyboard.up('w'); }
+  const state = await page.evaluate(() => ({
+    map:curMap, mode:player.car.mode, active:typeof LaneTrailer==='object', oldPanel:$('labPanel').hidden, readSave:readSave(),
+  }));
+  assert.deepEqual(state,{map:'porto',mode:'player',active:true,oldPanel:true,readSave:null});
+  await page.getByRole('button',{name:'Câmera do cruzamento'}).click();
+  await page.screenshot({path:path.join(artifacts,'city-traffic-lab.png'),timeout:60000});
+
+  // The browser page still runs the gameplay loop. Advance the same physics
+  // in batches to reduce dependence on the machine's rendering frame rate.
+  const metrics=()=>page.locator('#cityTrafficMetrics').textContent();
+  const advance=frames=>page.evaluate(frames=>{
+    for(let i=0;i<frames;i++) CityTrafficLab.advance(1/60);
+    CityTrafficLab.updateMetrics();
+  },frames);
+  const read=text=>Object.fromEntries([...text.matchAll(/(Em rota|Fila de entrada|Concluídos|Rotas recusadas|Contatos|Saídas da via): (\d+)/g)].map(m=>[m[1],Number(m[2])]));
+  const capture={};
+  const select=page.getByLabel('Cenário');
+  const reset=page.getByRole('button',{name:'Reiniciar',exact:true});
+  let timeline = new Set();
+  await reset.click();
+  for(let i=0;i<12;i++){
+    await advance(650);
+    const value=await metrics();
+    for(const label of ['Ônibus','Caminhão','Moto','Carreta','Ambulância']) if(value.includes(label)) timeline.add(label);
+  }
+  capture.mixed=read(await metrics());
+  console.log('mixed',capture.mixed);
+  assert.equal(timeline.size,5,JSON.stringify([...timeline]));
+  await select.selectOption('blocked');
+  await page.getByRole('button',{name:'Liberar saída'}).waitFor();
+  await advance(1200);
+  capture.blocked=read(await metrics());
+  assert.equal(capture.blocked.Concluídos,0,JSON.stringify(capture.blocked));
+  await page.getByRole('button',{name:'Liberar saída'}).click();
+  await advance(6100);
+  capture.released=read(await metrics());
+  console.log('released',capture.released);
+  await select.selectOption('emergency');
+  const emergency=page.getByText('Atendimento ativo',{exact:true}).locator('input');
+  assert(await emergency.isVisible());
+  await emergency.uncheck();
+  await advance(120);
+  assert(await page.evaluate(()=> vehicles.some(v=>v.type==='ambulance'&&v.emergencyResponse===false)));
+  await emergency.check();
+  assert(await page.evaluate(()=> vehicles.some(v=>v.type==='ambulance'&&v.emergencyResponse===true)));
+  const pause=page.getByRole('button',{name:'Pausar tráfego'});
+  await pause.click();
+  const paused=await metrics(); await advance(300); assert.equal(await metrics(),paused);
+  await page.getByRole('button',{name:'Retomar tráfego'}).click();
+  await advance(6200);
+  capture.emergency=read(await metrics());
+  console.log(JSON.stringify(capture,null,2));
+  await fs.writeFile(path.join(artifacts,'city-traffic-lab.json'),JSON.stringify(capture,null,2)+'\n');
+  assert.equal(capture.mixed.Concluídos,6,JSON.stringify(capture.mixed));
+  assert.equal(capture.released.Concluídos,3,JSON.stringify(capture.released));
+  assert.equal(capture.emergency.Concluídos,3,JSON.stringify(capture.emergency));
+  for (const c of [capture.mixed,capture.released,capture.emergency]) {
+    assert.equal(c['Rotas recusadas']+c['Saídas da via']+c.Contatos,0,JSON.stringify(c));
+  }
+  await page.evaluate(()=>{saveGame(true);});
+  await page.getByRole('button',{name:'Voltar ao menu'}).click();
+  await button.waitFor();
+  assert(await page.getByRole('button',{name:/CONTINUAR/}).isVisible());
+  assert.equal(await page.evaluate(()=>localStorage.getItem('santaesperanca_save_v1')),'{"story":17,"money":1234}');
+  assert.deepEqual(errors,[]);
+};

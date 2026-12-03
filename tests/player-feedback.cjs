@@ -7,6 +7,11 @@ const root=path.resolve(__dirname,'..'),artifacts=path.join(__dirname,'artifacts
  const browser=await chromium.launch({...(process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:process.platform==='win32'?{channel:'msedge'}:{}),headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const page=await browser.newPage({viewport:{width:1280,height:800}}),errors=[];
  const url='http://127.0.0.1:'+server.address().port;
+ if(process.argv.includes('--city-traffic-lab')){
+   try{await require('./city-traffic-lab.cjs')(page,url,artifacts);}
+   finally{await browser.close();server.close();}
+   return;
+ }
  if(process.argv.includes('--laboratory')){
    try{await require('./laboratory.cjs')(page,url);}
    finally{await browser.close();server.close();}

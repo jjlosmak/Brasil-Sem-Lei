@@ -1,0 +1,214 @@
+'use strict';
+
+const CityTrafficLab = (() => {
+  let network, market, west, south, junction, obstacle, queue, active, scenario;
+  let clock, nextSpawn, finished, rejected, outside, contacts, wasOutside, overlapping, sampledAt;
+  let halted = false, overlook = true, showAt = 0, residual = 0;
+  let nextId = 0;
+  const idsForMetric = new WeakMap();
+  const identity = v => { if (!idsForMetric.has(v)) idsForMetric.set(v, ++nextId); return idsForMetric.get(v); };
+  const probeCamera = cityTrafficLabMode ? new THREE.PerspectiveCamera(55, innerWidth / innerHeight, .1, 850) : null;
+  const types = { bus: 'Ônibus', truck: 'Caminhão', carreta: 'Carreta',
+    moto: 'Moto', ambulance: 'Ambulância', popular: 'Carro' };
+  const colors = { bus: 0x2563eb, truck: 0xdfad42, carreta: 0x806bd1,
+    moto: 0x2cb598, ambulance: 0xf2f3f5, popular: 0x6686a5 };
+  const pointAt = (p, d) => p.find(x => x.station >= d) || p.at(-1);
+  const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+
+  function headingAt(points, d) {
+    const a = pointAt(points, Math.max(0, d - .8)), b = pointAt(points, d + .8);
+    return Math.atan2(a.x - b.x, a.z - b.z);
+  }
+  function routeFor(side) { return [(side === 'south' ? south : west).id, market.id]; }
+  function spawnOn(type, side, d, reference = 'start') {
+    const ids = routeFor(side), lane = network.lanes.find(l => l.id === ids[0]);
+    const p = lane.points[0], v = spawnVehicle({ ...p, heading: 0, type, color: colors[type], mode: 'route', fixed: true });
+    v.ruaLocal = true;
+    const guide = LaneDriving.create(v, network, ids);
+    if (!guide?.crossings.length) { removeVehicle(v); return null; }
+    const target = (reference === 'exit' ? guide.crossings[0].exit : reference === 'entry' ? guide.crossings[0].entry : 0) + d;
+    const where = pointAt(guide.points, target);
+    v.pos.set(where.x, groundY(where.x, where.z), where.z);
+    v.heading = headingAt(guide.points, target);
+    return { v, ids, guide };
+  }
+
+  function resetPlayer() {
+    const candidate = network.lanes.find(l => l.from === market.from && l.id !== market.id &&
+      Math.abs(l.points[0].x - 84) < 5 && l.points.at(-1).z > -42);
+    const lane = candidate ?? market;
+    const p = lane.points[Math.min(24, lane.points.length - 2)], q = lane.points[Math.min(25, lane.points.length - 1)];
+    const heading = Math.atan2(p.x - q.x, p.z - q.z);
+    const v = spawnVehicle({ ...p, heading, type: 'popular', mode: 'parked', fixed: true, color: 0x36dc83 });
+    player.pos.copy(v.pos); player.vel.set(0, 0, 0); enterCar(v);
+  }
+  function tell(message) { $('cityTrafficNotice').textContent = message; }
+  function updateControls() {
+    $('cityTrafficPause').textContent = halted ? 'Retomar tráfego' : 'Pausar tráfego';
+    $('cityTrafficView').textContent = overlook ? 'Câmera do jogador' : 'Câmera do cruzamento';
+    $('cityTrafficBlock').textContent = obstacle ? 'Liberar saída' : 'Bloquear saída';
+    $('cityTrafficEmergencyLabel').hidden = scenario !== 'emergency';
+  }
+
+  function toggleBlock() {
+    if (obstacle) { removeVehicle(obstacle); obstacle = null; tell('Saída liberada. Observe a fila retomar.'); updateControls(); return; }
+    const actor = spawnOn('popular', 'west', 8, 'exit');
+    if (!actor) return;
+    if (vehicles.some(v => v !== actor.v && distance(v.pos, actor.v.pos) < 10)) {
+      removeVehicle(actor.v); tell('A saída está ocupada. Aguarde espaço para colocar o obstáculo.'); return;
+    }
+    obstacle = actor.v;
+    obstacle.mode = 'parked'; obstacle.driver = false; obstacle.speed = 0;
+    tell('Saída bloqueada. Use Liberar saída para observar a retomada.'); updateControls();
+  }
+
+  function complete(what) {
+    const last = what.guide.points.at(-1);
+    if (clock - what.born > 2 && distance(what.v.pos, last) < .7 && Math.abs(what.v.speed) < .25) {
+      finished++; active.delete(what.v); removeVehicle(what.v);
+    }
+  }
+
+  function dispatch() {
+    const next = queue[0];
+    if (!next || clock < next.at || clock < nextSpawn) return;
+    const a = spawnOn(next.type, next.side, next.d, next.reference);
+    if (!a) { queue.shift(); rejected++; return; }
+    const space = next.type === 'carreta' ? 20 : next.type === 'bus' ? 16 : 13;
+    if (vehicles.some(v => v !== a.v && distance(v.pos, a.v.pos) < space)) {
+      removeVehicle(a.v); nextSpawn = clock + .65; return;
+    }
+    let driver;
+    if (next.type === 'bus') driver = LaneBus.create(a.v, network, a.ids, junction, { stopStation: 85, dwellSeconds: 8 });
+    else if (next.type === 'carreta') driver = LaneTrailer.create(a.v, network, a.ids, junction);
+    else if (next.type !== 'popular') driver = LaneRoadPilot.create(a.v, network, a.ids, junction);
+    else driver = LaneDriving.create(a.v, network, a.ids, 7.6, true, junction);
+    queue.shift(); nextSpawn = clock + .75;
+    if (!driver) { removeVehicle(a.v); rejected++; tell('Rota recusada: ' + types[next.type] + '.'); return; }
+    a.v.emergencyResponse = a.v.type === 'ambulance' && $('cityTrafficEmergency').checked;
+    active.set(a.v, { ...a, driver, born: clock });
+  }
+
+  function reset() {
+    player.car = null;
+    vehicles.slice().forEach(removeVehicle);
+    scenario = $('cityTrafficScenario').value;
+    clock = nextSpawn = finished = rejected = outside = contacts = sampledAt = showAt = 0;
+    obstacle = null; active = new Map(); wasOutside = new Set(); overlapping = new Set(); halted = false;
+    junction = LaneJunction.create(network, market.from, {
+      signalState: axis => lightState(axis), footprint: LaneTrailer.footprint,
+      rearReach: LaneTrailer.rearReach, emergencyVehicle: LaneRoadPilot.isEmergency,
+    });
+    TL.t = scenario === 'emergency' ? 10 : 13;
+    const item = (type, side, d, at = 0, reference) => ({ type, side, d, at, reference });
+    queue = scenario === 'blocked' ? [item('carreta','west',25), item('popular','south',2,2), item('popular','west',8,5)] :
+      scenario === 'emergency' ? [item('ambulance','west',34), item('popular','south',1,1), item('popular','west',14,4)] :
+      [item('bus','west',25), item('popular','south',1,1), item('truck','west',14,5),
+        item('moto','south',1,7), item('carreta','west',25,12), item('ambulance','west',8,15)];
+    resetPlayer();
+    tell('Cenário reiniciado. Observe o cruzamento ou dirija o carro verde.');
+    if (scenario === 'blocked') toggleBlock();
+    updateControls(); updateMetrics();
+  }
+
+  function sample() {
+    const previous = wasOutside, previousContact = overlapping;
+    wasOutside = new Set(); overlapping = new Set();
+    const actors = [...active.values()];
+    for (const a of actors) {
+      const v = a.v;
+      if (trafficOffRoad(v, v.pos.x, v.pos.z, v.heading) ||
+        (v.type === 'carreta' && LaneTrailer.points(LaneTrailer.body(v)).some(p => !trafficRoad(p.x, p.z)))) {
+        wasOutside.add(v); if (!previous.has(v)) outside++;
+      }
+      for (const o of vehicles) {
+        if (o === v || distance(v.pos,o.pos) > 20) continue;
+        const trailer = v.type === 'carreta' ? LaneTrailer.body(v) : null;
+        const trailerTouch = trailer && LaneTrailer.points(trailer, 1).some(p => {
+          const dx=p.x-o.pos.x,dz=p.z-o.pos.z,h=o.heading;
+          return Math.abs(dx*Math.sin(h)+dz*Math.cos(h)) < vLen(o)*.47 &&
+            Math.abs(dx*Math.cos(h)-dz*Math.sin(h)) < vHalfW(o)*.9;
+        });
+        if (!trailerTouch && trafficOverlap(v, v.pos.x, v.pos.z, v.heading, o) <= .03) continue;
+        const label = [identity(v), identity(o)].sort((x,y)=>x-y).join(':');
+        if (!overlapping.has(label) && !previousContact.has(label)) contacts++;
+        overlapping.add(label);
+      }
+    }
+  }
+  function updateMetrics() {
+    const summary = [...active.keys()].map(v => types[v.type]).join(', ') || 'nenhum';
+    $('cityTrafficMetrics').textContent = clock.toFixed(1) + ' s · Em rota: ' + active.size + ' · Fila de entrada: ' +
+      queue.length + ' · Concluídos: ' + finished + ' · Rotas recusadas: ' + rejected + ' · Contatos: ' + contacts +
+      ' · Saídas da via: ' + outside + ' · Esperas pela saída: ' + junction.metrics.exitStops + ' amostras. Ativos: ' + summary + '.';
+  }
+
+  // Mesmo passo de física em testes reproduzíveis e no quadro jogável.
+  function advance(dt) {
+    if (!cityTrafficLabMode || !active) return;
+    T += dt;
+    if (!halted) { clock += dt; updateTrafficLights(dt); dispatch(); }
+    updatePlayer(dt); updateVehicles(dt); updateCarsExtra(dt); updateHeavyExtra(dt); updateFX(dt);
+    if (!halted) for (const a of active.values()) complete(a);
+    if (clock >= sampledAt) { sample(); sampledAt = clock + .10; }
+  }
+
+  function loop(now) {
+    const dt = Math.min(.065, Math.max(0, (now - last) / 1000)); last = now;
+    residual += dt;
+    while (residual >= 1/60) { advance(1/60); residual -= 1/60; }
+    if (now > showAt) { updateMetrics(); showAt = now + 250; }
+    updateCamera(dt); placeSky();
+    if (overlook) {
+      const point = network.junctions.find(j => j.id === market.from).point;
+      const x = point.x, z = point.z;
+      probeCamera.aspect = innerWidth / innerHeight; probeCamera.updateProjectionMatrix();
+      probeCamera.position.set(x + 7, 75, z + 9);
+      probeCamera.lookAt(x + 7, 0, z + 1);
+      renderizarMundo(probeCamera);
+    } else renderizarMundo(atualizarCameraTraçada());
+    requestAnimationFrame(loop);
+  }
+
+  async function start(buildCity) {
+    const panel = $('cityTrafficPanel'); panel.hidden = false;
+    $('cityTrafficExit').onclick = () => navigateLaboratory(false);
+    for (const id of ['Scenario','Reset','Pause','Block','View','Emergency']) $('cityTraffic'+id).disabled = true;
+    try {
+      for (const file of ['lane-driving','lane-junction','lane-bus','lane-road-pilot','lane-trailer']) {
+        await new Promise((resolve,reject)=>{
+          const s=document.createElement('script');s.src='js/'+file+'.js?v=citylab1';s.onload=resolve;s.onerror=reject;document.head.append(s);
+        });
+      }
+      buildCity(); setMap('porto'); started = true;
+      $('title').style.display = 'none'; $('hud').style.display = 'none'; $('minimap').style.display = 'none';
+      peds.slice().forEach(p => removePed(p));
+      tod = 12; wet = 0; updateEnv();
+      network = marketLaneNetwork();
+      market = network?.lanes.find(lane => network.roads.some(road => road.pilot && road.id === lane.roadId));
+      west = network?.lanes.find(l => l.to === market?.from && l.id !== market.id && Math.abs(l.points[0].z + 71) < 1);
+      south = network?.lanes.find(l => l.to === market?.from && l.id !== west?.id && l.direction === 1);
+      if (!market || !west || !south) throw new Error('Cruzamento piloto não encontrado');
+      const original = aiRoute;
+      aiRoute = (v,dt) => {
+        const a=active?.get(v);
+        if (!a) return original(v,dt);
+        if (halted) { v.speed = 0; v.turnRate = 0; return; }
+        a.driver.step(dt);
+      };
+      for (const id of ['Scenario','Reset','Pause','Block','View','Emergency']) $('cityTraffic'+id).disabled = false;
+      $('cityTrafficScenario').onchange = reset;
+      $('cityTrafficReset').onclick = reset;
+      $('cityTrafficPause').onclick = () => { halted = !halted; tell(halted ? 'Tráfego pausado. Seu carro continua sob seu controle.' : 'Tráfego retomado.'); updateControls(); updateMetrics(); };
+      $('cityTrafficBlock').onclick = toggleBlock;
+      $('cityTrafficView').onclick = () => { overlook = !overlook; updateControls(); };
+      $('cityTrafficEmergency').onchange = () => { for (const v of active.keys()) if (v.type === 'ambulance')
+        v.emergencyResponse = $('cityTrafficEmergency').checked; };
+      for (const button of panel.querySelectorAll('button')) button.addEventListener('click', e => {
+        if (e.detail) button.blur();
+      });
+      reset(); last=performance.now(); requestAnimationFrame(loop);
+    } catch(error) { console.error(error); tell('Não foi possível carregar o laboratório de trânsito. Volte ao menu para tentar de novo.'); }
+  }
+  return { start, advance, updateMetrics };
+})();

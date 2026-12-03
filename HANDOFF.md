@@ -2,6 +2,14 @@
 
 Tarefa/issue; responsável; SHA base; branch; arquivos reservados; objetivo e critérios de aceite; decisões e alternativas; mudanças; testes executados e pendentes; evidências; riscos e conflitos; commit/PR; status de main; próximos passos. Nunca invente resultados. Consulte o estado remoto antes de retomar.
 
+## Dot em 03/12/2026 — fechamento do piloto do Marco 5: laboratório urbano jogável
+
+Base do trabalho `c5b35c1` sobre o piloto experimental; main comparada `ab8e4ae`. Objetivo: conservar o laboratório individual e oferecer, pelo menu, um laboratório de trânsito na cidade real de Porto Dourado. A opção nova abre `?mode=laboratory&cenario=transito`, constrói a cidade e usa um trecho controlado da Travessa do Mercado. Em vez de mudar o fluxo da campanha, carrega os controladores do piloto apenas nesse modo. O jogador dirige manualmente o carro verde, pode alternar a câmera, pausar/reiniciar o tráfego, bloquear/liberar a saída e alternar o atendimento da ambulância. Não carrega ou grava o save da campanha.
+
+Aceite no Chromium via `npm run test:city-traffic-lab`: entrar pelo menu, dirigir com teclado, trocar a câmera, manter o save intacto e voltar ao menu. Com a física do próprio modo, 6/6 concluem no fluxo misto; 0/3 enquanto a saída está bloqueada e 3/3 após liberar; 3/3 no cenário da ambulância com alternância do atendimento. Zero contatos, saídas da pista e rotas recusadas nessas execuções controladas. Passo de física de 1/60 s. Arquivos: `index.html`, `js/main.js`, `js/laboratory.js`, `js/city-traffic-lab.js`, runner, teste e documentação.
+
+Limites: cidade real com tráfego de teste limitado ao cruzamento, sem pedestres, sem ativar o piloto em campanha. A suíte geral de 295 casos já fechou o navegador tanto no piloto anterior quanto na main; não tratá-la como aprovada. O Marco 6 deve partir deste laboratório para distinguir paradas legítimas de travamentos persistentes; não usar teletransporte como correção padrão.
+
 ## Dot em 03/12/2026 — Marco 5.5, ambulância no laboratório
 
 Base publicada: `e104d39`, branch `ai/dot/transito-marco-5`. Objetivo: diferenciar atendimento ativo de circulação comum sem liberar vermelho, saída bloqueada ou reserva ocupada. Não há mudança no trânsito normal, no som, na sirene, no acionamento de missões, nem na main.

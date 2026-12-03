@@ -382,7 +382,7 @@ function init(){
   addPickup('health',{x:152,z:-60});addPickup('health',{x:-73.6,z:17.6});addPickup('health',{x:17.6,z:73.6});addPickup('health',{x:56,z:-38.4});
   respawnHome();updateEnv();
   if(readSave())$('btnCont').style.display='inline-block';
-  $('btnNew').onclick=()=>startGame(false);$('btnCont').onclick=()=>startGame(true);$('btnLab').onclick=()=>navigateLaboratory(true);$('loading').style.display='none';$('titleBtns').style.display='flex';}
+  $('btnNew').onclick=()=>startGame(false);$('btnCont').onclick=()=>startGame(true);$('btnLab').onclick=()=>navigateLaboratory(true);$('btnCityTraffic').onclick=()=>navigateLaboratory(true,'transito');$('loading').style.display='none';$('titleBtns').style.display='flex';}
 function step(dt){updateInteriors(dt);updateMaps(dt);updateTrafficLights(dt);updatePlayer(dt);updateVehicles(dt);updatePeds(dt);updateProps(dt);updateGrenades(dt);updatePickups(dt);updateWanted(dt);if(typeof updateCops==='function')updateCops(dt);if(typeof updatePhone==='function')updatePhone(dt);if(typeof updateDealers==='function')updateDealers(dt);updateMission(dt);updateStory(dt);updatePSub(dt);updateCarsExtra(dt);updateHeavyExtra(dt);updateLife(dt);updateNPCs();updateFX(dt);}
 let last=performance.now();
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(0.05,(now-last)/1000);last=now;T+=dt;
@@ -396,7 +396,8 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(0.05,(now-last)
   TEX.water.offset.x+=dt*0.004;TEX.water.offset.y+=dt*0.002;clouds.forEach(c=>{c.position.x+=dt*2.5;if(c.position.x>850)c.position.x=-750;});
   boat.position.z-=dt*3;if(boat.position.z<-340)boat.position.z=300;
   if(stage.active){updateStage(dt);renderer.render(stage.scene,stage.cam);}else renderizarMundo(renderCam);drawMinimap();}
-if(labMode){initLaboratory();requestAnimationFrame(loopLaboratory);}
+if(cityTrafficLabMode) addEventListener('DOMContentLoaded', () => CityTrafficLab.start(init), { once: true });
+else if(labMode){initLaboratory();requestAnimationFrame(loopLaboratory);}
 else{init();requestAnimationFrame(loop);}
 function tick(n){for(let i=0;i<n;i++){const dt=1/60;T+=dt;step(dt);updateDialog(dt);if(uiMode==='cutscene')updateCutscene(dt);else updateCamera(dt);}placeSky();glowT=0;updateLampGlow(0.016);const renderCam=atualizarCameraTraçada();updateHUD(0.016);renderizarMundo(renderCam);}
 window.__game={tick,get player(){return player;},vehicles,peds,props,keys,startGame,interact,attack,giveWeapon,selectWeapon,openShop,closeShop,talkTo,STORY,SIDE,startMission,endCutscene,advanceCutscene,dialogAdvance,closeDialog,get cut(){return cut;},

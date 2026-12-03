@@ -436,3 +436,7 @@ Adicionar uma carreta e dois carros no laboratório da Travessa do Mercado. O pi
 ### Marco 5.5 — ambulância no cruzamento piloto
 
 Ambulância comum segue a ordem do tráfego; atendimento ativo só ganha preferência na próxima reserva livre e com acesso permitido. Testar prioridade ativa e inativa, vermelho, saída bloqueada, reserva anterior e seguimento na mesma faixa (`npm run test:lane-ambulance`). Não ligar ao tráfego normal até validar o conjunto da etapa 5.
+
+### Laboratório jogável do Marco 5
+
+No menu, **Laboratório de Testes** continua individual. **Laboratório de Trânsito** abre Porto Dourado com fluxo misto, saída bloqueada e ambulância, câmera de observação e carro manual. O cenário não cruza o save da campanha. Aceite: comparação do bloqueio e da retomada, carros fora da pista, contatos, chegada e isolamento do save. O Marco 6 usará esse ambiente para reproduzir bloqueios reais antes de corrigir o controlador.

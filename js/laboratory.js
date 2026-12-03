@@ -1,6 +1,8 @@
 'use strict';
 
-const labMode = new URLSearchParams(location.search).get('mode') === 'laboratory';
+const labParams = new URLSearchParams(location.search);
+const labMode = labParams.get('mode') === 'laboratory';
+const cityTrafficLabMode = labMode && labParams.get('cenario') === 'transito';
 
 if (labMode) {
   const drivingKeys = new Set([
@@ -12,7 +14,7 @@ if (labMode) {
     if (!started || !drivingKeys.has(event.code)) return;
     const down = event.type === 'keydown';
     const isControl = event.target instanceof HTMLElement
-      && (event.target.matches('select, button')
+      && (event.target.matches('select, button, input')
         || (event.code === 'Space' && event.target.matches('summary')));
     if (down && isControl) return;
     keys[event.code] = down;
@@ -20,15 +22,18 @@ if (labMode) {
   };
   addEventListener('keydown', handleDrivingKey, true);
   addEventListener('keyup', handleDrivingKey, true);
+  if (cityTrafficLabMode) addEventListener('blur', () => { for (const code of drivingKeys) keys[code] = false; });
 }
 
-function navigateLaboratory(open) {
+function navigateLaboratory(open, scenario = null) {
   const url = new URL(location.href);
   if (open) url.searchParams.set('mode', 'laboratory');
   else {
     url.searchParams.delete('mode');
     url.searchParams.delete('setor');
   }
+  if (open && scenario) url.searchParams.set('cenario', scenario);
+  else url.searchParams.delete('cenario');
   location.href = url.href;
 }
 
