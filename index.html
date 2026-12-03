@@ -179,13 +179,17 @@ canvas{display:block}
   <p id="cityTrafficLocation">Porto Dourado · Travessa do Mercado</p>
   <div class="cityRow"><label for="cityTrafficScenario">Cenário</label>
     <select id="cityTrafficScenario">
-      <option value="mixed">Fluxo misto</option><option value="blocked">Saída bloqueada</option><option value="emergency">Ambulância</option><option value="recovery">Recuperação de fila</option><option value="network">Rede automática</option><option value="load">Carga de trânsito</option><option value="corridor">Corredor misto · 2 cruzamentos</option>
+      <option value="mixed">Fluxo misto</option><option value="demo">Demonstração · Trânsito em Porto Dourado</option><option value="blocked">Saída bloqueada</option><option value="emergency">Ambulância</option><option value="recovery">Recuperação de fila</option><option value="network">Rede automática</option><option value="load">Carga de trânsito</option><option value="corridor">Corredor misto · 2 cruzamentos</option>
     </select>
   </div>
   <div class="cityRow" id="cityTrafficMapRow" hidden><label for="cityTrafficMap">Cidade</label><select id="cityTrafficMap"></select></div>
   <div class="cityRow" id="cityTrafficLoadRow" hidden><label for="cityTrafficLoad">Veículos no ensaio</label>
     <select id="cityTrafficLoad"><option value="6">6 · leve</option><option value="12" selected>12 · média</option><option value="24">24 · alta</option></select>
     <label><input type="checkbox" id="cityTrafficWet"> Pista molhada</label>
+  </div>
+  <div id="cityTrafficZoneRow" hidden>
+    <div class="cityRow"><label for="cityTrafficZone">Ponto de observação</label><select id="cityTrafficZone"></select></div>
+    <p id="cityTrafficZoneInfo" aria-live="off"></p>
   </div>
   <p id="cityTrafficLoadInfo" hidden></p>
   <p id="cityTrafficNetworkInfo" hidden></p>
@@ -313,6 +317,6 @@ canvas{display:block}
 <script src="js/main.js?v=46"></script>
 <script src="js/lane-network.js?v=1"></script>
 <script src="js/lane-network-debug.js?v=1"></script>
-<script src="js/city-traffic-lab.js?v=7"></script>
+<script src="js/city-traffic-lab.js?v=8"></script>
 </body>
 </html>

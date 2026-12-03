@@ -162,6 +162,53 @@ module.exports = async function testCityTrafficLab(page, url, artifacts) {
     assert.equal(run.Concluídos,2,JSON.stringify(cities[map]));
     assert.equal(run.Contatos+run['Saídas da via']+run['Rotas recusadas'],0,JSON.stringify(cities[map]));
   }
+  await select.selectOption('demo');
+  const zonePicker=page.getByLabel('Ponto de observação');
+  const viewReport=()=>page.evaluate(()=>CityTrafficLab.visualReport());
+  await advance(500);
+  const initial=await viewReport();
+  assert.equal(initial.zones.length,3,JSON.stringify(initial));
+  assert(initial.zones.every(z=>z.actors.length>0),JSON.stringify(initial));
+  const continued=(before,after)=>{for(let i=0;i<before.zones.length;i++){
+    assert(after.zones[i].actors.some(a=>before.zones[i].actors.some(b=>a.id===b.id)),JSON.stringify({before,after}));
+  }};
+  const startingCar=await page.evaluate(()=>({x:player.car.pos.x,z:player.car.pos.z}));
+  await page.keyboard.down('w');
+  try {await advance(100);} finally {await page.keyboard.up('w');}
+  assert.deepEqual(await page.evaluate(()=>({x:player.car.pos.x,z:player.car.pos.z})),startingCar);
+  for (const i of [0,1,2]) {
+    await zonePicker.selectOption(String(i));
+    const current=await viewReport();
+    assert.equal(current.inspected,i);
+    assert(current.clock>=initial.clock);
+    continued(initial,current);
+    await page.screenshot({path:path.join(artifacts,'city-traffic-demo-zone-'+(i+1)+'.png'),timeout:60000});
+  }
+  const beforeDriving=await viewReport();
+  await page.getByRole('button',{name:'Dirigir o carro verde'}).click();
+  assert(await zonePicker.isDisabled());
+  await page.keyboard.down('w');
+  try {await advance(140);} finally {await page.keyboard.up('w');}
+  const driving=await viewReport();
+  assert.equal(driving.observing,false);
+  assert(driving.clock>=beforeDriving.clock+2);
+  continued(beforeDriving,driving);
+  assert(driving.zones.some((z,i)=>z.finished>beforeDriving.zones[i].finished ||
+    z.actors.some(a=>beforeDriving.zones[i].actors.some(b=>a.id===b.id && Math.hypot(a.x-b.x,a.z-b.z)>1))),
+    JSON.stringify({beforeDriving,driving}));
+  assert(await page.evaluate(p=>Math.hypot(player.car.pos.x-p.x,player.car.pos.z-p.z)>2,startingCar));
+  await page.screenshot({path:path.join(artifacts,'city-traffic-demo-driving.png'),timeout:60000});
+  await page.getByRole('button',{name:'Observar trânsito'}).click();
+  const back=await viewReport();
+  assert.equal(back.observing,true);
+  assert.equal(back.inspected,2);
+  assert(back.clock>=driving.clock);
+  continued(driving,back);
+  await advance(4300);
+  const sustained=await viewReport();
+  console.log('continuous city demo:',JSON.stringify(sustained));
+  assert(sustained.zones.every(z=>z.finished>=3 && z.actors.length<=2),JSON.stringify(sustained));
+  assert.equal(sustained.contacts+sustained.outside+sustained.rejected,0,JSON.stringify(sustained));
   await select.selectOption('mixed');
   assert.equal(await page.evaluate(()=>curMap),'porto');
   assert(!await city.isVisible());
