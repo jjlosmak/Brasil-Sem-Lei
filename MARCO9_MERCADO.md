@@ -172,3 +172,30 @@ navegador. O teste não mede o custo isolado de uma função nem substitui
 uma rodada no PC de jogo. Os comandos `npm run test:marco9-cost` (ordens
 A/B e B/A, sem renderização contínua) e `npm run test:marco9-frames` (com
 quadros reais do Chromium) gravam os valores em `tests/artifacts/`.
+
+## Marco 9.6 · Piloto opcional na campanha
+
+Na branch de testes, abra o jogo normal com **`?marco9=piloto`** na URL.
+Escolha **Novo jogo** ou **Continuar** e entre em Porto Dourado. Com o
+mouse livre (por exemplo, durante a pausa), clique em **Ativar piloto**.
+O painel fica desligado ao iniciar a página. Sem o parâmetro, o jogo não
+carrega o módulo; `?marco9=mercado` continua sendo só comparação em sombra.
+A opção não é guardada no save.
+
+O escopo é um carro comum cuja rota de campanha corresponda exatamente à
+volta das Oficinas, em pista seca, entrando pelo trecho alinhado e com
+espaço para frear. Não gera carros, não substitui a rota e não controla
+outras conversões. Ele respeita os veículos da Via Principal e não entra
+se a saída estiver ocupada. Só devolve o carro depois de liberar a curva
+e encontrar um próximo ponto adiante na mesma rota. O botão **Desligar
+piloto** não admite novos carros; devolve o atual antes da curva quando
+a rota ainda é compatível ou deixa concluir a manobra antes de desligar.
+Para repetir com o mesmo carro, recarregue a página; o piloto não assume
+novamente um carro já testado na sessão.
+
+`npm run test:marco9-pilot` abre a campanha pelo menu no Chromium com um
+save de teste. Confere igualdade do estado quando o piloto fica
+desligado, a manobra de um NPC já existente, o desligamento antes e
+durante a curva, e a espera e retomada com um obstáculo a jusante.
+O replay não substitui FPS de campanha no PC de jogo. Chuva, ônibus e
+outros cruzamentos ficam fora do piloto.

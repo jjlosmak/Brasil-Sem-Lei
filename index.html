@@ -343,9 +343,11 @@ canvas{display:block}
 <script src="js/lane-network-debug.js?v=1"></script>
 <script src="js/city-traffic-lab.js?v=16"></script>
 <script>
-if (!labMode && new URLSearchParams(location.search).get('marco9') === 'mercado') {
+const marco9Mode=new URLSearchParams(location.search).get('marco9');
+if (!labMode && (marco9Mode==='mercado' || marco9Mode==='piloto')) {
   const script=document.createElement('script');
-  script.src='js/marco9-shadow.js?v=1';document.body.append(script);
+  script.src=marco9Mode==='piloto'?'js/marco9-pilot.js?v=1':'js/marco9-shadow.js?v=1';
+  document.body.append(script);
 }
 </script>
 </body>

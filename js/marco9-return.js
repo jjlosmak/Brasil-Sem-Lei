@@ -1,6 +1,6 @@
 'use strict';
 
-// Somente para o ensaio do laboratório: a rota vem do mesmo gerador da campanha.
+// Continuidade de rota, carregada apenas em cenários e no piloto opt-in.
 const Marco9Return = (() => {
   function prepare(network, laneIds) {
     const [entry, exit] = laneIds.map(id => network.lanes.find(lane => lane.id === id));
@@ -49,11 +49,23 @@ const Marco9Return = (() => {
     return { plan, crossing, index, handoff:null };
   }
 
-  function nextTarget(v, state, station) {
+  function bind(v, guide, plan) {
+    const crossing=guide?.crossings.find(c=>c.junction===plan.junction);
+    const index=v.ri, route=v.route;
+    if (!crossing || !Number.isInteger(index) || index<1 || index>=plan.startTurn ||
+      route?.length!==plan.route.length || !plan.route.every((p,i)=>{
+        const original=route[i];
+        return original && Math.hypot(original.x-p.x,original.z-p.z)<1e-5 &&
+          !!original.turn===!!p.turn && !original.stop;
+      })) return null;
+    return {plan:{...plan,route},crossing,index,handoff:null};
+  }
+
+  function nextTarget(v, state, station, allowStopped=false) {
     const {plan,crossing,index} = state;
     if (state.handoff || v.mode!=='route' || !v.driver || !v.ruaLocal || v.dead || v===player.car ||
       v.route!==plan.route || v.ri!==index || !Number.isFinite(station) ||
-      station<crossing.exit+vLen(v)/2+1 || !(v.speed>.65) ||
+      station<crossing.exit+vLen(v)/2+1 || !(v.speed>(allowStopped ? -.01 : .65)) ||
       Math.abs(plan.across(v.pos))>.65 || trafficOffRoad(v,v.pos.x,v.pos.z,v.heading)) return null;
     const heading = Math.atan2(-plan.dx,-plan.dz);
     if (Math.abs(wrapAng(v.heading-heading))>.22) return null;
@@ -68,13 +80,13 @@ const Marco9Return = (() => {
     return null;
   }
 
-  function commit(v, state, station) {
-    const i = nextTarget(v,state,station);
+  function commit(v, state, station, allowStopped=false) {
+    const i = nextTarget(v,state,station,allowStopped);
     if (i===null) return false;
     state.handoff = {from:v.ri, to:i, x:v.pos.x, z:v.pos.z, speed:v.speed, heading:v.heading};
     v.ri = i;
     return true;
   }
 
-  return {prepare, attach, nextTarget, commit};
+  return {prepare, attach, bind, nextTarget, commit};
 })();

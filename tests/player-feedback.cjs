@@ -32,6 +32,11 @@ const root=path.resolve(__dirname,'..'),artifacts=path.join(__dirname,'artifacts
    finally{await browser.close();server.close();}
    return;
  }
+ if(process.argv.includes('--marco9-pilot')){
+   try{await require('./marco9-pilot.cjs')(page,url,artifacts);}
+   finally{await browser.close();server.close();}
+   return;
+ }
  if(process.argv.includes('--marco9-shadow')){
    try{await require('./marco9-shadow.cjs')(page,url,artifacts);}
    finally{await browser.close();server.close();}

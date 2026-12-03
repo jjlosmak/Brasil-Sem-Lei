@@ -5,7 +5,7 @@ const LaneJunction = (() => {
   const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   const stopMargin = 3.5;
 
-  function create(network, junctionId, { signalState = null, priorityRoadIds = [], footprint = null, rearReach = v => vLen(v) / 2, emergencyVehicle = null } = {}) {
+  function create(network, junctionId, { signalState = null, priorityRoadIds = [], footprint = null, rearReach = v => vLen(v) / 2, emergencyVehicle = null, yieldToTraffic = null } = {}) {
     if (!network.junctions.some(junction => junction.id === junctionId)) return null;
     const entries = new Map(), priority = new Set(priorityRoadIds);
     let owner = null;
@@ -139,12 +139,14 @@ const LaneJunction = (() => {
       const { crossing } = entry;
       if (owner === vehicle && station > crossing.exit + rearReach(vehicle) + 1) owner = null;
       if (station > crossing.exit + rearReach(vehicle) + 1) return Infinity;
-      if (owner === vehicle && station + vLen(vehicle)/2 < crossing.entry &&
-        (frontInLane(vehicle,entry) || (emergencyVehicle?.(vehicle) && signal(entry) === 'R'))) owner = null;
+      const ahead = station + vLen(vehicle)/2 < crossing.entry;
+      const mustYield = ahead && yieldToTraffic?.(vehicle);
+      if (owner === vehicle && ahead &&
+        (mustYield || frontInLane(vehicle,entry) || (emergencyVehicle?.(vehicle) && signal(entry) === 'R'))) owner = null;
       if (owner === vehicle) return Infinity;
       const stop = stopAt(vehicle, entry);
       if (station < stop - 26) return Infinity;
-      const reason = allowed(vehicle, entry);
+      const reason = mustYield ? 'priorityStops' : allowed(vehicle, entry);
       if (!reason) {
         if (station >= stop - 9 && owner !== vehicle) { owner = vehicle; metrics.grants++; }
         return Infinity;
