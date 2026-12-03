@@ -3,7 +3,7 @@
 const CityTrafficLab = (() => {
   let network, market, west, south, junction, obstacle, queue, active, scenario;
   let clock, nextSpawn, finished, rejected, outside, contacts, wasOutside, overlapping, sampledAt;
-  let stallMonitor, recovery, automaticRoute;
+  let stallMonitor, recovery, automaticRoute, loadStats;
   let halted = false, overlook = true, showAt = 0, residual = 0;
   let nextId = 0;
   const idsForMetric = new WeakMap();
@@ -23,17 +23,20 @@ const CityTrafficLab = (() => {
   function routeFor(side) {
     return automaticRoute?.laneIds ?? [(side === 'south' ? south : west).id, market.id];
   }
-  function spawnOn(type, side, d, reference = 'start') {
+  function spawnPlan(type, side, d, reference = 'start') {
     const ids = routeFor(side), lane = network.lanes.find(l => l.id === ids[0]);
-    const p = lane.points[0], v = spawnVehicle({ ...p, heading: 0, type, color: colors[type], mode: 'route', fixed: true });
-    v.ruaLocal = true;
-    const guide = LaneDriving.create(v, network, ids);
-    if (!guide?.crossings.length) { removeVehicle(v); return null; }
+    const preview = { type, mode:'route', driver:true, ruaLocal:true, pos:lane.points[0] };
+    const guide = LaneDriving.create(preview, network, ids);
+    if (!guide?.crossings.length) return null;
     const target = (reference === 'exit' ? guide.crossings[0].exit : reference === 'entry' ? guide.crossings[0].entry : 0) + d;
-    const where = pointAt(guide.points, target);
-    v.pos.set(where.x, groundY(where.x, where.z), where.z);
-    v.heading = headingAt(guide.points, target);
-    return { v, ids, guide };
+    return { ids, where:pointAt(guide.points,target), heading:headingAt(guide.points,target) };
+  }
+  function spawnOn(type, side, d, reference, plan = spawnPlan(type,side,d,reference)) {
+    if (!plan) return null;
+    const {ids,where,heading}=plan;
+    const v=spawnVehicle({...where,heading,type,color:colors[type],mode:'route',fixed:true});
+    v.pos.y=groundY(where.x,where.z); v.ruaLocal=true;
+    return {v,ids};
   }
 
   function resetPlayer() {
@@ -56,6 +59,8 @@ const CityTrafficLab = (() => {
     $('cityTrafficEmergencyLabel').hidden = scenario !== 'emergency';
     $('cityTrafficMapRow').hidden = scenario !== 'network';
     $('cityTrafficNetworkInfo').hidden = scenario !== 'network';
+    $('cityTrafficLoadRow').hidden = scenario !== 'load';
+    $('cityTrafficLoadInfo').hidden = scenario !== 'load';
     $('cityTrafficBlock').disabled = !market;
   }
 
@@ -75,28 +80,39 @@ const CityTrafficLab = (() => {
   function complete(what) {
     const last = what.guide.points.at(-1);
     if (clock - what.born > 2 && distance(what.v.pos, last) < .7 && Math.abs(what.v.speed) < .25) {
-      finished++; stallMonitor.remove(what.v); recovery.remove(what.v); active.delete(what.v); removeVehicle(what.v);
+      finished++; junction.unregister?.(what.v); stallMonitor.remove(what.v); recovery.remove(what.v); active.delete(what.v); removeVehicle(what.v);
     }
   }
 
   function dispatch() {
-    const next = queue[0];
-    if (!next || clock < next.at || clock < nextSpawn) return;
-    const a = spawnOn(next.type, next.side, next.d, next.reference);
-    if (!a) { queue.shift(); rejected++; return; }
-    const space = next.type === 'carreta' ? 20 : next.type === 'bus' ? 16 : 13;
-    if (vehicles.some(v => v !== a.v && distance(v.pos, a.v.pos) < space)) {
-      removeVehicle(a.v); nextSpawn = clock + .65; return;
+    if (clock < nextSpawn) return;
+    // Se uma entrada está cheia, a outra ainda pode receber seus carros.
+    const checked = new Set();
+    for (const next of queue) {
+      if (clock < next.at || checked.has(next.side)) continue;
+      checked.add(next.side);
+      if (!next.plan) next.plan = spawnPlan(next.type,next.side,next.d,next.reference);
+      if (!next.plan) {
+        queue.splice(queue.indexOf(next),1); rejected++; return;
+      }
+      const space = next.type === 'carreta' ? 20 : next.type === 'bus' ? 16 : 13;
+      if (vehicles.some(v => distance(v.pos,next.plan.where) < space)) {
+        if (scenario==='load') continue;
+        break;
+      }
+      const a=spawnOn(next.type,next.side,next.d,next.reference,next.plan);
+      let driver;
+      if (next.type === 'bus') driver = LaneBus.create(a.v, network, a.ids, junction, { stopStation: 85, dwellSeconds: 8 });
+      else if (next.type === 'carreta') driver = LaneTrailer.create(a.v, network, a.ids, junction);
+      else if (next.type !== 'popular') driver = LaneRoadPilot.create(a.v, network, a.ids, junction);
+      else driver = LaneDriving.create(a.v, network, a.ids, next.cruise ?? 7.6, true, junction);
+      queue.splice(queue.indexOf(next),1); nextSpawn = clock + .75;
+      if (!driver) { removeVehicle(a.v); rejected++; tell('Rota recusada: ' + types[next.type] + '.'); return; }
+      a.v.emergencyResponse = a.v.type === 'ambulance' && $('cityTrafficEmergency').checked;
+      active.set(a.v, { ...a, driver, guide:driver, born:clock });
+      return;
     }
-    let driver;
-    if (next.type === 'bus') driver = LaneBus.create(a.v, network, a.ids, junction, { stopStation: 85, dwellSeconds: 8 });
-    else if (next.type === 'carreta') driver = LaneTrailer.create(a.v, network, a.ids, junction);
-    else if (next.type !== 'popular') driver = LaneRoadPilot.create(a.v, network, a.ids, junction);
-    else driver = LaneDriving.create(a.v, network, a.ids, 7.6, true, junction);
-    queue.shift(); nextSpawn = clock + .75;
-    if (!driver) { removeVehicle(a.v); rejected++; tell('Rota recusada: ' + types[next.type] + '.'); return; }
-    a.v.emergencyResponse = a.v.type === 'ambulance' && $('cityTrafficEmergency').checked;
-    active.set(a.v, { ...a, driver, born: clock });
+    nextSpawn = clock + .45;
   }
 
   function configureNetwork() {
@@ -148,7 +164,15 @@ const CityTrafficLab = (() => {
     }) : null;
     TL.t = scenario === 'emergency' ? 10 : 13;
     const item = (type, side, d, at = 0, reference) => ({ type, side, d, at, reference });
-    queue = scenario === 'network' ? (automaticRoute ?
+    const loadSize = [6,12,24].includes(Number($('cityTrafficLoad').value)) ? Number($('cityTrafficLoad').value) : 12;
+    wet = scenario === 'load' && $('cityTrafficWet').checked ? .55 : 0;
+    loadStats = { scheduled:loadSize, peak:0, ticks:0, samples:[], cursor:0 };
+    const loadQueue = () => Array.from({length:loadSize},(_,i)=>({
+      ...item('popular',i%3===1 ? 'south' : 'west',i%3===1 ? 0 : 9, i*.85+[0,.2,.55,.15][i%4]),
+      cruise:[6.7,7.25,7.75,8.2][i%4],
+    }));
+    queue = scenario === 'load' ? loadQueue() :
+      scenario === 'network' ? (automaticRoute ?
       [item('popular','west',-15,0,'entry'),item('popular','west',-29,4,'entry')] : []) :
       scenario === 'recovery' ? [item('popular','west',32), item('popular','west',10,3)] :
       scenario === 'blocked' ? [item('carreta','west',25), item('popular','south',2,2), item('popular','west',8,5)] :
@@ -187,6 +211,11 @@ const CityTrafficLab = (() => {
     }
   }
   function updateMetrics() {
+    if (scenario==='load') {
+      const stats = loadReport();
+      $('cityTrafficLoadInfo').textContent = stats.scheduled + ' previstos · Pico de ' + stats.peak +
+        ' NPCs simultâneos · p95 da simulação: ' + stats.p95.toFixed(2) + ' ms/passo (sem desenho).';
+    }
     const stalls = stallMonitor.snapshot(), actions = recovery.snapshot();
     const summary = [...active.keys()].map(v => types[v.type]).join(', ') || 'nenhum';
     $('cityTrafficMetrics').textContent = clock.toFixed(1) + ' s · Em rota: ' + active.size + ' · Fila de entrada: ' +
@@ -215,9 +244,22 @@ const CityTrafficLab = (() => {
     return false;
   }
 
+  function loadReport(withPending = false) {
+    if (!loadStats) return null;
+    const ordered=loadStats.samples.slice().sort((a,b)=>a-b);
+    const pct=x=>ordered[Math.max(0,Math.ceil(ordered.length*x)-1)] ?? 0;
+    return { scheduled:loadStats.scheduled, peak:loadStats.peak, samples:ordered.length, p50:pct(.5), p95:pct(.95),
+      finished, rejected, outside, contacts, clock, ...(withPending ? {pending:[...active.values()].map(a=>({
+        x:a.v.pos.x,z:a.v.pos.z,speed:a.v.speed,station:a.driver.telemetry?.station,reason:a.driver.telemetry?.reason,
+        remaining:a.driver.telemetry?.remaining, owner:junction?.owner===a.v, entry:a.driver.crossings[0]?.entry,
+      }))} : {}) };
+  }
+
   // Mesmo passo de física em testes reproduzíveis e no quadro jogável.
   function advance(dt) {
     if (!cityTrafficLabMode || !active) return;
+    const measure = scenario === 'load' && !halted && active.size > 0 && loadStats.ticks++ % 3 === 0;
+    const start = measure ? performance.now() : 0;
     T += dt;
     if (!halted) { clock += dt; updateTrafficLights(dt); dispatch(); }
     updatePlayer(dt); updateVehicles(dt); updateCarsExtra(dt); updateHeavyExtra(dt); updateFX(dt);
@@ -235,6 +277,11 @@ const CityTrafficLab = (() => {
       complete(a);
     }
     if (clock >= sampledAt) { sample(); sampledAt = clock + .10; }
+    if (scenario === 'load') loadStats.peak = Math.max(loadStats.peak,active.size);
+    if (measure) {
+      loadStats.samples[loadStats.cursor] = performance.now() - start;
+      loadStats.cursor = (loadStats.cursor+1)%1800;
+    }
   }
 
   function loop(now) {
@@ -261,7 +308,7 @@ const CityTrafficLab = (() => {
     try {
       for (const file of ['lane-driving','lane-junction','lane-bus','lane-road-pilot','lane-trailer','lane-stall-monitor','lane-recovery','lane-expansion']) {
         await new Promise((resolve,reject)=>{
-          const s=document.createElement('script');s.src='js/'+file+'.js?v=citylab4';s.onload=resolve;s.onerror=reject;document.head.append(s);
+          const s=document.createElement('script');s.src='js/'+file+'.js?v=citylab5';s.onload=resolve;s.onerror=reject;document.head.append(s);
         });
       }
       buildCity(); setMap('porto'); started = true;
@@ -273,6 +320,8 @@ const CityTrafficLab = (() => {
         $('cityTrafficMap').append(option);
       }
       $('cityTrafficMap').onchange = reset;
+      $('cityTrafficLoad').onchange = reset;
+      $('cityTrafficWet').onchange = reset;
       const original = aiRoute;
       aiRoute = (v,dt) => {
         const a=active?.get(v);
@@ -294,5 +343,5 @@ const CityTrafficLab = (() => {
       reset(); last=performance.now(); requestAnimationFrame(loop);
     } catch(error) { console.error(error); tell('Não foi possível carregar o laboratório de trânsito. Volte ao menu para tentar de novo.'); }
   }
-  return { start, advance, updateMetrics };
+  return { start, advance, updateMetrics, loadReport };
 })();

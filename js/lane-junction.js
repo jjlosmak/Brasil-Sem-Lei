@@ -9,7 +9,7 @@ const LaneJunction = (() => {
     if (!network.junctions.some(junction => junction.id === junctionId)) return null;
     const entries = new Map(), priority = new Set(priorityRoadIds);
     let owner = null;
-    const metrics = { signalStops: 0, priorityStops: 0, exitStops: 0, occupiedStops: 0, grants: 0 };
+    const metrics = { signalStops: 0, priorityStops: 0, queueStops: 0, exitStops: 0, occupiedStops: 0, grants: 0 };
     if (emergencyVehicle) metrics.emergencyYields = 0;
     const stopAt = (vehicle, entry) => entry.crossing.entry - vLen(vehicle) / 2 - stopMargin;
     const signal = entry => signalState?.(entry.axis, entry.lane, entry.crossing);
@@ -43,6 +43,18 @@ const LaneJunction = (() => {
       return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t };
     }
 
+    // As estações são fixas para a vida da rota, não para a vida do
+    // veículo. Guardar a amostra evita reprojetar milhares de pontos por
+    // segundo; uma rota substituída pode ser coletada com seu cache.
+    const zoneSamples = new WeakMap();
+    function zonePoint(points, station) {
+      let samples = zoneSamples.get(points);
+      if (!samples) { samples = new Map(); zoneSamples.set(points, samples); }
+      let p = samples.get(station);
+      if (!p) { p = pointAt(points, station); samples.set(station, p); }
+      return p;
+    }
+
     function exitClear(vehicle, entry, ignore = null) {
       const { points, crossing } = entry;
       const reach = vLen(vehicle) / 2 + rearReach(vehicle) + 4;
@@ -51,7 +63,7 @@ const LaneJunction = (() => {
         const parts = footprint?.(other) ?? [];
         const end = Math.min(points.at(-1).station, crossing.exit + reach + vLen(other) / 2);
         for (let station = crossing.exit + 1; station <= end; station += .5) {
-          const point = pointAt(points, station);
+          const point = zonePoint(points, station);
           if (distance(other.pos, point) < 2.2 || parts.some(p => distance(p, point) < 2.2)) return false;
         }
       }
@@ -64,17 +76,27 @@ const LaneJunction = (() => {
         if (other === vehicle) continue;
         const parts = footprint?.(other) ?? [];
         for (let station = crossing.entry; station <= crossing.exit; station += .5) {
-          const point = pointAt(points, station);
+          const point = zonePoint(points, station);
           if (distance(other.pos, point) < 2.5 || parts.some(p => distance(p, point) < 2.5)) return false;
         }
       }
       return true;
     }
 
+    function frontInLane(vehicle, entry) {
+      for (const [other, candidate] of entries) {
+        if (other === vehicle || candidate.lane.id !== entry.lane.id || !eligible(other)) continue;
+        const finishedCrossing = candidate.crossing.exit + rearReach(other) + 1;
+        if (candidate.station > entry.station + .3 && candidate.station <= finishedCrossing) return true;
+      }
+      return false;
+    }
+
     function allowed(vehicle, entry) {
       const state = signal(entry);
       if (state && state !== 'G') return 'signalStops';
       if (owner && owner !== vehicle) return 'occupiedStops';
+      if (frontInLane(vehicle,entry)) return 'queueStops';
       // Atendimento só desempata uma reserva nova. Não abre o semáforo,
       // não toma uma reserva em uso e não pede passagem de longe.
       const emergency = emergencyVehicle?.(vehicle) && closeEnough(vehicle, entry);
@@ -117,8 +139,8 @@ const LaneJunction = (() => {
       const { crossing } = entry;
       if (owner === vehicle && station > crossing.exit + rearReach(vehicle) + 1) owner = null;
       if (station > crossing.exit + rearReach(vehicle) + 1) return Infinity;
-      if (owner === vehicle && emergencyVehicle?.(vehicle) &&
-        station + vLen(vehicle) / 2 < crossing.entry && signal(entry) === 'R') owner = null;
+      if (owner === vehicle && station + vLen(vehicle)/2 < crossing.entry &&
+        (frontInLane(vehicle,entry) || (emergencyVehicle?.(vehicle) && signal(entry) === 'R'))) owner = null;
       if (owner === vehicle) return Infinity;
       const stop = stopAt(vehicle, entry);
       if (station < stop - 26) return Infinity;
@@ -132,13 +154,18 @@ const LaneJunction = (() => {
       return Math.sqrt(2 * brake * Math.max(0, stop - station));
     }
 
+    function unregister(vehicle) {
+      entries.delete(vehicle);
+      if (owner === vehicle) owner = null;
+    }
+
     function canDivert(vehicle, crossings, points) {
       if (owner === vehicle) return false;
       const crossing = crossings.find(c => c.junction === junctionId);
       return !!crossing && crossingClear(vehicle, { crossing, points }) && exitClear(vehicle, { crossing, points });
     }
 
-    return { register, speedLimit, footprint, metrics, canDivert, holdReason: v => entries.get(v)?.hold ?? null,
+    return { register, unregister, speedLimit, footprint, metrics, canDivert, holdReason: v => entries.get(v)?.hold ?? null,
       get owner() { return owner; } };
   }
 

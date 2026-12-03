@@ -2,6 +2,16 @@
 
 Tarefa/issue; responsável; SHA base; branch; arquivos reservados; objetivo e critérios de aceite; decisões e alternativas; mudanças; testes executados e pendentes; evidências; riscos e conflitos; commit/PR; status de main; próximos passos. Nunca invente resultados. Consulte o estado remoto antes de retomar.
 
+## Dot em 03/12/2026 — Marco 8.1, carga e estabilidade de fila
+
+Base `10c3ec7`, branch experimental `ai/dot/transito-marco-8`. Objetivo: testar densidade crescente e medir o custo da simulação sem misturar com FPS. **Laboratório de Trânsito → Carga de trânsito** oferece 6, 12 ou 24 veículos por ensaio, entradas alternadas, velocidades diferentes e aderência de pista molhada. O painel distingue total previsto, pico simultâneo e p95 da simulação por passo, sem renderização.
+
+O primeiro ensaio reproduziu um travamento: com carga de seis, só quatro chegavam. Um seguidor recebeu a reserva enquanto o carro à frente esperava, e o seguidor não podia alcançá-la. A concessão agora preserva a ordem na mesma faixa, inclusive se o seguidor for processado primeiro; uma reserva não é liberada à força com o veículo dentro do cruzamento. Também evitamos construir modelos antes de ter espaço para inserir um carro, reutilizamos amostras geométricas imutáveis e removemos registros de veículos concluídos. Alternativa descartada: aumentar a densidade ou remover os veículos presos para esconder o travamento.
+
+Chromium, semente 20261201: 6/6 seco, 12/12 seco, 12/12 molhado, 24/24 seco. Zero contato ou saída da via; pico simultâneo no ensaio maior: 8, não 24. O caso de 24 concluiu em aproximadamente 218 s simulados. p95 observados de 0,3 a 0,5 ms/passo de simulação, sem desenho, nesta máquina. Replay comparativo com e sem cache teve mesmo resultado de tráfego, mas oscilações de tempo nos casos menores/molhados: não inferir aumento de FPS. Microensaio sintético isolado com os mesmos pontos mostrou redução de reprojeções repetidas (216.000 para 40 em 300 concessões), não tempo de jogo. Comandos: `npm run test:lane-order`, `npm run test:lane-load`. Não alterar a campanha.
+
+Próximo teste antes de considerar o Marco 8 todo encerrado: carga por mais de um cruzamento, tráfego misto sob pressão e medição de FPS no hardware de jogo. A ativação normal continua reservada ao Marco 9.
+
 ## Dot em 03/12/2026 — Marco 7, expansão automática da malha
 
 Base `fae9032`. Objetivo: ao definir uma via no cadastro geométrico, obter faixas e rotas sem escrever itinerários, abrangendo as três cidades. Em vez de cadastrar cada rua no piloto ou ligar o sistema ao tráfego de campanha, o laboratório lê a malha da cidade escolhida. Cada faixa deriva largura, mão, piso e limite; conexões atravessam somente nós compartilhados no mesmo nível com geometria validada. O planejador escolhe a rota pela estimativa de tempo e nunca inventa retorno na contramão. `lanePolicy` é opcional: `speedLimitKmh`, `closed` e `level`; não é uma lista de rotas. A aba **Rede automática** reconstrói a malha ao selecionar a cidade ou reiniciar. O teste visual roda num cruzamento por vez para permitir observação e não interfere na campanha.

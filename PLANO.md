@@ -452,3 +452,7 @@ Concluído no escopo do laboratório de Porto Dourado: diagnosticar, refazer a r
 ### Marco 7 — rede automática no laboratório
 
 **Laboratório de Trânsito → Rede automática → Cidade.** Gera faixas e caminhos a partir da malha existente, sem itinerários escritos à mão; valida sentidos, largura, superfície, altura e obstáculos. Uma rua nova se conecta pelo nó compartilhado do traçado. As três cidades e uma rua nova temporária passaram nos testes dirigidos. Não ativado na campanha. Próximo marco: realismo e desempenho sob carga.
+
+### Marco 8.1 — carga no cruzamento piloto
+
+**Laboratório de Trânsito → Carga de trânsito.** Ensaios de 6, 12 e 24 veículos previstos, com pico simultâneo medido e teste de pista molhada. Corrigida a reserva concedida ao seguidor antes do líder. Logs em `tests/artifacts/lane-load.json`. Antes do Marco 9, medir carga em cruzamentos múltiplos, veículos mistos e FPS no hardware alvo.
