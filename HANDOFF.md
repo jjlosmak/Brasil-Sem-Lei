@@ -2,6 +2,14 @@
 
 Tarefa/issue; responsável; SHA base; branch; arquivos reservados; objetivo e critérios de aceite; decisões e alternativas; mudanças; testes executados e pendentes; evidências; riscos e conflitos; commit/PR; status de main; próximos passos. Nunca invente resultados. Consulte o estado remoto antes de retomar.
 
+## Dot em 03/12/2026 — direção e câmera da demonstração urbana
+
+Base `d31a620`, branch `ai/dot/transito-demonstracao-visual`. O mapa do laboratório já vem do mesmo construtor da cidade, mas a física manual deixava esse modo fora da compensação do traçado de Porto Dourado. Em trecho curvo, acelerar sem esterçar desviava 6,22 m no espaço exibido e o rumo visual mudava 20,71°. Não era o planejador dos NPCs tomando o volante. A vista aérea também enquadrava nós no espaço anterior à projeção.
+
+Reutilizamos a compensação da campanha somente no Laboratório de Trânsito para o carro manual do jogador em Porto, e enquadramos o centro dos cruzamentos nas coordenadas desenhadas. Não trocamos geometria, modelos, rota, colisões, faixas, saves ou física do laboratório individual. Descartamos trocar o mapa ou dar assistência de faixa: isso esconderia o erro de coordenadas ou tiraria o controle do jogador.
+
+Validação Chromium: o novo teste falhou na base por desvio de 6,22 m. Com a correção, a trajetória manteve a reta e o rumo dentro da tolerância de 0,0000001 m/rad ao acelerar e ao soltar a direção; esterçar ainda vira. Fluxo misto 6/6, saída liberada 3/3, emergência 3/3, recuperação 2/2 e rede automática 2/2 nas três cidades, sem contato nem saída de via nos ensaios. Testados também grupo de junções, expansão e física V2. A campanha segue fora da mudança; medir FPS no PC de jogo permanece pendente.
+
 ## Dot em 03/12/2026 — Marco 8.2, corredor misto e medição local
 
 Base `5be5c8c` na branch experimental do Marco 8. Objetivo: atravessar duas junções de Porto Dourado com carros, motos, ônibus, caminhões, carretas e ambulâncias no mesmo ensaio. O cenário **Corredor misto · 2 cruzamentos**, dentro do Laboratório de Trânsito, escolhe um corredor válido da malha. As reservas continuam separadas: só solicita a próxima junção depois que a cauda saiu da primeira. O usuário pode escolher 6, 12 ou 24 veículos e aderência molhada. O painel mostra passagens nas duas junções, p95 da simulação e, com renderização ativa, FPS e p95 dos quadros deste navegador.

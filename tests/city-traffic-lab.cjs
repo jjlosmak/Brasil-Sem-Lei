@@ -25,6 +25,32 @@ module.exports = async function testCityTrafficLab(page, url, artifacts) {
   await panel.waitFor({timeout:80000});
   await page.waitForFunction(() => started && curMap==='porto' && player.car && typeof LaneRoadPilot!=='undefined',
     null,{timeout:80000});
+  // The city lab draws the same warped Porto map as the campaign. The green
+  // car should keep its *visible* heading rather than follow the warp.
+  const manual = await page.evaluate(() => {
+    const previous=player.car, previousWet=wet;
+    const car=spawnVehicle({x:28,z:16,heading:0,type:'popular',mode:'player',fixed:true});
+    try {
+      player.car=car; wet=.55; car.speed=14;
+      const start=portoTraçado(car.pos.x,car.pos.z);
+      const visualYaw=()=>direçãoTraçada(curMap,car.pos.x,car.pos.z,car.heading);
+      const yaw=visualYaw();
+      let maxSide=0;
+      for(let i=0;i<180;i++){
+        driveCar(car,1,0,false,1/60);
+        const point=portoTraçado(car.pos.x,car.pos.z);
+        maxSide=Math.max(maxSide,Math.abs((point.x-start.x)*Math.cos(yaw)-(point.z-start.z)*Math.sin(yaw)));
+      }
+      const neutralYaw=Math.abs(wrapAng(visualYaw()-yaw));
+      for(let i=0;i<12;i++)driveCar(car,1,1,false,1/60);
+      const steeredYaw=Math.abs(wrapAng(visualYaw()-yaw)), released=visualYaw();
+      for(let i=0;i<30;i++)driveCar(car,1,0,false,1/60);
+      return {maxSide, neutralYaw, steeredYaw, releasedYaw:Math.abs(wrapAng(visualYaw()-released)), turnRate:car.turnRate};
+    } finally {player.car=previous; wet=previousWet; removeVehicle(car);}
+  });
+  console.log('manual driving, displayed coordinates',manual);
+  assert(manual.maxSide<1e-7 && manual.neutralYaw<1e-7 && manual.steeredYaw>.02 &&
+    manual.releasedYaw<1e-7 && manual.turnRate===0,JSON.stringify(manual));
   const before = await page.evaluate(() => ({ x:player.car.pos.x,z:player.car.pos.z, T }));
   await page.getByRole('button',{name:'Câmera do jogador'}).click();
   await page.keyboard.down('w');

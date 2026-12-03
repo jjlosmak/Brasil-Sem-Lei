@@ -52,7 +52,10 @@ driveCar=function(c,thr,steer,hb,dt,boost){const P=c.phys||(c.phys=physFor(c.typ
   const movement=followsRoute?c.routeHeading:heading;
   let x=c.pos.x-Math.sin(movement)*c.speed*dt,z=c.pos.z-Math.cos(movement)*c.speed*dt;
   const inPorto=c===player.car&&c.mode==='player'&&!c.autopilot&&curMap==='porto'&&!indoor
-    &&(typeof labMode==='undefined'||!labMode);
+    // O laboratório urbano exibe Porto com o traçado da cidade, como a
+    // campanha. O laboratório individual mantém a pista sintética/legada.
+    &&(typeof labMode==='undefined'||!labMode
+      ||(typeof cityTrafficLabMode!=='undefined'&&cityTrafficLabMode));
   let cameraCorrection=0;
   if(inPorto&&c.speed!==0){
     ({x,z,heading}=passoManualPorto(c.pos.x,c.pos.z,c.heading,turn*dt,c.speed*dt));

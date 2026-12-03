@@ -352,10 +352,15 @@ const CityTrafficLab = (() => {
     if (overlook && market) {
       const point = network.junctions.find(j => j.id === market.from).point;
       const other = corridor ? network.junctions.find(j=>j.id===corridor.junctions[1]).point : point;
-      const x = (point.x+other.x)/2, z = (point.z+other.z)/2;
+      // O mundo é desenhado no traçado visível; enquadrar os nós originais
+      // deixava o cruzamento deslocado na câmera aérea de Porto Dourado.
+      const first = posiçãoTraçada(curMap, point.x, point.z);
+      const second = posiçãoTraçada(curMap, other.x, other.z);
+      const x = (first.x+second.x)/2, z = (first.z+second.z)/2;
+      const y = (point.y+other.y)/2;
       probeCamera.aspect = innerWidth / innerHeight; probeCamera.updateProjectionMatrix();
-      probeCamera.position.set(x + 7, point.y + (corridor ? 105 : 75), z + 9);
-      probeCamera.lookAt(x + 7, point.y, z + 1);
+      probeCamera.position.set(x + 7, y + (corridor ? 105 : 75), z + 9);
+      probeCamera.lookAt(x + 7, y, z + 1);
       renderizarMundo(probeCamera);
     } else renderizarMundo(atualizarCameraTraçada());
     requestAnimationFrame(loop);
