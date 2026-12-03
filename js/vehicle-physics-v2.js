@@ -13,6 +13,7 @@ function vehicleV2Profile(mass, wheelbase, frontWeight, inertia, driveForce, bra
 }
 
 const VEHICLE_V2_PROFILES = Object.freeze({
+  popular: vehicleV2Profile(950, 2.37, 0.57, 1450, 4465, 6840, 0.49, 7),
   fusca: vehicleV2Profile(800, 2.40, 0.44, 1250, 3280, 5800, 0.48, 7),
   ev: vehicleV2Profile(1800, 2.85, 0.52, 3200, 12600, 15000, 0.48, 8),
   bus: vehicleV2Profile(12000, 6.0, 0.42, 115000, 31200, 66000, 0.55, 5),
@@ -30,7 +31,7 @@ function resetVehicleV2(car) {
   return car.physicsV2;
 }
 
-function vehicleV2Tick(car, s, p, throttle, steering, handbrake, boost, grip, topSpeed) {
+function vehicleV2Tick(car, s, p, throttle, steering, handbrake, boost, grip, topSpeed, porto) {
   const h = VEHICLE_V2_STEP;
   const previousSpeed = car.speed;
   const absSpeed = Math.abs(previousSpeed);
@@ -83,15 +84,31 @@ function vehicleV2Tick(car, s, p, throttle, steering, handbrake, boost, grip, to
   s.yaw = clamp(s.yaw, -2.5, 2.5);
   const turn = s.yaw * h;
   const c = Math.cos(turn), sin = Math.sin(turn);
-  car.heading = wrapAng(car.heading + turn);
+  const previousHeading = car.heading;
+  car.heading = wrapAng(previousHeading + turn);
   car.speed = u * c - v * sin;
   s.lateral = clamp(u * sin + v * c, -10, 10);
+  if (porto && (car.speed || s.lateral || turn)) {
+    // Integra velocidade longitudinal/lateral na cidade exibida, não na grade
+    // anterior à deformação. Assim a geometria não parece puxar o volante.
+    const basis = baseDirecionalPorto(car.pos.x, car.pos.z);
+    const yaw = rumoVisualPorto(basis, previousHeading) + turn;
+    const sx = Math.sin(yaw), cz = Math.cos(yaw);
+    const next = portoOrigem(basis.origin.x + (-sx * car.speed + cz * s.lateral) * h,
+      basis.origin.z + (-cz * car.speed - sx * s.lateral) * h);
+    const end = baseDirecionalPorto(next.x, next.z);
+    car.pos.x = next.x;
+    car.pos.z = next.z;
+    car.heading = Math.atan2(end.zz * sx - end.xz * cz, end.xx * cz - end.zx * sx);
+    return wrapAng(car.heading - previousHeading - turn);
+  }
   const headingSin = Math.sin(car.heading), headingCos = Math.cos(car.heading);
   car.pos.x += (-headingSin * car.speed + headingCos * s.lateral) * h;
   car.pos.z += (-headingCos * car.speed - headingSin * s.lateral) * h;
+  return 0;
 }
 
-function driveVehicleV2(car, throttle, steering, handbrake, dt, boost, surfaceGrip, dirt) {
+function driveVehicleV2(car, throttle, steering, handbrake, dt, boost, surfaceGrip, dirt, porto = false) {
   if (!Number.isFinite(dt) || dt <= 0) return;
   const p = VEHICLE_V2_PROFILES[car.type];
   if (!Number.isFinite(car.speed)) car.speed = 0;
@@ -113,8 +130,9 @@ function driveVehicleV2(car, throttle, steering, handbrake, dt, boost, surfaceGr
   car.boosting = !!(boost && car.nitro > 0 && throttle > 0 && !handbrake && car.speed >= 0);
   const top = car.maxSpeed * (dirt ? 0.78 : 1) + (car.boosting ? 10 : 0);
   s.remainder = Math.min(s.remainder + dt, VEHICLE_V2_MAX_STEPS * VEHICLE_V2_STEP);
+  let cameraCorrection = 0;
   for (let i = 0; i < VEHICLE_V2_MAX_STEPS && s.remainder + 1e-10 >= VEHICLE_V2_STEP; i++) {
-    vehicleV2Tick(car, s, p, throttle, steering, handbrake, car.boosting, s.grip, top);
+    cameraCorrection += vehicleV2Tick(car, s, p, throttle, steering, handbrake, car.boosting, s.grip, top, porto);
     s.remainder = Math.max(0, s.remainder - VEHICLE_V2_STEP);
     if (car.boosting) {
       car.nitro = Math.max(0, car.nitro - VEHICLE_V2_STEP);
@@ -127,15 +145,30 @@ function driveVehicleV2(car, throttle, steering, handbrake, dt, boost, surfaceGr
   s.heading = car.heading;
   s.x = car.pos.x;
   s.z = car.pos.z;
+  return cameraCorrection;
 }
 
 let laboratoryVehicleV2 = false;
+let cityVehicleV2 = false;
+function setCityVehiclePhysics(enabled) {
+  if (!cityTrafficLabMode) return;
+  const next = !!enabled;
+  if (next === cityVehicleV2) return;
+  cityVehicleV2 = next;
+  if (player.car) {
+    player.car.physicsV2 = null;
+    player.car.steer = player.car.turnRate = 0;
+  }
+}
+function cityVehiclePhysicsEnabled() { return cityVehicleV2; }
 const driveVehicleLegacy = driveCar;
 driveCar = function (car, throttle, steering, handbrake, dt, boost) {
-  if (labMode && laboratoryVehicleV2 && car === player.car && !car.autopilot && supportsVehicleV2(car.type)) {
+  const urban = cityTrafficLabMode && cityVehicleV2 && curMap === 'porto' && !indoor && car.mode === 'player';
+  if (labMode && (urban || (!cityTrafficLabMode && laboratoryVehicleV2)) &&
+    car === player.car && !car.autopilot && supportsVehicleV2(car.type)) {
     const dirt = ruaSurface(car.pos.x, car.pos.z) === 'terra';
-    driveVehicleV2(car, throttle, steering, handbrake, dt, boost,
-      (dirt ? 0.65 : 1) * (1 - 0.35 * wet) * car.gripMul, dirt);
+    return driveVehicleV2(car, throttle, steering, handbrake, dt, boost,
+      (dirt ? 0.65 : 1) * (1 - 0.35 * wet) * car.gripMul, dirt, urban);
   } else {
     return driveVehicleLegacy(car, throttle, steering, handbrake, dt, boost);
   }

@@ -43,3 +43,32 @@ e mais 6 na barbearia sobre o asfalto antes da mudança, e zero depois
 nos sólidos analisados. A intermitência específica do carro verde ao
 volante não foi reproduzida como falha temporal; requer verificação no
 PC em que apareceu.
+
+## Simulador de cidade experimental
+
+Na branch `ai/dot/simulador-cidade-experimental`, selecione
+**SIMULADOR DE CIDADE** no menu inicial ou **Simulador de cidade · Porto Dourado**
+na lista de cenários do laboratório de trânsito. O cenário anterior
+**Demonstração · Trânsito em Porto Dourado** continua disponível.
+
+- Os três corredores (Orla norte, Noroeste e Centro) usam a malha existente,
+  com rotas que passam por dois cruzamentos consecutivos em cada corredor.
+  Carros, ônibus, motos e caminhões compartilham a lógica de sinais, filas,
+  distância e reserva de cruzamento. As rotas e tipos compatíveis são
+  escolhidos a partir das faixas validadas na cidade.
+- Até nove NPCs rodam ao mesmo tempo. Entram nas extremidades das rotas
+  quando há espaço livre e são repostos quando completam o trajeto. A troca
+  de câmera não recria ou desloca os NPCs; o carro verde espera onde ficou.
+- **Dirigir o carro verde** liga os controles por WASD/setas (Espaço freia).
+  **Observar trânsito** volta para a câmera aérea escolhida por último.
+  **Física do carro verde** alterna **Experimental** (inicial) e **Atual**
+  sem reiniciar a simulação. Apenas o carro do jogador utiliza essa física:
+  os NPCs conservam o controlador próprio de faixas.
+- O simulador não é uma simulação de toda a cidade: não há viagens livres
+  entre todos os bairros, fluxo de pedestres ou persistência. O modo não
+  modifica a campanha, os saves nem o laboratório individual já existente.
+
+A entrada direta, troca de visão, física A/B, controle do carro verde,
+passagens nos cruzamentos e convivência da frota são cobertos por
+`npm run test:city-traffic-lab`. A dinâmica é verificada separadamente em
+`npm run test:vehicle-physics-v2`.

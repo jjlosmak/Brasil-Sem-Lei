@@ -274,5 +274,57 @@ module.exports = async function testCityTrafficLab(page, url, artifacts) {
   await button.waitFor();
   assert(await page.getByRole('button',{name:/CONTINUAR/}).isVisible());
   assert.equal(await page.evaluate(()=>localStorage.getItem('santaesperanca_save_v1')),'{"story":17,"money":1234}');
+  await page.getByRole('button',{name:'SIMULADOR DE CIDADE',exact:true}).click({timeout:80000});
+  await page.waitForFunction(()=>typeof CityTrafficLab!=='undefined' && !!player.car &&
+    $('cityTrafficScenario').value==='citysim',null,{timeout:80000});
+  const cityMode=page.getByLabel('Física do carro verde');
+  assert.equal(await cityMode.inputValue(),'experimental');
+  assert(await page.evaluate(()=>cityVehiclePhysicsEnabled()));
+  await advance(650);
+  const cityStart=await viewReport();
+  assert.equal(cityStart.zones.length,3,JSON.stringify(cityStart));
+  assert(cityStart.zones.every(z=>z.crossings===2 && z.actors.length>0),JSON.stringify(cityStart));
+  await page.getByLabel('Ponto de observação').selectOption('2');
+  const from=await viewReport();
+  const sameTraffic=(a,b)=>{assert(b.clock>=a.clock);continued(a,b);};
+  sameTraffic(cityStart,from);
+  await page.getByRole('button',{name:'Dirigir o carro verde'}).click();
+  const carStart=await page.evaluate(()=>({x:player.car.pos.x,z:player.car.pos.z,h:player.car.heading}));
+  await page.keyboard.down('w');
+  try {await advance(92);} finally {await page.keyboard.up('w');}
+  const driven=await page.evaluate(start=>{
+    const c=player.car,a=portoTraçado(start.x,start.z),b=portoTraçado(c.pos.x,c.pos.z);
+    const heading=direçãoTraçada('porto',start.x,start.z,start.h);
+    return {powered:!!c.physicsV2, npcPowered:vehicles.some(v=>v!==c&&v.physicsV2),
+      distance:Math.hypot(b.x-a.x,b.z-a.z),
+      lateral:Math.abs((b.x-a.x)*Math.cos(heading)-(b.z-a.z)*Math.sin(heading))};
+  },carStart);
+  console.log('city experimental player physics',driven);
+  assert(driven.powered && !driven.npcPowered && driven.distance>1 && driven.lateral<.075,JSON.stringify(driven));
+  sameTraffic(from,await viewReport());
+  const beforeToggle=await viewReport();
+  await cityMode.selectOption('current');
+  assert(await page.evaluate(()=>!cityVehiclePhysicsEnabled() && !player.car.physicsV2));
+  sameTraffic(beforeToggle,await viewReport());
+  await cityMode.selectOption('experimental');
+  await page.getByRole('button',{name:'Observar trânsito'}).click();
+  const backToCity=await viewReport();
+  assert(backToCity.observing && backToCity.inspected===2);
+  sameTraffic(beforeToggle,backToCity);
+  assert(await page.evaluate(()=>!player.car.physicsV2 && player.car.steer===0));
+  for(let i=0;i<5;i++)await advance(1800);
+  const cityFlow=await viewReport();
+  console.log('city traffic flow',JSON.stringify(cityFlow));
+  assert(cityFlow.cityPeak>=6 && cityFlow.cityPeak<=9,JSON.stringify(cityFlow));
+  assert(cityFlow.zones.every(z=>z.finished>=4 && Object.keys(z.completedByType).length>=3),JSON.stringify(cityFlow));
+  assert(cityFlow.passages.length===6 && cityFlow.passages.every(n=>n>=3),JSON.stringify(cityFlow));
+  assert.equal(cityFlow.contacts+cityFlow.outside+cityFlow.rejected+cityFlow.waiting,0,JSON.stringify(cityFlow));
+  await page.screenshot({path:path.join(artifacts,'city-simulator.png'),timeout:60000});
+  await fs.writeFile(path.join(artifacts,'city-simulator.json'),JSON.stringify({cityFlow,driven},null,2)+'\n');
+  await select.selectOption('mixed');
+  assert(await page.evaluate(()=>!cityVehiclePhysicsEnabled()));
+  assert(!await cityMode.isVisible());
+  await page.evaluate(()=>saveGame(true));
+  assert.equal(await page.evaluate(()=>localStorage.getItem('santaesperanca_save_v1')),'{"story":17,"money":1234}');
   assert.deepEqual(errors,[]);
 };
