@@ -103,7 +103,33 @@ function updatePedSignals(){const t=TL.t%20;for(const k of['X','Z']){const can=p
 
 // ---------- prédios ----------
 const AWN=[0xc0392b,0x2e86de,0x27ae60,0xe67e22,0x8e44ad,0x16a085];
+// Fachadas verticais se mantêm rígidas. Nos lotes de esquina, seu canto
+// girado pode cortar a rua que foi curvada, embora a antiga caixa física
+// esteja fora dela. Recuamos só o necessário, no lote original, e usamos
+// as mesmas dimensões para a decoração e as colisões.
+function loteLivreDaRuaPorto(x,z,w,d,exposed=[],toldo=0){
+  const cx=x+w/2,cz=z+d/2,p=portoTraçado(cx,cz),n=portoTraçado(cx,cz+.1);
+  const h=Math.atan2(n.x-p.x,n.z-p.z),c=Math.cos(h),s=Math.sin(h);
+  const pad=k=>exposed.includes(k)?toldo:.22;
+  function livre(inset){
+    const left=-w/2+inset-pad('W'),right=w/2-inset+pad('E');
+    const back=-d/2+inset-pad('N'),front=d/2-inset+pad('S');
+    const road=(u,v)=>{
+      const a=portoOrigem(p.x+c*u+s*v,p.z+c*v-s*u);
+      return trafficRoad(a.x,a.z);
+    };
+    // Cobertura submétrica das bordas do volume, incluindo a projeção do toldo.
+    const nx=Math.ceil((right-left)/.4),nz=Math.ceil((front-back)/.4);
+    for(let i=0;i<=nx;i++)if(road(lerp(left,right,i/nx),back)||road(lerp(left,right,i/nx),front))return false;
+    for(let i=1;i<nz;i++)if(road(left,lerp(back,front,i/nz))||road(right,lerp(back,front,i/nz)))return false;
+    return !road(0,0);
+  }
+  const cap=Math.min(4,(Math.min(w,d)-5)/2);
+  for(let m=0;m<=cap;m+=.25)if(livre(m))return [x+m,z+m,w-2*m,d-2*m];
+  return [x,z,w,d]; // não mover um marco ou apagar a fachada se não couber
+}
 function addBuilding(x0,z0,w,d,floors,style,exposed){
+  [x0,z0,w,d]=loteLivreDaRuaPorto(x0,z0,w,d,exposed,1.55);
   const cx=x0+w/2,cz=z0+d/2,base=0.15,gh=4,th=floors*3.5,si=Math.floor(rnd()*SHOPMATS.length);
   comAncoraPorto(cx,cz,()=>{
   shopParts[si].push({geo:worldBox(w,gh,d,4,4),x:cx,y:base+gh/2,z:cz});
@@ -201,7 +227,8 @@ function shopFront(sp,fx,fz,dx,dz,tx,tz,ry,F){
   for(const u of[-F/3,F/4])box(M(0xe6e6e6),u,G0+7.2,0.25,0.9,0.6,0.5);}
 function addSpecial(sp,cx,cz){
   const big=SHOP_TYPES.has(sp.type),L=(big?BIG_LAYOUT:SPECIAL_LAYOUT)[sp.side],X=cx-16,Z=cz-16;placeParts(X,Z,L.o);
-  const [sx,sz,w,d]=L.s,x0=X+sx,z0=Z+sz,bx=x0+w/2,bz=z0+d/2,[dx,dz]=SIDE_DIR[sp.side],ry=SIDE_ROT[sp.side],tx=dz,tz=dx;
+  const [sx,sz,lw,ld]=L.s,[x0,z0,w,d]=loteLivreDaRuaPorto(X+sx,Z+sz,lw,ld,[sp.side],big?1.1:1.55);
+  const bx=x0+w/2,bz=z0+d/2,[dx,dz]=SIDE_DIR[sp.side],ry=SIDE_ROT[sp.side],tx=dz,tz=dx;
   comAncoraPorto(bx,bz,()=>{
   const h=sp.type==='house'?8:sp.type==='mechanic'?7.5:sp.type==='apart'?24.6:sp.type==='ferraz'?62:sp.type==='penthouse'?44:sp.type==='police'?8:sp.type==='club'?8:big?11:9.5,low=M(sp.col,'stone'),up=sp.type==='house'?FACADES[5]:sp.type==='apart'?FACADES[6]:sp.type==='ferraz'?FACADES[2]:sp.type==='penthouse'?FACADES[7]:sp.type==='club'?FACADES[4]:FACADES[3];
   solid.push(addMesh(worldBox(w,4.6,d,4,4),[low,low,MAT.roof,MAT.roof,low,low],bx,0.15+2.3,bz));
@@ -219,7 +246,7 @@ function addSpecial(sp,cx,cz){
   if(!big)facePlane(sp.type==='house'?6:12,sp.type==='house'?1:1.8,new THREE.MeshLambertMaterial({map:st,emissive:0xffffff,emissiveMap:st,emissiveIntensity:0.35}),fx+dx*0.05,sp.type==='house'?4.1:5.6,fz+dz*0.05,ry);
   if(!big)inst(M(sp.col),fx+dx*0.7,3.95,fz+dz*0.7,dx?1.4:w-2,0.16,dz?1.4:w-2);
   colliders.push({minX:x0,maxX:x0+w,minZ:z0,maxZ:z0+d});shopRects.push([x0,z0,w,d,sp.col,sp.type]);
-  SHOPS_AT[sp.type]={type:sp.type,name:sp.name,x:bx+dx*(w/2+1.8),z:bz+dz*(d/2+1.8),face:Math.atan2(-dx,-dz),clerk:{x:bx+dx*(w/2+0.7)+tx*2.4,z:bz+dz*(d/2+0.7)+tz*2.4},col:sp.col};
+  SHOPS_AT[sp.type]={type:sp.type,name:sp.name,x:bx+dx*(lw/2+1.8),z:bz+dz*(ld/2+1.8),face:Math.atan2(-dx,-dz),clerk:{x:bx+dx*(w/2+0.7)+tx*2.4,z:bz+dz*(d/2+0.7)+tz*2.4},col:sp.col};
   if(!['house','apart','ferraz','police','penthouse'].includes(sp.type))POIS.push({type:'shop',x:bx+dx*(w/2+0.5),z:bz+dz*(d/2+0.5),shop:sp.type});});}
 // mansão: jardim, sebes, colunas, chafariz
 function addMansion(sp,cx,cz){

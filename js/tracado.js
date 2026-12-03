@@ -302,8 +302,9 @@ function malhaNoQuadroPorto(frustum,object){
   }
   return frustum.intersectsSphere(sphere);
 }
-function renderizarMundo(renderCam){
-  if(renderCam!==cameraTraçada){renderer.render(scene,renderCam);return;}
+function renderizarMundo(renderCam,portoVisível=renderCam===cameraTraçada){
+  if(!portoVisível){renderer.render(scene,renderCam);return;}
+  renderCam.updateMatrixWorld();
   const proto=THREE.Frustum.prototype,fromMatrix=proto.setFromProjectionMatrix;
   matrizVisívelPorto.multiplyMatrices(renderCam.projectionMatrix,renderCam.matrixWorldInverse);
   let viewFrustum;

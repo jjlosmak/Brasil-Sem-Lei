@@ -25,6 +25,48 @@ module.exports = async function testCityTrafficLab(page, url, artifacts) {
   await panel.waitFor({timeout:80000});
   await page.waitForFunction(() => started && curMap==='porto' && player.car && typeof LaneRoadPilot!=='undefined',
     null,{timeout:80000});
+  // The overview is a different Three.js camera, but must fit every mesh
+  // of each vehicle with one rigid matrix, including multi-material wheels.
+  const aerial=await page.evaluate(()=>new Promise(resolve=>{
+    for(let i=0;i<120;i++) CityTrafficLab.advance(1/60);
+    const original=renderer.render;
+    renderer.render=function(scene,cam){
+      renderer.render=original;
+      const groups=vehicles.filter(v=>v.mesh.visible).map(v=>{
+        const matrices=new Set(); let count=0, missing=0;
+        v.mesh.traverseVisible(m=>{
+          if(!m.isMesh)return; count++;
+          const state=estadoRígido.get(m);
+          if(state?.matrix && [].concat(m.material).every(mat=>mat.defines?.PORTO_RIGIDO))matrices.add(state.matrix);
+          else missing++;
+        });
+        return {type:v.type,count,missing,transforms:matrices.size};
+      });
+      original.call(this,scene,cam);
+      resolve({aerial:cam!==cameraTraçada,groups});
+    };
+  }));
+  assert(aerial.aerial && aerial.groups.some(g=>g.type==='bus'),JSON.stringify(aerial));
+  assert(aerial.groups.every(g=>g.count>10 && g.missing===0 && g.transforms===1),JSON.stringify(aerial));
+  console.log('rigid overview vehicles',aerial);
+  const clearance=await page.evaluate(()=>{
+    const reds=[];
+    const lots=[...buildRects,...shopRects.filter(r=>!['rodoviaria','mansion'].includes(r[5]))];
+    for(const [x,z,w,d] of lots){
+      const cx=x+w/2,cz=z+d/2,center=portoTraçado(cx,cz),n=portoTraçado(cx,cz+.1);
+      const h=Math.atan2(n.x-center.x,n.z-center.z),c=Math.cos(h),s=Math.sin(h);
+      const nx=Math.ceil(w/.35),nz=Math.ceil(d/.35);
+      for(let i=0;i<=nx;i++)for(let j=0;j<=nz;j++){
+        const u=w*(i/nx-.5),v=d*(j/nz-.5);
+        const p=portoOrigem(center.x+c*u+s*v,center.z+c*v-s*u);
+        if(trafficRoad(p.x,p.z)){reds.push({x,z,p});break;}
+      }
+    }
+    return {lots:lots.length,reds};
+  });
+  assert(clearance.lots>70 && clearance.reds.length===0,JSON.stringify(clearance));
+  console.log('clear projected storefront volumes',clearance.lots);
+
   // The city lab draws the same warped Porto map as the campaign. The green
   // car should keep its *visible* heading rather than follow the warp.
   const manual = await page.evaluate(() => {
@@ -51,6 +93,19 @@ module.exports = async function testCityTrafficLab(page, url, artifacts) {
   console.log('manual driving, displayed coordinates',manual);
   assert(manual.maxSide<1e-7 && manual.neutralYaw<1e-7 && manual.steeredYaw>.02 &&
     manual.releasedYaw<1e-7 && manual.turnRate===0,JSON.stringify(manual));
+  const bodyDetails=await page.evaluate(()=>{
+    const car=player.car, {bg,det,wheels}=car.parts;
+    const relative=new THREE.Matrix4(), initial=new THREE.Matrix4();
+    car.mesh.updateMatrixWorld(true);
+    initial.copy(bg.matrixWorld).invert().multiply(det.matrixWorld);
+    const ox=bg.rotation.x, oz=bg.rotation.z;
+    bg.rotation.x+=.08; bg.rotation.z-=.05; car.mesh.updateMatrixWorld(true);
+    relative.copy(bg.matrixWorld).invert().multiply(det.matrixWorld);
+    bg.rotation.x=ox; bg.rotation.z=oz; car.mesh.updateMatrixWorld(true);
+    const delta=Math.max(...relative.elements.map((n,i)=>Math.abs(n-initial.elements[i])));
+    return {delta,wheels:wheels.every(w=>w.pv.parent===car.mesh)};
+  });
+  assert(bodyDetails.delta<1e-9 && bodyDetails.wheels,JSON.stringify(bodyDetails));
   const before = await page.evaluate(() => ({ x:player.car.pos.x,z:player.car.pos.z, T }));
   await page.getByRole('button',{name:'Câmera do jogador'}).click();
   await page.keyboard.down('w');

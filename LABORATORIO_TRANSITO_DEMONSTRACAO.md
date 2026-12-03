@@ -21,3 +21,25 @@ três pontos simultaneamente ativos, NPCs que mantêm suas identidades e avança
 durante a troca de modo, controle efetivo do carro verde, reposição de NPCs e
 amostragem de contatos e invasões. As capturas da câmera e da direção ficam em
 `tests/artifacts/`. A validação em navegador de nuvem não mede o FPS do PC alvo.
+
+## Revisão visual: modelos e fachadas
+
+A visão aérea de Porto passa pelo mesmo renderizador do traçado que a
+câmera ao volante. Cada veículo recebe uma transformação rígida única
+para as rodas, carroceria e detalhes. O caminho antigo aplicava a curvatura
+a cada componente em separado na câmera aérea. Vila e Sertão não usam
+o traçado de Porto.
+
+Os prédios comuns e as lojas de esquina passam por uma verificação de
+recuo contra a malha viária no espaço exibido. Quando há sobreposição, a
+fachada é recuada com a caixa física correspondente; o centro, a altura
+e o ponto de interação do comércio são conservados. A praça da
+rodoviária não entra nessa verificação de volumes de fachada.
+
+Reproduzido em Chromium pelo botão do laboratório: peças separadas no
+modo aéreo e fachada rígida avançando sobre a pista curvada. A checagem
+com malha de amostras do estudo encontrou 88 pontos de fachada comum
+e mais 6 na barbearia sobre o asfalto antes da mudança, e zero depois
+nos sólidos analisados. A intermitência específica do carro verde ao
+volante não foi reproduzida como falha temporal; requer verificação no
+PC em que apareceu.

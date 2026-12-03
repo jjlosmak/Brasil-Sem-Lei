@@ -439,7 +439,9 @@ const CityTrafficLab = (() => {
       probeCamera.aspect = innerWidth / innerHeight; probeCamera.updateProjectionMatrix();
       probeCamera.position.set(x + 7, y + (corridor ? 105 : isDemo() ? 82 : 75), z + 9);
       probeCamera.lookAt(x + 7, y, z + 1);
-      renderizarMundo(probeCamera);
+      // A câmera aérea também observa o traçado de Porto. Usa a mesma
+      // matriz por veículo; o shader não pode girar rodas e carroceria separados.
+      renderizarMundo(probeCamera, curMap === 'porto');
     } else renderizarMundo(atualizarCameraTraçada());
     requestAnimationFrame(loop);
   }
