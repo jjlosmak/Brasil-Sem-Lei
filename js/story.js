@@ -77,6 +77,10 @@ const STEP={
         const E=m.data.exitPath,q=ss2(Math.min(1,k*1.08));let d=q*E.tot,i=0;while(i<E.seg.length-1&&d>E.seg[i]){d-=E.seg[i];i++;}
         const a=E.pts[i],b=E.pts[i+1],t=E.seg[i]>0?Math.min(1,d/E.seg[i]):1,stepY=i===2?(t<0.5?a[1]-(a[1]-b[1])*0.45:b[1]+(a[1]-b[1])*0.1*(1-t)):lerp(a[1],b[1],t);
         player.pos.set(lerp(a[0],b[0],t),stepY,lerp(a[2],b[2],t));
+        // Conserva o dolly da rodoviária, mas acompanha Lucas quando o
+        // percurso sai do ônibus. O alvo fixo o cortava em telas estreitas.
+        olharCidade(lookGoal.set(lerp(lookGoal.x,player.pos.x,.88),
+          lerp(lookGoal.y,player.pos.y+1.1,.88),lerp(lookGoal.z,player.pos.z,.88)));
         const hy=Math.atan2(-(b[0]-a[0]),-(b[2]-a[2]));player.group.rotation.y+=wrapAng(hy-player.group.rotation.y)*Math.min(1,dt*9);
         animPerson(player,Math.min(dt,0.05),{speed:k<0.99?(i===2?0.9:1.6):0});}}
     ],()=>{player.storyMotion=false;player.pos.set(p.x,groundY(p.x,p.z),p.z);player.vel.set(0,0,0);m.data.arrivalDone=true;});

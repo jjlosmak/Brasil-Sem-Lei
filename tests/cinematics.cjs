@@ -13,17 +13,49 @@ const root=path.resolve(__dirname,'..'),artifacts=path.join(__dirname,'artifacts
  await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'networkidle',timeout:60000});
  await page.waitForFunction(()=>document.querySelector('#loading').style.display==='none',null,{timeout:30000,polling:100});
  console.log(await page.evaluate(()=>({ready:!started,vehicles:vehicles.length,peds:peds.length,hospital:!!SHOPS_AT.hospital})));
- await page.evaluate(()=>{started=true;paused=true;uiMode=null;ST.intro=true;document.querySelector('#title').style.display='none';});
+ const assert=require('node:assert/strict');
  const loaded=await page.evaluate(()=>[...document.scripts].map(s=>s.src).filter(Boolean));fs.writeFileSync(artifacts+'/loaded-scripts.json',JSON.stringify(loaded,null,2));
- let result=await page.evaluate(fs.readFileSync(__dirname+'/cinematics.scenarios.js','utf8'));
- await page.evaluate(()=>{story=42;mission=null;uiMode=null;setMap('porto');window.cineM={data:{}};STEP.arrivalBus.start(cineM,{at:'rodov'});});
- for(const [name,time,next] of [['onibus-chegada',5,false],['lucas-passageiro',4,true],['desembarque',2,true]]){
-  await page.evaluate(({time,next})=>{if(next)advanceCutscene();for(let t=0;t<time;t+=1/60){T+=1/60;updateCutscene(1/60);}placeSky();renderer.render(scene,camera);},{time,next});
-  console.log(name,await page.evaluate(()=>({visible:player.group.visible,pos:player.pos.toArray(),camera:camera.position.toArray(),bus:cineM.data.bus.pos.toArray()})));
+ // Starts the actual campaign through its menu and advances its own opening.
+ await page.getByRole('button',{name:/NOVO JOGO/}).click();
+ await page.evaluate(()=>{
+  for(let i=0;i<10&&!cut;i++){T+=1/60;updateMission(1/60);}
+  if(!inOpening()||cut?.shots.length!==3||!mission.data.bus)throw Error('A abertura real não iniciou no ônibus');
+ });
+ const frame=({shot,fraction})=>{
+  while(cut.i<shot){
+   while(!cut.ready){const dt=Math.min(1/60,cut.shots[cut.i].dur-cut.t);T+=dt;updateCutscene(dt);updateHUD(dt);}
+   advanceCutscene();
+  }
+  if(cut.i!==shot)throw Error('Plano incorreto: '+cut.i+' / '+shot);
+  const target=cut.shots[shot].dur*fraction;
+  while(cut.t<target-1e-7){const dt=Math.min(1/60,target-cut.t);T+=dt;updateCutscene(dt);updateHUD(dt);}
+  placeSky();openingHint();updateHUD(0);
+  const cam=atualizarCameraTraçada();renderizarMundo(cam);
+  const project=y=>projetarEntidade(new THREE.Vector3(player.pos.x,player.pos.y+y,player.pos.z),player.group).toArray();
+  return {shot,t:cut.t,player:player.pos.toArray(),camera:camera.position.toArray(),
+    bus:mission.data.bus.pos.toArray(),head:project(1.6),feet:project(.1)};
+ };
+ for(const [name,shot,fraction] of [['onibus-chegada',0,.62],['lucas-passageiro',1,.5],['desembarque-degraus',2,.5],['desembarque',2,.86]]){
+  const probe=await page.evaluate(frame,{shot,fraction});
+  console.log(name,probe);
   await page.screenshot({path:artifacts+'/'+name+'.png'});
+  if(shot!==2)continue;
+  const check=(point,tag)=>{assert(Math.abs(point[0])<.58&&Math.abs(point[1])<.76,tag+' fora do enquadramento: '+point);};
+  check(probe.head,name+' cabeça desktop');check(probe.feet,name+' pés desktop');
+  await page.setViewportSize({width:540,height:840});
+  await page.waitForFunction(()=>Math.abs(camera.aspect-540/840)<.01,null,{polling:100});
+  const narrow=await page.evaluate(frame,{shot,fraction});
+  console.log(name+' estreito',narrow);
+  check(narrow.head,name+' cabeça estreito');check(narrow.feet,name+' pés estreito');
+  await page.screenshot({path:artifacts+'/'+name+'-estreito.png'});
+  await page.setViewportSize({width:1280,height:800});
+  await page.waitForFunction(()=>Math.abs(camera.aspect-1280/800)<.01,null,{polling:100});
  }
- await page.evaluate(()=>{endCutscene();removeVehicle(cineM.data.bus);player.pos.set(loc('rodov').x,0.15,loc('rodov').z);const p=spawnPed(player.pos.x+1.8,player.pos.z,{role:'npc',home:{x:player.pos.x+1.8,z:player.pos.z,face:0},look:CAST.rafael.look});openDialog(p,[['rafael','Estava com saudade, irmão. De verdade.','affection',{hug:'rafael',shot:'wide'}]],null,{rafael:p});for(let i=0;i<60;i++){T+=1/60;updatePlayer(1/60);updatePeds(1/60);updateDialog(1/60);updateCamera(1/60);}placeSky();renderer.render(scene,camera);});
- await page.screenshot({path:artifacts+'/abraco-rafael.png'});
+ const go=await page.evaluate(()=>openingGoIdx(mission.def.src));
+ await page.keyboard.press('Space');
+ assert(await page.evaluate(go=>!cut&&!player.storyMotion&&mission.data.i>=go,go));
+ await page.evaluate(()=>{mission=null;started=true;paused=true;uiMode=null;ST.intro=true;document.querySelector('#title').style.display='none';});
+ const result=await page.evaluate(fs.readFileSync(__dirname+'/cinematics.scenarios.js','utf8'));
  console.log(JSON.stringify(result.map(r=>r.ok?'ok   '+r.name:'FAIL '+r.name+'\n'+r.error),null,1));fs.writeFileSync(artifacts+'/cinematics-results.json',JSON.stringify({result,errors},null,2));
  await page.screenshot({path:artifacts+'/overview.png'});
  if(process.argv.includes('--screenshots')){
