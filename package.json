@@ -7,6 +7,7 @@
     "test:visual": "node tests/player-feedback.cjs --screenshots",
     "test:cinematics": "node tests/cinematics.cjs",
     "test:city-traffic-lab": "node tests/player-feedback.cjs --city-traffic-lab",
+    "test:marco9-workshop": "node tests/player-feedback.cjs --marco9-workshop",
     "test:marco9-shadow": "node tests/player-feedback.cjs --marco9-shadow",
     "test:city-player-controls": "node tests/player-feedback.cjs --city-player-controls",
     "test:laboratory": "node tests/player-feedback.cjs --laboratory",

@@ -187,7 +187,7 @@ canvas{display:block}
   <p id="cityTrafficLocation">Porto Dourado · Travessa do Mercado</p>
   <div class="cityRow"><label for="cityTrafficScenario">Cenário</label>
     <select id="cityTrafficScenario">
-      <option value="mixed">Fluxo misto</option><option value="citysim">Simulador de cidade · Porto Dourado</option><option value="demo">Demonstração · Trânsito em Porto Dourado</option><option value="blocked">Saída bloqueada</option><option value="emergency">Ambulância</option><option value="recovery">Recuperação de fila</option><option value="network">Rede automática</option><option value="load">Carga de trânsito</option><option value="corridor">Corredor misto · 2 cruzamentos</option>
+      <option value="mixed">Fluxo misto</option><option value="citysim">Simulador de cidade · Porto Dourado</option><option value="demo">Demonstração · Trânsito em Porto Dourado</option><option value="blocked">Saída bloqueada</option><option value="emergency">Ambulância</option><option value="recovery">Recuperação de fila</option><option value="network">Rede automática</option><option value="load">Carga de trânsito</option><option value="corridor">Corredor misto · 2 cruzamentos</option><option value="workshop">Marco 9 · Curva das Oficinas</option>
     </select>
   </div>
   <div class="cityRow" id="cityTrafficMapRow" hidden><label for="cityTrafficMap">Cidade</label><select id="cityTrafficMap"></select></div>
@@ -335,9 +335,9 @@ canvas{display:block}
 <script src="js/laboratory-telemetry.js?v=4"></script>
 <script src="js/vehicle-physics-v2.js?v=3"></script>
 <script src="js/main.js?v=46"></script>
-<script src="js/lane-network.js?v=1"></script>
+<script src="js/lane-network.js?v=2"></script>
 <script src="js/lane-network-debug.js?v=1"></script>
-<script src="js/city-traffic-lab.js?v=12"></script>
+<script src="js/city-traffic-lab.js?v=13"></script>
 <script>
 if (!labMode && new URLSearchParams(location.search).get('marco9') === 'mercado') {
   const script=document.createElement('script');

@@ -7,8 +7,9 @@ const CityTrafficLab = (() => {
   let zones = [], inspected = 0, demoCar = null, cityPeak = 0;
   const populationLimit=16, populationActors=new Map();
   let population=null;
-  const supportsPopulation=()=>curMap==='porto'&&!isCity()&&!isLoad();
+  const supportsPopulation=()=>curMap==='porto'&&!isCity()&&!isLoad()&&!isWorkshop();
   const demoColors = [0xe8a450,0x42a3ed,0xe77168,0xe3eaf1];
+  const isWorkshop = () => scenario === 'workshop';
   const isCity = () => scenario === 'citysim';
   const isDemo = () => scenario === 'demo' || isCity();
   const canChoosePhysics = () => curMap === 'porto' && typeof setCityVehiclePhysics === 'function';
@@ -50,7 +51,7 @@ const CityTrafficLab = (() => {
 
   function resetPlayer() {
     const candidate = isDemo() ? network?.lanes.find(l=>l.roadId===west?.roadId&&l.direction!==west.direction) : playerLane();
-    const lane = candidate ?? (isDemo() || scenario === 'network' || scenario === 'corridor' ? null : market);
+    const lane = candidate ?? (isDemo() || scenario === 'network' || scenario === 'corridor' || isWorkshop() ? null : market);
     const p = lane?.points[Math.min(24, lane.points.length - 2)] ?? MAPS[curMap].arriveCar;
     const q = lane?.points[Math.min(25, lane.points.length - 1)];
     const heading = q ? Math.atan2(p.x - q.x, p.z - q.z) : (p.h ?? 0);
@@ -59,6 +60,8 @@ const CityTrafficLab = (() => {
     if (isDemo()) { demoCar = v; $('msg').style.opacity = 0; }
   }
   function playerLane() {
+    if (isWorkshop()) return network?.lanes.find(l => l.from === market?.from && l.roadId !== market.roadId &&
+      l.end.z < l.start.z && Math.abs(l.end.x - l.start.x) < 5);
     return scenario === 'network' || scenario === 'corridor' ?
       network?.lanes.find(l=>l.roadId===market?.roadId&&l.direction!==market.direction) :
       network.lanes.find(l => l.from === market.from && l.id !== market.id &&
@@ -145,6 +148,9 @@ const CityTrafficLab = (() => {
       else if (next.type === 'carreta') driver = LaneTrailer.create(a.v, network, a.ids, junction);
       else if (next.type !== 'popular') driver = LaneRoadPilot.create(a.v, network, a.ids, junction);
       else driver = LaneDriving.create(a.v, network, a.ids, next.cruise ?? 7.6, true, junction);
+      if (isWorkshop() && driver && !LaneDriving.routeFits(a.v, driver.points, .85)) {
+        junction.unregister(a.v); driver = null;
+      }
       queue.splice(queue.indexOf(next),1); nextSpawn = clock + .75;
       if (!driver) { removeVehicle(a.v); rejected++; tell('Rota recusada: ' + types[next.type] + '.'); return; }
       a.v.emergencyResponse = !isCity() && a.v.type === 'ambulance' && $('cityTrafficEmergency').checked;
@@ -162,6 +168,16 @@ const CityTrafficLab = (() => {
     if (isCity()) { configureCity(map); return; }
     if (isDemo()) { configureDemo(map); return; }
     if (scenario === 'corridor') { configureCorridor(map); return; }
+    if (isWorkshop()) {
+      const route = LaneNetwork.workshopTurn(marketLaneNetwork(), marketLaneWorld());
+      automaticRoute = route;
+      network = route?.network;
+      west = network?.lanes.find(l => l.id === route.laneIds[0]);
+      market = network?.lanes.find(l => l.id === route.laneIds[1]);
+      south = null;
+      $('cityTrafficLocation').textContent = 'Porto Dourado · Rua das Oficinas → Via Principal (sul)';
+      return;
+    }
     if (scenario !== 'network') {
       network = marketLaneNetwork();
       market = network?.lanes.find(lane => network.roads.some(road => road.pilot && road.id === lane.roadId));
@@ -472,7 +488,7 @@ const CityTrafficLab = (() => {
     clock = nextSpawn = finished = rejected = outside = contacts = sampledAt = showAt = 0;
     obstacle = null; stallMonitor = LaneStallMonitor.create(); recovery = LaneRecovery.create(); active = new Map(); wasOutside = new Set(); overlapping = new Set(); halted = false;
     const controlOptions = {
-      signalState: curMap === 'porto' ? axis => lightState(axis) : null,
+      signalState: curMap === 'porto' && !isWorkshop() ? axis => lightState(axis) : null,
       priorityRoadIds: scenario === 'network' || isDemo() ? (network?.roads ?? []).filter(r=>r.backbone).map(r=>r.id) : [],
       footprint: LaneTrailer.footprint, rearReach: LaneTrailer.rearReach, emergencyVehicle: LaneRoadPilot.isEmergency,
     };
@@ -495,6 +511,8 @@ const CityTrafficLab = (() => {
       ...item(corridorFleet[i%6],'west',20,i*1.15), cruise:[6.7,7.25,7.75,8.2][i%4],
     })) : []) :
       scenario === 'load' ? loadQueue() :
+      isWorkshop() ? (automaticRoute ?
+        [-17,-37].map(d=>({...item('popular','west',d,0,'entry'),cruise:5})) : []) :
       scenario === 'network' ? (automaticRoute ?
       [item('popular','west',-15,0,'entry'),item('popular','west',-29,4,'entry')] : []) :
       scenario === 'recovery' ? [item('popular','west',32), item('popular','west',10,3)] :
@@ -508,6 +526,10 @@ const CityTrafficLab = (() => {
     if (isDemo()) tell(zones.length ? 'Escolha um ponto ou dirija com WASD/setas. O tráfego continua nos outros pontos.' :
       'Nenhum ponto de observação passou pela validação da malha.');
     if (scenario === 'blocked' || scenario === 'recovery') toggleBlock();
+    if (isWorkshop()) {
+      if (automaticRoute) toggleBlock();
+      else tell('A curva não passou na validação da malha; nenhum veículo foi despachado.');
+    }
     updateControls(); updateMetrics();
   }
 
@@ -664,8 +686,9 @@ const CityTrafficLab = (() => {
         probeCamera.setViewOffset(innerWidth,innerHeight,-Math.min(200,innerWidth*.14),0,innerWidth,innerHeight);
       else if (probeCamera.view?.enabled) probeCamera.clearViewOffset();
       probeCamera.aspect = innerWidth / innerHeight; probeCamera.updateProjectionMatrix();
-      probeCamera.position.set(x + 7, y + (isCity() ? 111 : corridor ? 105 : isDemo() ? 82 : 75), z + 9);
-      probeCamera.lookAt(x + 7, y, z + 1);
+      const focusX = x + (isWorkshop() ? -10 : 7);
+      probeCamera.position.set(focusX, y + (isCity() ? 111 : corridor ? 105 : isDemo() ? 82 : 75), z + 9);
+      probeCamera.lookAt(focusX, y, z + 1);
       // A câmera aérea também observa o traçado de Porto. Usa a mesma
       // matriz por veículo; o shader não pode girar rodas e carroceria separados.
       renderizarMundo(probeCamera, curMap === 'porto');

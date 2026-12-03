@@ -165,8 +165,49 @@ const LaneNetwork = (() => {
     return { roads: validRoads, lanes, connections, junctions: junctions.map(({ id, point, level }) => ({ id, point, level })), issues };
   }
 
-  return { build };
+  // Recorte isolado do Marco 9: tira a dobra do conector original sem
+  // afrouxar o teste de envelope ou modificar a malha das outras rotas.
+  function workshopTurn(network, world) {
+    const junction = network?.junctions.find(j => j.point.x === 84 && j.point.z === -61);
+    if (!junction) return null;
+    const roads = new Map(network.roads.map(r => [r.id, r.name]));
+    const from = network.lanes.find(l => l.to === junction.id && roads.get(l.roadId) === 'Rua das Oficinas');
+    const to = network.lanes.find(l => l.from === junction.id && roads.get(l.roadId) === 'Via principal' && l.end.z > junction.point.z);
+    const original = network.connections.find(c => c.from === from?.id && c.to === to?.id && c.junction === junction.id);
+    if (!original) return null;
+    const into = from.points.filter(p => p.x <= to.start.x - 6.4);
+    const out = to.points.filter(p => p.z >= from.end.z + 6.4);
+    if (into.length < 2 || out.length < 2) return null;
+    const a = into.at(-1), d = out[0];
+    const handle = (p, q, length) => {
+      const span = distance(p, q);
+      return { x: p.x + (q.x-p.x)*length/span, y: p.y + (q.y-p.y)*length/span, z: p.z + (q.z-p.z)*length/span };
+    };
+    const b = handle(a, { x: 2*a.x-into.at(-2).x, y: a.y, z: 2*a.z-into.at(-2).z }, .552*(d.x-a.x));
+    const c = handle(d, { x: 2*d.x-out[1].x, y: d.y, z: 2*d.z-out[1].z }, .552*(d.z-a.z));
+    const count = Math.ceil(3 * Math.max(distance(a,b),distance(b,c),distance(c,d)) / sampleStep);
+    const points = Array.from({length:count+1}, (_, i) => {
+      const t = i/count, u = 1-t;
+      return Object.fromEntries(['x','y','z'].map(k => [k,u**3*a[k]+3*u**2*t*b[k]+3*u*t**2*c[k]+t**3*d[k]]));
+    });
+    // A rua tem inclinação leve. Valide no piso real e reaplique a
+    // validação de largura, continuidade e obstáculos da malha original.
+    for (const point of points) point.y = world.surfaceAt(point, original.level) ?? point.y;
+    const turn = validate({...original, points}, world, []);
+    if (!turn) return null;
+    const shorten = (lane, points) => ({...lane, points, length: points.slice(1).reduce((n,p,i) => n+distance(points[i],p),0)});
+    const selected = {...network,
+      lanes:network.lanes.map(l => l===from ? shorten(l,into) : l===to ? shorten(l,out) : l),
+      connections:[turn]};
+    return { network:selected, laneIds:[from.id,to.id], junction:junction.id };
+  }
+
+  return { build, workshopTurn };
 })();
+
+function marketLaneWorld() {
+  return { surfaceAt: ({x,z}) => trafficRoad(x,z) ? groundY(x,z) : null, obstacles: colliders };
+}
 
 function marketLaneNetwork() {
   const local = RUAS.porto.find(road => road.name === 'Travessa do Mercado');
@@ -183,8 +224,5 @@ function marketLaneNetwork() {
       width: road.backbone ? 3.6 : road.oneway ? road.width : road.width / 2, allowed: ['car'],
     })),
   }));
-  return LaneNetwork.build(roads, {
-    surfaceAt: ({ x, z }) => trafficRoad(x, z) ? groundY(x, z) : null,
-    obstacles: colliders,
-  });
+  return LaneNetwork.build(roads, marketLaneWorld());
 }

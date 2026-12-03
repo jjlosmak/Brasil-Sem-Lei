@@ -22,6 +22,11 @@ const root=path.resolve(__dirname,'..'),artifacts=path.join(__dirname,'artifacts
    finally{await browser.close();server.close();}
    return;
  }
+ if(process.argv.includes('--marco9-workshop')){
+   try{await require('./marco9-workshop.cjs')(page,url,artifacts);}
+   finally{await browser.close();server.close();}
+   return;
+ }
  if(process.argv.includes('--marco9-shadow')){
    try{await require('./marco9-shadow.cjs')(page,url,artifacts);}
    finally{await browser.close();server.close();}

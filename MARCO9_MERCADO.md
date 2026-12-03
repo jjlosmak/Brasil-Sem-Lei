@@ -65,3 +65,32 @@ Próximo recorte: testar o envelope e a curvatura especificamente dessa
 conversão no laboratório, com um carro comum e uma saída ocupada.
 Não ampliar o limite para forçar aceite ou redirecionar NPCs sem validar
 como devolvê-los ao trajeto original após a esquina.
+
+## Marco 9.2 · Curva das Oficinas (somente no laboratório)
+
+No menu, abra **Laboratório de trânsito** e selecione **Marco 9 · Curva das
+Oficinas**. A saída da Via Principal (sentido sul) começa bloqueada por
+um carro estacionado. Observe os dois carros na Rua das Oficinas e clique
+em **Liberar saída** para ver a fila andar. **Reiniciar** repõe o bloqueio.
+O cruzamento não usa semáforo artificial. Nenhum save é usado.
+
+O conector anterior passava pelo asfalto, mas fazia uma dobra excessiva
+perto do meio da curva. Em vez de relaxar o limite de curvatura ou mexer
+nas ruas do mapa, este ensaio usa uma cópia das duas faixas, começa a
+curva mais cedo e alinha as tangentes da entrada e da saída. A trajetória
+é revalidada contra o piso real, largura e obstáculos, e o carro continua
+sujeito ao limite de curvatura e ao teste de espaço para sua carroceria.
+O novo traçado é exclusivo desse cenário; o observador na campanha
+continua comparando a malha anterior e não assume o volante.
+
+Validação reproduzível: `npm run test:marco9-workshop`. O teste abre o
+laboratório pelo menu e seleciona o cenário no navegador; registra a
+geometria anterior recusada e a nova aceita, dois carros parados antes
+do cruzamento durante 24 s de simulação com a saída bloqueada e dois
+percursos concluídos depois da liberação, sem contatos, saídas do asfalto,
+desvios ou relocalizações. Um replay separado (`npm run test:marco9-shadow`)
+verifica que os NPCs e o save da campanha continuam idênticos com e sem
+observação. Passos fixos no Chromium não são medição de FPS. O ensaio
+vale para carro comum, em pista seca; não valida ônibus, chuva ou retorno
+de um NPC real ao restante de sua rota. Antes de passar o controle a um
+NPC real, validar a continuidade da rota na saída.
