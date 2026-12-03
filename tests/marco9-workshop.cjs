@@ -68,6 +68,80 @@ module.exports = async function workshop(page, url, artifacts) {
   assert.match(await page.locator('#cityTrafficMetrics').textContent(),
     /Suspeitas de travamento: 0 · Ocorrências no teste: 0 · Relocalizações: 0 · Desvios: 0/);
   assert.equal(await page.evaluate(()=>localStorage.getItem('santaesperanca_save_v1')),save);
+  await page.getByLabel('Cenário').selectOption({label:'Marco 9 · Retomada da rota'},{timeout:15000});
+  await toggle.waitFor({timeout:8000});
+  const heldReturn = await advance(24);
+  assert.equal(heldReturn.pending.length,1);
+  assert.equal(heldReturn.pending[0].reason,'exitStops');
+  assert.equal(await page.evaluate(()=>CityTrafficLab.workshopReturnReport().handoff),null);
+  await toggle.click();
+  const returned = await page.evaluate(() => {
+    const v = vehicles.find(car=>car.ruaLocal && car.mode==='route');
+    if (!v) throw Error('NPC de rota inexistente');
+    const originalRoute = v.route, index = v.ri;
+    const road = RUAS.porto.find(r => r.name==='Rua das Oficinas');
+    const loop = ruaGraphPath(RUAS_GRAFOS.porto,road.to,road.from,road);
+    const sameRoute = JSON.stringify(originalRoute)===JSON.stringify(ruaTrafficLoop([{road,dir:1},...loop.path]));
+    const dt=1/60, snapshot=()=>[v.pos.x,v.pos.y,v.pos.z,v.heading,v.speed,v.routeHeading];
+    let guards=null, seamless=null, maximumStep=0, maxYaw=0, maxSpeedChange=0, minSpeed=Infinity, samples=0;
+    const touched = new Set(), commit=Marco9Return.commit;
+    Marco9Return.commit=(car,state,station)=>{
+      if (Marco9Return.nextTarget(car,state,station)!==null) {
+        guards = {
+          beforeExit:Marco9Return.nextTarget(car,state,state.crossing.exit)===null,
+          stopped:Marco9Return.nextTarget({...car,speed:0},state,station)===null,
+          opposite:Marco9Return.nextTarget({...car,heading:car.heading+Math.PI},state,station)===null,
+          staleRoute:Marco9Return.nextTarget({...car,route:car.route.slice()},state,station)===null,
+          changedIndex:Marco9Return.nextTarget({...car,ri:car.ri+1},state,station)===null,
+          stopNotSkipped: (() => {
+            const gate=state.plan.route[state.index], mark=gate.stop;
+            gate.stop=true;
+            try { return Marco9Return.nextTarget(car,state,station)===null; }
+            finally { if (mark===undefined) delete gate.stop; else gate.stop=mark; }
+          })(),
+        };
+      }
+      const before=snapshot();
+      const result=commit(car,state,station);
+      if(result) seamless = snapshot().every((part,i)=>part===before[i]) && car.route===originalRoute;
+      return result;
+    };
+    let report;
+    try {
+      for(let i=0;i<55*60;i++){
+        const prev = snapshot(), before = CityTrafficLab.workshopReturnReport();
+        CityTrafficLab.advance(dt);
+        report = CityTrafficLab.workshopReturnReport();
+        if (report.handoff && !before.advanced) {
+          const next = snapshot();
+          touched.add(v.ri); samples++;
+          maximumStep=Math.max(maximumStep,Math.hypot(next[0]-prev[0],next[2]-prev[2]));
+          maxYaw=Math.max(maxYaw,Math.abs(wrapAng(next[3]-prev[3])));
+          maxSpeedChange=Math.max(maxSpeedChange,Math.abs(next[4]-prev[4]));
+          minSpeed=Math.min(minSpeed,next[4]);
+        }
+        if(report.advanced || report.rejected) break;
+      }
+    } finally { Marco9Return.commit=commit; }
+    CityTrafficLab.updateMetrics();
+    return {report,sameRoute,sameArray:v.route===originalRoute,index,guards,seamless,maximumStep,maxYaw,maxSpeedChange,minSpeed,
+      samples,nativeIndices:[...touched],position:{x:v.pos.x,z:v.pos.z}};
+  });
+  console.log({returned});
+  assert(returned.sameRoute && returned.sameArray && returned.seamless,JSON.stringify(returned));
+  assert(returned.guards && Object.values(returned.guards).every(Boolean),JSON.stringify(returned));
+  assert.equal(returned.report.finished,1,JSON.stringify(returned));
+  assert.equal(returned.report.outside+returned.report.contacts+returned.report.refused,0);
+  const {from,to}=returned.report.handoff;
+  assert.equal(from,returned.index);
+  assert(to>from);
+  assert.deepEqual(returned.nativeIndices,[to,to+1,to+2,to+3]);
+  assert(returned.samples>30 && returned.maximumStep<.16 && returned.maxYaw<.03 && returned.maxSpeedChange<.2 &&
+    returned.minSpeed>2,JSON.stringify(returned));
+  assert.match(await page.locator('#cityTrafficNotice').textContent(),/Rota original retomada/);
+  await page.evaluate(()=>pendingFrame(performance.now()));
+  await page.screenshot({path:path.join(artifacts,'marco9-workshop-return.png'),timeout:80000});
+  assert.equal(await page.evaluate(()=>localStorage.getItem('santaesperanca_save_v1')),save);
   assert.deepEqual(errors,[]);
-  await fs.writeFile(path.join(artifacts,'marco9-workshop.json'),JSON.stringify({geometry,blocked,released},null,2)+'\n');
+  await fs.writeFile(path.join(artifacts,'marco9-workshop.json'),JSON.stringify({geometry,blocked,released,heldReturn,returned},null,2)+'\n');
 };

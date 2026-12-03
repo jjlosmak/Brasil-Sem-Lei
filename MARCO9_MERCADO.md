@@ -94,3 +94,31 @@ observação. Passos fixos no Chromium não são medição de FPS. O ensaio
 vale para carro comum, em pista seca; não valida ônibus, chuva ou retorno
 de um NPC real ao restante de sua rota. Antes de passar o controle a um
 NPC real, validar a continuidade da rota na saída.
+
+## Marco 9.3 · Retomada da rota original
+
+Abra **Laboratório de trânsito → Marco 9 · Retomada da rota**. Um carro
+aguarda a saída; **Liberar saída** permite a curva e o painel avisa
+quando a direção volta ao controlador original. Depois de consumir três
+pontos do percurso original, o carro segue para que a transição possa
+ser observada. **Reiniciar** repete a experiência.
+
+O ensaio usa o mesmo gerador de rota da campanha para a volta da Rua das
+Oficinas. Em vez de reescrever a rota, reposicionar o veículo ou apontar
+para o ponto mais próximo, procura um waypoint à frente na Via Principal,
+na mesma faixa e com direção compatível, depois de a traseira liberar
+o cruzamento. Preserva a posição, o rumo e a velocidade; ajusta apenas
+o índice e devolve a direção ao código já usado na cidade. Se a saída
+ou a rota não derem uma retomada segura, não força a troca.
+
+No Chromium, o teste `npm run test:marco9-workshop` conferiu que a troca
+não ocorre com a saída bloqueada, antes de liberar o cruzamento, com o
+carro parado, na contramão, com rota/índice trocados ou se pularia uma
+parada. Depois da liberação preservou a rota e os valores físicos no
+instante da troca, avançou pelos índices 24 → 25 → 26 → 27 e registrou
+zero contatos ou saídas da via. Nos 97 passos observados da transição,
+a velocidade mínima foi 3,60 m/s e o maior deslocamento por passo foi
+0,084 m. Ensaio a 60 passos/s, com carro comum e pista seca; não mede
+FPS e não valida a volta completa nem congestionamento após a saída.
+A campanha permanece inalterada; antes de qualquer piloto ativo,
+falta validar entrada e saída com tráfego simultâneo e medir o custo.

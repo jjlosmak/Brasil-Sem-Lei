@@ -9,7 +9,9 @@ const CityTrafficLab = (() => {
   let population=null;
   const supportsPopulation=()=>curMap==='porto'&&!isCity()&&!isLoad()&&!isWorkshop();
   const demoColors = [0xe8a450,0x42a3ed,0xe77168,0xe3eaf1];
-  const isWorkshop = () => scenario === 'workshop';
+  const isWorkshopReturn = () => scenario === 'workshopReturn';
+  const isWorkshop = () => scenario === 'workshop' || isWorkshopReturn();
+  let returnPlan, returnStats;
   const isCity = () => scenario === 'citysim';
   const isDemo = () => scenario === 'demo' || isCity();
   const canChoosePhysics = () => curMap === 'porto' && typeof setCityVehiclePhysics === 'function';
@@ -113,6 +115,25 @@ const CityTrafficLab = (() => {
 
   function complete(what) {
     const last = what.guide.points.at(-1), gap = distance(what.v.pos,last);
+    if (what.returnState) {
+      if (what.returnState.handoff) {
+        // Conte a retomada só depois que o controlador antigo consumiu três
+        // pontos reais; deixe o carro seguir depois, para observar a rota.
+        if (what.v.ri < what.returnState.handoff.to+3) return;
+        returnStats.advanced = what.v.ri;
+        finished++;
+        active.delete(what.v);
+        returnStats.actor = what.v;
+        tell('Rota original retomada. O carro segue com o controlador da cidade.');
+        return;
+      }
+      if (gap < .7 && Math.abs(what.v.speed) < .25 && clock-what.born>2) {
+        returnStats.rejected = true;
+        junction.unregister(what.v); active.delete(what.v); removeVehicle(what.v);
+        rejected++; tell('Sem posição segura para retomar a rota original.');
+      }
+      return;
+    }
     // Frenagem em pista molhada pode passar alguns centímetros do ponto
     // virtual. Só encerra se o controlador confirmou o fim da rota.
     const wetTerminal = scenario==='corridor' && wet>0 && what.driver.telemetry.remaining<=.24 &&
@@ -154,14 +175,19 @@ const CityTrafficLab = (() => {
       queue.splice(queue.indexOf(next),1); nextSpawn = clock + .75;
       if (!driver) { removeVehicle(a.v); rejected++; tell('Rota recusada: ' + types[next.type] + '.'); return; }
       a.v.emergencyResponse = !isCity() && a.v.type === 'ambulance' && $('cityTrafficEmergency').checked;
-      active.set(a.v, { ...a, driver, guide:driver, born:clock, zone:next.zone });
+      const returnState = isWorkshopReturn() ? Marco9Return.attach(a.v,driver,returnPlan) : null;
+      if (isWorkshopReturn() && !returnState) {
+        junction.unregister(a.v); removeVehicle(a.v); rejected++;
+        tell('A rota original não corresponde a esta conversão.'); return;
+      }
+      active.set(a.v, { ...a, driver, guide:driver, returnState, born:clock, zone:next.zone });
       return;
     }
     nextSpawn = clock + .45;
   }
 
   function configureNetwork() {
-    automaticRoute = null; corridor = null;
+    automaticRoute = null; corridor = null; returnPlan = null; returnStats = null;
     const map = scenario === 'network' ? $('cityTrafficMap').value : 'porto';
     if (curMap !== map) { setMap(map); updateEnv(); }
     $('cityTrafficLocation').textContent = MAPS[map].name + (scenario === 'network' ? ' · Rede automática' : ' · Travessa do Mercado');
@@ -175,6 +201,10 @@ const CityTrafficLab = (() => {
       west = network?.lanes.find(l => l.id === route.laneIds[0]);
       market = network?.lanes.find(l => l.id === route.laneIds[1]);
       south = null;
+      if (isWorkshopReturn()) {
+        returnPlan = route && Marco9Return.prepare(network,route.laneIds);
+        returnStats = { handoff:null, advanced:null, rejected:false, actor:null };
+      }
       $('cityTrafficLocation').textContent = 'Porto Dourado · Rua das Oficinas → Via Principal (sul)';
       return;
     }
@@ -511,8 +541,8 @@ const CityTrafficLab = (() => {
       ...item(corridorFleet[i%6],'west',20,i*1.15), cruise:[6.7,7.25,7.75,8.2][i%4],
     })) : []) :
       scenario === 'load' ? loadQueue() :
-      isWorkshop() ? (automaticRoute ?
-        [-17,-37].map(d=>({...item('popular','west',d,0,'entry'),cruise:5})) : []) :
+      isWorkshop() ? (automaticRoute && (!isWorkshopReturn() || returnPlan) ?
+        (isWorkshopReturn() ? [-17] : [-17,-37]).map(d=>({...item('popular','west',d,0,'entry'),cruise:5})) : []) :
       scenario === 'network' ? (automaticRoute ?
       [item('popular','west',-15,0,'entry'),item('popular','west',-29,4,'entry')] : []) :
       scenario === 'recovery' ? [item('popular','west',32), item('popular','west',10,3)] :
@@ -527,8 +557,8 @@ const CityTrafficLab = (() => {
       'Nenhum ponto de observação passou pela validação da malha.');
     if (scenario === 'blocked' || scenario === 'recovery') toggleBlock();
     if (isWorkshop()) {
-      if (automaticRoute) toggleBlock();
-      else tell('A curva não passou na validação da malha; nenhum veículo foi despachado.');
+      if (automaticRoute && (!isWorkshopReturn() || returnPlan)) toggleBlock();
+      else tell('A curva ou a rota original não passou na validação; nenhum veículo foi despachado.');
     }
     updateControls(); updateMetrics();
   }
@@ -537,6 +567,7 @@ const CityTrafficLab = (() => {
     const previous = wasOutside, previousContact = overlapping;
     wasOutside = new Set(); overlapping = new Set();
     const actors = [...active.keys(),...populationActors.keys()];
+    if (returnStats?.actor && vehicles.includes(returnStats.actor)) actors.push(returnStats.actor);
     for (const v of actors) {
       if (trafficOffRoad(v, v.pos.x, v.pos.z, v.heading) ||
         (v.type === 'carreta' && LaneTrailer.points(LaneTrailer.body(v)).some(p => !trafficRoad(p.x, p.z)))) {
@@ -639,7 +670,7 @@ const CityTrafficLab = (() => {
     updateVehicles(dt); updateCarsExtra(dt); updateHeavyExtra(dt); updateFX(dt);
     if (!halted) for (const a of active.values()) {
       const t = a.driver.telemetry;
-      if (t) {
+      if (t && !a.returnState?.handoff) {
         const eligible = a.v !== player.car && !a.v.dead && a.v.mode === 'route';
         const sample = { ...t, speed: a.v.speed, dt, eligible };
         const suspected = stallMonitor.observe(a.v, sample);
@@ -706,7 +737,7 @@ const CityTrafficLab = (() => {
     };
     for (const id of ['Scenario','Reset','Pause','Block','View','Emergency']) $('cityTraffic'+id).disabled = true;
     try {
-      for (const file of ['lane-driving','lane-junction','lane-bus','lane-road-pilot','lane-trailer','lane-stall-monitor','lane-recovery','lane-expansion','lane-junction-group']) {
+      for (const file of ['lane-driving','lane-junction','lane-bus','lane-road-pilot','lane-trailer','lane-stall-monitor','lane-recovery','lane-expansion','lane-junction-group','marco9-return']) {
         await new Promise((resolve,reject)=>{
           const s=document.createElement('script');s.src='js/'+file+'.js?v=citylab6';s.onload=resolve;s.onerror=reject;document.head.append(s);
         });
@@ -725,9 +756,15 @@ const CityTrafficLab = (() => {
       const original = aiRoute;
       aiRoute = (v,dt) => {
         const a=active?.get(v)??populationActors.get(v);
-        if (!a) return original(v,dt);
+        if (!a && v !== returnStats?.actor) return original(v,dt);
         if (halted) { v.speed = 0; v.turnRate = 0; return; }
+        if (!a || a.returnState?.handoff) return original(v,dt);
         a.driver.step(dt);
+        if (a.returnState && Marco9Return.commit(v,a.returnState,a.driver.telemetry.station)) {
+          junction.unregister(v); stallMonitor.remove(v); recovery.remove(v);
+          returnStats.handoff = {...a.returnState.handoff};
+          tell('Volante devolvido à rota original. Verificando os próximos pontos.');
+        }
       };
       for (const id of ['Scenario','Reset','Pause','Block','View','Emergency']) $('cityTraffic'+id).disabled = false;
       $('cityTrafficScenario').onchange = reset;
@@ -778,7 +815,12 @@ const CityTrafficLab = (() => {
       reset(); last=performance.now(); requestAnimationFrame(loop);
     } catch(error) { console.error(error); tell('Não foi possível carregar o laboratório de trânsito. Volte ao menu para tentar de novo.'); }
   }
-  return { start, advance, updateMetrics, loadReport, visualReport, populationReport };
+  function workshopReturnReport() {
+    if (!returnStats) return null;
+    const {actor, ...result} = returnStats;
+    return {...result, contacts, outside, finished, refused:rejected};
+  }
+  return { start, advance, updateMetrics, loadReport, visualReport, populationReport, workshopReturnReport };
 })();
 
 
