@@ -8,6 +8,8 @@
     "test:cinematics": "node tests/cinematics.cjs",
     "test:city-traffic-lab": "node tests/player-feedback.cjs --city-traffic-lab",
     "test:laboratory": "node tests/player-feedback.cjs --laboratory",
+    "test:lane-expansion-unit": "node tests/lane-expansion-unit.cjs",
+    "test:lane-expansion": "node tests/player-feedback.cjs --lane-expansion",
     "test:lane-network": "node tests/player-feedback.cjs --lane-network",
     "test:lane-driving": "node tests/player-feedback.cjs --lane-driving",
     "test:lane-recovery": "node tests/lane-recovery.cjs",

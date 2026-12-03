@@ -119,6 +119,28 @@ module.exports = async function testCityTrafficLab(page, url, artifacts) {
   assert.equal(recovered.Desvios,2,JSON.stringify(recovered));
   assert.equal(recovered.Contatos+recovered['Saídas da via'],0,JSON.stringify(recovered));
   assert(await page.getByRole('button',{name:'Liberar saída'}).isVisible(), 'obstáculo não foi retirado para forçar a retomada');
+  await select.selectOption('network');
+  const city=page.getByLabel('Cidade');
+  assert(await city.isVisible());
+  const cities={};
+  for(const map of ['porto','vila','sertao']){
+    await city.selectOption(map);
+    await page.getByRole('button',{name:'Reiniciar',exact:true}).click();
+    const info=await page.locator('#cityTrafficNetworkInfo').textContent();
+    assert.match(info,/faixas.*conexões.*Rota:/);
+    assert.equal(await page.evaluate(()=>curMap),map);
+    await advance(9400);
+    const run=read(await metrics());
+    cities[map]={info,run};
+    console.log('automatic network',map,cities[map]);
+    assert.equal(run.Concluídos,2,JSON.stringify(cities[map]));
+    assert.equal(run.Contatos+run['Saídas da via']+run['Rotas recusadas'],0,JSON.stringify(cities[map]));
+  }
+  await select.selectOption('mixed');
+  assert.equal(await page.evaluate(()=>curMap),'porto');
+  assert(!await city.isVisible());
+  console.log(JSON.stringify(cities,null,2));
+  await fs.writeFile(path.join(artifacts,'city-traffic-expansion.json'),JSON.stringify(cities,null,2)+'\n');
   await page.evaluate(()=>{saveGame(true);});
   await page.getByRole('button',{name:'Voltar ao menu'}).click();
   await button.waitFor();

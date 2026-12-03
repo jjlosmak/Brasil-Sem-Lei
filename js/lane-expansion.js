@@ -1,0 +1,92 @@
+'use strict';
+
+// Marco 7: rede proveniente da malha viária, sem itinerários por nome de rua.
+const LaneExpansion = (() => {
+  function build(map, source, world, { backboneOffset = 1.9 } = {}) {
+    const seen = new Set();
+    const roads = (source ?? []).filter(r => r.map === map).map((road, index) => {
+      const policy = road.lanePolicy ?? {};
+      const base = road.id ?? [road.name ?? '',road.from ?? '',road.to ?? ''].join(':');
+      let id = JSON.stringify([map,base]);
+      if (seen.has(id)) id = JSON.stringify([map,base,index]);
+      seen.add(id);
+      const oneway = road.oneway === true, width = Number(road.width);
+      const laneWidth = oneway ? width : road.backbone ? Math.min(3.6,width/2) : width/2;
+      const offset = oneway ? 0 : road.backbone ? Math.min(backboneOffset,(width-laneWidth)/2) : width/4;
+      const speed = Number.isFinite(policy.speedLimitKmh) && policy.speedLimitKmh > 0 ?
+        policy.speedLimitKmh : road.backbone ? 40 : road.kind === 'terra' ? 20 : 30;
+      const allowed = policy.closed === true ? [] : ['car'];
+      return {
+        id, map, name:road.name ?? 'Via sem nome', level:policy.level ?? 'surface', width, oneway, backbone:!!road.backbone,
+        surface:road.kind ?? 'asfalto', speedLimitKmh:speed,
+        points:(road.points ?? []).map(({x,y,z})=>({x,y,z})),
+        lanes:allowed.length ? (oneway?[1]:[1,-1]).map(direction=>({
+          direction, offset:direction*offset, width:laneWidth, allowed,
+        })) : [],
+      };
+    });
+    const network = LaneNetwork.build(roads,world);
+    return { ...network, map, excludedLanes: network.issues.filter(i => !i.id.includes(' → ')).length };
+  }
+
+  function routes(network) {
+    const lanes = new Map(network.lanes.map(l => [l.id,l]));
+    const outgoing = new Map();
+    for (const edge of network.connections) {
+      if (!outgoing.has(edge.from)) outgoing.set(edge.from,[]);
+      outgoing.get(edge.from).push(edge);
+    }
+    // Dijkstra: custo em segundos estimados; só usa conversões validadas e
+    // respeita a direção de cada faixa, sem inventar retornos ou atalhos.
+    function find(from, to, type = 'car', forbidden = new Set()) {
+      if (!lanes.get(from)?.allowed.includes(type) || !lanes.get(to)?.allowed.includes(type) ||
+        forbidden.has(from) || forbidden.has(to)) return null;
+      const best = new Map([[from,0]]), prev = new Map(), pending = new Set([from]);
+      while (pending.size) {
+        let current;
+        for (const key of pending) if (current === undefined || best.get(key) < best.get(current)) current = key;
+        pending.delete(current);
+        if (current === to) {
+          const path = [current];
+          while (prev.has(path[0])) path.unshift(prev.get(path[0]));
+          return { laneIds:path, seconds:best.get(current) };
+        }
+        for (const edge of outgoing.get(current) ?? []) {
+          const target = lanes.get(edge.to);
+          if (!target?.allowed.includes(type) || !edge.allowed.includes(type) || forbidden.has(target.id)) continue;
+          const cost = best.get(current) + (edge.length+target.length) / (Math.min(lanes.get(current).speedLimitKmh,target.speedLimitKmh)/3.6);
+          if (cost >= (best.get(target.id) ?? Infinity)) continue;
+          best.set(target.id,cost); prev.set(target.id,current); pending.add(target.id);
+        }
+      }
+      return null;
+    }
+    return { find, outgoing };
+  }
+
+  function demonstrations(network, type = 'car') {
+    const lanes = new Map(network.lanes.map(l => [l.id,l]));
+    return network.connections.flatMap(edge=>{
+      const a=lanes.get(edge.from), b=lanes.get(edge.to);
+      if (!a || !b || !edge.allowed.includes(type) || a.length < 21 || b.length < 16) return [];
+      const first=edge.points[0], last=edge.points.at(-1);
+      const straightness=Math.hypot(last.x-first.x,last.z-first.z)/Math.max(edge.length,.1);
+      return [{ laneIds:[a.id,b.id], junction:edge.junction, entry:a, exit:b,
+        score:straightness*90 + Math.min(a.length,75)*.12 + Math.min(b.length,70)*.09 }];
+    }).sort((a,b)=>b.score-a.score);
+  }
+
+  function live(map) {
+    const all = RUAS[map];
+    if (!all?.length) return null;
+    return build(map,all,{
+      surfaceAt:({x,z,y},level)=> {
+        if (level!=='surface') return null; // nenhum piso elevado registrado no laboratório atual
+        return trafficRoad(x,z) ? groundY(x,z) : null;
+      },
+      obstacles:colliders,
+    },{backboneOffset:LANE});
+  }
+
+  return { build, routes, live, demonstrations };
+})();

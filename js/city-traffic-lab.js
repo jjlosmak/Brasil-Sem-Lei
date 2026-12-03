@@ -3,7 +3,7 @@
 const CityTrafficLab = (() => {
   let network, market, west, south, junction, obstacle, queue, active, scenario;
   let clock, nextSpawn, finished, rejected, outside, contacts, wasOutside, overlapping, sampledAt;
-  let stallMonitor, recovery;
+  let stallMonitor, recovery, automaticRoute;
   let halted = false, overlook = true, showAt = 0, residual = 0;
   let nextId = 0;
   const idsForMetric = new WeakMap();
@@ -20,7 +20,9 @@ const CityTrafficLab = (() => {
     const a = pointAt(points, Math.max(0, d - .8)), b = pointAt(points, d + .8);
     return Math.atan2(a.x - b.x, a.z - b.z);
   }
-  function routeFor(side) { return [(side === 'south' ? south : west).id, market.id]; }
+  function routeFor(side) {
+    return automaticRoute?.laneIds ?? [(side === 'south' ? south : west).id, market.id];
+  }
   function spawnOn(type, side, d, reference = 'start') {
     const ids = routeFor(side), lane = network.lanes.find(l => l.id === ids[0]);
     const p = lane.points[0], v = spawnVehicle({ ...p, heading: 0, type, color: colors[type], mode: 'route', fixed: true });
@@ -35,11 +37,14 @@ const CityTrafficLab = (() => {
   }
 
   function resetPlayer() {
-    const candidate = network.lanes.find(l => l.from === market.from && l.id !== market.id &&
-      Math.abs(l.points[0].x - 84) < 5 && l.points.at(-1).z > -42);
-    const lane = candidate ?? market;
-    const p = lane.points[Math.min(24, lane.points.length - 2)], q = lane.points[Math.min(25, lane.points.length - 1)];
-    const heading = Math.atan2(p.x - q.x, p.z - q.z);
+    const candidate = scenario === 'network' ?
+      network?.lanes.find(l=>l.roadId===market?.roadId&&l.direction!==market.direction) :
+      network.lanes.find(l => l.from === market.from && l.id !== market.id &&
+        Math.abs(l.points[0].x - 84) < 5 && l.points.at(-1).z > -42);
+    const lane = candidate ?? (scenario === 'network' ? null : market);
+    const p = lane?.points[Math.min(24, lane.points.length - 2)] ?? MAPS[curMap].arriveCar;
+    const q = lane?.points[Math.min(25, lane.points.length - 1)];
+    const heading = q ? Math.atan2(p.x - q.x, p.z - q.z) : (p.h ?? 0);
     const v = spawnVehicle({ ...p, heading, type: 'popular', mode: 'parked', fixed: true, color: 0x36dc83 });
     player.pos.copy(v.pos); player.vel.set(0, 0, 0); enterCar(v);
   }
@@ -49,9 +54,13 @@ const CityTrafficLab = (() => {
     $('cityTrafficView').textContent = overlook ? 'Câmera do jogador' : 'Câmera do cruzamento';
     $('cityTrafficBlock').textContent = obstacle ? 'Liberar saída' : 'Bloquear saída';
     $('cityTrafficEmergencyLabel').hidden = scenario !== 'emergency';
+    $('cityTrafficMapRow').hidden = scenario !== 'network';
+    $('cityTrafficNetworkInfo').hidden = scenario !== 'network';
+    $('cityTrafficBlock').disabled = !market;
   }
 
   function toggleBlock() {
+    if (!market) return;
     if (obstacle) { removeVehicle(obstacle); obstacle = null; tell('Saída liberada. Observe a fila retomar.'); updateControls(); return; }
     const actor = spawnOn('popular', 'west', 8, 'exit');
     if (!actor) return;
@@ -90,19 +99,58 @@ const CityTrafficLab = (() => {
     active.set(a.v, { ...a, driver, born: clock });
   }
 
+  function configureNetwork() {
+    automaticRoute = null;
+    const map = scenario === 'network' ? $('cityTrafficMap').value : 'porto';
+    if (curMap !== map) { setMap(map); updateEnv(); }
+    $('cityTrafficLocation').textContent = MAPS[map].name + (scenario === 'network' ? ' · Rede automática' : ' · Travessa do Mercado');
+    if (scenario !== 'network') {
+      network = marketLaneNetwork();
+      market = network?.lanes.find(lane => network.roads.some(road => road.pilot && road.id === lane.roadId));
+      west = network?.lanes.find(l => l.to === market?.from && l.id !== market.id && Math.abs(l.points[0].z + 71) < 1);
+      south = network?.lanes.find(l => l.to === market?.from && l.id !== west?.id && l.direction === 1);
+      if (!market || !west || !south) throw new Error('Cruzamento piloto não encontrado');
+      return;
+    }
+    network = LaneExpansion.live(map);
+    market = west = south = null;
+    const label = $('cityTrafficNetworkInfo');
+    if (!network) { label.textContent = 'Esta cidade ainda não tem vias cadastradas.'; return; }
+    const planner = LaneExpansion.routes(network);
+    for (const candidate of LaneExpansion.demonstrations(network)) {
+      const path = planner.find(...candidate.laneIds);
+      // O cenário usa uma junção de cada vez. O planejador aceita rotas
+      // maiores, mas a validação visual conserva um cruzamento observável.
+      if (path?.laneIds.length !== 2) continue;
+      const vehicle = {type:'popular',mode:'route',ruaLocal:true,driver:true,pos:candidate.entry.points[0]};
+      const guide = LaneDriving.create(vehicle,network,path.laneIds);
+      if (!guide || !LaneDriving.routeFits(vehicle,guide.points,1)) continue;
+      automaticRoute = path; west = candidate.entry; market = candidate.exit; break;
+    }
+    const summary = network.lanes.length + ' faixas · ' + network.connections.length + ' conexões · ' +
+      network.issues.length + ' geometrias rejeitadas pela validação.';
+    const name = id=>network.roads.find(r=>r.id===id)?.name ?? 'Via';
+    label.textContent = summary + (automaticRoute ? ' Rota: ' + name(west.roadId) + ' → ' + name(market.roadId) + '.' :
+      ' Nenhuma rota segura foi escolhida; nenhum NPC será iniciado.');
+  }
+
   function reset() {
     player.car = null;
     vehicles.slice().forEach(removeVehicle);
     scenario = $('cityTrafficScenario').value;
+    configureNetwork();
     clock = nextSpawn = finished = rejected = outside = contacts = sampledAt = showAt = 0;
     obstacle = null; stallMonitor = LaneStallMonitor.create(); recovery = LaneRecovery.create(); active = new Map(); wasOutside = new Set(); overlapping = new Set(); halted = false;
-    junction = LaneJunction.create(network, market.from, {
-      signalState: axis => lightState(axis), footprint: LaneTrailer.footprint,
-      rearReach: LaneTrailer.rearReach, emergencyVehicle: LaneRoadPilot.isEmergency,
-    });
+    junction = market ? LaneJunction.create(network, market.from, {
+      signalState: curMap === 'porto' ? axis => lightState(axis) : null,
+      priorityRoadIds: scenario === 'network' ? network.roads.filter(r=>r.backbone).map(r=>r.id) : [],
+      footprint: LaneTrailer.footprint, rearReach: LaneTrailer.rearReach, emergencyVehicle: LaneRoadPilot.isEmergency,
+    }) : null;
     TL.t = scenario === 'emergency' ? 10 : 13;
     const item = (type, side, d, at = 0, reference) => ({ type, side, d, at, reference });
-    queue = scenario === 'recovery' ? [item('popular','west',32), item('popular','west',10,3)] :
+    queue = scenario === 'network' ? (automaticRoute ?
+      [item('popular','west',-15,0,'entry'),item('popular','west',-29,4,'entry')] : []) :
+      scenario === 'recovery' ? [item('popular','west',32), item('popular','west',10,3)] :
       scenario === 'blocked' ? [item('carreta','west',25), item('popular','south',2,2), item('popular','west',8,5)] :
       scenario === 'emergency' ? [item('ambulance','west',34), item('popular','south',1,1), item('popular','west',14,4)] :
       [item('bus','west',25), item('popular','south',1,1), item('truck','west',14,5),
@@ -145,7 +193,7 @@ const CityTrafficLab = (() => {
       queue.length + ' · Concluídos: ' + finished + ' · Rotas recusadas: ' + rejected + ' · Contatos: ' + contacts +
       ' · Saídas da via: ' + outside + ' · Suspeitas de travamento: ' + stalls.active +
       ' · Ocorrências no teste: ' + stalls.total + ' · Relocalizações: ' + actions.relocalized +
-      ' · Desvios: ' + actions.diverted + ' · Esperas pela saída: ' + junction.metrics.exitStops + ' amostras. Ativos: ' + summary + '.';
+      ' · Desvios: ' + actions.diverted + ' · Esperas pela saída: ' + (junction?.metrics.exitStops ?? 0) + ' amostras. Ativos: ' + summary + '.';
   }
 
   function tryDetour(a) {
@@ -195,12 +243,12 @@ const CityTrafficLab = (() => {
     while (residual >= 1/60) { advance(1/60); residual -= 1/60; }
     if (now > showAt) { updateMetrics(); showAt = now + 250; }
     updateCamera(dt); placeSky();
-    if (overlook) {
+    if (overlook && market) {
       const point = network.junctions.find(j => j.id === market.from).point;
       const x = point.x, z = point.z;
       probeCamera.aspect = innerWidth / innerHeight; probeCamera.updateProjectionMatrix();
-      probeCamera.position.set(x + 7, 75, z + 9);
-      probeCamera.lookAt(x + 7, 0, z + 1);
+      probeCamera.position.set(x + 7, point.y + 75, z + 9);
+      probeCamera.lookAt(x + 7, point.y, z + 1);
       renderizarMundo(probeCamera);
     } else renderizarMundo(atualizarCameraTraçada());
     requestAnimationFrame(loop);
@@ -211,20 +259,20 @@ const CityTrafficLab = (() => {
     $('cityTrafficExit').onclick = () => navigateLaboratory(false);
     for (const id of ['Scenario','Reset','Pause','Block','View','Emergency']) $('cityTraffic'+id).disabled = true;
     try {
-      for (const file of ['lane-driving','lane-junction','lane-bus','lane-road-pilot','lane-trailer','lane-stall-monitor','lane-recovery']) {
+      for (const file of ['lane-driving','lane-junction','lane-bus','lane-road-pilot','lane-trailer','lane-stall-monitor','lane-recovery','lane-expansion']) {
         await new Promise((resolve,reject)=>{
-          const s=document.createElement('script');s.src='js/'+file+'.js?v=citylab3';s.onload=resolve;s.onerror=reject;document.head.append(s);
+          const s=document.createElement('script');s.src='js/'+file+'.js?v=citylab4';s.onload=resolve;s.onerror=reject;document.head.append(s);
         });
       }
       buildCity(); setMap('porto'); started = true;
       $('title').style.display = 'none'; $('hud').style.display = 'none'; $('minimap').style.display = 'none';
       peds.slice().forEach(p => removePed(p));
       tod = 12; wet = 0; updateEnv();
-      network = marketLaneNetwork();
-      market = network?.lanes.find(lane => network.roads.some(road => road.pilot && road.id === lane.roadId));
-      west = network?.lanes.find(l => l.to === market?.from && l.id !== market.id && Math.abs(l.points[0].z + 71) < 1);
-      south = network?.lanes.find(l => l.to === market?.from && l.id !== west?.id && l.direction === 1);
-      if (!market || !west || !south) throw new Error('Cruzamento piloto não encontrado');
+      for (const map of Object.keys(RUAS).filter(key=>MAPS[key]&&RUAS[key].length)) {
+        const option=document.createElement('option'); option.value=map; option.textContent=MAPS[map].name;
+        $('cityTrafficMap').append(option);
+      }
+      $('cityTrafficMap').onchange = reset;
       const original = aiRoute;
       aiRoute = (v,dt) => {
         const a=active?.get(v);

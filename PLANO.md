@@ -448,3 +448,7 @@ Painel do laboratório conta suspeitas de travamento separadas das paradas norma
 ### Marco 6.2 — recuperação sem teletransporte
 
 Concluído no escopo do laboratório de Porto Dourado: diagnosticar, refazer a referência sobre a própria faixa e testar desvio por uma conversão validada sem remover a obstrução. Comportamento da campanha inalterado. Marco 7 começa em rodada separada: expansão automática da malha e validação em novas ruas e cidades.
+
+### Marco 7 — rede automática no laboratório
+
+**Laboratório de Trânsito → Rede automática → Cidade.** Gera faixas e caminhos a partir da malha existente, sem itinerários escritos à mão; valida sentidos, largura, superfície, altura e obstáculos. Uma rua nova se conecta pelo nó compartilhado do traçado. As três cidades e uma rua nova temporária passaram nos testes dirigidos. Não ativado na campanha. Próximo marco: realismo e desempenho sob carga.

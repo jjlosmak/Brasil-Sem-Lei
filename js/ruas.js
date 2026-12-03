@@ -6,6 +6,7 @@ const ruaCell=(x,z)=>Math.floor(x/RUA_S)+','+Math.floor(z/RUA_S);
 const ruaKey=p=>p.x+','+p.z;
 
 function ruaAdd(map,name,kind,width,coords,options={}){
+  if (!RUAS[map]) RUAS[map]=[];
   const axis=coords.map(([x,z,y=0])=>new THREE.Vector3(x,y,z+MAPS[map].oz));
   const curve=axis.length>2
     ?new THREE.CatmullRomCurve3(axis,false,'centripetal')
@@ -15,6 +16,7 @@ function ruaAdd(map,name,kind,width,coords,options={}){
   points[0].copy(axis[0]);points[points.length-1].copy(axis[axis.length-1]);
   const road={map,name,kind,width,size,points,oneway:!!options.oneway,end:!!options.end,
     backbone:!!options.backbone,hidden:!!options.hidden,seed:RUAS[map].length+1};
+  if (options.lanePolicy) road.lanePolicy={...options.lanePolicy};
   road.from=ruaKey(axis[0]);road.to=ruaKey(axis[axis.length-1]);
   RUAS[map].push(road);
   if(road.hidden)return road;
