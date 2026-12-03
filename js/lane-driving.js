@@ -140,7 +140,13 @@ const LaneDriving = (() => {
         if (traffic) {
           let gap = trafficGap(vehicle, false);
           for (const other of vehicles) {
-            if (other === vehicle || distance(vehicle.pos, other.pos) > 19) continue;
+            if (other === vehicle) continue;
+            if (distance(vehicle.pos, other.pos) > (junctionControl?.footprint ? 32 : 19)) continue;
+            for (const part of junctionControl?.footprint?.(other) ?? []) {
+              const projection = project(points, part, index).station;
+              if (projection > at.station && distance(part, pointAt(points, projection)) <= 2.5)
+                gap = Math.min(gap, projection - at.station - vLen(vehicle) / 2);
+            }
             const ahead = project(points, other.pos, index).station - at.station;
             if (ahead <= 0 || distance(other.pos, pointAt(points, at.station + ahead)) > 2.5) continue;
             gap = Math.min(gap, ahead - (vLen(vehicle) + vLen(other)) / 2);

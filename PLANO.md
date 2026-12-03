@@ -428,3 +428,7 @@ Comparação dirigida da falha lateral: `main` `ab8e4ae` e branch `fddab91` com 
 - 5.2: caminhão rígido na rede piloto. 5.3: moto popular na mesma rede, sem corredor entre faixas.
 - Cenários de aceite: `npm run test:lane-truck`, `npm run test:lane-moto`, `npm run test:lane-mixed` e `npm run test:lane-road-pilot-unit`. Sem mudanças nas rotas do jogo normal.
 - Antes de concluir o Marco 5: validar carreta articulada e ambulância separadamente e revisar compatibilidade, percurso jogável e regressões contra a main.
+
+### Marco 5.4 — carreta articulada no cruzamento piloto
+
+Adicionar uma carreta e dois carros no laboratório da Travessa do Mercado. O piloto só aceita uma entrada onde as duas partes caibam; a reserva considera o reboque, não só a cabine. Aceite no Chromium: saída bloqueada por 20 s, retomada sem contato, zero amostras fora da pista, 3/3 veículos concluíram e reserva liberada. Não habilitar no jogo normal. Pendentes para fechar o Marco 5: ambulância, validação jogável e regressão geral.

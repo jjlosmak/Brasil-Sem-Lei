@@ -2,6 +2,14 @@
 
 Tarefa/issue; responsável; SHA base; branch; arquivos reservados; objetivo e critérios de aceite; decisões e alternativas; mudanças; testes executados e pendentes; evidências; riscos e conflitos; commit/PR; status de main; próximos passos. Nunca invente resultados. Consulte o estado remoto antes de retomar.
 
+## Dot em 03/12/2026 — Marco 5.4, carreta articulada no laboratório
+
+Base publicada: `3565375`, branch experimental `ai/dot/transito-marco-5`. Objetivo: uma carreta e dois carros no cruzamento da Travessa do Mercado, sem modificar o trânsito do jogo normal. Comparado com reaproveitar a caixa de um caminhão rígido, o novo controlador piloto verifica o cavalo e o corpo do reboque separadamente, a partir da pose real de entrada. Rejeita saída incompatível ou entrada com reboque fora da via. No cruzamento piloto, o comprimento da carreta afeta a distância de segurança e a reserva dura até depois da passagem do reboque. O cenário mede o movimento do reboque pelo atual `updateHeavyExtra` e não altera o modelo nem a física de produção.
+
+Aceite: saída bloqueada por 20 s; com sinal verde, carreta espera sem invadir o cruzamento e retoma depois que o obstáculo sai; carreta e dois carros concluem a rota; carrocerias dentro da via, sem sobreposição e sem reserva pendurada. Chromium headless, semente 20261201: chegada em 46,53 s, 51,62 s e 59,50 s; zero quadros fora da via para cabine e reboque, zero sobreposição e reserva final livre. A articulação atingiu aproximadamente 0,29 rad; a reserva continuou ocupada após a passagem da cabine. Também foram recusadas uma conversão incompatível, a entrada curta demais e a intervenção no veículo do jogador.
+
+Escopo: só um cruzamento, rota autorizada com espaço suficiente na entrada e pista seca. Não valida o tráfego de produção, outros reboques ou rotas completas de cidade. Comando: `npm run test:lane-trailer`; relatório em `tests/artifacts/lane-trailer.json`. Próximo recorte: ambulância, sem alterar a main ou começar o Marco 6.
+
 ## Dot em 03/12/2026 — Marcos 5.2 e 5.3, caminhão rígido e moto no laboratório
 
 Base do piloto de ônibus: PR #17, `ad0a791`; main observada: `ab8e4ae`. Branch separada `ai/dot/transito-marco-5`. O objetivo é testar dois perfis sem mudar o comportamento em produção nem a Linha 230. Foi escolhido reutilizar o controlador e a verificação de carroceria, em vez de duplicar a lógica ou ativar tipos novos na cidade. Caminhão rígido tem condução mais lenta e frenagem conservadora; moto usa a física existente, sem ultrapassagem entre faixas. Os parâmetros são de laboratório, não calibração final.

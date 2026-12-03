@@ -32,6 +32,11 @@ const root=path.resolve(__dirname,'..'),artifacts=path.join(__dirname,'artifacts
    finally{await browser.close();server.close();}
    return;
  }
+ if(process.argv.includes('--lane-trailer')){
+   try{await require('./lane-trailer.cjs')(page,url,artifacts);}
+   finally{await browser.close();server.close();}
+   return;
+ }
  const roadPilot = process.argv.includes('--lane-truck') ? 'truck' :
    process.argv.includes('--lane-moto') ? 'moto' :
    process.argv.includes('--lane-mixed') ? 'mixed' : null;

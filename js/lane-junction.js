@@ -5,7 +5,7 @@ const LaneJunction = (() => {
   const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   const stopMargin = 3.5;
 
-  function create(network, junctionId, { signalState = null, priorityRoadIds = [] } = {}) {
+  function create(network, junctionId, { signalState = null, priorityRoadIds = [], footprint = null, rearReach = v => vLen(v) / 2 } = {}) {
     if (!network.junctions.some(junction => junction.id === junctionId)) return null;
     const entries = new Map(), priority = new Set(priorityRoadIds);
     let owner = null;
@@ -36,12 +36,14 @@ const LaneJunction = (() => {
 
     function exitClear(vehicle, entry, ignore = null) {
       const { points, crossing } = entry;
-      const reach = vLen(vehicle) + 4;
+      const reach = vLen(vehicle) / 2 + rearReach(vehicle) + 4;
       for (const other of vehicles) {
         if (other === vehicle || other === owner || other === ignore) continue;
+        const parts = footprint?.(other) ?? [];
         const end = Math.min(points.at(-1).station, crossing.exit + reach + vLen(other) / 2);
         for (let station = crossing.exit + 1; station <= end; station += .5) {
-          if (distance(other.pos, pointAt(points, station)) < 2.2) return false;
+          const point = pointAt(points, station);
+          if (distance(other.pos, point) < 2.2 || parts.some(p => distance(p, point) < 2.2)) return false;
         }
       }
       return true;
@@ -51,8 +53,10 @@ const LaneJunction = (() => {
       const { points, crossing } = entry;
       for (const other of vehicles) {
         if (other === vehicle) continue;
+        const parts = footprint?.(other) ?? [];
         for (let station = crossing.entry; station <= crossing.exit; station += .5) {
-          if (distance(other.pos, pointAt(points, station)) < 2.5) return false;
+          const point = pointAt(points, station);
+          if (distance(other.pos, point) < 2.5 || parts.some(p => distance(p, point) < 2.5)) return false;
         }
       }
       return true;
@@ -90,8 +94,8 @@ const LaneJunction = (() => {
       if (owner && (!vehicles.includes(owner) || owner.dead || owner === player.car || owner.mode !== 'route')) owner = null;
       entry.station = station;
       const { crossing } = entry;
-      if (owner === vehicle && station > crossing.exit + vLen(vehicle) / 2 + 1) owner = null;
-      if (station > crossing.exit + vLen(vehicle) / 2 + 1) return Infinity;
+      if (owner === vehicle && station > crossing.exit + rearReach(vehicle) + 1) owner = null;
+      if (station > crossing.exit + rearReach(vehicle) + 1) return Infinity;
       if (owner === vehicle) return Infinity;
       const stop = crossing.entry - vLen(vehicle) / 2 - stopMargin;
       if (station < stop - 26) return Infinity;
@@ -104,7 +108,7 @@ const LaneJunction = (() => {
       return Math.sqrt(2 * brake * Math.max(0, stop - station));
     }
 
-    return { register, speedLimit, metrics, get owner() { return owner; } };
+    return { register, speedLimit, footprint, metrics, get owner() { return owner; } };
   }
 
   return { create };
