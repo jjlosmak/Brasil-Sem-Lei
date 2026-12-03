@@ -22,6 +22,11 @@ const root=path.resolve(__dirname,'..'),artifacts=path.join(__dirname,'artifacts
    finally{await browser.close();server.close();}
    return;
  }
+ if(process.argv.includes('--city-player-controls')){
+   try{await require('./city-player-controls.cjs')(page,url,artifacts);}
+   finally{await browser.close();server.close();}
+   return;
+ }
  if(process.argv.includes('--laboratory')){
    try{await require('./laboratory.cjs')(page,url);}
    finally{await browser.close();server.close();}

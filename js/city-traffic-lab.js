@@ -5,6 +5,9 @@ const CityTrafficLab = (() => {
   let clock, nextSpawn, finished, rejected, outside, contacts, wasOutside, overlapping, sampledAt;
   let stallMonitor, recovery, automaticRoute, loadStats, corridor;
   let zones = [], inspected = 0, demoCar = null, cityPeak = 0;
+  const populationLimit=16, populationActors=new Map();
+  let population=null;
+  const supportsPopulation=()=>curMap==='porto'&&!isCity()&&!isLoad();
   const demoColors = [0xe8a450,0x42a3ed,0xe77168,0xe3eaf1];
   const isCity = () => scenario === 'citysim';
   const isDemo = () => scenario === 'demo' || isCity();
@@ -62,14 +65,23 @@ const CityTrafficLab = (() => {
         Math.abs(l.points[0].x - 84) < 5 && l.points.at(-1).z > -42);
   }
   function tell(message) { $('cityTrafficNotice').textContent = message; }
+  function updateDriverPhysics() {
+    const controls=$('cityDriverControls');
+    controls.hidden=!canChoosePhysics();
+    controls.dataset.driving=String(!overlook && !!player.car);
+    $('cityTrafficPhysicsRow').hidden = !canChoosePhysics();
+    const mode=canChoosePhysics() && cityVehiclePhysicsEnabled()?'Experimental':'Atual';
+    $('cityTrafficDriverStatus').textContent='Física ativa: '+mode;
+  }
   function updateControls() {
+    if($('cityTrafficPopulateRow'))$('cityTrafficPopulateRow').hidden=!supportsPopulation()||overlook;
     $('cityTrafficPause').textContent = halted ? 'Retomar tráfego' : 'Pausar tráfego';
     $('cityTrafficView').textContent = isDemo() ?
       (overlook ? 'Dirigir o carro verde' : 'Observar trânsito') :
       (overlook ? 'Câmera do jogador' : 'Câmera do cruzamento');
     $('cityTrafficView').disabled = isDemo() && !demoCar;
     $('cityTrafficZoneRow').hidden = !isDemo();
-    $('cityTrafficPhysicsRow').hidden = !canChoosePhysics();
+    updateDriverPhysics();
     $('cityTrafficZone').disabled = !overlook || !zones.length;
     if (isDemo()) $('cityTrafficLocation').textContent = 'Porto Dourado · ' +
       (overlook ? (zones[inspected]?.name ?? 'nenhum ponto seguro') : 'carro verde');
@@ -310,7 +322,143 @@ const CityTrafficLab = (() => {
     $('cityTrafficLocation').textContent=MAPS[map].name+' · corredor seguro não encontrado';
   }
 
+  function clearPopulation() {
+    for(const v of populationActors.keys()){
+      population?.control.unregister(v);
+      removeVehicle(v);
+    }
+    populationActors.clear();
+    population=null;
+    if($('cityTrafficPopulate'))$('cityTrafficPopulate').checked=false;
+    renderPopulation();
+  }
+
+  function populationReport() {
+    const p=population;
+    return {enabled:!!p,clock,limit:populationLimit,active:populationActors.size,peak:p?.peak??0,
+      completed:p?.completed??0,rejected:p?.rejected??0,
+      contacts:p?.contacts??0,outside:p?.outside??0,
+      directions:[...new Set(p?.routes.map(route=>route.direction)??[])],
+      routes:p?.routes.map(route=>({id:route.id,direction:route.direction,crossings:route.nodes.length,
+        start:{x:route.start.x,z:route.start.z},trips:route.trips}))??[],
+      actors:[...populationActors].map(([v,a])=>({id:identity(v),route:a.route.id,direction:a.route.direction,
+        x:v.pos.x,z:v.pos.z,speed:v.speed,station:a.driver.telemetry.station}))};
+  }
+
+  function renderPopulation(){
+    const label=$('cityTrafficPopulateStats');
+    if(!label)return;
+    label.textContent=population ? populationActors.size+' carros extras · '+population.routes.length+
+      ' rotas · '+population.completed+' viagens neste teste' : 'Tráfego extra desligado';
+  }
+
+  function configurePopulation(){
+    const n=LaneExpansion.live('porto');
+    if(!n)return false;
+    const lane=new Map(n.lanes.map(l=>[l.id,l]));
+    const nodes=new Map(n.junctions.map(j=>[j.id,j.point]));
+    const {outgoing}=LaneExpansion.routes(n);
+    // O cenário-base conserva seu próprio cruzamento e suas filas. Não
+    // registrar um mesmo cruzamento ou uma faixa do ensaio em dois controles.
+    const protectedPoints=(network?.junctions??[]).filter(j=>j.id===market?.from||
+      zones.some(z=>z.junction===j.id||z.junctions?.includes(j.id))).map(j=>j.point);
+    const reservedLanes=scenario==='network'?automaticRoute?.laneIds??[]:[];
+    const candidates=[];
+    const fromPlayer=player.car?.pos??player.pos;
+    for(const pair of LaneExpansion.demonstrations(n)){
+      if(pair.entry.length<34||pair.exit.length<28)continue;
+      const at=nodes.get(pair.junction);
+      if(!at||protectedPoints.some(p=>distance(at,p)<15))continue;
+      const a=pair.entry.points[0],b=pair.entry.points.at(-1),dx=b.x-a.x,dz=b.z-a.z;
+      const direction=Math.abs(dx)>Math.abs(dz)?(dx>0?'Leste':'Oeste'):(dz>0?'Sul':'Norte');
+      const next=(outgoing.get(pair.exit.id)??[]).filter(e=>e.junction!==pair.junction&&
+        lane.get(e.to)?.length>=31&&!protectedPoints.some(p=>distance(nodes.get(e.junction),p)<15));
+      // Tenta sair por outra quadra antes de recorrer a uma travessia simples.
+      const options=[...next.map(e=>({ids:[...pair.laneIds,e.to],junctions:[pair.junction,e.junction]})),
+        {ids:pair.laneIds,junctions:[pair.junction]}];
+      for(const option of options){
+        const {ids,junctions}=option;
+        if(ids.some(id=>reservedLanes.includes(id)))continue;
+        const ghost={type:'popular',mode:'route',driver:true,ruaLocal:true,pos:a};
+        const guide=LaneDriving.create(ghost,n,ids);
+        if(!guide||guide.crossings.length!==junctions.length||!LaneDriving.routeFits(ghost,guide.points,.56))continue;
+        const start=pointAt(guide.points,7);
+        if(!trafficRoad(start.x,start.z))continue;
+        candidates.push({id:candidates.length+1,ids,nodes:junctions,at,direction,start,
+          roadIds:ids.map(id=>lane.get(id).roadId),heading:headingAt(guide.points,7),trips:0,
+          score:distance(at,fromPlayer)-junctions.length*8});
+        break;
+      }
+    }
+    candidates.sort((a,b)=>a.score-b.score);
+    const routes=[];
+    const fits=route=>!routes.some(r=>r.nodes.some(id=>route.nodes.includes(id))||
+      route.roadIds.some(id=>r.roadIds.includes(id)));
+    // Cada eixo é escolhido antes das repetições, evitando um mapa só
+    // com filas num único sentido. As próximas rotas reforçam as ruas perto do carro.
+    for(const direction of ['Norte','Sul','Leste','Oeste']){
+      const route=candidates.find(r=>r.direction===direction&&fits(r));
+      if(route)routes.push(route);
+    }
+    for(const route of candidates){
+      if(routes.length*2>=populationLimit)break;
+      if(fits(route))routes.push(route);
+    }
+    if(!routes.length)return false;
+    const control=LaneJunctionGroup.create(n,routes.flatMap(r=>r.nodes),
+      {signalState:axis=>lightState(axis),priorityRoadIds:n.roads.filter(r=>r.backbone).map(r=>r.id)});
+    const scheduled=routes.flatMap((route,i)=>[0,5].map(delay=>({route,at:clock+i*.37+delay})));
+    population={n,routes,control,scheduled,next:clock,completed:0,rejected:0,peak:0,issued:0,
+      contacts:0,outside:0};
+    return true;
+  }
+
+  function setPopulation(enabled){
+    clearPopulation();
+    if(enabled&&supportsPopulation()&&!overlook&&configurePopulation()){
+      $('cityTrafficPopulate').checked=true;
+      tell('Tráfego da cidade ligado. Os carros entram aos poucos por vias livres.');
+    } else if(enabled) tell('Nenhuma rota compatível neste ponto do laboratório.');
+    else tell('Tráfego extra desligado. Seu carro e o cenário foram preservados.');
+    renderPopulation();
+  }
+
+  function dispatchPopulation(){
+    const p=population;
+    if(!p||clock<p.next||populationActors.size>=populationLimit)return;
+    p.next=clock+.4;
+    for(const entry of p.scheduled){
+      const {route}=entry;
+      if(clock<entry.at||
+        (player.car&&distance(player.car.pos,route.start)<23)||
+        vehicles.some(v=>distance(v.pos,route.start)<13))continue;
+      const v=spawnVehicle({...route.start,heading:route.heading,type:'popular',
+        color:demoColors[p.issued%demoColors.length],mode:'route',fixed:true});
+      v.pos.y=groundY(v.pos.x,v.pos.z);v.ruaLocal=true;
+      const driver=LaneDriving.create(v,p.n,route.ids,[6.4,7.1,7.7,8.1][p.issued++%4],true,p.control);
+      p.scheduled.splice(p.scheduled.indexOf(entry),1);
+      if(!driver){p.rejected++;removeVehicle(v);return;}
+      populationActors.set(v,{driver,route,born:clock});
+      p.peak=Math.max(p.peak,populationActors.size);
+      return;
+    }
+  }
+
+  function completePopulation(){
+    if(!population)return;
+    for(const [v,a] of populationActors){
+      const goal=a.driver.points.at(-1);
+      if(!v.dead&&!(clock-a.born>2&&Math.abs(v.speed)<.25&&distance(v.pos,goal)<.7))continue;
+      population.control.unregister(v);
+      populationActors.delete(v);
+      if(!v.dead){a.route.trips++;population.completed++;}
+      removeVehicle(v);
+      population.scheduled.push({route:a.route,at:clock+1.2});
+    }
+  }
+
   function reset() {
+    clearPopulation();
     player.car = null;
     vehicles.slice().forEach(removeVehicle);
     const previousScenario=scenario;
@@ -366,12 +514,15 @@ const CityTrafficLab = (() => {
   function sample() {
     const previous = wasOutside, previousContact = overlapping;
     wasOutside = new Set(); overlapping = new Set();
-    const actors = [...active.values()];
-    for (const a of actors) {
-      const v = a.v;
+    const actors = [...active.keys(),...populationActors.keys()];
+    for (const v of actors) {
       if (trafficOffRoad(v, v.pos.x, v.pos.z, v.heading) ||
         (v.type === 'carreta' && LaneTrailer.points(LaneTrailer.body(v)).some(p => !trafficRoad(p.x, p.z)))) {
-        wasOutside.add(v); if (!previous.has(v)) outside++;
+        wasOutside.add(v);
+        if(!previous.has(v)){
+          if(populationActors.has(v))population.outside++;
+          else outside++;
+        }
       }
       for (const o of vehicles) {
         if (o === v || distance(v.pos,o.pos) > 20) continue;
@@ -383,7 +534,10 @@ const CityTrafficLab = (() => {
         });
         if (!trailerTouch && trafficOverlap(v, v.pos.x, v.pos.z, v.heading, o) <= .03) continue;
         const label = [identity(v), identity(o)].sort((x,y)=>x-y).join(':');
-        if (!overlapping.has(label) && !previousContact.has(label)) contacts++;
+        if(!overlapping.has(label)&&!previousContact.has(label)){
+          if(populationActors.has(v)||populationActors.has(o))population.contacts++;
+          else contacts++;
+        }
         overlapping.add(label);
       }
     }
@@ -397,6 +551,7 @@ const CityTrafficLab = (() => {
   }
 
   function updateMetrics() {
+    renderPopulation();
     if (isDemo()) {
       const report = visualReport();
       $('cityTrafficZoneInfo').textContent = report.zones.map((z,i) =>
@@ -457,7 +612,7 @@ const CityTrafficLab = (() => {
     const measure = isLoad() && !halted && active.size > 0 && loadStats.ticks++ % 3 === 0;
     const start = measure ? performance.now() : 0;
     T += dt;
-    if (!halted) { clock += dt; updateTrafficLights(dt); dispatch(); }
+    if (!halted) { clock += dt; updateTrafficLights(dt); dispatch(); dispatchPopulation(); }
     if (!isDemo() || !overlook) updatePlayer(dt);
     updateVehicles(dt); updateCarsExtra(dt); updateHeavyExtra(dt); updateFX(dt);
     if (!halted) for (const a of active.values()) {
@@ -473,6 +628,7 @@ const CityTrafficLab = (() => {
       }
       complete(a);
     }
+    if(!halted) completePopulation();
     if (clock >= sampledAt) { sample(); sampledAt = clock + .10; }
     if (isCity()) cityPeak=Math.max(cityPeak,active.size);
     if (isLoad()) loadStats.peak = Math.max(loadStats.peak,active.size);
@@ -545,13 +701,18 @@ const CityTrafficLab = (() => {
       $('cityTrafficWet').onchange = reset;
       const original = aiRoute;
       aiRoute = (v,dt) => {
-        const a=active?.get(v);
+        const a=active?.get(v)??populationActors.get(v);
         if (!a) return original(v,dt);
         if (halted) { v.speed = 0; v.turnRate = 0; return; }
         a.driver.step(dt);
       };
       for (const id of ['Scenario','Reset','Pause','Block','View','Emergency']) $('cityTraffic'+id).disabled = false;
       $('cityTrafficScenario').onchange = reset;
+      const populate=$('cityTrafficPopulate');
+      if(populate){
+        populate.onchange=e=>setPopulation(e.target.checked);
+        populate.addEventListener('click',e=>{if(e.detail>0)populate.blur();});
+      }
       $('cityTrafficReset').onclick = reset;
       $('cityTrafficPause').onclick = () => { halted = !halted; tell(halted ? 'Tráfego pausado. Seu carro continua sob seu controle.' : 'Tráfego retomado.'); updateControls(); updateMetrics(); };
       $('cityTrafficBlock').onclick = toggleBlock;
@@ -569,6 +730,7 @@ const CityTrafficLab = (() => {
         if(!canChoosePhysics())return;
         setCityVehiclePhysics(physicsSelect.value==='experimental');
         if(demoCar){demoCar.physicsV2=null;demoCar.steer=0;demoCar.turnRate=0;}
+        updateDriverPhysics();
         tell('Física '+(physicsSelect.value==='experimental'?'experimental':'atual')+' no carro verde. O trânsito continua.');
         // Após clicar na opção, WASD volta ao jogo. Pelo teclado, mantenha o foco acessível.
         if(physicsPointer)physicsSelect.blur();
@@ -593,7 +755,7 @@ const CityTrafficLab = (() => {
       reset(); last=performance.now(); requestAnimationFrame(loop);
     } catch(error) { console.error(error); tell('Não foi possível carregar o laboratório de trânsito. Volte ao menu para tentar de novo.'); }
   }
-  return { start, advance, updateMetrics, loadReport, visualReport };
+  return { start, advance, updateMetrics, loadReport, visualReport, populationReport };
 })();
 
 

@@ -76,3 +76,24 @@ A entrada direta, troca de visão, física A/B, controle do carro verde,
 passagens nos cruzamentos e convivência da frota são cobertos por
 `npm run test:city-traffic-lab`. A dinâmica é verificada separadamente em
 `npm run test:vehicle-physics-v2`.
+
+## Dirigir com trânsito no Laboratório de trânsito
+
+1. Na versão de teste, escolha **Laboratório de trânsito**, já no cenário
+   **Fluxo misto** de Porto Dourado. Clique **Câmera do jogador**.
+2. No quadro **Câmera do jogador · direção**, escolha **Atual** ou
+   **Experimental** em **Física do carro verde**. A física ativa é mostrada
+   no quadro. Use WASD ou as setas para dirigir; Espaço freia.
+3. Marque **Popular a cidade com tráfego** para acrescentar até 16 carros
+   em rotas de diferentes sentidos. As entradas livres são abastecidas aos
+   poucos e os trajetos são repostos; os carros usam faixas e cruzamentos
+   validados, não uma simulação irrestrita de cada rua.
+
+Trocar a física, a câmera ou desligar os carros extras não reinicia o cenário
+nem muda a posição do jogador. Os carros e os cruzamentos do cenário original
+continuam sob o controle dele. O fluxo extra não integra a campanha, não usa os
+saves e fica desativado nos ensaios de carga e corredor, no Simulador de Cidade
+separado e fora de Porto Dourado.
+
+`npm run test:city-player-controls` verifica essa entrada do menu, o fluxo
+em quatro sentidos e a troca de física ao volante com o tráfego ligado.

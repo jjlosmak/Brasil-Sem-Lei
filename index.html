@@ -114,6 +114,14 @@ canvas{display:block}
 #cityTrafficPanel option{background:#263b4d}
 #cityTrafficPanel [hidden]{display:none!important}
 #cityTrafficPanel .cityRow{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:9px 0}
+#cityDriverControls{margin:9px 0;padding:5px 10px 8px;border:1px solid #4e6476;border-radius:9px;background:#1a2935}
+#cityDriverControls[data-driving="true"]{border-color:#77b6dc;background:#193345}
+#cityDriverControls legend{padding:0 5px;color:#bfe4fd;font-weight:700}
+#cityDriverControls .cityRow{margin:5px 0}
+#cityDriverControls .cityRow label{font-weight:600}
+#cityTrafficPopulateRow label{display:flex;gap:7px;align-items:center;cursor:pointer}
+#cityTrafficPopulate{accent-color:#86cefb}
+#cityTrafficDriverStatus,#cityTrafficPopulateStats{color:#bbcede;font-size:12px}
 #cityTrafficMetrics{display:block;font-family:monospace;color:#bfe4fd}
 #btnCityTraffic,#btnCitySimulator{background:#28667b!important;box-shadow:0 6px 0 #173d4c!important}
 #labPanel label,#labHint{display:block;margin-top:8px}
@@ -187,10 +195,6 @@ canvas{display:block}
     <select id="cityTrafficLoad"><option value="6">6 · leve</option><option value="12" selected>12 · média</option><option value="24">24 · alta</option></select>
     <label><input type="checkbox" id="cityTrafficWet"> Pista molhada</label>
   </div>
-  <div class="cityRow" id="cityTrafficPhysicsRow" hidden>
-    <label for="cityTrafficPhysics">Física do carro verde</label>
-    <select id="cityTrafficPhysics"><option value="current">Atual</option><option value="experimental">Experimental</option></select>
-  </div>
   <div id="cityTrafficZoneRow" hidden>
     <div class="cityRow"><label for="cityTrafficZone">Ponto de observação</label><select id="cityTrafficZone"></select></div>
     <p id="cityTrafficZoneInfo" aria-live="off"></p>
@@ -201,6 +205,18 @@ canvas{display:block}
   <div class="cityRow"><button id="cityTrafficView">Câmera do cruzamento</button>
     <label id="cityTrafficEmergencyLabel" hidden><input id="cityTrafficEmergency" type="checkbox" checked> Atendimento ativo</label>
   </div>
+  <fieldset id="cityDriverControls" hidden>
+    <legend>Câmera do jogador · direção</legend>
+    <div class="cityRow" id="cityTrafficPhysicsRow" hidden>
+      <label for="cityTrafficPhysics">Física do carro verde</label>
+      <select id="cityTrafficPhysics"><option value="current">Atual</option><option value="experimental">Experimental</option></select>
+    </div>
+    <p id="cityTrafficDriverStatus">Física ativa: Atual</p>
+    <div class="cityRow" id="cityTrafficPopulateRow" hidden>
+      <label><input id="cityTrafficPopulate" type="checkbox"> Popular a cidade com tráfego</label>
+      <output id="cityTrafficPopulateStats" aria-live="off">Tráfego extra desligado</output>
+    </div>
+  </fieldset>
   <p id="cityTrafficNotice" role="status">Preparando cenário…</p>
   <output id="cityTrafficMetrics" aria-live="off"></output>
   <p>WASD ou setas para dirigir · Espaço freia. Seu save não é usado aqui.</p>
@@ -321,6 +337,6 @@ canvas{display:block}
 <script src="js/main.js?v=46"></script>
 <script src="js/lane-network.js?v=1"></script>
 <script src="js/lane-network-debug.js?v=1"></script>
-<script src="js/city-traffic-lab.js?v=11"></script>
+<script src="js/city-traffic-lab.js?v=12"></script>
 </body>
 </html>

@@ -222,7 +222,7 @@ module.exports = async function testCityTrafficLab(page, url, artifacts) {
   assert.equal(recovered.Contatos+recovered['Saídas da via'],0,JSON.stringify(recovered));
   assert(await page.getByRole('button',{name:'Liberar saída'}).isVisible(), 'obstáculo não foi retirado para forçar a retomada');
   await select.selectOption('network');
-  const city=page.getByLabel('Cidade');
+  const city=page.getByLabel('Cidade',{exact:true});
   assert(await city.isVisible());
   const cities={};
   for(const map of ['porto','vila','sertao']){
