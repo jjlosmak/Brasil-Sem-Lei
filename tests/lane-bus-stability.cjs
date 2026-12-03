@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 
-module.exports = async function testLaneBusStability(page, url, artifacts) {
+module.exports = async function testLaneBusStability(page, url, artifacts, pilotType = 'bus') {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.addInitScript(() => {
@@ -20,7 +20,8 @@ module.exports = async function testLaneBusStability(page, url, artifacts) {
   await page.addScriptTag({ url: `${url}/js/lane-junction.js` });
   await page.addScriptTag({ url: `${url}/js/lane-bus.js` });
 
-  const report = await page.evaluate(() => {
+  if (pilotType !== 'bus') await page.addScriptTag({ url: `${url}/js/lane-road-pilot.js` });
+  const report = await page.evaluate(pilotType => {
     setMap('porto'); player.car = null; player.pos.set(0, 0, 0); uiMode = null; wet = 0;
     for (const car of vehicles.slice()) removeVehicle(car);
     peds.length = 0;
@@ -55,21 +56,24 @@ module.exports = async function testLaneBusStability(page, url, artifacts) {
       return { v, guide, stopStation };
     }
     const actors = [
-      spawn('bus', [west.id, market.id], 35, 85),
-      spawn('bus', [west.id, market.id], 0, 85),
+      spawn(pilotType === 'mixed' ? 'truck' : pilotType, [west.id, market.id], 35, 85),
+      spawn(pilotType === 'mixed' ? 'moto' : pilotType, [west.id, market.id], 0, 85),
       spawn('popular', [south.id, market.id], 12),
       spawn('popular', [south.id, market.id], 0),
       spawn('popular', [north.id, market.id], 0),
     ];
-    const rejected = LaneBus.create(actors[1].v, network, [west.id, market.id, unsafe], control) === null;
+    const pilot = pilotType === 'bus' ? LaneBus : LaneRoadPilot;
+    const invalidRoute = actors[1].v.type === 'moto' ? [west.id, market.id, west.id] : [west.id, market.id, unsafe];
+    const rejected = pilot.create(actors[1].v, network, invalidRoute, control) === null;
     const manualCar = player.car; player.car = actors[0].v;
-    const manualRefused = LaneBus.create(actors[0].v, network, [west.id, market.id], control) === null;
+    const manualRefused = pilot.create(actors[0].v, network, [west.id, market.id], control) === null;
     player.car = manualCar;
-    for (const actor of actors) {
-      const ids = actor.v.type === 'bus' ? [west.id, market.id] :
+    for (const [index, actor] of actors.entries()) {
+      actor.isPilot = index < 2;
+      const ids = actor.isPilot ? [west.id, market.id] :
         actor === actors[4] ? [north.id, market.id] : [south.id, market.id];
-      actor.driver = actor.v.type === 'bus'
-        ? LaneBus.create(actor.v, network, ids, control, { stopStation: actor.stopStation, dwellSeconds: 8 })
+      actor.driver = actor.isPilot
+        ? pilot.create(actor.v, network, ids, control, { stopStation: actor.stopStation, dwellSeconds: 8 })
         : LaneDriving.create(actor.v, network, ids, 7.6, true, control);
       actor.crossTime = null; actor.dwellStart = null; actor.dwellEnd = null; actor.completeTime = null;
       actor.lastStation = stationAt(actor.driver.points, actor.v.pos);
@@ -89,6 +93,8 @@ module.exports = async function testLaneBusStability(page, url, artifacts) {
         if (actor.v.type === 'bus') {
           if (actor.driver.service.state === 'dwell' && actor.dwellStart === null) actor.dwellStart = clock;
           if (actor.driver.service.state === 'departed' && actor.dwellEnd === null) actor.dwellEnd = clock;
+        }
+        if (actor.isPilot) {
           const fx = -Math.sin(actor.v.heading), fz = -Math.cos(actor.v.heading);
           for (const along of [-vLen(actor.v) / 2, 0, vLen(actor.v) / 2])
             for (const side of [-vHalfW(actor.v), vHalfW(actor.v)])
@@ -116,15 +122,15 @@ module.exports = async function testLaneBusStability(page, url, artifacts) {
           length: guide.at(-1).station })) };
     for (const actor of actors) if (vehicles.includes(actor.v)) removeVehicle(actor.v);
     return outcome;
-  });
+  }, pilotType);
   console.log(JSON.stringify(report, null, 2));
-  await fs.writeFile(path.join(artifacts, 'lane-bus-stability.json'), JSON.stringify(report, null, 2) + '\n');
+  await fs.writeFile(path.join(artifacts, `lane-${pilotType}-stability.json`), JSON.stringify(report, null, 2) + '\n');
   assert.deepEqual(errors, []);
   assert(report.rejected && report.manualRefused, 'rota incompatível e controle manual devem ser recusados');
   assert(report.overlap === 0 && report.offRoad === 0 && report.footprintOffRoad === 0,
     'veículos devem permanecer sem contato e dentro da via');
   assert(report.ownerClear && report.actors.every(actor => actor.crossTime !== null && actor.completeTime !== null),
     'todos devem cruzar, concluir e liberar a reserva');
-  assert(report.actors.slice(0, 2).every(actor => actor.dwellStart !== null &&
+  if (pilotType === 'bus') assert(report.actors.slice(0, 2).every(actor => actor.dwellStart !== null &&
     actor.dwellEnd - actor.dwellStart >= 8), 'ambos os ônibus devem cumprir a parada e retomar');
 };

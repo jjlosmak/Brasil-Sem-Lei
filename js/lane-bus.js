@@ -2,26 +2,7 @@
 
 // Adaptador experimental do ônibus para uma rota compatível da rede piloto.
 const LaneBus = (() => {
-  function compatible(vehicle, points) {
-    const half = vLen(vehicle) / 2, width = vHalfW(vehicle);
-    for (let i = 0; i < points.length; i++) {
-      if (i >= 12 && i + 12 < points.length) {
-        const before = points[i - 12], after = points[i + 12];
-        const ax = points[i].x - before.x, az = points[i].z - before.z;
-        const bx = after.x - points[i].x, bz = after.z - points[i].z;
-        if (Math.abs(Math.atan2(ax * bz - az * bx, ax * bx + az * bz)) > .8) return false;
-      }
-      const a = points[Math.max(0, i - 3)], b = points[Math.min(points.length - 1, i + 3)];
-      const dx = b.x - a.x, dz = b.z - a.z, span = Math.hypot(dx, dz);
-      if (span < .01) return false;
-      const fx = dx / span, fz = dz / span;
-      for (const along of [-half, 0, half]) for (const side of [-width, width]) {
-        if (!trafficRoad(points[i].x + fx * along - fz * side,
-          points[i].z + fz * along + fx * side)) return false;
-      }
-    }
-    return true;
-  }
+  const compatible = LaneDriving.routeFits;
 
   function create(vehicle, network, laneIds, junctionControl, { stopStation = null,
     dwellSeconds = BUS_DWELL } = {}) {

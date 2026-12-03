@@ -86,12 +86,33 @@ const LaneDriving = (() => {
     return { index: bestIndex, station };
   }
 
+  function routeFits(vehicle, points, maxBend = .8) {
+    const half = vLen(vehicle) / 2, width = vHalfW(vehicle);
+    for (let i = 0; i < points.length; i++) {
+      if (i >= 12 && i + 12 < points.length) {
+        const before = points[i - 12], after = points[i + 12];
+        const ax = points[i].x - before.x, az = points[i].z - before.z;
+        const bx = after.x - points[i].x, bz = after.z - points[i].z;
+        if (Math.abs(Math.atan2(ax * bz - az * bx, ax * bx + az * bz)) > maxBend) return false;
+      }
+      const a = points[Math.max(0, i - 3)], b = points[Math.min(points.length - 1, i + 3)];
+      const dx = b.x - a.x, dz = b.z - a.z, span = Math.hypot(dx, dz);
+      if (span < .01) return false;
+      const fx = dx / span, fz = dz / span;
+      for (const along of [-half, 0, half]) for (const side of [-width, width]) {
+        if (!trafficRoad(points[i].x + fx * along - fz * side,
+          points[i].z + fz * along + fx * side)) return false;
+      }
+    }
+    return true;
+  }
+
   function create(vehicle, network, laneIds, cruiseSpeed = 7.6, traffic = false, junctionControl = null,
-    serviceControl = null) {
+    serviceControl = null, pilotProfile = null) {
     const canControl = () => vehicle !== player.car && vehicle.mode === 'route' && vehicle.driver && vehicle.ruaLocal && !vehicle.dead;
     if (!canControl()) return null;
     const isBus = vehicle.type === 'bus';
-    const brake = isBus ? 1.35 : comfortableBrake;
+    const brake = pilotProfile?.brake ?? (isBus ? 1.35 : comfortableBrake);
     const route = buildRoute(network, laneIds, isBus ? Math.min(3.5, cruiseSpeed) : cruiseSpeed);
     if (!route || route.points.length < 2) return null;
     const { points, crossings } = route;
@@ -132,7 +153,7 @@ const LaneDriving = (() => {
         const stopped = inStopZone && vehicle.speed === 0;
         // Em baixa velocidade, pedal solto deixa a física parar o carro sem engatar a ré.
         const throttle = clamp((speed - vehicle.speed) * .42, vehicle.speed > .5 ? -.17 : 0,
-          isBus ? .12 : .24);
+          pilotProfile?.throttle ?? (isBus ? .12 : .24));
         // A posição e o rumo saem da física comum, com esterçamento nas rodas.
         vehicle.routeHeading = undefined;
         driveCar(vehicle, throttle, stopped ? 0 : steer, false, dt);
@@ -141,5 +162,5 @@ const LaneDriving = (() => {
     };
   }
 
-  return { create };
+  return { create, routeFits };
 })();

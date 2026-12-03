@@ -2,6 +2,14 @@
 
 Tarefa/issue; responsável; SHA base; branch; arquivos reservados; objetivo e critérios de aceite; decisões e alternativas; mudanças; testes executados e pendentes; evidências; riscos e conflitos; commit/PR; status de main; próximos passos. Nunca invente resultados. Consulte o estado remoto antes de retomar.
 
+## Dot em 03/12/2026 — Marcos 5.2 e 5.3, caminhão rígido e moto no laboratório
+
+Base do piloto de ônibus: PR #17, `ad0a791`; main observada: `ab8e4ae`. Branch separada `ai/dot/transito-marco-5`. O objetivo é testar dois perfis sem mudar o comportamento em produção nem a Linha 230. Foi escolhido reutilizar o controlador e a verificação de carroceria, em vez de duplicar a lógica ou ativar tipos novos na cidade. Caminhão rígido tem condução mais lenta e frenagem conservadora; moto usa a física existente, sem ultrapassagem entre faixas. Os parâmetros são de laboratório, não calibração final.
+
+Aceite: variante recusa o controle do jogador e uma rota incompatível; todos atravessam e chegam ao fim, sem contato, saída de pista ou reserva presa. O teste unitário também cobre limite de velocidade, frenagem, faixa estreita e não registrar uma rota rejeitada. Os cenários com dois caminhões + três carros, duas motos + três carros e caminhão + moto + três carros passaram no Chromium headless com semente fixa: 5/5 concluíram em cada cenário, sem sobreposição nem amostras fora da via, e com a reserva liberada. O ensaio de ônibus também passou. Arquivos: `js/lane-driving.js`, `js/lane-bus.js`, `js/lane-road-pilot.js`, `tests/lane-bus-stability.cjs`, `tests/lane-road-pilot-unit.cjs`, `tests/player-feedback.cjs`, `package.json` e documentação.
+
+Limites: um cruzamento experimental, piso seco, semente única, moto popular, caminhão rígido. Não valida a partida normal, não roda no trânsito de produção e não cobre todos os veículos nem a suíte geral. Próximo recorte: carreta com checagem da trajetória do reboque; ambulância precisa de cenário próprio para eventual prioridade. Manter a main e o Marco 6 fora até validar o escopo restante.
+
 ## Codex em 02/12/2026 — estabilização do Marco 5.1 para o PR #17
 
 Base remota `main` `ab8e4ae`, checkpoint revisado `fddab91`, branch `ai/codex/transito-marco-5`; não integrar. Escopo: comparar a falha lateral e ampliar somente o ensaio dos ônibus. Foi usada a perspectiva de QA de física e trânsito do estúdio em sequência, sem agentes independentes. Arquivos afetados: `tests/lane-bus-stability.cjs`, `tests/player-feedback.cjs`, `package.json`, `HANDOFF.md` e `PLANO.md`. Nenhum sistema de produção foi modificado.

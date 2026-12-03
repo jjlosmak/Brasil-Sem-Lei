@@ -32,6 +32,14 @@ const root=path.resolve(__dirname,'..'),artifacts=path.join(__dirname,'artifacts
    finally{await browser.close();server.close();}
    return;
  }
+ const roadPilot = process.argv.includes('--lane-truck') ? 'truck' :
+   process.argv.includes('--lane-moto') ? 'moto' :
+   process.argv.includes('--lane-mixed') ? 'mixed' : null;
+ if(roadPilot){
+   try{await require('./lane-bus-stability.cjs')(page,url,artifacts,roadPilot);}
+   finally{await browser.close();server.close();}
+   return;
+ }
  if(process.argv.includes('--lane-bus-stability')){
    try{await require('./lane-bus-stability.cjs')(page,url,artifacts);}
    finally{await browser.close();server.close();}

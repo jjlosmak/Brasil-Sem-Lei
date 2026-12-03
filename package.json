@@ -12,6 +12,10 @@
     "test:lane-junction": "node tests/player-feedback.cjs --lane-junction",
     "test:lane-bus": "node tests/player-feedback.cjs --lane-bus",
     "test:lane-bus-stability": "node tests/player-feedback.cjs --lane-bus-stability",
+    "test:lane-truck": "node tests/player-feedback.cjs --lane-truck",
+    "test:lane-moto": "node tests/player-feedback.cjs --lane-moto",
+    "test:lane-mixed": "node tests/player-feedback.cjs --lane-mixed",
+    "test:lane-road-pilot-unit": "node tests/lane-road-pilot-unit.cjs",
     "test:vehicle-physics-v2": "node tests/vehicle-physics-v2.cjs"
   },
   "devDependencies": {
