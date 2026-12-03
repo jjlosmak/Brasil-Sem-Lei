@@ -122,3 +122,29 @@ a velocidade mínima foi 3,60 m/s e o maior deslocamento por passo foi
 FPS e não valida a volta completa nem congestionamento após a saída.
 A campanha permanece inalterada; antes de qualquer piloto ativo,
 falta validar entrada e saída com tráfego simultâneo e medir o custo.
+
+## Marco 9.4 · Preferência e fila
+
+No **Laboratório de trânsito**, selecione **Marco 9 · Preferência e fila**.
+Dois carros azuis seguem pela Via Principal e um carro amarelo vem da
+Rua das Oficinas. A saída começa ocupada. Observe onde eles param e
+clique em **Liberar saída**. O painel informa a ordem de passagem,
+depois que a traseira de cada carro deixa a interseção.
+
+O cenário reaproveita o controlador de preferência sem semáforo. A
+aproximação norte continua na faixa da Via Principal; não usa um atalho
+nem altera as ruas originais. O carro das Oficinas só devolve o controle
+ao percurso normal após liberar a interseção. O carro verde começa fora
+das duas aproximações para não interferir na fila por padrão.
+
+`npm run test:marco9-workshop` exige que os três carros parem antes de
+entrar com a saída bloqueada, que a Via Principal tenha preferência após
+a liberação e que a retomada da rota real aconteça sem contato, saída
+de pista ou salto. É um teste de laboratório com três carros em pista
+seca, não uma medida da capacidade ou do FPS da campanha.
+
+No teste, ninguém entrou durante os 24 s de bloqueio. Após liberar,
+passaram os dois carros da Via Principal e em seguida o das Oficinas.
+Os três concluíram o ensaio, sem contato ou saída de pista em nenhum
+passo observado. O carro das Oficinas continuou pelos três pontos
+seguintes da rota original.

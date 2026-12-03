@@ -142,6 +142,51 @@ module.exports = async function workshop(page, url, artifacts) {
   await page.evaluate(()=>pendingFrame(performance.now()));
   await page.screenshot({path:path.join(artifacts,'marco9-workshop-return.png'),timeout:80000});
   assert.equal(await page.evaluate(()=>localStorage.getItem('santaesperanca_save_v1')),save);
+  await page.getByLabel('Cenário').selectOption({label:'Marco 9 · Preferência e fila'},{timeout:15000});
+  await toggle.waitFor({timeout:8000});
+  await advance(24);
+  const flowHeld = await page.evaluate(()=>CityTrafficLab.workshopReturnReport());
+  console.log('Marco 9 bloqueado com fluxo',JSON.stringify(flowHeld));
+  assert.equal(flowHeld.actors.length,3,JSON.stringify(flowHeld));
+  assert.deepEqual(flowHeld.passages,[]);
+  assert.equal(flowHeld.handoff,null);
+  assert.equal(flowHeld.contacts+flowHeld.outside+flowHeld.refused,0);
+  assert(flowHeld.actors.every(v=>v.station+1.86<v.entry && Math.abs(v.speed)<.3),JSON.stringify(flowHeld));
+  assert(flowHeld.waits.exitStops>0 && flowHeld.waits.queueStops>0,JSON.stringify(flowHeld));
+  await toggle.click();
+  const flowReleased = await page.evaluate(() => {
+    let outsideTicks=0, contactTicks=0, report, firstNativeStep;
+    let previous=null;
+    for(let i=0;i<60*50;i++){
+      CityTrafficLab.advance(1/60);
+      report=CityTrafficLab.workshopReturnReport();
+      const cars=vehicles.filter(v=>v.mode==='route' && v.ruaLocal);
+      if(cars.some(v=>trafficOffRoad(v,v.pos.x,v.pos.z,v.heading)))outsideTicks++;
+      for(const v of cars) {
+        if(vehicles.some(o=>o!==v && trafficOverlap(v,v.pos.x,v.pos.z,v.heading,o)>.03))contactTicks++;
+      }
+      const resumed=cars.find(v=>v.route?.length);
+      if(report.handoff && !firstNativeStep && resumed && previous) {
+        firstNativeStep={displacement:Math.hypot(resumed.pos.x-previous.x,resumed.pos.z-previous.z),
+          yaw:Math.abs(wrapAng(resumed.heading-previous.heading)),speed:resumed.speed};
+      }
+      if(resumed)previous={x:resumed.pos.x,z:resumed.pos.z,heading:resumed.heading};
+      if(report.finished===3||report.rejected)break;
+    }
+    CityTrafficLab.updateMetrics();
+    return {report,outsideTicks,contactTicks,firstNativeStep};
+  });
+  console.log('Marco 9 liberado com fluxo',JSON.stringify(flowReleased));
+  const flow=flowReleased.report;
+  assert.deepEqual(flow.passages,['Via Principal','Via Principal','Rua das Oficinas']);
+  assert(flow.waits.priorityStops > 0,JSON.stringify(flow));
+  assert.equal(flow.finished,3,JSON.stringify(flow));
+  assert(flow.handoff && flow.advanced >= flow.handoff.to+3,JSON.stringify(flow));
+  assert.equal(flow.outside+flow.contacts+flow.refused+flowReleased.outsideTicks+flowReleased.contactTicks,0);
+  assert(flowReleased.firstNativeStep?.displacement<.16 && flowReleased.firstNativeStep.yaw<.03);
+  await page.evaluate(()=>pendingFrame(performance.now()));
+  await page.screenshot({path:path.join(artifacts,'marco9-workshop-flow.png'),timeout:80000});
+  assert.equal(await page.evaluate(()=>localStorage.getItem('santaesperanca_save_v1')),save);
   assert.deepEqual(errors,[]);
-  await fs.writeFile(path.join(artifacts,'marco9-workshop.json'),JSON.stringify({geometry,blocked,released,heldReturn,returned},null,2)+'\n');
+  await fs.writeFile(path.join(artifacts,'marco9-workshop.json'),JSON.stringify({geometry,blocked,released,heldReturn,returned,flowHeld,flowReleased},null,2)+'\n');
 };

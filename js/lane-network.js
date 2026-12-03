@@ -167,7 +167,7 @@ const LaneNetwork = (() => {
 
   // Recorte isolado do Marco 9: tira a dobra do conector original sem
   // afrouxar o teste de envelope ou modificar a malha das outras rotas.
-  function workshopTurn(network, world) {
+  function workshopTurn(network, world, withFlow = false) {
     const junction = network?.junctions.find(j => j.point.x === 84 && j.point.z === -61);
     if (!junction) return null;
     const roads = new Map(network.roads.map(r => [r.id, r.name]));
@@ -199,7 +199,22 @@ const LaneNetwork = (() => {
     const selected = {...network,
       lanes:network.lanes.map(l => l===from ? shorten(l,into) : l===to ? shorten(l,out) : l),
       connections:[turn]};
-    return { network:selected, laneIds:[from.id,to.id], junction:junction.id };
+    let throughLaneIds = null;
+    if (withFlow) {
+      const north = network.lanes.find(l => l.to === junction.id && roads.get(l.roadId) === 'Via principal' &&
+        Math.abs(l.end.x - to.start.x) < .01 && l.start.z < junction.point.z);
+      if (!north || !network.connections.some(c => c.from === north.id && c.to === to.id)) return null;
+      const upstream = network.lanes.find(l => l.to === north.from && roads.get(l.roadId) === 'Via principal' &&
+        Math.abs(l.end.x - north.start.x) < .01 && l.start.z < north.start.z);
+      const feeder = network.connections.find(c => c.from === upstream?.id && c.to === north.id);
+      if (!feeder) return null;
+      const south = selected.lanes.find(l => l.id===to.id);
+      const straight = validate(connector(north,south,junction),world,[]);
+      if (!straight) return null;
+      selected.connections.push(feeder,straight);
+      throughLaneIds = [upstream.id,north.id,to.id];
+    }
+    return {network:selected,laneIds:[from.id,to.id],throughLaneIds,junction:junction.id};
   }
 
   return { build, workshopTurn };
@@ -209,11 +224,12 @@ function marketLaneWorld() {
   return { surfaceAt: ({x,z}) => trafficRoad(x,z) ? groundY(x,z) : null, obstacles: colliders };
 }
 
-function marketLaneNetwork() {
+function marketLaneNetwork(withApproach = false) {
   const local = RUAS.porto.find(road => road.name === 'Travessa do Mercado');
   if (!local) return null;
   const ends = new Set([local.from, local.to]);
-  const roads = RUAS.porto.filter(road => ends.has(road.from) || ends.has(road.to)).map(road => ({
+  const roads = RUAS.porto.filter(road => ends.has(road.from) || ends.has(road.to) ||
+    (withApproach && road.backbone && road.from==='84,-140' && road.to==='84,-84')).map(road => ({
     id: `${road.map}:${road.from}:${road.to}`, name: road.name, map: road.map,
     points: road.points.map(({ x, y, z }) => ({ x, y, z })),
     width: road.width, oneway: road.oneway, surface: road.kind, level: 'surface',
