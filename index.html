@@ -217,6 +217,10 @@ canvas{display:block}
       <output id="cityTrafficPopulateStats" aria-live="off">Tráfego extra desligado</output>
     </div>
   </fieldset>
+  <div id="cityTrafficAB" hidden>
+    <button id="cityTrafficABRun" type="button">Comparar A/B</button>
+    <p id="cityTrafficABResult" role="status">Só muda o controle do carro amarelo. As rodadas usam a mesma câmera.</p>
+  </div>
   <p id="cityTrafficNotice" role="status">Preparando cenário…</p>
   <output id="cityTrafficMetrics" aria-live="off"></output>
   <p>WASD ou setas para dirigir · Espaço freia. Seu save não é usado aqui.</p>
@@ -337,7 +341,7 @@ canvas{display:block}
 <script src="js/main.js?v=46"></script>
 <script src="js/lane-network.js?v=3"></script>
 <script src="js/lane-network-debug.js?v=1"></script>
-<script src="js/city-traffic-lab.js?v=15"></script>
+<script src="js/city-traffic-lab.js?v=16"></script>
 <script>
 if (!labMode && new URLSearchParams(location.search).get('marco9') === 'mercado') {
   const script=document.createElement('script');

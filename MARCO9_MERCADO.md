@@ -148,3 +148,27 @@ passaram os dois carros da Via Principal e em seguida o das Oficinas.
 Os três concluíram o ensaio, sem contato ou saída de pista em nenhum
 passo observado. O carro das Oficinas continuou pelos três pontos
 seguintes da rota original.
+
+## Marco 9.5 · Comparação de desempenho
+
+No cenário **Marco 9 · Preferência e fila**, clique em **Comparar A/B**
+e deixe a aba visível. A comparação reinicia a cena uma vez por modo e
+alterna a ordem a cada execução no mesmo laboratório. São 36 segundos
+simulados por modo, com os dois primeiros fora da amostra e liberação
+automática da saída aos oito segundos. Use **Cancelar comparação** para
+interromper. Ocultar a aba ou redimensionar a janela invalida a medição.
+
+A câmera aérea, pista seca, três carros, pontos de partida e cronograma
+são os mesmos. Apenas o carro amarelo muda: em **A** ele usa a IA
+original da cidade; em **B** usa a curva experimental e devolve a direção
+à IA original após liberar o cruzamento. Os dois carros azuis continuam
+com o mesmo controle nos dois modos. As decisões podem mudar o número
+de carros em movimento ao longo da rodada, por isso o painel exibe
+também quantos chegaram ao objetivo, contatos e saídas da via.
+
+**ms/passo** mede a atualização da cena do laboratório sem o desenho;
+**FPS** e **ms/quadro** incluem desenho e espera entre quadros no
+navegador. O teste não mede o custo isolado de uma função nem substitui
+uma rodada no PC de jogo. Os comandos `npm run test:marco9-cost` (ordens
+A/B e B/A, sem renderização contínua) e `npm run test:marco9-frames` (com
+quadros reais do Chromium) gravam os valores em `tests/artifacts/`.

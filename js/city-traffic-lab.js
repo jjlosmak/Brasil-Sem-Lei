@@ -12,7 +12,10 @@ const CityTrafficLab = (() => {
   const isWorkshopFlow = () => scenario === 'workshopFlow';
   const isWorkshopReturn = () => scenario === 'workshopReturn' || isWorkshopFlow();
   const isWorkshop = () => scenario === 'workshop' || isWorkshopReturn();
-  let returnPlan, returnStats;
+  let returnPlan, returnStats, benchmark, benchmarkResults = [];
+  let nextBenchmarkOrder = ['A','B'];
+  const benchmarkWarmup=120, benchmarkSteps=2160, benchmarkUnlock=480;
+  const baselineBenchmark = () => benchmark?.mode === 'A';
   const isCity = () => scenario === 'citysim';
   const isDemo = () => scenario === 'demo' || isCity();
   const canChoosePhysics = () => curMap === 'porto' && typeof setCityVehiclePhysics === 'function';
@@ -103,6 +106,10 @@ const CityTrafficLab = (() => {
     $('cityTrafficLoadRow').hidden = !isLoad();
     $('cityTrafficLoadInfo').hidden = !isLoad();
     $('cityTrafficBlock').disabled = !market || scenario === 'corridor' || isDemo();
+    $('cityTrafficAB').hidden = !isWorkshopFlow();
+    for (const id of ['Scenario','Reset','Pause','View','Physics']) $('cityTraffic'+id).disabled=!!benchmark;
+    if (benchmark) $('cityTrafficBlock').disabled=true;
+    $('cityTrafficABRun').textContent = benchmark ? 'Cancelar comparação' : 'Comparar A/B';
   }
 
   function toggleBlock() {
@@ -120,6 +127,15 @@ const CityTrafficLab = (() => {
 
   function complete(what) {
     const last = what.guide.points.at(-1), gap = distance(what.v.pos,last);
+    if (what.baseline) {
+      const plan=what.returnState.plan;
+      if (what.v.ri>=plan.first+4 && what.v.ri<=plan.endStraight &&
+        plan.along(what.v.pos)>12 && Math.abs(plan.across(what.v.pos))<1) {
+        finished++;
+        active.delete(what.v); returnStats.actor=what.v;
+      }
+      return;
+    }
     if (what.returnState) {
       if (what.returnState.handoff) {
         // Conte a retomada só depois que o controlador antigo consumiu três
@@ -186,7 +202,9 @@ const CityTrafficLab = (() => {
         junction.unregister(a.v); removeVehicle(a.v); rejected++;
         tell('A rota original não corresponde a esta conversão.'); return;
       }
-      active.set(a.v, { ...a, driver, guide:driver, returnState, stream:next.side, born:clock, zone:next.zone });
+      const baseline = returning && baselineBenchmark();
+      if (baseline) junction.unregister(a.v);
+      active.set(a.v, { ...a, driver, guide:driver, returnState, baseline, stream:next.side, born:clock, zone:next.zone });
       return;
     }
     nextSpawn = clock + .45;
@@ -515,7 +533,10 @@ const CityTrafficLab = (() => {
     vehicles.slice().forEach(removeVehicle);
     const previousScenario=scenario;
     scenario = $('cityTrafficScenario').value;
-    if(scenario!==previousScenario) $('cityTrafficPhysics').value=isCity()?'experimental':'current';
+    if(scenario!==previousScenario) {
+      $('cityTrafficPhysics').value=isCity()?'experimental':'current';
+      if(!isWorkshopFlow()) benchmarkResults=[];
+    }
     zones = []; inspected = 0; demoCar = null; cityPeak = 0;
     if (isDemo()) overlook = true;
     configureNetwork();
@@ -675,21 +696,26 @@ const CityTrafficLab = (() => {
   function advance(dt) {
     if (!cityTrafficLabMode || !active) return;
     const measure = isLoad() && !halted && active.size > 0 && loadStats.ticks++ % 3 === 0;
-    const start = measure ? performance.now() : 0;
+    const timed = benchmark && !halted;
+    const timing = measure || timed ? performance.now() : 0;
+    if (timed && benchmark.step === benchmarkUnlock) {
+      if (!obstacle) { cancelBenchmark('A saída não estava bloqueada; comparação descartada.'); return; }
+      toggleBlock();
+    }
     T += dt;
     if (!halted) { clock += dt; updateTrafficLights(dt); dispatch(); dispatchPopulation(); }
-    if (!isDemo() || !overlook) updatePlayer(dt);
+    if (!benchmark && (!isDemo() || !overlook)) updatePlayer(dt);
     updateVehicles(dt); updateCarsExtra(dt); updateHeavyExtra(dt); updateFX(dt);
     if (!halted) for (const a of active.values()) {
       const t = a.driver.telemetry;
-      if (isWorkshopFlow() && !a.passed) {
+      if (isWorkshopFlow() && !a.baseline && !a.passed) {
         const crossing=a.driver.crossings.find(c=>c.junction===automaticRoute.junction);
         if (t.station>crossing.exit+vLen(a.v)/2+1) {
           a.passed=true;
           returnStats.passages.push(a.stream==='north'?'Via Principal':'Rua das Oficinas');
         }
       }
-      if (t && !a.returnState?.handoff) {
+      if (t && !a.baseline && !a.returnState?.handoff) {
         const eligible = a.v !== player.car && !a.v.dead && a.v.mode === 'route';
         const sample = { ...t, speed: a.v.speed, dt, eligible };
         const suspected = stallMonitor.observe(a.v, sample);
@@ -705,20 +731,27 @@ const CityTrafficLab = (() => {
     if (isCity()) cityPeak=Math.max(cityPeak,active.size);
     if (isLoad()) loadStats.peak = Math.max(loadStats.peak,active.size);
     if (measure) {
-      loadStats.samples[loadStats.cursor] = performance.now() - start;
+      loadStats.samples[loadStats.cursor] = performance.now() - timing;
       loadStats.cursor = (loadStats.cursor+1)%1800;
+    }
+    if (timed) {
+      if (benchmark.step >= benchmarkWarmup) benchmark.sim.push(performance.now()-timing);
+      if (++benchmark.step === benchmarkSteps) finishBenchmarkLeg();
     }
   }
 
   function loop(now) {
     const frameTime = now-last;
+    if (benchmark && (document.hidden || innerWidth!==benchmark.width || innerHeight!==benchmark.height))
+      cancelBenchmark('A aba ou o tamanho da janela mudou; comparação descartada.');
+    if (benchmark?.step>=benchmarkWarmup && frameTime>0) benchmark.frames.push(frameTime);
     const dt = Math.min(.065, Math.max(0, frameTime/1000)); last=now;
     if (isLoad() && !halted && active.size && !document.hidden && frameTime>0 && frameTime<1000) {
       loadStats.frame[loadStats.frameCursor]=frameTime; loadStats.frameCursor=(loadStats.frameCursor+1)%240;
     }
     residual += dt;
     while (residual >= 1/60) { advance(1/60); residual -= 1/60; }
-    if (now > showAt) { updateMetrics(); showAt = now + 250; }
+    if (now > showAt) { updateMetrics(); renderBenchmark(); showAt = now + 250; }
     updateCamera(dt); placeSky();
     if (overlook && market) {
       const point = isDemo() ? zones[inspected].point : network.junctions.find(j => j.id === market.from).point;
@@ -777,7 +810,7 @@ const CityTrafficLab = (() => {
         const a=active?.get(v)??populationActors.get(v);
         if (!a && v !== returnStats?.actor) return original(v,dt);
         if (halted) { v.speed = 0; v.turnRate = 0; return; }
-        if (!a || a.returnState?.handoff) return original(v,dt);
+        if (!a || a.baseline || a.returnState?.handoff) return original(v,dt);
         a.driver.step(dt);
         if (a.returnState && Marco9Return.commit(v,a.returnState,a.driver.telemetry.station)) {
           junction.unregister(v); stallMonitor.remove(v); recovery.remove(v);
@@ -793,12 +826,16 @@ const CityTrafficLab = (() => {
         populate.addEventListener('click',e=>{if(e.detail>0)populate.blur();});
       }
       $('cityTrafficReset').onclick = reset;
+      $('cityTrafficABRun').onclick = () => benchmark ? cancelBenchmark('Comparação cancelada.') : beginBenchmark();
+      addEventListener('visibilitychange', () => {
+        if(document.hidden && benchmark) cancelBenchmark('A aba ficou oculta; comparação descartada.');
+      });
       $('cityTrafficPause').onclick = () => { halted = !halted; tell(halted ? 'Tráfego pausado. Seu carro continua sob seu controle.' : 'Tráfego retomado.'); updateControls(); updateMetrics(); };
       $('cityTrafficBlock').onclick = toggleBlock;
       addEventListener('keydown', e => {
         // No cenário demonstrativo só o botão transfere o volante; F/E
         // são interações do jogo normal e poderiam tirar o jogador do carro.
-        if (isDemo() && (e.code === 'KeyF' || e.code === 'KeyE')) e.stopImmediatePropagation();
+        if ((isDemo() || benchmark) && (e.code === 'KeyF' || e.code === 'KeyE')) e.stopImmediatePropagation();
       }, true);
       const physicsSelect=$('cityTrafficPhysics');
       let physicsPointer=false;
@@ -834,6 +871,63 @@ const CityTrafficLab = (() => {
       reset(); last=performance.now(); requestAnimationFrame(loop);
     } catch(error) { console.error(error); tell('Não foi possível carregar o laboratório de trânsito. Volte ao menu para tentar de novo.'); }
   }
+  const average = a => a.length ? a.reduce((sum,x)=>sum+x,0)/a.length : null;
+  const p95 = a => a.length ? [...a].sort((x,y)=>x-y)[Math.ceil(a.length*.95)-1] : null;
+
+  function renderBenchmark() {
+    const out=$('cityTrafficABResult');
+    if (benchmark) {
+      const elapsed=Math.floor(benchmark.step/60);
+      out.textContent = 'Rodada '+benchmark.mode+' · '+elapsed+' / 36 s simulados. Mantenha a aba visível.';
+    } else if (benchmarkResults.length) {
+      const num=(x,d)=>x.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+      out.textContent=benchmarkResults.map(r=>r.mode+' · '+num(r.meanStep,2)+' ms/passo em média (p95 '+num(r.p95Step,2)+') · '+
+        (r.fps===null?'sem medição de quadros':num(r.fps,1)+' FPS (p95 '+num(r.frameP95,1)+' ms/quadro)')+
+        ' · '+r.finished+'/3 concluídos · '+r.contacts+' contatos · '+r.outside+' saídas da via').join(' | ');
+    }
+  }
+
+  function beginBenchmark() {
+    if (!isWorkshopFlow() || document.hidden) return;
+    benchmarkResults=[];
+    const order=nextBenchmarkOrder;
+    nextBenchmarkOrder=order.slice().reverse();
+    const width=innerWidth,height=innerHeight;
+    benchmark={order,width,height,mode:order[0],step:0,sim:[],frames:[]};
+    startBenchmarkLeg();
+  }
+
+  function startBenchmarkLeg() {
+    overlook=true;
+    $('cityTrafficPhysics').value='current';
+    reset();
+    renderBenchmark();
+  }
+
+  function finishBenchmarkLeg() {
+    const {mode,step,sim,frames,width,height,order}=benchmark;
+    benchmarkResults.push({mode,simSteps:step,samples:sim.length,meanStep:average(sim),p95Step:p95(sim),
+      frames:frames.length,fps:frames.length?1000/average(frames):null,frameP95:p95(frames),
+      width,height,finished,contacts,outside,refused:rejected});
+    if(benchmarkResults.length<order.length) {
+      benchmark={order,width,height,mode:order[1],step:0,sim:[],frames:[]};
+      startBenchmarkLeg();
+    } else {
+      benchmark=null;
+      updateControls(); renderBenchmark();
+    }
+  }
+
+  function cancelBenchmark(message) {
+    benchmark=null; benchmarkResults=[];
+    reset();
+    $('cityTrafficABResult').textContent=message;
+  }
+
+  function workshopBenchmarkReport() {
+    return {mode:benchmark?.mode ?? null, step:benchmark?.step ?? null, results:benchmarkResults.map(r=>({...r}))};
+  }
+
   function workshopReturnReport() {
     if (!returnStats) return null;
     const {actor, ...result} = returnStats;
@@ -843,7 +937,7 @@ const CityTrafficLab = (() => {
         station:a.driver.telemetry.station, entry:a.driver.crossings.find(c=>c.junction===automaticRoute.junction).entry, reason:a.driver.telemetry.reason,
       }))} : {})};
   }
-  return { start, advance, updateMetrics, loadReport, visualReport, populationReport, workshopReturnReport };
+  return { start, advance, updateMetrics, loadReport, visualReport, populationReport, workshopReturnReport, workshopBenchmarkReport };
 })();
 
 
