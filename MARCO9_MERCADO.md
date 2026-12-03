@@ -1,0 +1,67 @@
+# Marco 9.1 · Comparação em sombra no Mercado
+
+Branch de testes: `ai/dot/marco9-observador-mercado`, a partir da main
+`5cec6a22979d0e9ff669029d1a30cbbd3e456ca2`. Este recorte **não ativa** um
+novo piloto ao volante; ele mede se a troca é promissora antes de assumir
+a direção de um NPC da campanha.
+
+## Como experimentar
+
+1. Rode o jogo dessa branch pelo servidor local usual. Na URL de entrada
+   adicione `?marco9=mercado` (ou `&marco9=mercado` se já houver parâmetros).
+   Use, por exemplo, `http://localhost:8000/?marco9=mercado`.
+2. O painel **Marco 9 · Mercado × Oficinas** aparece à direita, inicialmente
+   **Desligado**. Escolha antes de iniciar/continuar a campanha, ou pause
+   para liberar o mouse. O painel não abre no laboratório.
+3. **A · Medir trânsito atual** observa a área sem carregar o controlador
+   novo. **B · Comparar com as faixas (sombra)** acrescenta a previsão do
+   controlador de faixas sobre a posição e intenção dos mesmos NPCs.
+   Cada mudança de modo zera as contagens, sem reiniciar a campanha.
+4. Para acompanhar visualmente, vá ao encontro da **Travessa do Mercado**
+   com a **Rua das Oficinas**, em Porto Dourado. A coleta só contabiliza
+   veículos ativos a até 28 m do cruzamento; ela também funciona se o
+   jogador estiver longe, desde que permaneça em Porto e a campanha rode.
+
+A previsão B usa somente carros comuns de rota local quando a entrada e a
+saída puderem ser identificadas sem ambiguidade na malha validada.
+Aproximações sem correspondência continuam no total observado, mas não
+entram na previsão. Ônibus, outros veículos largos e o carro do jogador
+não recebem recomendação de faixa. Se a intenção do carro for reconhecida,
+mas não houver conexão segura para a conversão, o modo B registra **rota não
+aprovada** em vez de sugerir outro trajeto. O cruzamento analisado não é
+semaforizado; o observador não cria um sinal onde o cenário não tem um.
+Leituras fora da via contam amostras,
+não incidentes distintos. “Andando quando a faixa sugeria parar” é uma
+divergência instantânea, não prova de infração de trânsito ou garantia
+de que um piloto ativo teria evitado um conflito.
+
+O painel trabalha a cada 250 ms, em memória e somente enquanto a
+campanha estiver rodando, sem tocar em direção, velocidade, itinerários,
+física, geração de veículos ou salvamento. Sem o parâmetro, o jogo não
+carrega o módulo do observador; desligado, ele não amostra. Não há
+telemetria enviada para servidor. O eventual custo da comparação não
+substitui uma medição de FPS no PC de jogo.
+
+## Validação
+
+`npm run test:marco9-shadow` compara a campanha normal, o piloto desligado,
+A e B com os mesmos NPCs e passos do controlador de campanha, além de
+registrar a saída em `tests/artifacts/marco9-shadow.json` e uma captura.
+Um piloto que assuma NPCs reais só será considerado depois de revisar
+divergências, continuidade de rota na saída e desempenho no hardware alvo.
+
+### Resultado do primeiro replay
+
+Em 20 segundos simulados com o passo de 1/60 s do trânsito original
+no Chromium, A e B observaram os mesmos 3 NPCs e 124 amostras, com 44
+amostras paradas e nenhuma fora da pista. B reconheceu 16 amostras da
+conversão **Rua das Oficinas → Via principal (sentido sul)** e recusou
+todas na validação geométrica da faixa. São amostras da mesma manobra,
+não 16 carros ou ocorrências. Posições, rumos, velocidades, índices de
+rota, identidade dos veículos e save ficaram iguais nos replays sem
+piloto, desligado, A e B.
+
+Próximo recorte: testar o envelope e a curvatura especificamente dessa
+conversão no laboratório, com um carro comum e uma saída ocupada.
+Não ampliar o limite para forçar aceite ou redirecionar NPCs sem validar
+como devolvê-los ao trajeto original após a esquina.
