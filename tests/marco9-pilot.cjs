@@ -117,12 +117,13 @@ module.exports=async function pilot(firstPage,url,artifacts) {
   assert.equal(drained.contacts+drained.outside,0);
   assert(drained.untouched);
   assert.equal(drained.save,save);
+  if(!process.argv.includes('--marco9-stall-only')) {
   await arm();
   const blocked=await page.evaluate(()=>{
     const blocker=spawnVehicle({x:81.8,z:-48.5,heading:Math.PI,type:'popular',mode:'parked',fixed:true});
     blocker.driver=false;
     let blockedBeforeEntry=true;
-    for(let i=0;i<60*22;i++){
+    for(let i=0;i<60*11;i++){
       T+=1/60;updateTrafficLights(1/60);updateVehicles(1/60);
       const owner=Marco9Pilot.report().owner;
       if(owner&&owner.station+1.86>=owner.entry) blockedBeforeEntry=false;
@@ -139,8 +140,57 @@ module.exports=async function pilot(firstPage,url,artifacts) {
   assert.equal(cleared.contacts+cleared.outside,0);
   assert(cleared.untouched);
   assert.equal(cleared.save,save);
+  }
+  await arm();
+  const opposite = await page.evaluate(()=>{
+    const obstacle=spawnVehicle({x:86.2,z:-52,heading:0,type:'pickup',mode:'parked',fixed:true});
+    obstacle.driver=true;
+    for(let i=0;i<60*26;i++){
+      T+=1/60;updateTrafficLights(1/60);updateVehicles(1/60);
+      if(Marco9Pilot.report().returned)break;
+    }
+    const result=Marco9Pilot.report();
+    removeVehicle(obstacle);
+    return result;
+  });
+  console.log('Marco 9 carro parado na faixa oposta:',JSON.stringify(opposite));
+  assert.equal(opposite.acquired,1);
+  assert.equal(opposite.returned,1,JSON.stringify(opposite));
+  await arm();
+  const prolonged=await page.evaluate(()=>{
+    const obstacle=spawnVehicle({x:81.8,z:-48.5,heading:Math.PI,type:'popular',mode:'parked',fixed:true});
+    obstacle.driver=false;
+    const routes=vehicles.map(v=>[v,v.route]);
+    let before=null, after=null, maximumStep=0, waitingText='';
+    for(let i=0;i<60*34;i++){
+      const prev=Marco9Pilot.report();
+      T+=1/60;updateTrafficLights(1/60);updateVehicles(1/60);
+      const next=Marco9Pilot.report();
+      if(next.owner && next.owner.speed<.3) waitingText=document.querySelector('#marco9Pilot p').textContent;
+      if(prev.owner && next.owner)maximumStep=Math.max(maximumStep,Math.hypot(prev.owner.x-next.owner.x,prev.owner.z-next.owner.z));
+      if(prev.owner&&!next.owner){
+        before=prev.owner;
+        const actor=vehicles.find(v=>v.ruaLocal&&v.type==='popular'&&Math.hypot(v.pos.x-before.x,v.pos.z-before.z)<.5);
+        after=actor&&{dx:Math.hypot(actor.pos.x-before.x,actor.pos.z-before.z),target:actor.route[actor.ri],x:actor.pos.x};
+        break;
+      }
+    }
+    const state=Marco9Pilot.report();
+    const same=routes.every(([v,route])=>vehicles.includes(v)&&v.route===route);
+    const saveSame=localStorage.getItem('santaesperanca_save_v1');
+    removeVehicle(obstacle);
+    return {state,before,after,maximumStep,waitingText,same,saveSame};
+  });
+  console.log('Marco 9 bloqueio prolongado:',JSON.stringify(prolonged));
+  assert.equal(prolonged.state.mode,'off',JSON.stringify(prolonged));
+  assert.equal(prolonged.state.timeouts,1);
+  assert.equal(prolonged.state.returned,0);
+  assert(prolonged.before.station+1.86<prolonged.before.entry && prolonged.after.dx<.18 &&
+    prolonged.after.target.x>prolonged.after.x && prolonged.maximumStep<.18 && prolonged.same,JSON.stringify(prolonged));
+  assert.match(prolonged.waitingText,/saída ocupada/i);
+  assert.equal(prolonged.saveSame,save);
   assert.deepEqual(errors,[]);
   await page.evaluate(()=>{updateCamera(1/60);tick(0);});
   await page.screenshot({path:path.join(artifacts,'marco9-pilot.png'),timeout:80000});
-  await fs.writeFile(path.join(artifacts,'marco9-pilot.json'),JSON.stringify({completed,cancelled,drained,blocked,cleared},null,2)+'\n');
+  await fs.writeFile(path.join(artifacts,'marco9-pilot.json'),JSON.stringify({completed,cancelled,drained,opposite,prolonged},null,2)+'\n');
 };

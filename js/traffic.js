@@ -141,8 +141,8 @@ function giveWayAtGrid(v){
   cruzamentosOcupados.set(n,{v,until:T+2.25});
   return false;
 }
-function trafficGap(v,panic,heading=v.heading){const fx=-Math.sin(heading),fz=-Math.cos(heading),Lv=vLen(v)/2,range=12+Math.abs(v.speed)*2.2,wv=vHalfW(v);let gap=1e9;
-  for(const o of vehicles){if(o===v)continue;const rx=o.pos.x-v.pos.x,rz=o.pos.z-v.pos.z;if(Math.abs(rx)>range+10||Math.abs(rz)>range+10)continue;
+function trafficGap(v,panic,heading=v.heading,includeVehicle=null){const fx=-Math.sin(heading),fz=-Math.cos(heading),Lv=vLen(v)/2,range=12+Math.abs(v.speed)*2.2,wv=vHalfW(v);let gap=1e9;
+  for(const o of vehicles){if(o===v)continue;const rx=o.pos.x-v.pos.x,rz=o.pos.z-v.pos.z;if(Math.abs(rx)>range+10||Math.abs(rz)>range+10||includeVehicle&&!includeVehicle(o))continue;
     const ah=rx*fx+rz*fz,Lo=vLen(o)/2;if(ah<=0||ah>range+Lo+Lv)continue;const lat=Math.abs(rx*fz-rz*fx);
     // largura do outro conforme o ângulo dele em relação a nós
     const da=Math.abs(Math.sin(wrapAng(o.heading-heading))),wo=vHalfW(o)*(1-da)+Lo*da;if(lat<wo+wv+(panic?0:0.25))gap=Math.min(gap,ah-Lo*(1-da)-vHalfW(o)*da-Lv);}

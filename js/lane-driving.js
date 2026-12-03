@@ -86,6 +86,21 @@ const LaneDriving = (() => {
     return { index: bestIndex, station };
   }
 
+  // A tangente do carro aponta para fora da faixa durante uma curva.
+  // Só filtre a distância longitudinal se a carroceria do outro carro
+  // não chega à guia à frente. A checagem de pedestres continua intacta.
+  function occupiesGuide(other, points, index, station, carWidth) {
+    const fx=-Math.sin(other.heading), fz=-Math.cos(other.heading);
+    const reach=vLen(other)/2+carWidth+.3, width=vHalfW(other)+carWidth+.3;
+    for (let i=Math.max(0,index-1);i<points.length && points[i].station<=station+20;i++) {
+      const p=points[i];
+      if(p.station<station-.8)continue;
+      const x=p.x-other.pos.x,z=p.z-other.pos.z;
+      if(Math.abs(x*fx+z*fz)<reach && Math.abs(x*fz-z*fx)<width) return true;
+    }
+    return false;
+  }
+
   function routeFits(vehicle, points, maxBend = .8) {
     const half = vLen(vehicle) / 2, width = vHalfW(vehicle);
     for (let i = 0; i < points.length; i++) {
@@ -154,7 +169,9 @@ const LaneDriving = (() => {
         let reason = inStopZone ? 'destino' : null;
         let speed = inStopZone ? 0 : Math.min(terrBumpAhead(vehicle), pointAt(points, at.station + .12).speed);
         if (traffic) {
-          let gap = trafficGap(vehicle, false);
+          const filter = pilotProfile?.queueOnGuide ?
+            other=>occupiesGuide(other,points,index,at.station,vHalfW(vehicle)) : null;
+          let gap = trafficGap(vehicle, false, vehicle.heading, filter);
           for (const other of vehicles) {
             if (other === vehicle) continue;
             if (distance(vehicle.pos, other.pos) > (junctionControl?.footprint ? 32 : 19)) continue;

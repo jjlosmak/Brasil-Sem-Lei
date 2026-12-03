@@ -199,3 +199,19 @@ desligado, a manobra de um NPC já existente, o desligamento antes e
 durante a curva, e a espera e retomada com um obstáculo a jusante.
 O replay não substitui FPS de campanha no PC de jogo. Chuva, ônibus e
 outros cruzamentos ficam fora do piloto.
+
+### Espera prolongada no piloto
+
+O painel distingue fila, preferência, cruzamento e saída ocupada. Um
+veículo parado ou seguindo na faixa contrária não ativa a regra de
+aproximação à mesma faixa; a ocupação física do cruzamento e da saída
+continua sendo verificada. Se não avançar por oito segundos simulados, o
+piloto encerra ao conseguir devolver o carro a um ponto adiante da rota
+original. Se já estiver dentro da curva, não força a passagem nem
+teletransporta: aguarda uma posição segura para devolver. Após passar a
+curva, pode devolver um carro alinhado que esteja parado em uma fila.
+
+O teste de campanha cobre um veículo parado na faixa oposta, uma
+obstrução transitória e uma obstrução que obriga a devolver o carro antes
+de entrar. Não se presume que o trânsito original possa atravessar uma
+via que continua fisicamente bloqueada.

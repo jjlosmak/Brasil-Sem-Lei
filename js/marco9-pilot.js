@@ -11,14 +11,24 @@ const Marco9Pilot = (() => {
   const button=panel.querySelector('button'), status=panel.querySelector('p');
   let mode='off', wanted=false, model=null, owner=null, preparing=null, hooked=false;
   const completed=new WeakSet(), lastCheck=new WeakMap();
-  const stats={acquired:0,returned:0,withdrawn:0,relinquished:0,priorityWaits:0,exitWaits:0,last:null};
+  const stats={acquired:0,returned:0,withdrawn:0,relinquished:0,timeouts:0,priorityWaits:0,exitWaits:0,last:null};
+  const profile=Object.freeze({queueOnGuide:true});
+  const stoppedLimit=8; // segundos simulados sem avanço útil; não conta o tempo pausado
+  const waitingMessages={
+    priorityStops:'Aguardando a preferência da Via Principal.',
+    exitStops:'Aguardando: saída ocupada.',
+    occupiedStops:'Aguardando: cruzamento ocupado.',
+    fila:'Aguardando a fila.',
+  };
   const original=aiRoute;
   const heading=(dx,dz)=>Math.atan2(-dx,-dz);
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
   const setStatus=(value,text)=>{
-    mode=value;status.textContent=text;
-    button.textContent=wanted?'Desligar piloto':'Ativar piloto';
-    button.disabled=value==='loading'||value==='draining';
+    mode=value;if(status.textContent!==text)status.textContent=text;
+    const label=wanted?'Desligar piloto':'Ativar piloto';
+    if(button.textContent!==label)button.textContent=label;
+    const locked=value==='loading'||value==='draining';
+    if(button.disabled!==locked)button.disabled=locked;
   };
 
   function setup() {
@@ -27,14 +37,17 @@ const Marco9Pilot = (() => {
     const route=Marco9Return.prepare(turn.network,turn.laneIds);
     const point=turn.network.junctions.find(j=>j.id===turn.junction)?.point;
     const entry=turn.network.lanes.find(l=>l.id===turn.laneIds[0]);
-    if (!route || !point || !entry) return null;
+    const exit=turn.network.lanes.find(l=>l.id===turn.laneIds[1]);
+    if (!route || !point || !entry || !exit) return null;
     const control=LaneJunction.create(turn.network,turn.junction,{yieldToTraffic:v=>vehicles.some(o=>{
-      if (o===v || o.dead || Math.abs(o.pos.y-point.y)>1.6 || Math.abs(o.pos.x-point.x)>5.4) return false;
-      const z=point.z-o.pos.z, forward=-Math.cos(o.heading);
-      // A fila já dentro da área é verificada pelo controlador de ocupação.
-      // Aqui, preserve também a preferência de quem se aproxima pela principal.
-      return Math.abs(z)>4 && Math.abs(z)<Math.min(30,10+Math.max(0,o.speed)*2.2) &&
-        Math.abs(forward)>.7 && Math.sign(forward)===Math.sign(z) && (o===player.car || o.driver);
+      if (o===v || o.dead || Math.abs(o.pos.y-point.y)>1.6 || !(o===player.car || o.driver) || o.speed<=.65) return false;
+      const distanceToMerge=-route.along(o.pos);
+      const sameDirection=-Math.sin(o.heading)*route.dx-Math.cos(o.heading)*route.dz>.82;
+      // ceda a quem pode alcançar a MESMA faixa. Veículos parados ou na
+      // faixa oposta não são aproximações, mas continuam na checagem de
+      // ocupação da interseção e da saída do LaneJunction.
+      return distanceToMerge>4 && distanceToMerge<Math.min(30,10+o.speed*2.2) &&
+        Math.abs(route.across(o.pos))<exit.width/2+.35 && sameDirection;
     })});
     return control?{...turn,route,point,entry,control}:null;
   }
@@ -69,8 +82,8 @@ const Marco9Pilot = (() => {
     const guide=LaneDriving.create(v,model.network,model.laneIds,5,true);
     const returnState=Marco9Return.bind(v,guide,model.route);
     if (!returnState || !LaneDriving.routeFits(v,guide.points,.85)) return null;
-    const driver=LaneDriving.create(v,model.network,model.laneIds,5,true,model.control);
-    return driver?{v,driver,returnState,entryStation:p.station,withdraw:false}:null;
+    const driver=LaneDriving.create(v,model.network,model.laneIds,5,true,model.control,null,profile);
+    return driver?{v,driver,returnState,entryStation:p.station,lastProgress:p.station,stalled:0,withdraw:false,timedOut:false}:null;
   }
 
   function restoreBeforeTurn(session) {
@@ -98,7 +111,8 @@ const Marco9Pilot = (() => {
     if(kind==='returned')stats.last={...returnState.handoff};
     stats[kind]++;
     owner=null;
-    if (!wanted) setStatus('off','Desligado. O carro está de volta ao trânsito original.');
+    if (kind==='timeouts') setStatus('off','Piloto desligado após espera longa. O trânsito original retomou o carro.');
+    else if (!wanted) setStatus('off','Desligado. O carro está de volta ao trânsito original.');
     else setStatus('armed','Ativo apenas nesta curva. Manobras concluídas: '+stats.returned+'.');
   }
 
@@ -115,20 +129,38 @@ const Marco9Pilot = (() => {
     const session=owner;
     if(v!==session.v)return original(v,dt);
     if(v.panic>0||wet>.05||curMap!=='porto'||indoor)session.withdraw=true;
-    if((!wanted||session.withdraw) && restoreBeforeTurn(session)) {release('withdrawn');return original(v,dt);}
+    if((!wanted||session.withdraw) && restoreBeforeTurn(session)) {
+      release(session.timedOut?'timeouts':'withdrawn');return original(v,dt);
+    }
     // Quando já se comprometeu, drene pela saída. Nunca aponte o carro
     // para um ponto anterior à curva para desligar à força.
     if(!session.driver.step(dt)){release('relinquished');return original(v,dt);}
     const tel=session.driver.telemetry;
     if(tel.reason==='priorityStops')stats.priorityWaits++;
     if(tel.reason==='exitStops')stats.exitWaits++;
-    if(Marco9Return.commit(v,session.returnState,tel.station,!wanted||session.withdraw)) release('returned');
+    // Depois da curva, devolva também um carro parado na fila, desde que
+    // alinhado ao próximo ponto; a passagem do controle não altera a pose.
+    if(Marco9Return.commit(v,session.returnState,tel.station,true)) {release('returned');return;}
+    if(tel.station>session.lastProgress+.45){session.lastProgress=tel.station;session.stalled=0;}
+    else session.stalled+=dt;
+    if(session.stalled>=stoppedLimit && !session.timedOut && wanted){
+      session.timedOut=true; session.withdraw=true; wanted=false;
+      if(restoreBeforeTurn(session)){release('timeouts');return;}
+    }
+    const waiting=waitingMessages[tel.reason];
+    if(!wanted && session.timedOut)
+      setStatus('draining', waiting ? 'Desligando. '+waiting+' A manobra não será forçada.' :
+        'Desligando: aguardando uma posição segura para devolver o carro.');
+    else if(wanted && waiting)
+      setStatus('running',waiting);
+    else if(wanted)
+      setStatus('running','Acompanhando um carro na curva das Oficinas.');
   }
 
   function load(name){
     return new Promise((resolve,reject)=>{
       const script=document.createElement('script');
-      script.src='js/'+name+'.js?v=marco9-pilot-1';
+      script.src='js/'+name+'.js?v=marco9-pilot-2';
       script.onload=resolve;script.onerror=()=>{script.remove();reject(Error(name));};
       document.head.append(script);
     });
@@ -162,5 +194,5 @@ const Marco9Pilot = (() => {
   }
   button.addEventListener('click',()=>void toggle());
   return {report:()=>({mode,wanted,...stats,last:stats.last&&{...stats.last},
-    owner:owner?{x:owner.v.pos.x,z:owner.v.pos.z,station:owner.driver.telemetry.station,entry:owner.returnState.crossing.entry,exit:owner.returnState.crossing.exit}:null})};
+    owner:owner?{x:owner.v.pos.x,z:owner.v.pos.z,speed:owner.v.speed,reason:owner.driver.telemetry.reason,station:owner.driver.telemetry.station,entry:owner.returnState.crossing.entry,exit:owner.returnState.crossing.exit}:null})};
 })();
