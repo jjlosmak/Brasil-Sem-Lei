@@ -28,7 +28,7 @@ const root=path.resolve(__dirname,'..');
    const session=await page.context().newCDPSession(page);
    const sample=()=>page.evaluate(()=>({worldVehicles:vehicles.length,...renderer.info.memory,programs:renderer.info.programs.length}));
    const cycle=()=>page.evaluate(()=>{
-     window.busSignTextures??=new Map();
+     window.busSignsDisposed??=0;
      const x=84, z=-142.2, y=groundY(x,z);
      const eye=new THREE.PerspectiveCamera(50,16/9,.1,150);
      eye.position.set(x+7,y+8,z+9);eye.lookAt(x,y+1,z);
@@ -37,9 +37,16 @@ const root=path.resolve(__dirname,'..');
        n.geometry.parameters.height===0.3);
      const map=sign?.material?.map;
      if(!map?.image?.toDataURL)throw Error('Letreiro original não encontrado');
-     const art=map.image.toDataURL();
-     if(!window.busSignTextures.has(art))window.busSignTextures.set(art,new Set());
-     window.busSignTextures.get(art).add(map.id);
+     map.addEventListener('dispose',()=>window.busSignsDisposed++);
+     const material=sign.material;
+     const wheelMeshes=npc.parts.wheels.map(w=>w.w);
+     window.busRenderDisposals??={planes:0,materials:0,shared:0};
+     sign.geometry.addEventListener('dispose',()=>window.busRenderDisposals.planes++);
+     material.addEventListener('dispose',()=>window.busRenderDisposals.materials++);
+     for(const wheel of wheelMeshes){
+       wheel.children.at(-1).geometry.addEventListener('dispose',()=>window.busRenderDisposals.planes++);
+       wheel.geometry.addEventListener('dispose',()=>window.busRenderDisposals.shared++);
+     }
      npc.pos.y=y;
      renderer.render(scene,eye);
      removeVehicle(npc);
@@ -53,14 +60,14 @@ const root=path.resolve(__dirname,'..');
        snapshots.push({cycles:i+1,...await sample()});
      }
    }
-   const signTextureCounts=await page.evaluate(()=>[...window.busSignTextures.values()].map(ids=>ids.size));
-   console.log(JSON.stringify({browser:browser.version(),snapshots,signTextureCounts,errors}));
+   const disposals=await page.evaluate(()=>({signs:window.busSignsDisposed,...window.busRenderDisposals}));
+   console.log(JSON.stringify({browser:browser.version(),snapshots,disposals,errors}));
    const assert=require('node:assert/strict');
    assert.deepEqual(errors,[]);
    assert(snapshots.every(x=>x.worldVehicles===snapshots[0].worldVehicles),'Resíduo na frota');
    assert(snapshots.every(x=>x.geometries===snapshots[0].geometries),
      'Geometrias contabilizadas não devem crescer depois da primeira rodada');
-   assert(signTextureCounts.length>=2 && signTextureCounts.length<=4 && signTextureCounts.every(n=>n===1),
-     'Cada arte de letreiro deve reutilizar uma única textura');
+   assert.deepEqual(disposals,{signs:9,planes:45,materials:9,shared:0},
+     'Descartar apenas os aros e letreiros particulares de cada ônibus');
  }finally{if(browser)await browser.close();srv.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

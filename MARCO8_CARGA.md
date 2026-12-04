@@ -115,15 +115,26 @@ nona retirada, as geometrias contabilizadas subiram de 238 para 278
 (+40), as texturas totais de 71 para 79. Quatro artes de letreiro
 ocuparam nove objetos de textura. A checagem falhou na versão antiga.
 
-O candidato compartilha geometrias imutáveis de aros por tamanho e lado
-e reaproveita exatamente as quatro artes de letreiro do ônibus, sem
-mudar geometria das ruas, comportamento dos NPCs ou regras da Linha
-230. No mesmo teste, as geometrias ficaram em 236 nas três leituras e
-cada arte teve um único objeto de textura. Texturas totais ainda
-variaram de 71 a 74; a correção não afirma eliminar toda retenção de
-GPU. Resultado em Chromium 151 com renderização por software, não
-um ganho medido de FPS. A comparação em hardware alvo do candidato
-com a referência `1335309` continua pendente.
+A primeira tentativa reaproveitava os aros e letreiros. Ela reduziu o
+acúmulo isolado, mas foi **rejeitada**: o ônibus da Linha 230 parou no
+Mirante e não chegou ao ponto seguinte dentro do teste (9/10 no conjunto,
+contra 10/10 na referência). Não integrar o commit `6514656` sozinho.
+Uma hipótese é o consumo diferente da sequência aleatória do jogo:
+a criação de recursos no Three.js também usa `Math.random`.
+
+O candidato substituto conserva a criação e a ordem originais; libera
+somente o plano do aro e a geometria, o material e a textura do letreiro
+que pertenciam àquele ônibus, depois de retirá-lo da cena. Nenhum
+recurso compartilhado é liberado. Material, posição, regras de tráfego,
+calçadas e formato de save ficam como na referência.
+
+Na reprodução isolada com o candidato substituto, os contadores do
+renderizador permaneceram em 233 geometrias, 70 texturas e 24 programas
+nas três leituras. Retirou 9 letreiros (textura e material) e 45 planos
+particulares; zero eventos de liberação da geometria compartilhada dos
+pneus. Resultado em Chromium 151 com renderização por software, não um
+ganho medido de FPS. Ainda falta a comparação em hardware alvo com a
+referência `1335309`.
 
 ## Como reproduzir
 

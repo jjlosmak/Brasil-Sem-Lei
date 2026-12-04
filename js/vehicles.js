@@ -92,7 +92,25 @@ function setCivRoute(v){
   if(!edge){v.mode='parked';v.speed=0;return;}
   v.A=edge.A;v.B=edge.B;v.wp=[edge.end];v.mode='civ';
 }
-function removeVehicle(v){if(player.car===v)return;scene.remove(v.mesh);const i=vehicles.indexOf(v);if(i>=0)vehicles.splice(i,1);}
+// Somente recursos particulares, registrados na criação. Nunca descartar
+// materiais, geometrias ou texturas dos catálogos compartilhados.
+const ownedVehicleRender=new WeakMap();
+function rememberVehicleRender(mesh,...resources){
+  const owned=ownedVehicleRender.get(mesh)??new Set();
+  for(const asset of resources)owned.add(asset);
+  ownedVehicleRender.set(mesh,owned);
+}
+function removeVehicle(v){
+  if(player.car===v)return;
+  scene.remove(v.mesh);
+  const owned=ownedVehicleRender.get(v.mesh);
+  if(owned){
+    ownedVehicleRender.delete(v.mesh);
+    for(const asset of owned)asset.dispose();
+  }
+  const i=vehicles.indexOf(v);
+  if(i>=0)vehicles.splice(i,1);
+}
 
 // ---------- colisão / física ----------
 function circleAABB(px,pz,r,b){const cx=clamp(px,b.minX,b.maxX),cz=clamp(pz,b.minZ,b.maxZ);const dx=px-cx,dz=pz-cz,d2=dx*dx+dz*dz;

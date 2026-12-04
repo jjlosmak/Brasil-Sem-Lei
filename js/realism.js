@@ -8,23 +8,17 @@
 //    bolsa na cabeça correndo, ou abrigo.
 // =====================================================================================
 // ---------- rodas dos pesados com desenho em pixel (o giro aparece) ----------
-const _mkWheelR=mkWheel,heavyRimPlanes=new Map();
-function heavyRimPlane(scale,right){
-  const key=(right?'R:':'L:')+scale;
-  let shape=heavyRimPlanes.get(key);
-  if(!shape){
-    shape=new THREE.PlaneGeometry(0.62*scale,0.62*scale).rotateY(right?Math.PI/2:-Math.PI/2);
-    heavyRimPlanes.set(key,shape);
-  }
-  return shape;
-}
+const _mkWheelR=mkWheel;
 mkWheel=function(g,x,y,z,r,w){const W=_mkWheelR(g,x,y,z,r,w),t=W.w;t.material=[TREAD_MAT,SIDEWALL_MAT,SIDEWALL_MAT];
-  if(t.children[0])t.children[0].visible=false;const s=1/t.scale.y,pl=new THREE.Mesh(heavyRimPlane(s,x>0),rimMat('steel',0xd8dcdf));
-  pl.position.x=(x>0?1:-1)*(0.27/2+0.006);t.add(pl);return W;};
+  if(t.children[0])t.children[0].visible=false;const s=1/t.scale.y,pl=new THREE.Mesh(new THREE.PlaneGeometry(0.62*s,0.62*s).rotateY(x>0?Math.PI/2:-Math.PI/2),rimMat('steel',0xd8dcdf));
+  pl.position.x=(x>0?1:-1)*(0.27/2+0.006);t.add(pl);W.renderRimGeometry=pl.geometry;return W;};
 // ---------- ônibus maior, portas e passageiros ----------
 const BUS_SCALE={x:1.1,y:1.16,z:1.08};
 const _makeCarR=makeCar;
 makeCar=function(type,color){const p=_makeCarR(type,color);if(type==='bus'){p.group.scale.set(BUS_SCALE.x,BUS_SCALE.y,BUS_SCALE.z);p.L*=BUS_SCALE.z;
+    // Somente o plano particular registrado por mkWheel é do ônibus.
+    // Pneu, aro interno e material do desenho continuam compartilhados.
+    rememberVehicleRender(p.group,...p.wheels.map(w=>w.renderRimGeometry));
     p.doors=p.det.children.filter(m=>m.geometry&&m.geometry.parameters&&m.geometry.parameters.width===0.05&&m.geometry.parameters.height===2.1);p.doors.forEach(d=>{d.userData.z0=d.position.z;});
     // passageiros sentados (aparecem conforme a lotação)
     p.pax=[];const z0=-11.5/2;for(let z=z0+2.2;z<11.5/2-1;z+=1.1)for(const x of[-0.75,0.75]){const pp=makePerson(Object.assign(randomLook(),{hat:null}));pp.group.position.set(x,0.86,z+0.05);pp.group.scale.setScalar(0.8);pp.legL.rotation.x=pp.legR.rotation.x=1.45;pp.armL.rotation.x=pp.armR.rotation.x=0.35;pp.group.traverse(m=>{if(m.isMesh)m.castShadow=false;});pp.group.visible=false;p.det.add(pp.group);p.pax.push(pp);}
