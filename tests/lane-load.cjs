@@ -15,8 +15,16 @@ module.exports = async function testLaneLoad(page,url,artifacts) {
   },frameProbe);
   await page.route('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',route=>
     route.fulfill({path:require.resolve('three/build/three.min.js'),contentType:'text/javascript'}));
-  const corridor=process.argv.includes('--lane-corridor');
+  const endurance=process.argv.includes('--lane-endurance');
+  const corridor=endurance||process.argv.includes('--lane-corridor');
   const baseline=process.env.TRAFFIC_BENCHMARK_BASELINE;
+  const cdp=endurance ? await page.context().newCDPSession(page) : null;
+  const memory=async()=>{
+    await cdp.send('HeapProfiler.collectGarbage');
+    const {usedSize,totalSize}=await cdp.send('Runtime.getHeapUsage');
+    const {documents,nodes,jsEventListeners}=await cdp.send('Memory.getDOMCounters');
+    return {usedSize,totalSize,documents,nodes,jsEventListeners};
+  };
   let useBaseline=false;
   if (baseline) {
     const source=await fs.readFile(baseline,'utf8');
@@ -45,7 +53,8 @@ module.exports = async function testLaneLoad(page,url,artifacts) {
     await scenario.selectOption(corridor ? 'corridor' : 'load');
     const count=page.getByLabel('Veículos no ensaio'),wet=page.getByLabel('Pista molhada');
     const output={};
-    for(const [size,damp] of (process.env.TRAFFIC_FAST_PROBE==='wet' ? [[12,true]] : process.env.TRAFFIC_FAST_PROBE ? [[6,false]] : corridor ? [[6,false],[12,true],[24,false]] : [[6,false],[12,false],[12,true],[24,false]])){
+    const matrix=endurance ? [[24,false],[24,true],[24,false],[24,true]] : (process.env.TRAFFIC_FAST_PROBE==='wet' ? [[12,true]] : process.env.TRAFFIC_FAST_PROBE ? [[6,false]] : corridor ? [[6,false],[12,true],[24,false]] : [[6,false],[12,false],[12,true],[24,false]]);
+    for(const [round,[size,damp]] of matrix.entries()){
       await count.selectOption(String(size)); await wet.setChecked(damp);
       await page.getByRole('button',{name:'Reiniciar',exact:true}).click();
       const result=await page.evaluate(({size,corridor})=>{
@@ -56,7 +65,8 @@ module.exports = async function testLaneLoad(page,url,artifacts) {
         CityTrafficLab.updateMetrics();
         return CityTrafficLab.loadReport(true);
       },{size,corridor});
-      const key=size+(damp?'-molhado':'-seco');
+      if (endurance) result.retainedAfterGC=await memory();
+      const key=size+(damp?'-molhado':'-seco')+(endurance ? '-' +(round+1) : '');
       output[key]=result; console.log(key,JSON.stringify(result));
     }
     return output;
@@ -64,7 +74,8 @@ module.exports = async function testLaneLoad(page,url,artifacts) {
   const comparison={optimized:await run(false)};
   if (baseline) comparison.reference=await run(true);
   console.log(JSON.stringify(comparison,null,2));
-  await fs.writeFile(path.join(artifacts,corridor?'lane-corridor.json':'lane-load.json'),JSON.stringify(comparison,null,2)+'\n');
+  await fs.writeFile(path.join(artifacts,endurance?'lane-endurance.json':corridor?'lane-corridor.json':'lane-load.json'),JSON.stringify(comparison,null,2)+'\n');
+  if (cdp) await cdp.detach();
   assert.deepEqual(errors,[]);
   for(const [name,m] of Object.entries(comparison.optimized)){
     assert.equal(m.finished,m.scheduled,name+' fila não concluída');

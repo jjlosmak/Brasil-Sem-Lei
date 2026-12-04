@@ -2,6 +2,16 @@
 
 Tarefa/issue; responsável; SHA base; branch; arquivos reservados; objetivo e critérios de aceite; decisões e alternativas; mudanças; testes executados e pendentes; evidências; riscos e conflitos; commit/PR; status de main; próximos passos. Nunca invente resultados. Consulte o estado remoto antes de retomar.
 
+## Dot em 04/12/2026 — checkpoint da missão de trânsito
+
+Base de campanha `b80c7f1`, branch `ai/dot/marco8-validacao-carga`.
+Os ensaios do corredor em dois cruzamentos tiveram 96 chegadas na rodada
+de resistência (24 por repetição, pico de seis), 27,6 minutos simulados
+e nenhum contato ou saída da pista. [Matriz, memória, limites e sonda
+renderizada](MARCO8_CARGA.md). Sem mudança no jogo ou nos saves. Encerrar
+o Marco 8 e abrir o próximo recorte somente após a validação restante;
+não misturar o PR de traçado com esta branch.
+
 ## Dot em 03/12/2026 — direção e câmera da demonstração urbana
 
 Base `d31a620`, branch `ai/dot/transito-demonstracao-visual`. O mapa do laboratório já vem do mesmo construtor da cidade, mas a física manual deixava esse modo fora da compensação do traçado de Porto Dourado. Em trecho curvo, acelerar sem esterçar desviava 6,22 m no espaço exibido e o rumo visual mudava 20,71°. Não era o planejador dos NPCs tomando o volante. A vista aérea também enquadrava nós no espaço anterior à projeção.
