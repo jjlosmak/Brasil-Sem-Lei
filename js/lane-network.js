@@ -168,10 +168,14 @@ const LaneNetwork = (() => {
   // Recorte isolado do Marco 9: tira a dobra do conector original sem
   // afrouxar o teste de envelope ou modificar a malha das outras rotas.
   function workshopTurn(network, world, withFlow = false) {
-    const junction = network?.junctions.find(j => j.point.x === 84 && j.point.z === -61);
+    return pilotRightTurn(network, world, 'Rua das Oficinas', 84, -61, withFlow);
+  }
+
+  function pilotRightTurn(network, world, entryName, x, z, withFlow = false) {
+    const junction = network?.junctions.find(j => j.point.x === x && j.point.z === z);
     if (!junction) return null;
     const roads = new Map(network.roads.map(r => [r.id, r.name]));
-    const from = network.lanes.find(l => l.to === junction.id && roads.get(l.roadId) === 'Rua das Oficinas');
+    const from = network.lanes.find(l => l.to === junction.id && roads.get(l.roadId) === entryName);
     const to = network.lanes.find(l => l.from === junction.id && roads.get(l.roadId) === 'Via principal' && l.end.z > junction.point.z);
     const original = network.connections.find(c => c.from === from?.id && c.to === to?.id && c.junction === junction.id);
     if (!original) return null;
@@ -217,7 +221,7 @@ const LaneNetwork = (() => {
     return {network:selected,laneIds:[from.id,to.id],throughLaneIds,junction:junction.id};
   }
 
-  return { build, workshopTurn };
+  return { build, workshopTurn, pilotRightTurn };
 })();
 
 function marketLaneWorld() {

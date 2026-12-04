@@ -6,6 +6,11 @@ const path=require('node:path');
 
 module.exports=async function pilot(firstPage,url,artifacts) {
   const save='{"story":5,"money":1234,"st":{"intro":true},"map":"porto"}', errors=[];
+  const market=process.argv.includes('--marco9-market');
+  const query=market?'?marco9=piloto&curva=mercado':'?marco9=piloto';
+  const playerPos=market?{x:136,z:-42}:{x:85,z:-44};
+  const blockedPos=market?{x:137.8,z:-38.5}:{x:81.8,z:-48.5};
+  const oppositePos=market?{x:142.2,z:-42}:{x:86.2,z:-52};
   const browser=firstPage.context().browser();
   let page=firstPage, initialized=false;
   async function boot(query='') {
@@ -25,10 +30,10 @@ module.exports=async function pilot(firstPage,url,artifacts) {
     await page.evaluate(()=>{requestLock=()=>{};initAudio=()=>{};});
     await page.getByRole('button',{name:/CONTINUAR/}).click({timeout:80000});
     await page.waitForFunction(()=>typeof started!=='undefined'&&started&&curMap==='porto',null,{timeout:80000,polling:100});
-    await page.evaluate(()=>{
-      player.pos.set(85,groundY(85,-44),-44);player.vel.set(0,0,0);
+    await page.evaluate(({x,z})=>{
+      player.pos.set(x,groundY(x,z),z);player.vel.set(0,0,0);
       paused=false;uiMode=null;TL.t=0;T=0;
-    });
+    },playerPos);
   }
   const simple=()=>page.evaluate(()=>{
     const old=vehicles.slice(), routes=vehicles.map(v=>v.route);
@@ -39,8 +44,10 @@ module.exports=async function pilot(firstPage,url,artifacts) {
   await boot();
   assert.equal(await page.evaluate(()=>typeof Marco9Pilot),'undefined');
   const ordinary=await simple();
-  await boot('?marco9=piloto');
+  await boot(query);
   assert(await page.getByRole('button',{name:'Ativar piloto',exact:true}).isVisible());
+  assert.equal(await page.locator('#marco9Pilot strong').textContent(),
+    'Marco 9 · '+(market?'Curva do Mercado':'Curva das Oficinas'));
   assert.equal(await page.evaluate(()=>typeof LaneDriving),'undefined');
   const disabled=await simple();
   assert.deepEqual(disabled,ordinary);
@@ -49,7 +56,7 @@ module.exports=async function pilot(firstPage,url,artifacts) {
   console.log('Campanha padrão e piloto desligado: estado e save idênticos.');
 
   async function arm() {
-    await boot('?marco9=piloto');
+    await boot(query);
     await page.getByRole('button',{name:'Ativar piloto',exact:true}).click();
     await page.waitForFunction(()=>Marco9Pilot.report().mode==='armed',null,{timeout:80000,polling:100});
   }
@@ -86,6 +93,8 @@ module.exports=async function pilot(firstPage,url,artifacts) {
   const completed=await run('return');
   console.log('Marco 9 piloto real:',JSON.stringify(completed));
   assert.equal(completed.state.acquired,1,JSON.stringify(completed));
+  assert.equal(completed.trace[0].routeLength,market?66:74);
+  assert(market?completed.state.last.x>130:completed.state.last.x<90);
   assert.equal(completed.state.returned,1,JSON.stringify(completed));
   assert(completed.entered&&completed.untouched && completed.state.last.to>completed.state.last.from);
   assert.equal(completed.save,save);
@@ -119,8 +128,8 @@ module.exports=async function pilot(firstPage,url,artifacts) {
   assert.equal(drained.save,save);
   if(!process.argv.includes('--marco9-stall-only')) {
   await arm();
-  const blocked=await page.evaluate(()=>{
-    const blocker=spawnVehicle({x:81.8,z:-48.5,heading:Math.PI,type:'popular',mode:'parked',fixed:true});
+  const blocked=await page.evaluate(pos=>{
+    const blocker=spawnVehicle({...pos,heading:Math.PI,type:'popular',mode:'parked',fixed:true});
     blocker.driver=false;
     let blockedBeforeEntry=true;
     for(let i=0;i<60*11;i++){
@@ -131,7 +140,7 @@ module.exports=async function pilot(firstPage,url,artifacts) {
     const wait=Marco9Pilot.report();
     removeVehicle(blocker);
     return {wait,blockedBeforeEntry};
-  });
+  },blockedPos);
   console.log('Marco 9 saída ocupada:',JSON.stringify(blocked));
   assert(blocked.wait.owner && blocked.wait.exitWaits>0 && blocked.blockedBeforeEntry,JSON.stringify(blocked));
   assert.equal(blocked.wait.returned,0);
@@ -142,8 +151,8 @@ module.exports=async function pilot(firstPage,url,artifacts) {
   assert.equal(cleared.save,save);
   }
   await arm();
-  const opposite = await page.evaluate(()=>{
-    const obstacle=spawnVehicle({x:86.2,z:-52,heading:0,type:'pickup',mode:'parked',fixed:true});
+  const opposite = await page.evaluate(pos=>{
+    const obstacle=spawnVehicle({...pos,heading:0,type:'pickup',mode:'parked',fixed:true});
     obstacle.driver=true;
     for(let i=0;i<60*26;i++){
       T+=1/60;updateTrafficLights(1/60);updateVehicles(1/60);
@@ -152,21 +161,23 @@ module.exports=async function pilot(firstPage,url,artifacts) {
     const result=Marco9Pilot.report();
     removeVehicle(obstacle);
     return result;
-  });
+  },oppositePos);
   console.log('Marco 9 carro parado na faixa oposta:',JSON.stringify(opposite));
   assert.equal(opposite.acquired,1);
   assert.equal(opposite.returned,1,JSON.stringify(opposite));
   await arm();
-  const prolonged=await page.evaluate(()=>{
-    const obstacle=spawnVehicle({x:81.8,z:-48.5,heading:Math.PI,type:'popular',mode:'parked',fixed:true});
+  const prolonged=await page.evaluate(pos=>{
+    const obstacle=spawnVehicle({...pos,heading:Math.PI,type:'popular',mode:'parked',fixed:true});
     obstacle.driver=false;
     const routes=vehicles.map(v=>[v,v.route]);
-    let before=null, after=null, maximumStep=0, waitingText='';
+    let before=null, after=null, maximumStep=0, exitWaitingText='', stayedBeforeEntry=true;
     for(let i=0;i<60*34;i++){
       const prev=Marco9Pilot.report();
       T+=1/60;updateTrafficLights(1/60);updateVehicles(1/60);
       const next=Marco9Pilot.report();
-      if(next.owner && next.owner.speed<.3) waitingText=document.querySelector('#marco9Pilot p').textContent;
+      if(next.owner?.reason==='exitStops' && next.owner.speed<.3)
+        exitWaitingText=document.querySelector('#marco9Pilot p').textContent;
+      if(next.owner && next.owner.station+1.86>=next.owner.entry) stayedBeforeEntry=false;
       if(prev.owner && next.owner)maximumStep=Math.max(maximumStep,Math.hypot(prev.owner.x-next.owner.x,prev.owner.z-next.owner.z));
       if(prev.owner&&!next.owner){
         before=prev.owner;
@@ -179,18 +190,21 @@ module.exports=async function pilot(firstPage,url,artifacts) {
     const same=routes.every(([v,route])=>vehicles.includes(v)&&v.route===route);
     const saveSame=localStorage.getItem('santaesperanca_save_v1');
     removeVehicle(obstacle);
-    return {state,before,after,maximumStep,waitingText,same,saveSame};
-  });
+    return {state,before,after,maximumStep,exitWaitingText,stayedBeforeEntry,same,saveSame};
+  },blockedPos);
   console.log('Marco 9 bloqueio prolongado:',JSON.stringify(prolonged));
   assert.equal(prolonged.state.mode,'off',JSON.stringify(prolonged));
   assert.equal(prolonged.state.timeouts,1);
   assert.equal(prolonged.state.returned,0);
-  assert(prolonged.before.station+1.86<prolonged.before.entry && prolonged.after.dx<.18 &&
+  assert(prolonged.stayedBeforeEntry && prolonged.before.station+1.86<prolonged.before.entry && prolonged.after.dx<.18 &&
     prolonged.after.target.x>prolonged.after.x && prolonged.maximumStep<.18 && prolonged.same,JSON.stringify(prolonged));
-  assert.match(prolonged.waitingText,/saída ocupada/i);
+  // A preferência pode ocorrer na mesma janela que o bloqueio de saída.
+  // Confirme que a causa real apareceu, não que foi a última mensagem.
+  assert.match(prolonged.exitWaitingText,/saída ocupada/i);
   assert.equal(prolonged.saveSame,save);
   assert.deepEqual(errors,[]);
+  const artifact=market?'marco9-mercado':'marco9-pilot';
   await page.evaluate(()=>{updateCamera(1/60);tick(0);});
-  await page.screenshot({path:path.join(artifacts,'marco9-pilot.png'),timeout:80000});
-  await fs.writeFile(path.join(artifacts,'marco9-pilot.json'),JSON.stringify({completed,cancelled,drained,opposite,prolonged},null,2)+'\n');
+  await page.screenshot({path:path.join(artifacts,artifact+'.png'),timeout:80000});
+  await fs.writeFile(path.join(artifacts,artifact+'.json'),JSON.stringify({completed,cancelled,drained,opposite,prolonged},null,2)+'\n');
 };

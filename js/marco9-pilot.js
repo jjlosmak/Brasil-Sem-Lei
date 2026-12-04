@@ -2,11 +2,14 @@
 
 // Opção local de teste. O módulo nem é solicitado pelo jogo sem ?marco9=piloto.
 const Marco9Pilot = (() => {
+  // Uma curva por sessão: o segundo recorte é explícito e não altera o padrão.
+  const market=new URLSearchParams(location.search).get('curva')==='mercado';
+  const title=market?'Curva do Mercado':'Curva das Oficinas';
   const panel=document.createElement('section');
   panel.id='marco9Pilot';
-  panel.setAttribute('aria-label','Marco 9: piloto das Oficinas');
+  panel.setAttribute('aria-label','Marco 9: '+title);
   panel.style.cssText='position:fixed;right:12px;top:118px;z-index:19;background:#102336ef;color:#eef7ff;border:1px solid #65859a;border-radius:10px;padding:12px;width:min(285px,calc(100vw - 48px));font:14px/1.4 system-ui;box-shadow:0 5px 18px #0008';
-  panel.innerHTML='<strong>Marco 9 · Curva das Oficinas</strong><div style="margin-top:7px"><button type="button">Ativar piloto</button></div><p style="margin:8px 0 0" role="status">Desligado. O trânsito original está ativo.</p>';
+  panel.innerHTML='<strong>Marco 9 · '+title+'</strong><div style="margin-top:7px"><button type="button">Ativar piloto</button></div><p style="margin:8px 0 0" role="status">Desligado. O trânsito original está ativo.</p>';
   document.body.append(panel);
   const button=panel.querySelector('button'), status=panel.querySelector('p');
   let mode='off', wanted=false, model=null, owner=null, preparing=null, hooked=false;
@@ -32,7 +35,9 @@ const Marco9Pilot = (() => {
   };
 
   function setup() {
-    const turn=LaneNetwork.workshopTurn(marketLaneNetwork(),marketLaneWorld());
+    const network=marketLaneNetwork(), world=marketLaneWorld();
+    const turn=market?LaneNetwork.pilotRightTurn(network,world,'Travessa do Mercado',140,-51):
+      LaneNetwork.workshopTurn(network,world);
     if (!turn) return null;
     const route=Marco9Return.prepare(turn.network,turn.laneIds);
     const point=turn.network.junctions.find(j=>j.id===turn.junction)?.point;
@@ -124,7 +129,7 @@ const Marco9Pilot = (() => {
       owner=candidate(v);
       if(!owner)return original(v,dt);
       stats.acquired++;
-      setStatus('running','Acompanhando um carro na curva das Oficinas.');
+      setStatus('running','Acompanhando um carro: '+title+'.');
     }
     const session=owner;
     if(v!==session.v)return original(v,dt);
@@ -154,7 +159,7 @@ const Marco9Pilot = (() => {
     else if(wanted && waiting)
       setStatus('running',waiting);
     else if(wanted)
-      setStatus('running','Acompanhando um carro na curva das Oficinas.');
+      setStatus('running','Acompanhando um carro: '+title+'.');
   }
 
   function load(name){
@@ -187,7 +192,7 @@ const Marco9Pilot = (() => {
       model??=setup();
       if(!model)throw Error('Malha da curva indisponível');
       if(!hooked){aiRoute=step;hooked=true;}
-      setStatus('armed','Ativo apenas na curva das Oficinas. Aguarde um carro elegível.');
+      setStatus('armed','Ativo apenas neste recorte. Aguarde um carro elegível.');
     }catch{
       preparing=null;wanted=false;setStatus('off','Não foi possível ativar. O trânsito original continua ativo.');
     }

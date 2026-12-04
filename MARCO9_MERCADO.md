@@ -215,3 +215,27 @@ O teste de campanha cobre um veículo parado na faixa oposta, uma
 obstrução transitória e uma obstrução que obriga a devolver o carro antes
 de entrar. Não se presume que o trânsito original possa atravessar uma
 via que continua fisicamente bloqueada.
+
+## Marco 9.7 · Segundo recorte: Curva do Mercado
+
+Na branch `ai/dot/marco9-segunda-curva`, abra
+`/?marco9=piloto&curva=mercado` e ative o piloto no painel **Curva do
+Mercado**. Sem `curva=mercado`, a entrada de teste continua nas Oficinas.
+Só uma curva é selecionada por página, e o painel sempre começa
+desligado. A campanha sem parâmetros continua sem carregar o piloto.
+
+O NPC existente da Travessa do Mercado entra na Via Principal no
+sentido sul (junção 140, -51). O piloto só assume uma rota que coincide
+com a volta original. Usa o mesmo método de arredondar a curva das
+Oficinas e valida a largura da pista, o piso e os obstáculos antes de
+aceitar a trajetória. Mantém preferência, checa a ocupação da saída e
+entrega a direção de volta ao NPC na mesma rota; não altera a rua, os
+pontos do save nem a frota. Não controla a próxima curva da rota.
+
+`npm run test:marco9-market` exercita a campanha seca com um save
+sintético. O roteiro é o mesmo das Oficinas: piloto desligado comparado
+à campanha padrão, manobra e retomada sem sair da pista, desligamento
+antes e durante a curva, retenção e retomada após a saída ficar livre,
+veículo parado na faixa contrária e bloqueio prolongado. O teste usa
+passos fixos e não mede FPS no PC. O segundo recorte não amplia a
+validação para chuva, ônibus ou toda a cidade.
