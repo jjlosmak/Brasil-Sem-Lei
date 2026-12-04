@@ -133,8 +133,10 @@ renderizador permaneceram em 233 geometrias, 70 texturas e 24 programas
 nas três leituras. Retirou 9 letreiros (textura e material) e 45 planos
 particulares; zero eventos de liberação da geometria compartilhada dos
 pneus. Resultado em Chromium 151 com renderização por software, não um
-ganho medido de FPS. Ainda falta a comparação em hardware alvo com a
-referência `1335309`.
+ganho medido de FPS. A suíte de campanha voltou a **10/10** sem erros
+de página no candidato substituto (`db3d0c9`), inclusive parada e
+continuação da Linha 230 após o Mirante. Essa é a versão a comparar em
+hardware alvo com a referência `1335309` antes de fechar o Marco 8.
 
 ## Como reproduzir
 
