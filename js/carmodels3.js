@@ -91,7 +91,7 @@ function makeBlock(type,color){const S=BLK[type],cat=CATALOG[type]||CATALOG.seda
   const add=(w,h,d,m,x,y,z,par,cast)=>{const me=new THREE.Mesh(G(+w.toFixed(3),+h.toFixed(3),+d.toFixed(3)),m);me.position.set(x,y,z);me.castShadow=!!cast;(par||bg).add(me);if(m===body)bodyMeshes.push(me);return me;};
   const mesh=(geo,m,x,y,z,par,cast)=>{const me=new THREE.Mesh(geo,m);me.position.set(x||0,y||0,z||0);me.castShadow=!!cast;(par||bg).add(me);if(m===body)bodyMeshes.push(me);return me;};
   const slab=(z1,y1,z2,y2,w,t,m,par,x)=>{const dz=z2-z1,dy=y2-y1,len=Math.hypot(dz,dy);const me=add(w,t,len,m,x||0,(y1+y2)/2,(z1+z2)/2,par,m===body);me.rotation.x=Math.atan2(-dy,dz);return me;};
-  const plane=(w,h,m,x,y,z,ry,par)=>{const me=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);me.position.set(x,y,z);me.rotation.y=ry||0;(par||det).add(me);return me;};
+  const plane=(w,h,m,x,y,z,ry,par)=>{const me=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);me.position.set(x,y,z);me.rotation.y=ry||0;(par||det).add(me);rememberVehicleRender(g,me.geometry);return me;};
   let G0=blkGeo[type];
   if(!G0){const bz0=wt+(rr-wt)*(S.kind==='pick'?0.98:S.doors===2?0.7:0.46),cz=S.cargo?ws+1.25:0;
     const side=S.cargo?[[ws+0.1,belt+0.03],[wt+0.04,top-0.05],[cz,top-0.05],[cz,belt+0.03]]:[[ws+0.1,belt+0.03],[wt+0.04,top-0.05],[rr-0.04,top-0.05],[rw-0.08,rearTop+0.03]];
@@ -166,6 +166,7 @@ function makeBlock(type,color){const S=BLK[type],cat=CATALOG[type]||CATALOG.seda
   const pf=new THREE.Mesh(new THREE.PlaneGeometry(0.52,0.16),plate);pf.position.set(0,clr+0.15,f-0.045);pf.rotation.y=Math.PI;det.add(pf);
   const prr=new THREE.Mesh(new THREE.PlaneGeometry(0.52,0.16),plate);prr.position.set(0,S.kind==='pick'?clr+0.16:clr+0.44,S.kind==='pick'?r+0.045:rz+0.002);det.add(prr);
   const em=new THREE.Mesh(new THREE.PlaneGeometry(0.13,0.13),EMBLEMS[cat.maker]||EMBLEMS.uniao);em.position.set(0,S.grille==='big'?bumpTop+faceH/2:hy,fz-0.004);em.rotation.y=Math.PI;det.add(em);
+  rememberVehicleRender(g,pf.geometry,prr.geometry,em.geometry,plate);
   const em2=em.clone();em2.position.set(0,tY+0.13,rz+0.003);em2.rotation.y=0;det.add(em2);
   // ---- laterais: frisos das portas, maçanetas, retrovisores, seta lateral, faixas ----
   const dz2=S.doors===2||S.kind==='pick'?null:Math.min(rw-0.25,G0.bz+1.0);
@@ -190,7 +191,7 @@ function makeBlock(type,color){const S=BLK[type],cat=CATALOG[type]||CATALOG.seda
   if(S.van&&!S.cargo)for(const z of[seatZ+1.1,seatZ+2.1]){add(W-0.4,0.14,0.45,SEAT,0,sFloor+0.2,z,det);add(W-0.4,0.55,0.12,SEAT,0,sFloor+0.52,z+0.25,det);}
   if(cat.seats>2&&S.kind!=='pick'&&!S.van&&rr-wt>1.2){add(W-0.5,0.14,0.45,SEAT,0,sFloor+0.2,seatZ+0.95,det);add(W-0.5,0.55,0.12,SEAT,0,sFloor+0.52,seatZ+1.2,det);}
   const sw=new THREE.Group();sw.position.set(-0.42,belt+0.06,dashZ+0.3);sw.rotation.x=-0.45;det.add(sw);sw.add(new THREE.Mesh(wheelTorus,TRIM));add(0.3,0.03,0.03,TRIM,0,0,0,sw);
-  const scr=new THREE.Mesh(new THREE.PlaneGeometry(S.ev?0.42:0.26,S.ev?0.24:0.14),S.ev||cat.price>150000?SCREEN_MAT:GAUGE_MAT);scr.position.set(S.ev?0.05:-0.42,belt+0.14,dashZ+0.17);scr.rotation.x=-0.35;scr.rotation.y=Math.PI;det.add(scr);
+  const scr=new THREE.Mesh(new THREE.PlaneGeometry(S.ev?0.42:0.26,S.ev?0.24:0.14),S.ev||cat.price>150000?SCREEN_MAT:GAUGE_MAT);scr.position.set(S.ev?0.05:-0.42,belt+0.14,dashZ+0.17);scr.rotation.x=-0.35;scr.rotation.y=Math.PI;det.add(scr);rememberVehicleRender(g,scr.geometry);
   // ---- luzes, fumaça, aerofólio, neon, táxi e viatura ----
   const beam=new THREE.Mesh(beamGeo,beamMat);beam.position.set(0,0.06,-L/2-5);beam.renderOrder=1;g.add(beam);
   const hood=new THREE.Object3D();hood.position.set(0,nose+0.1,-L/2+0.8);bg.add(hood);
@@ -200,7 +201,7 @@ function makeBlock(type,color){const S=BLK[type],cat=CATALOG[type]||CATALOG.seda
     for(const s of[-1,1]){add(0.016,0.18,L-1.0,M(0x1a3a8a),s*(hw+0.008),clr+(belt-clr)*0.55,0.05,det);add(0.017,0.04,L-1.0,M(0xffffff),s*(hw+0.009),clr+(belt-clr)*0.55+0.12,0.05,det);}}
   const spoiler=new THREE.Group();addMesh(G(W-0.15,0.06,0.36),TRIM,0,(S.kind==='sedan'||S.kind==='coupe'?rearTop:top)+0.12,(S.kind==='sedan'||S.kind==='coupe'?r-0.25:rr-0.05),true,false,spoiler);spoiler.visible=false;bg.add(spoiler);
   const neon=new THREE.Mesh(new THREE.PlaneGeometry(3.2,L+1.4).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:GLOW_TEX,color:0x00e5ff,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:0.95}));
-  neon.position.y=0.06;neon.visible=false;neon.renderOrder=1;g.add(neon);
+  neon.position.y=0.06;neon.visible=false;neon.renderOrder=1;g.add(neon);rememberVehicleRender(g,neon.geometry,neon.material);
   return {group:g,bg,det,wheels,L,beam,hood,exhaust,spoiler,neon,bodyMeshes,door,doorT:0,steerW:sw,wipers,indL:indMatL,indR:indMatR,seat:{x:-0.42,y:top-0.27,z:seatZ+0.05},belt,top,real:true,blk:true,dm,rimStyle:S.rim,rimCol:S.rimCol||0xc8ccd0,sideL};}
 const _makeCarReal=makeCar;
 makeCar=function(type,color){return BLK[type]?makeBlock(type,color):_makeCarReal(type,color);};

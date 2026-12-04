@@ -15,13 +15,12 @@ mkWheel=function(g,x,y,z,r,w){const W=_mkWheelR(g,x,y,z,r,w),t=W.w;t.material=[T
 // ---------- ônibus maior, portas e passageiros ----------
 const BUS_SCALE={x:1.1,y:1.16,z:1.08};
 const _makeCarR=makeCar;
-makeCar=function(type,color){const p=_makeCarR(type,color);if(type==='bus'){p.group.scale.set(BUS_SCALE.x,BUS_SCALE.y,BUS_SCALE.z);p.L*=BUS_SCALE.z;
-    // Somente o plano particular registrado por mkWheel é do ônibus.
-    // Pneu, aro interno e material do desenho continuam compartilhados.
-    rememberVehicleRender(p.group,...p.wheels.map(w=>w.renderRimGeometry));
+makeCar=function(type,color){const p=_makeCarR(type,color);
+  for(const w of p.wheels)if(w.renderRimGeometry)rememberVehicleRender(p.group,w.renderRimGeometry);
+  if(type==='bus'){p.group.scale.set(BUS_SCALE.x,BUS_SCALE.y,BUS_SCALE.z);p.L*=BUS_SCALE.z;
     p.doors=p.det.children.filter(m=>m.geometry&&m.geometry.parameters&&m.geometry.parameters.width===0.05&&m.geometry.parameters.height===2.1);p.doors.forEach(d=>{d.userData.z0=d.position.z;});
     // passageiros sentados (aparecem conforme a lotação)
-    p.pax=[];const z0=-11.5/2;for(let z=z0+2.2;z<11.5/2-1;z+=1.1)for(const x of[-0.75,0.75]){const pp=makePerson(Object.assign(randomLook(),{hat:null}));pp.group.position.set(x,0.86,z+0.05);pp.group.scale.setScalar(0.8);pp.legL.rotation.x=pp.legR.rotation.x=1.45;pp.armL.rotation.x=pp.armR.rotation.x=0.35;pp.group.traverse(m=>{if(m.isMesh)m.castShadow=false;});pp.group.visible=false;p.det.add(pp.group);p.pax.push(pp);}
+    p.pax=[];const z0=-11.5/2;for(let z=z0+2.2;z<11.5/2-1;z+=1.1)for(const x of[-0.75,0.75]){const pp=makePerson(Object.assign(randomLook(),{hat:null}));rememberVehicleRender(p.group,...pp.ownFaceRender);pp.group.position.set(x,0.86,z+0.05);pp.group.scale.setScalar(0.8);pp.legL.rotation.x=pp.legR.rotation.x=1.45;pp.armL.rotation.x=pp.armR.rotation.x=0.35;pp.group.traverse(m=>{if(m.isMesh)m.castShadow=false;});pp.group.visible=false;p.det.add(pp.group);p.pax.push(pp);}
     p.paxN=0;}return p;};
 function setBusPax(v,n){const P=v.parts;if(!P.pax)return;P.paxN=clamp(n,0,P.pax.length);const order=v.paxOrder||(v.paxOrder=P.pax.map((_,i)=>i).sort(()=>Math.random()-0.5));P.pax.forEach((pp,i)=>{pp.group.visible=order.indexOf(i)<P.paxN;});}
 function setBusDoors(v,open,dt){const P=v.parts;if(!P.doors)return;v.doorK=clamp((v.doorK||0)+(open?dt:-dt)*2.2,0,1);P.doors.forEach(d=>{d.position.z=d.userData.z0+0.5*v.doorK;d.position.x=2.45/2+0.01+0.06*v.doorK;});}

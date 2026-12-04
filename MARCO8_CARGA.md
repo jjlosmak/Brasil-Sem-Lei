@@ -239,6 +239,35 @@ de criação e os recursos compartilhados, repetir a sonda mista e a
 suíte de campanha, e verificar se a série urbana estabiliza. Os
 pilotos da campanha não foram ampliados e a main não foi alterada.
 
+## Correção da frota: validação isolada
+
+A correção registra, na criação, as geometrias e os materiais privados
+de faróis, placas, emblemas e acabamentos; aros e letreiros privados;
+e texturas originais de rosto do motociclista e dos passageiros criados
+junto do ônibus. Não muda a fabricação, a ordem de alocações, o
+controlador, a malha nem o save. As texturas de placa e emblema,
+pneus e outras peças dos caches continuam compartilhados e não são
+descartados ao retirar um veículo.
+
+- `node tests/mixed-retirement-qa.cjs`: sete retiradas por tipo
+  (popular, caminhão, moto ativa, ônibus, carreta e ambulância);
+  contadores de geometrias estáveis entre a 1ª e a 7ª de cada série,
+  28 texturas privadas do motociclista descartadas, zero descartes de
+  pneus compartilhados, sem resíduos na frota ou erros de página.
+  As contagens de textura ainda sobem ao exibir pela primeira vez
+  algumas placas do catálogo compartilhado; a série urbana aferirá
+  se há retenção adicional.
+- A sonda original do ônibus passou (9 sinais e 45 geometrias privadas
+  liberados; 0 recursos compartilhados descartados).
+- Campanha: **10/10**, incluindo Linha 230 no Mirante e Beira-Mar;
+  Simulador de Cidade sem desenho: seis minutos, 56 chegadas e seis
+  cruzamentos fluindo. Esses ensaios não substituem a medição de
+  estabilidade gráfica com renderização contínua na JJ.
+
+Próximo aceite: repetir a série de 360 s no Simulador de Cidade
+em hardware nativo com o novo código e compará-la ao candidato
+anterior. Não avançar o Marco 9 nem mexer na main antes disso.
+
 ## Como reproduzir
 
 - `npm run test:lane-corridor`: matriz curta; `npm run test:lane-endurance`:

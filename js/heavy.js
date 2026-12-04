@@ -77,7 +77,7 @@ function baseParts(g,bg,det,L){const beam=new THREE.Mesh(beamGeo,beamMat);beam.p
   const hood=new THREE.Object3D();hood.position.set(0,1,-L/2+0.6);bg.add(hood);const exhaust=new THREE.Object3D();exhaust.position.set(0.4,0.4,L/2);bg.add(exhaust);
   const spoiler=new THREE.Group();spoiler.visible=false;bg.add(spoiler);
   const neon=new THREE.Mesh(new THREE.PlaneGeometry(2,L+1).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:GLOW_TEX,color:0x00e5ff,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:0.95}));
-  neon.position.y=0.06;neon.visible=false;neon.renderOrder=1;g.add(neon);return{beam,hood,exhaust,spoiler,neon};}
+  neon.position.y=0.06;neon.visible=false;neon.renderOrder=1;g.add(neon);rememberVehicleRender(g,neon.geometry,neon.material);return{beam,hood,exhaust,spoiler,neon};}
 function mkWheel(g,x,y,z,r,w){const pv=new THREE.Group();pv.position.set(x,y,z);g.add(pv);const s=r/0.38;
   const t=new THREE.Mesh(tireGeo,TIRE_MAT);t.scale.set(w/0.27,s,s);t.castShadow=true;pv.add(t);const rim=new THREE.Mesh(rimGeo,RIM_MAT);t.add(rim);return{pv,w:t};}
 
@@ -124,9 +124,10 @@ function makeMoto(type,color){const S=MOTO_STYLE[type],g=new THREE.Group(),bg=ne
   if(!S.fair)add(0.22,0.17,0.12,MAT_HEAD,0,barY-0.13,0.11,fork);
   else add(0.28,0.10,0.10,MAT_HEAD,0,0.94,-0.80);
   add(0.14,0.08,0.05,MAT_TAIL,0,0.78,L/2-0.1);
-  const pl=new THREE.Mesh(new THREE.PlaneGeometry(0.26,0.12),new THREE.MeshBasicMaterial({map:PLATES[Math.floor(Math.random()*PLATES.length)]}));pl.position.set(0,0.62,L/2-0.12);pl.rotation.x=-0.3;det.add(pl);
+  const pl=new THREE.Mesh(new THREE.PlaneGeometry(0.26,0.12),new THREE.MeshBasicMaterial({map:PLATES[Math.floor(Math.random()*PLATES.length)]}));pl.position.set(0,0.62,L/2-0.12);pl.rotation.x=-0.3;det.add(pl);rememberVehicleRender(g,pl.geometry,pl.material);
   // piloto (aparece quando há alguém pilotando)
   const rider=makePerson({...randomLook(),hat:null,hairStyle:'careca'});
+  rememberVehicleRender(g,...rider.ownFaceRender);
   rider.group.scale.setScalar(0.88);
   rider.group.position.set(0,seatY-0.78*0.88,0.25);
   bg.add(rider.group);
@@ -178,7 +179,7 @@ function makeHeavy(type,color){const g=new THREE.Group(),bg=new THREE.Group(),de
     const ws=add(W-0.2,h*0.42,0.06,GLASS_MAT,0,0.55+h*0.76,z0+0.12);ws.rotation.x=0.18;
     for(const s of[-1,1]){add(0.04,h*0.36,len*0.5,GLASS_MAT,s*(hw-0.02),0.55+h*0.75,z0+len*0.35);add(0.12,0.3,0.06,TRIM,s*(hw+0.15),0.55+h*0.7,z0+0.2,det);}
     add(W*0.7,0.5,0.06,TRIM,0,0.95,z0-0.01);for(const s of[-1,1])add(0.36,0.2,0.06,MAT_HEAD,s*(hw-0.32),0.85,z0-0.02);add(W+0.04,0.3,0.25,TRIM,0,0.5,z0+0.05);
-    const em=new THREE.Mesh(new THREE.PlaneGeometry(0.3,0.3),EMBLEMS.titan);em.position.set(0,1.32,z0-0.04);em.rotation.y=Math.PI;det.add(em);
+    const em=new THREE.Mesh(new THREE.PlaneGeometry(0.3,0.3),EMBLEMS.titan);em.position.set(0,1.32,z0-0.04);em.rotation.y=Math.PI;det.add(em);rememberVehicleRender(g,em.geometry);
     // interior simples
     add(W-0.3,0.25,0.35,DASH,0,0.55+h*0.58,z0+0.35,det);for(const x of[-0.55,0.55])add(0.5,0.6,0.15,SEAT,x,0.55+h*0.6,z0+1.35,det);
     add(W-0.2,0.02,len-0.2,CABIN,0,0.55+h*0.55+0.012,z0+len/2,det);add(W-0.3,0.02,len-0.5,HEADLINER,0,0.55+h*0.99,z0+len/2+0.17,det);
@@ -200,6 +201,7 @@ function makeHeavy(type,color){const g=new THREE.Group(),bg=new THREE.Group(),de
   else if(type==='truck'){L=7.4;const z0=-L/2;steerW=cab(z0,2.2,2.1);
     const box=add(W+0.1,2.6,L-2.3,M(0xf4f4f4),0,2.0,z0+2.25+(L-2.3)/2,bg,true);
     const logo=new THREE.Mesh(new THREE.PlaneGeometry(3,0.9),new THREE.MeshBasicMaterial({map:canvasTex(96,28,gg=>{gg.fillStyle='#fff';gg.fillRect(0,0,96,28);gg.fillStyle='#d62828';gg.font='bold 13px Arial';gg.fillText(pick(['MERCADÃO SANTA','TRANSPORTES AURORA','ENTREGA JÁ']),4,18);},true)}));
+    rememberVehicleRender(g,logo.geometry,logo.material,logo.material.map);
     for(const s of[-1,1]){const l=logo.clone();l.position.set(s*(hw+0.07),2.2,z0+2.25+(L-2.3)/2);l.rotation.y=s*Math.PI/2;det.add(l);}
     for(const s of[-1,1])add(0.36,0.22,0.06,MAT_TAIL,s*(hw-0.3),0.8,L/2+0.01);add(W,0.3,0.2,TRIM,0,0.55,L/2-0.05);
     wheels.push(mkWheel(g,-hw+0.25,0.5,z0+1.0,0.5,0.3),mkWheel(g,hw-0.25,0.5,z0+1.0,0.5,0.3),mkWheel(g,-hw+0.25,0.5,L/2-1.2,0.5,0.5),mkWheel(g,hw-0.25,0.5,L/2-1.2,0.5,0.5));
@@ -225,7 +227,7 @@ makeCar=function(type,color){if(MOTO_STYLE[type])return makeMoto(type,color);if(
     for(const s of[-1,1])add(0.02,0.25,S.L-0.6,M(0xd62828),s*(W/2+0.012),S.clr+0.75,0.2);add(1.3,0.08,0.3,TRIM,0,S.clr+S.bh+S.top+0.08,-1.4);
     add(0.55,0.14,0.28,MAT_RED,-0.35,S.clr+S.bh+S.top+0.18,-1.4);add(0.55,0.14,0.28,MAT_RED,0.35,S.clr+S.bh+S.top+0.18,-1.4);
     const cross=new THREE.Mesh(new THREE.PlaneGeometry(0.8,0.8),new THREE.MeshBasicMaterial({map:canvasTex(16,16,gg=>{gg.fillStyle='#fff';gg.fillRect(0,0,16,16);gg.fillStyle='#d62828';gg.fillRect(6,2,4,12);gg.fillRect(2,6,12,4);},true)}));
-    cross.position.set(0,S.clr+1.2,S.L/2+0.02);p.det.add(cross);}
+    cross.position.set(0,S.clr+1.2,S.L/2+0.02);p.det.add(cross);rememberVehicleRender(p.group,cross.geometry,cross.material,cross.material.map);}
   return p;};
 const _spawnVehicle2=spawnVehicle;
 spawnVehicle=function(o){if(o.mode==='civ'&&(!o.type||o.type==='sedan')&&!o.fixed){const r=Math.random();if(r<0.13)o.type=pick(['moto','moto','moto_ent','scooter','moto_sport']);else if(r<0.19)o.type=pick(['truck','truck','bus']);}
