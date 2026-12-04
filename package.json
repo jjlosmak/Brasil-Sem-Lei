@@ -19,6 +19,7 @@
     "test:lane-order": "node tests/lane-order.cjs",
     "test:lane-junction-group": "node tests/lane-junction-group.cjs",
     "test:lane-frame": "node tests/player-feedback.cjs --lane-frame",
+    "test:vehicle-render-retirement": "node tests/vehicle-render-retirement.cjs",
     "test:lane-native": "node tests/player-feedback.cjs --lane-native",
     "test:lane-city-endurance": "node tests/player-feedback.cjs --lane-city-endurance",
     "test:lane-endurance": "node tests/player-feedback.cjs --lane-endurance",

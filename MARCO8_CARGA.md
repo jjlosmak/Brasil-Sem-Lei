@@ -84,6 +84,47 @@ O heap partiu com pouca frota ativa, portanto a diferença inclui o
 carregamento do cenário e não prova vazamento. A carga mais longa e a
 repetição com a cena aquecida na JJ permanecem pendentes.
 
+## Repetição com a cena aquecida
+
+No mesmo PC do trabalho, Edge 158.0.4370.45 com Intel HD Graphics 630
+via D3D11, Leve, viewport 1280 × 800 e render interno 960 × 600.
+Sonda do commit `1335309`: 40 s simulados de aquecimento e 75 s
+renderizados por piso, sem reiniciar a cena dentro de cada rodada.
+
+| Piso | FPS médio | 1% low | p95 quadro | Quadros >50 / >100 ms | Pior quadro | Heap JS pós-coleta |
+|---|---:|---:|---:|---:|---:|---:|
+| Seco | 45,9 | 16,8 | 39,3 ms | 36 / 1 | 120,0 ms | 34,16 → 34,83 MiB |
+| Molhado | 49,9 | 22,5 | 27,0 ms | 9 / 0 | 67,0 ms | 34,03 → 34,92 MiB |
+
+Pico de seis NPCs, quatro viagens adicionais por janela e nenhuma
+saída, recusa ou contato. A simulação teve p95 de 2,9 ms por passo
+nas duas rodadas. Pulso mais lento no seco: a última janela teve
+37,3 FPS contra 49,2 na primeira; no molhado foram 52,0 contra 49,0.
+Logo, os picos não se restringem à partida, mas um par de rodadas
+não permite atribuí-los à chuva ou a um único componente.
+As contagens do renderizador cresceram durante a circulação; isso
+motivou uma reprodução isolada do ciclo de entrada e saída do ônibus,
+separada das métricas de FPS.
+
+## Reprodução isolada e correção de renderização
+
+O teste `npm run test:vehicle-render-retirement` usa a mesma cena e
+enquadra um ônibus por vez, renderiza e retira o ônibus, voltando sempre
+à frota inicial de um veículo. Na referência, depois da primeira até a
+nona retirada, as geometrias contabilizadas subiram de 238 para 278
+(+40), as texturas totais de 71 para 79. Quatro artes de letreiro
+ocuparam nove objetos de textura. A checagem falhou na versão antiga.
+
+O candidato compartilha geometrias imutáveis de aros por tamanho e lado
+e reaproveita exatamente as quatro artes de letreiro do ônibus, sem
+mudar geometria das ruas, comportamento dos NPCs ou regras da Linha
+230. No mesmo teste, as geometrias ficaram em 236 nas três leituras e
+cada arte teve um único objeto de textura. Texturas totais ainda
+variaram de 71 a 74; a correção não afirma eliminar toda retenção de
+GPU. Resultado em Chromium 151 com renderização por software, não
+um ganho medido de FPS. A comparação em hardware alvo do candidato
+com a referência `1335309` continua pendente.
+
 ## Como reproduzir
 
 - `npm run test:lane-corridor`: matriz curta; `npm run test:lane-endurance`:

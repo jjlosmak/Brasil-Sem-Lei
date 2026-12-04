@@ -43,3 +43,11 @@ e semente fixa. O JSON é gravado em
 `tests/artifacts/marco9-campaign-baseline.json`. Este teste dirigido
 verifica invariantes do jogo legado. Ele não substitui uma volta completa
 da Linha 230 com tráfego real, jogador presente e piloto ativo.
+
+Baseline de 04/12/2026: **10/10** verificações aprovadas, sem erros de
+página. São quatro da Linha 230 (pontos e abrigos, parada e retorno no
+Mirante, uso e retorno no corredor da Beira-Mar, desembarque no deck)
+e seis da Beira-Mar (piso, retornos do carro, escolha autônoma, limites
+do pedestre, GPS e mapa). A campanha estava com o controlador legado.
+Use esta amostra para atribuir regressões, não para declarar o corredor
+completo da Linha 230 ou as outras cidades validados.

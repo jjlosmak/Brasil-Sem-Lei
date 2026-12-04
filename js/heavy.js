@@ -170,6 +170,21 @@ function poseMotorcycleRider(parts){
 }
 
 // ---------- CAMINHÃO / ÔNIBUS / CARRETA ----------
+// Os quatro letreiros e sua geometria são imutáveis: reutilizar os recursos
+// impede que cada nova viagem deixe outra textura e malha no renderizador.
+const heavyBusSignGeo=new THREE.PlaneGeometry(1.9,0.3);
+const heavyBusSignMats=new Map();
+function heavyBusSignMat(label){
+  let material=heavyBusSignMats.get(label);
+  if(!material){
+    material=new THREE.MeshBasicMaterial({map:canvasTex(96,16,gg=>{
+      gg.fillStyle='#111';gg.fillRect(0,0,96,16);gg.fillStyle='#ffb000';
+      gg.font='bold 11px Arial';gg.textAlign='center';gg.fillText(label,48,12);
+    },true)});
+    heavyBusSignMats.set(label,material);
+  }
+  return material;
+}
 function makeHeavy(type,color){const g=new THREE.Group(),bg=new THREE.Group(),det=new THREE.Group();g.add(bg);bg.add(det);const body=M(color),bodyMeshes=[];
   const add=(w,h,d,m,x,y,z,par,cast)=>{const me=new THREE.Mesh(G(w,h,d),m);me.position.set(x,y,z);me.castShadow=!!cast;(par||bg).add(me);if(m===body)bodyMeshes.push(me);return me;};
   const W=2.45,hw=W/2,wheels=[];let L;
@@ -189,7 +204,7 @@ function makeHeavy(type,color){const g=new THREE.Group(),bg=new THREE.Group(),de
     for(let z=z0+1.4;z<L/2-0.6;z+=1.25)for(const s of[-1,1])add(0.06,1.1,0.08,body,s*hw,2.0,z);
     const ws=add(W-0.1,1.3,0.06,GLASS_MAT,0,1.95,z0+0.02);for(const s of[-1,1])add(0.4,0.2,0.06,MAT_HEAD,s*(hw-0.35),0.8,z0-0.01);add(W+0.04,0.3,0.25,TRIM,0,0.45,z0+0.05);add(W+0.04,0.3,0.25,TRIM,0,0.45,L/2-0.05);
     for(const s of[-1,1])add(0.36,0.22,0.06,MAT_TAIL,s*(hw-0.3),1.0,L/2+0.01);
-    const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.9,0.3),new THREE.MeshBasicMaterial({map:canvasTex(96,16,gg=>{gg.fillStyle='#111';gg.fillRect(0,0,96,16);gg.fillStyle='#ffb000';gg.font='bold 11px Arial';gg.textAlign='center';gg.fillText(pick(['101 VILA AURORA','230 RODOVIÁRIA','045 CAIS DO PORTO','777 COSTA IMPERIAL']),48,12);},true)}));
+    const sign=new THREE.Mesh(heavyBusSignGeo,heavyBusSignMat(pick(['101 VILA AURORA','230 RODOVIÁRIA','045 CAIS DO PORTO','777 COSTA IMPERIAL'])));
     sign.position.set(0,2.75,z0-0.04);sign.rotation.y=Math.PI;det.add(sign);
     for(const z of[z0+1.2,z0+5.5])add(0.05,2.1,1.0,M(0x223344),hw+0.01,1.6,z,det);  // portas (lado da calçada)
     add(W-0.4,0.3,0.4,DASH,0,1.55,z0+0.5,det);add(W-0.1,0.02,L-0.4,CABIN,0,1.462,0,det);add(W-0.1,0.02,L-0.4,HEADLINER,0,2.54,0,det);steerW=new THREE.Group();steerW.position.set(-0.6,1.75,z0+0.9);steerW.rotation.x=-1.0;det.add(steerW);const rg=new THREE.Mesh(wheelTorus,TRIM);rg.scale.setScalar(1.5);steerW.add(rg);
