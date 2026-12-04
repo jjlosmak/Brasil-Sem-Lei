@@ -164,6 +164,34 @@ mas ela ultrapassa os limites de investigação. **Marco 8 permanece
 aberto e o piloto segue sem expansão.** Repetir alternando A/B e
 priorizando o piso molhado, com sessão prolongada na JJ disponível.
 
+## Repetição alternada no molhado · PC do trabalho
+
+Em 04/12/2026, quatro sessões isoladas consecutivas A/B/B/A no Edge,
+GPU Intel HD Graphics 630/D3D11, Leve, 1280 × 800 (960 × 600 internos),
+com o mesmo corredor misto de 24 veículos agendados. A = `1335309`;
+B = `db3d0c9` exato. Mesmo script em ambas as cópias, com apenas o piso
+molhado selecionado: 40 s simulados de aquecimento e 75 s renderizados
+por rodada. A sessão não usou saves reais.
+
+| Ordem | FPS médio | p95 de quadro | 1% low | Quadros > 50 ms | Tarefas JS longas | p95 simulação | Geometrias início → fim |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| A1 | 18,2 | 93,9 ms | 5,5 | 752 | 643 | 7,5 ms | 565 → 627 |
+| B1 | 41,4 | 40,1 ms | 11,8 | 101 | 77 | 3,8 ms | 560 → 623 |
+| B2 | 30,9 | 54,6 ms | 7,1 | 279 | 213 | 5,0 ms | 560 → 621 |
+| A2 | 15,5 | 133,4 ms | 5,8 | 659 | 618 | 8,3 ms | 565 → 623 |
+
+Pico de 6 veículos simultâneos por rodada, 4/5/5/3 chegadas
+(incluindo 1 durante o aquecimento), zero contatos, saídas da via,
+recusas de rota e erros de página. A queda anterior com a correção
+não se repetiu: B ficou acima de A nos dois pares, mas são só duas
+amostras por versão e não houve registro de carga concorrente da
+máquina. A própria referência variou de 49,9 FPS na coleta anterior
+para 15,5–18,2 nesta. O progresso simulado também variou entre rodadas;
+não usar a contagem final de geometrias para quantificar ganho de
+memória nesta repetição. **Não concluir ganho sustentado nem liberar
+a main.** Validar com a JJ em condições equivalentes e uma sessão
+urbana renderizada prolongada antes do aceite.
+
 ## Como reproduzir
 
 - `npm run test:lane-corridor`: matriz curta; `npm run test:lane-endurance`:
