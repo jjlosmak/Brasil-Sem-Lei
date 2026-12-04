@@ -101,3 +101,33 @@ O treino inicia na entrada do trecho com os pontos da rota
 legada, não no ponto anterior distante. Não lê nem grava o
 save real e não ativa o piloto da campanha. É um modo de
 observação e de passageiro, não de dirigir o ônibus.
+
+## Experimentos separados · não integrados
+
+| Ensaio comparado | Resultado | Contorno fora do piso |
+|---|---|---|
+| Beira-Mar molhada, primeiro arco | Próximo ponto em 315,9 s; maior imobilidade 4,0 s | 23 amostras na saída |
+| Beira-Mar molhada, mesmas transições suavizadas | Próximo ponto em 290,3 s; maior imobilidade 4,0 s | 4 na chegada e 16 na saída |
+| Beira-Mar molhada, alargar só a abertura final do canteiro de 12 para 15 m | Mesmo fluxo e tempo | 4 na chegada e 15 na saída |
+| Mirante seco, aumentar só o raio do balão de 9,5 para 11 m | Próximo ponto em 142,4 s | Na parada, 80 → 0 de 80; na entrada/saída ainda 43/71 |
+
+As três variantes da Beira-Mar mantiveram o poste e a colisão,
+sem contatos amostrados. As duas últimas usam o arco de centro
+(140;318,5), raio 8,3 m, 14 divisões e marcação de curva com
+velocidade reduzida, além de transição mais gradual para o
+corredor. O alargamento do canteiro removeu só uma amostra fora;
+não justifica adotar essa mudança agora. Priorizar a folga da
+trajetória nas bordas laterais, sem estreitar o detector nem
+mexer no poste.
+
+No Mirante, o ganho na parada justifica trabalhar o alargamento
+localizado do balão. Ainda falta verificar chegada e descida
+com toda a carroceria, adesão em chuva e se abrigo/deck/desembarque
+continuam corretos com o novo raio. Uma única rodada seca não
+aprova mudança de mapa.
+
+Esses ensaios modificaram apenas as cópias instrumentadas. O treino
+publicado ainda reproduz a rota atual, inclusive seus bloqueios;
+nenhuma dessas variantes está ativa na campanha nem na main.
+Próximo: repetir em mais de uma semente, corrigir as transições
+da Beira-Mar, testar o Mirante molhado e o desembarque no deck.
