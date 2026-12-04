@@ -30,10 +30,45 @@ saída da pista, mudança de percurso ou gravação no save. O modo
 inativo coincidiu com a campanha padrão na mesma partida sintética.
 Pico de dois carros controlados, sem posse duplicada.
 
-Não é equivalente a dirigir pela campanha em tempo real. Antes de
-ampliar, repetir com teclado e medir FPS/tempo de quadro no hardware
-do diretor; manter o piloto opcional e não integrar na main. A
-Linha 230 e as outras cidades não foram migradas neste recorte.
+### Comparação renderizada e teclado na JJ · 04/12/2026
+
+Quatro sessões de campanha de 32 s, em ordem OFF/ON/ON/OFF na
+mesma build, perfis e saves de teste novos com a mesma semente.
+Porto Dourado seco, câmera do jogador entre as duas curvas, pico
+de 59 veículos no mapa; Edge 158.0.4370.45, RTX 5060/D3D11, Leve,
+viewport 1280 × 800 e render 960 × 600. O jogo desenhou e simulou
+quadros em tempo real após a preparação; não se acelerou a física.
+
+| Rodada | FPS médio | p95 | 1% low | Quadros >50 ms |
+|---|---:|---:|---:|---:|
+| OFF 1 | 51,00 | 26,7 ms | 10,79 | 2 |
+| ON 1 | 52,03 | 26,7 ms | 21,92 | 2 |
+| ON 2 | 52,16 | 26,7 ms | 22,30 | 2 |
+| OFF 2 | 54,77 | 26,7 ms | 21,72 | 2 |
+
+Os dois populares entraram juntos e concluíram nos dois ON, com
+zero quadros amostrados indicando contatos ou saída de pista
+nesses atores. O save de teste ficou idêntico. A média ON foi
+52,10 vs. 52,89 OFF, dentro da variação entre amostras; não há
+ganho nem perda consistente. Houve picos isolados em ambos os
+modos (pior quadro 1.040 ms em OFF e 307 ms em ON); a amostra
+não prova estabilidade prolongada nem explica esses picos.
+
+No ensaio separado com W/S, ao frear perto de 6,7 m na mesma
+aproximação, o jogador percorreu 9,05 m OFF e 9,00 m ON, parou
+sem toque nem saída, e no ON havia dois pilotos ativos. Um
+teste provocativo segurou W sem esterçar na aproximação curva
+até passar 10,25 m: o jogador saiu da faixa em ambos os modos,
+pela primeira vez aos 10,38 m no mesmo ponto (x ≈ 125,01,
+z ≈ −49,28), sem colisão. Com distância controlada, a saída
+não dependeu do piloto; não é um teste de fazer toda a curva
+com o volante. O jogador continuou no comando sem autopiloto.
+
+**Primeiro recorte habilitado apenas para avançar à preparação
+da Linha 230 em outra branch.** Sem publicação na main, sem
+migrar ônibus nem validar eixos inteiros ou condições de chuva.
+Na próxima etapa, medir a carroceria completa e as paradas
+no Mirante e Beira-Mar antes de qualquer troca de controlador.
 
 ## Sequência de testes e cortes
 
