@@ -223,7 +223,17 @@ canvas{display:block}
   </div>
   <p id="cityTrafficNotice" role="status">Preparando cenário…</p>
   <output id="cityTrafficMetrics" aria-live="off"></output>
+  <p><a style="color:#bfe4fd" href="?mode=laboratory&amp;cenario=linha230">Treino da Linha 230</a></p>
   <p>WASD ou setas para dirigir · Espaço freia. Seu save não é usado aqui.</p>
+</section>
+<section id="line230Panel" aria-label="Treino da Linha 230" hidden style="position:fixed;top:12px;left:12px;z-index:14;width:min(390px,calc(100% - 48px));padding:14px;background:#141f29ee;border:1px solid #52636f;border-radius:14px;color:#f5f7ff;font:14px/1.5 system-ui">
+  <header><strong>Treino da Linha 230</strong> <button type="button" id="line230Back">Voltar ao laboratório</button></header>
+  <p><label for="line230Place">Trecho</label> <select id="line230Place"><option value="hill">Mirante · Alto da Saudade</option><option value="av">Beira-Mar · Corredor e retorno</option></select></p>
+  <p><label><input type="checkbox" id="line230Wet"> Pista molhada</label> <button type="button" id="line230Reload">Preparar / reiniciar</button></p>
+  <p><button type="button" id="line230Play" disabled>Iniciar</button> <button type="button" id="line230Passenger" disabled>Embarcar no ponto</button></p>
+  <p id="line230Phase" role="status">Preparando a rota…</p>
+  <output id="line230Info"></output>
+  <p>Acompanhe o ônibus atual e embarque ou desça durante a parada. Este treino não usa o save da campanha.</p>
 </section>
 <div id="labPanel" hidden>
   <strong>Laboratório de testes</strong>
@@ -283,7 +293,7 @@ canvas{display:block}
 <script src="js/cover.js?v=1"></script>
 <script src="js/police.js?v=43"></script>
 <script src="js/missions.js?v=40"></script>
-<script src="js/laboratory.js?v=10"></script>
+<script src="js/laboratory.js?v=11"></script>
 <script src="js/shops.js?v=38"></script>
 <script src="js/stage.js?v=37"></script>
 <script src="js/interiors.js?v=37"></script>
@@ -338,11 +348,18 @@ canvas{display:block}
 <script src="js/laboratory-trials.js?v=1"></script>
 <script src="js/laboratory-telemetry.js?v=4"></script>
 <script src="js/vehicle-physics-v2.js?v=3"></script>
-<script src="js/main.js?v=46"></script>
+<script src="js/main.js?v=47"></script>
 <script src="js/lane-network.js?v=4"></script>
 <script src="js/lane-network-debug.js?v=1"></script>
 <script src="js/city-traffic-lab.js?v=16"></script>
 <script>
+if (line230TrainingMode) {
+  const script=document.createElement('script');
+  script.src='js/line230-training.js?v=1';
+  script.onload=()=>Line230Training.start(init);
+  script.onerror=()=>{$('line230Panel').hidden=false;$('line230Phase').textContent='Não foi possível carregar o treino.';};
+  document.body.append(script);
+}
 const marco9Mode=new URLSearchParams(location.search).get('marco9');
 if (!labMode && (marco9Mode==='mercado' || marco9Mode==='piloto')) {
   const script=document.createElement('script');

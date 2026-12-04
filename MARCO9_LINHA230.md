@@ -41,3 +41,63 @@ carroceria na calçada, colisão nova, ônibus parado de forma
 persistente, perda de controle do jogador ou regressão de
 desempenho. Comparar com a rota original e manter a main intacta
 até cumprir as condições de liberação do Marco 9.
+
+## Linha de base medida · 04/12/2026
+
+Quatro execuções dirigidas da campanha legada em Chromium, passo
+de 1/30 s, sem medir FPS, até o ponto seguinte ou 400 s. Um ônibus
+da linha percorreu cada rota original desde o ponto anterior,
+com tráfego da campanha (até 58 outros veículos), sem tocar num
+save real. A chuva manteve o parâmetro de piso molhado em 0,65.
+A sonda usa nove pontos em um retângulo conservador de
+12,42 × 2,90 m (extremos, meios e centro), e amostra a cada
+0,1 s no trecho especial. Isso não é uma captura do modelo em
+pixels nem uma afirmação de contato físico.
+
+| Trecho | Piso | Chegada | Parada | Ponto seguinte | Maior imobilidade em marcha |
+|---|---|---:|---:|---:|---:|
+| Mirante | Seco | 54,8 s | 8,0 s | 142,4 s | 0,03 s |
+| Mirante | Molhado | 152,0 s | 8,0 s | 256,5 s | 4,73 s |
+| Beira-Mar | Seco | 85,4 s | 8,0 s | 202,4 s | 2,97 s |
+| Beira-Mar | Molhado | 139,6 s | 8,0 s | não chegou em 400 s | 235,8 s |
+
+Nenhum contato com outro veículo foi observado nas amostras.
+No balão do Mirante, o canto dianteiro esquerdo ultrapassou o piso
+em todas as 80 amostras de parada nos dois pisos, enquanto o teste
+de estrada do jogo, que tem exceção por eixo para a Linha 230,
+marcou zero. Houve extrapolações também na entrada e saída.
+
+Na Beira-Mar molhada, o ônibus saiu normalmente do ponto, mas
+travou no retorno final. A sonda focada reproduziu o travamento
+sem outro veículo a 18 m. O eixo estava dentro do piso, perto
+de x 149,63 / z 323,96, porém a frente excedeu o limite leste.
+As sondas de movimento de 0,10 m na direção atual e na direção
+do próximo ponto foram bloqueadas e ambas encontraram a caixa
+estática [152,45;317,75]–[152,95;318,25], coerente com o poste
+do calçadão. O rumo do ônibus divergia 1,39 rad do alvo. O
+primeiro candidato deve ajustar a entrada, o arco e a retomada
+com folga para a carroceria, preservando poste, colisão, ponto,
+parada e sentido. Não afrouxar a colisão nem aceitar só o eixo.
+
+A suíte anterior da campanha permaneceu 10/10; por isso não
+detectava esse caso. Reproduzir com
+`node tests/player-feedback.cjs --marco9-linha230`; a opção
+`--marco9-linha230-foco` roda só o retorno molhado e registra
+os primeiros 12 s do travamento. O bloqueio da Beira-Mar e a
+margem do Mirante impedem ampliar o piloto para a Linha 230.
+
+## Treino no laboratório
+
+Abra **Laboratório de trânsito → Treino da Linha 230** ou
+`/?mode=laboratory&cenario=linha230`. Escolha Mirante ou
+Beira-Mar, seco ou molhado, e use **Preparar / reiniciar**.
+Há controles de iniciar, pausar, retomar, acompanhar o ônibus,
+embarcar e descer quando ele parar. O painel mostra fases da
+viagem, tempo de parada, contorno e contato. Se o ônibus ficar
+parado em marcha por 45 s, mostra o bloqueio: o treino não
+empurra nem apaga o ônibus para esconder a falha.
+
+O treino inicia na entrada do trecho com os pontos da rota
+legada, não no ponto anterior distante. Não lê nem grava o
+save real e não ativa o piloto da campanha. É um modo de
+observação e de passageiro, não de dirigir o ônibus.

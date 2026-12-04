@@ -3,6 +3,7 @@
 const labParams = new URLSearchParams(location.search);
 const labMode = labParams.get('mode') === 'laboratory';
 const cityTrafficLabMode = labMode && labParams.get('cenario') === 'transito';
+const line230TrainingMode = labMode && labParams.get('cenario') === 'linha230';
 
 if (labMode) {
   const drivingKeys = new Set([
@@ -11,7 +12,7 @@ if (labMode) {
   const handleDrivingKey = event => {
     // Register before the campaign's capture listeners.
     event.stopImmediatePropagation();
-    if (!started || !drivingKeys.has(event.code)) return;
+    if (!started || line230TrainingMode || !drivingKeys.has(event.code)) return;
     const down = event.type === 'keydown';
     const isControl = event.target instanceof HTMLElement
       && (event.target.matches('select, button, input')

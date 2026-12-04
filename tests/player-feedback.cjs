@@ -38,6 +38,16 @@ const root=path.resolve(__dirname,'..'),artifacts=path.join(__dirname,'artifacts
    finally{await browser.close();server.close();}
    return;
  }
+ if(process.argv.includes('--marco9-linha230-treino')){
+   try{await require('./marco9-linha230-treino.cjs')(page,url,artifacts);}
+   finally{await browser.close();server.close();}
+   return;
+ }
+ if(process.argv.includes('--marco9-linha230')){
+   try{await require('./marco9-linha230.cjs')(page,url,artifacts);}
+   finally{await browser.close();server.close();}
+   return;
+ }
  if(process.argv.includes('--marco9-duas')){
    try{await require('./marco9-duas-curvas.cjs')(page,url,artifacts);}
    finally{await browser.close();server.close();}

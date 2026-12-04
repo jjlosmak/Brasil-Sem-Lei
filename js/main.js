@@ -396,7 +396,8 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(0.05,(now-last)
   TEX.water.offset.x+=dt*0.004;TEX.water.offset.y+=dt*0.002;clouds.forEach(c=>{c.position.x+=dt*2.5;if(c.position.x>850)c.position.x=-750;});
   boat.position.z-=dt*3;if(boat.position.z<-340)boat.position.z=300;
   if(stage.active){updateStage(dt);renderer.render(stage.scene,stage.cam);}else renderizarMundo(renderCam);drawMinimap();}
-if(cityTrafficLabMode) addEventListener('DOMContentLoaded', () => CityTrafficLab.start(init), { once: true });
+if(typeof line230TrainingMode!=='undefined'&&line230TrainingMode){ /* inicia pelo módulo do treino */ }
+else if(cityTrafficLabMode) addEventListener('DOMContentLoaded', () => CityTrafficLab.start(init), { once: true });
 else if(labMode){initLaboratory();requestAnimationFrame(loopLaboratory);}
 else{init();requestAnimationFrame(loop);}
 function tick(n){for(let i=0;i<n;i++){const dt=1/60;T+=dt;step(dt);updateDialog(dt);if(uiMode==='cutscene')updateCutscene(dt);else updateCamera(dt);}placeSky();glowT=0;updateLampGlow(0.016);const renderCam=atualizarCameraTraçada();updateHUD(0.016);renderizarMundo(renderCam);}
