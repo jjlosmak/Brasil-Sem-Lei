@@ -115,3 +115,46 @@ real da rota antiga; não duplicar o piloto de Porto por nome de rua.
 Ainda faltam comparações com tráfego ambiente, missões e saves, além de
 medição renderizada na JJ. A main e o Marco 0 de Cidade Viva continuam
 aguardando o aceite técnico de trânsito.
+
+
+## Terceiro recorte · vincular trajetos já usados pelos NPCs
+
+Base: `946f681`. O piloto de Porto reconstruía seu próprio circuito
+para confirmar o retorno. Replicar essa estratégia por cidade ou
+por nome de rua exigiria exceções e poderia associar o NPC à faixa
+errada. A criação do circuito legado agora registra, à parte, quais
+arcos dirigidos correspondem a cada sequência de pontos. O vínculo
+consulta somente a próxima conversão e exige origem, destino,
+sentido e categoria da conexão no grafo ativo. A rota original, seus
+pontos, poses, controlador e formato dos saves não mudam.
+
+`node tests/player-feedback.cjs --marco9-vinculo`, sementes 20261203
+e 20261207: carregou a campanha e inspecionou os circuitos de NPC
+existentes no mapa. Em cada semente, 10/13 trechos de Porto Dourado,
+5/7 de Vila Aurora e 2/6 de São Bento do Sertão têm associação
+topológica admissível. Isso inclui Rua das Oficinas → Via Principal,
+Rua Principal → Rua da Escadaria e Rua da Matriz → Estrada da
+Fazenda. Em São Bento a última ligação pertence à rota de uma
+picape; não aplicar nela o envelope do compacto.
+
+Outros trechos permaneceram fora da seleção. Os casos negativos
+recusaram rota copiada sem origem confirmada, carro já na curva,
+parada à frente, conexão ausente, categoria proibida e grafo de
+outra cidade. Uma rua nova de mão única passou sem cadastro no
+piloto e sua direção inversa foi recusada. A inspeção não alterou
+a referência/índice das rotas, posição, rumo ou save sintético.
+
+**Não é ativação.** O vínculo é um pré-requisito topológico.
+Para autorizar a tomada de controle, ainda é preciso conferir
+encaixe físico na entrada e na devolução, pelo perfil e piso.
+Por exemplo, o afastamento lateral do circuito antigo de Vila e
+São Bento é 1,45 m em vias locais, e pode diferir daquele da faixa
+do novo grafo. Se a transição não couber na mesma faixa, manter a
+rota legada; não alargar tolerâncias cegamente. Em seguida testar
+condução de campanha, chuva, veículos concorrentes, saves, missão,
+retirada da opção e desempenho nativo. Sem alteração da main.
+
+Regressão dirigida: `--marco9-chuva --marco9-bloqueio` voltou a
+passar em Porto, com saída ocupada pelo jogador, espera e retomada
+sem contato, invasão ou alteração do save. Passaram também os
+testes unitários de expansão e de decisão de desvio.

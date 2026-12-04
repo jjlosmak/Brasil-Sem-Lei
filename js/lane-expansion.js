@@ -3,13 +3,14 @@
 // Marco 7: rede proveniente da malha viária, sem itinerários por nome de rua.
 const LaneExpansion = (() => {
   function build(map, source, world, { backboneOffset = 1.9 } = {}) {
-    const seen = new Set();
+    const seen = new Set(), sourceIds = new Map();
     const roads = (source ?? []).filter(r => r.map === map).map((road, index) => {
       const policy = road.lanePolicy ?? {};
       const base = road.id ?? [road.name ?? '',road.from ?? '',road.to ?? ''].join(':');
       let id = JSON.stringify([map,base]);
       if (seen.has(id)) id = JSON.stringify([map,base,index]);
       seen.add(id);
+      sourceIds.set(road,id);
       const oneway = road.oneway === true, width = Number(road.width);
       const laneWidth = oneway ? width : road.backbone ? Math.min(3.6,width/2) : width/2;
       const offset = oneway ? 0 : road.backbone ? Math.min(backboneOffset,(width-laneWidth)/2) : width/4;
@@ -26,7 +27,29 @@ const LaneExpansion = (() => {
       };
     });
     const network = LaneNetwork.build(roads,world);
-    return { ...network, map, excludedLanes: network.issues.filter(i => !i.id.includes(' → ')).length };
+    return { ...network, map, sourceIds, excludedLanes: network.issues.filter(i => !i.id.includes(' → ')).length };
+  }
+
+  // Vincula somente a próxima conversão da rota original. O resultado
+  // identifica arcos legais, mas não é autorização para mover o carro:
+  // a admissão física e a retomada ainda precisam validar a carroceria.
+  function binding(network, vehicle, type = 'car') {
+    const route=vehicle?.route, index=vehicle?.ri;
+    if(!network?.sourceIds || !Array.isArray(route) || !Number.isInteger(index) ||
+       typeof RUAS_LOOP_STEPS==='undefined')return null;
+    const step=RUAS_LOOP_STEPS.get(route)?.find(s=>index>s.start && index<s.turn);
+    if(!step || route[index]?.turn)return null;
+    const next=step.end;
+    // Este adaptador não pula serviço, ponto final ou fechamento do loop.
+    if(next+2>=route.length || route.slice(index,next+3).some(p=>p.stop))return null;
+    if(route.slice(next,next+3).some(p=>p.turn))return null;
+    const inId=network.sourceIds.get(step.inArc.road),outId=network.sourceIds.get(step.outArc.road);
+    if(!inId || !outId)return null;
+    const entry=network.lanes.find(l=>l.roadId===inId && l.direction===step.inArc.dir && l.allowed.includes(type));
+    const exit=network.lanes.find(l=>l.roadId===outId && l.direction===step.outArc.dir && l.allowed.includes(type));
+    if(!entry || !exit)return null;
+    const edge=network.connections.find(c=>c.from===entry.id && c.to===exit.id && c.allowed.includes(type));
+    return edge ? {route,index,step,entry,exit,edge} : null;
   }
 
   function routes(network) {
@@ -88,5 +111,5 @@ const LaneExpansion = (() => {
     },{backboneOffset:LANE});
   }
 
-  return { build, routes, live, demonstrations };
+  return { build, routes, live, demonstrations, binding };
 })();

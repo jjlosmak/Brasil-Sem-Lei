@@ -508,6 +508,9 @@ routePoints=function(from,to){
   return route?[from,...route,to]:routeBeforeRuas(from,to);
 };
 
+// Proveniência efêmera: preserva o array, as poses e o esquema de save.
+// Expira junto com a rota e distingue arcos iguais em locais diferentes.
+const RUAS_LOOP_STEPS=new WeakMap();
 function ruaTrafficLoop(arcs){
   const legs=arcs.map(({road,dir})=>{
     const last=road.points.length-1;
@@ -518,7 +521,9 @@ function ruaTrafficLoop(arcs){
       trimmed:ruaSlice(road,dir>0?trim:last-trim,dir>0?last-trim:trim,lane)
     };
   });
-  return legs.flatMap((leg,i)=>{
+  const steps=[];
+  let offset=0;
+  const route=legs.flatMap((leg,i)=>{
     const next=legs[(i+1)%legs.length];
     const a=leg.trimmed.at(-1),b=leg.full.at(-1),c=next.full[0],d=next.trimmed[0];
     // Une as duas faixas na direção de cada via, sem dirigir até o eixo e voltar.
@@ -531,8 +536,13 @@ function ruaTrafficLoop(arcs){
         turn:true
       });
     }
-    return leg.trimmed.slice(1).concat(turn);
+    const run=leg.trimmed.slice(1);
+    steps.push({inArc:arcs[i],outArc:arcs[(i+1)%arcs.length],start:offset,turn:offset+run.length,end:offset+run.length+turn.length});
+    offset+=run.length+turn.length;
+    return run.concat(turn);
   });
+  RUAS_LOOP_STEPS.set(route,steps);
+  return route;
 }
 
 function ruasTraffic(){
