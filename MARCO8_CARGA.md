@@ -268,6 +268,35 @@ Próximo aceite: repetir a série de 360 s no Simulador de Cidade
 em hardware nativo com o novo código e compará-la ao candidato
 anterior. Não avançar o Marco 9 nem mexer na main antes disso.
 
+## Aceite técnico do laboratório · 04/12/2026
+
+O candidato `23a5976` repetiu os 360 s renderizados
+na JJ, nas mesmas condições do comparativo urbano. Foram 62 viagens
+na janela mais duas no aquecimento, nove NPCs simultâneos, seis
+cruzamentos com novas passagens na metade final, zero contatos,
+saídas, recusas, travamentos ativos ou erros. Foram 74,93 FPS
+(p95 13,4 ms, 1% low 68,79 FPS, zero quadros >50 ms).
+O FPS ficou na mesma faixa; não se reivindica aceleração gráfica.
+
+| Versão | Geometrias início → fim | Texturas início → fim |
+|---|---:|---:|
+| Antes das correções | 459 → 724 | 138 → 515 |
+| Só ônibus | 459 → 674 | 138 → 505 |
+| Frota mista | 437 → 446 | 138 → 257 |
+
+Nas 12 janelas da frota mista, as geometrias oscilaram entre
+437 e 451, sem acumular. As texturas subiram durante a sessão,
+mas a série final foi 246 → 261 → 258 → 257 e não manteve a tendência
+de crescimento observada antes. Não é uma prova de estabilidade
+indefinida: são contagens, um cenário e seis minutos. O heap JS
+após GC foi de 34,54 a 35,78 MiB; programas 29 → 29.
+
+**Marco 8 fechado tecnicamente para avançar ao primeiro recorte
+experimental do Marco 9.** A main não foi alterada. Não se aprovou
+a condução padrão da campanha, outras cidades, outros presets
+ou sessões indefinidas. Próximo: Oficinas e Mercado no mesmo jogo
+em uma branch opt-in, preservando o controlador legado e os saves.
+
 ## Como reproduzir
 
 - `npm run test:lane-corridor`: matriz curta; `npm run test:lane-endurance`:
@@ -299,4 +328,4 @@ O Simulador cobre seis junções, não tráfego denso em todo o mapa. Nenhum des
 ensaios verifica chuva renderizada na campanha, Linha 230 ou as três cidades.
 O passo fixo não substitui o jogo renderizado no hardware do jogador. Estes dados não sustentam habilitar o piloto por padrão,
 declarar o Marco 8 encerrado ou iniciar a auditoria estrutural. Próximo:
-resolver a retenção remanescente e repetir a sessão urbana renderizada em hardware alvo; só então decidir sobre o primeiro recorte seguinte de campanha.
+o aceite técnico e as limitações do primeiro recorte autorizado estão na seção de 04/12 acima.
