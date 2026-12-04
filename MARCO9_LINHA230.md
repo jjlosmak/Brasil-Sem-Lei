@@ -164,3 +164,108 @@ do deck e não resolve os acessos. Manter experimental: o
 próximo corte deve alinhar o desembarque e criar uma ligação
 de pedestres fora da trajetória do ônibus, sem teletransporte,
 antes de considerar a geometria aprovada.
+
+## Mirante: teste da ligação de pedestres ao deck
+
+Objetivo: desembarcar na calçada e chegar ao deck a pé, mantendo
+as nove amostras da carroceria no asfalto. Nos ensaios locais, o
+acesso pavimentado acompanha a borda sul do balão de raio 11 m,
+fora do asfalto, do meio-fio à plataforma. Não há teletransporte,
+remoção de obstáculo ou mudança no detector do trânsito.
+
+Na chuva, deslocar só o alvo da parada para 8 m ao sul do centro
+levou o passageiro a um ponto fora do asfalto. Mas a dianteira
+ficou fora do piso em todas as 74 amostras de parada. Uma entrada
+mais ao sul com raio de aproximação de 8,1 m também foi rejeitada
+(76 de 76). A sobreposição da carroceria inviabiliza ambas, mesmo
+com a Linha 230 chegando ao Grupo Ferraz.
+
+O acesso com piso nivelado foi testado na posição real da porta:
+com alvo a 7,65 m ao sul, a animação chegou à faixa de pedestres e o
+controle normal levou o personagem 2,71 m até o deck, sem passo no
+asfalto, degrau ou obstáculo amostrado. Com parada só após baixar a
+velocidade abaixo de 0,4 m/s e alvo a 7,1 m ao sul, o jogador saiu
+com o ônibus efetivamente parado, percorreu 3,02 m fora do asfalto
+e o ônibus chegou ao próximo ponto em 142,83 s. Ainda houve
+80 de 80 amostras de parada fora, só na frente esquerda nesse
+ensaio. Esperar o ônibus parar resolve o movimento residual no
+momento do desembarque, mas não corrige, sozinho, a geometria.
+
+A melhor configuração circular desta rodada pôs o alvo a 7,0 m
+para o sul e esperou a redução de velocidade antes de abrir a
+porta. O raio segue em 11 m. Resultado das duas viagens que chegaram ao Mirante:
+
+| Condição | Contorno fora: aproximação / parada / saída | Próximo ponto |
+|---|---|---:|
+| Chuva, semente 20261204 | 41/501 · 0/80 · 64/532 | 142,83 s |
+| Seco, semente 20261204 | 48/505 · 0/80 · 72/556 | 222,37 s |
+
+Nessas duas viagens, nenhuma das amostras de carroceria invadiu
+especificamente a faixa de pedestres e não houve contato amostrado.
+O desembarque terminou na faixa e o percurso de 3,02 m até o
+deck levou 0,73 s, sem pisar no asfalto nem encontrar desnível ou
+obstáculo nas amostras. O embarque a partir da faixa, sem entrar no
+asfalto, foi exercitado no seco. Os saves de teste não mudaram.
+
+Isso **não aprova a calçada**: a coordenada de pouso está apenas
+3–4 cm além da borda circular; o jogador usa raio de 35 cm para
+colisões. O centro fora da pista não prova que a área do jogador
+inteira esteja livre. O contorno do ônibus também ainda escapa
+nas transições da ladeira. Alinhar o último trecho no sentido
+leste produziu posição final melhor, mas em outra amostra chegou
+a ter três momentos de invasão da faixa de desembarque na
+aproximação. Ovalizar o balão não eliminou essa invasão.
+
+**Recorte do meio-fio (somente QA).** Para ganhar espaço sem
+alterar o ponto nem alongar a animação, recuamos a borda do
+asfalto em até 45 cm, somente junto à porta, com transição
+suave no setor angular de 1,06 a 1,28 rad do balão. O teste
+integra piso, contorno de via e desenho do minimapa, e checa
+32 posições no círculo de 35 cm ao redor do jogador. Na
+primeira chuva, o embarque partiu da faixa, o contorno do
+jogador desembarcado ficou fora do asfalto em todas as 32
+amostras, a carroceria ficou dentro do piso nas 80 amostras
+da parada e nenhuma invadiu a faixa nas fases observadas.
+O próximo ponto foi alcançado em 142,83 s. Continuam 41/501
+saídas de contorno na aproximação e 64/533 na descida, sem
+contato amostrado. Não é validação de toda a ladeira nem de
+FPS ou aparência no computador do usuário.
+
+No seco, a réplica também embarcou da faixa, desembarcou sem
+nenhuma das 32 sondas do jogador na pista e completou a ida
+ao deck. O contorno da carroceria ficou dentro em 80/80 na
+parada; houve 48/505 fora na chegada e 72/556 na descida, sem
+invadir a faixa específica e sem contato amostrado. O ônibus
+chegou ao Grupo Ferraz em 222,37 s. As durações de viagens
+com tráfego diferente não servem para medir ganho de tempo.
+
+Em outra inicialização molhada (`DOCK_SEED=20261206`), o ônibus
+nem entrou na ladeira em 400 s. Repetindo com registro a cada
+10 s, ele ficou em `x=-82,1466; z=-150,9997`, antes do limite
+z=−151 da reserva de entrada. O destino era o próximo ponto da
+via, não o deck. Mais tarde havia um compacto parado na saída
+perto de `x=-88,46; z=-156,91`. No controle com a mesma semente
+mas outra população inicial, o ônibus chegou em 55,1 s. Não se
+pode atribuir a diferença à mudança do meio-fio: a população
+já era diferente no primeiro quadro. Próximo recorte: reproduzir
+com o mesmo carro e ônibus na mesma condição inicial, verificar
+quem ocupa e quem libera a entrada e, se necessário, reservar
+espaço para a saída antes que o próximo veículo pare na boca.
+Não liberar a entrada por tempo nem ignorar o carro na descida.
+
+Para reproduzir na cópia de QA, use `tests/player-feedback-mirante-doca-qa.cjs`
+com `--marco9-linha230 --balao-desembarque`. A variante do ponto
+altera apenas o alvo no balão para `x=-68,8; z=centro+7,0`, preserva o
+arco de aproximação de 7 m e exige velocidade inferior a 0,4 m/s
+para declarar a parada no Mirante. O acesso de pedestres é uma faixa
+curva de piso nivelado, de `x=centro+2` a `centro+8`, com lado
+interno a 3,5 cm da borda circular, seguindo até o deck. A faixa é
+classificada separadamente, não se torna via para veículos. O
+fixture carrega essas variantes só durante o teste; os scripts
+–qa não fazem parte da branch.
+
+O recorte do meio-fio usa também `DOCK_NOTCH=1`, `DOCK_BOARD_APRON=1`
+e `DOCK_DELAY=.7`; para o seco, acrescente `DOCK_DRY=1`.
+Amostras de ocupação da saída ficam sob `DOCK_CITY_TRACE=1`.
+Nenhuma das variantes de mapa foi publicada nesta branch ou na
+main; apenas este resultado foi registrado.
