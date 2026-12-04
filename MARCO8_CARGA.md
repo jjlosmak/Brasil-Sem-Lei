@@ -192,6 +192,53 @@ memória nesta repetição. **Não concluir ganho sustentado nem liberar
 a main.** Validar com a JJ em condições equivalentes e uma sessão
 urbana renderizada prolongada antes do aceite.
 
+## JJ · corredor e cidade renderizada
+
+Edge 158.0.4370.45, RTX 5060/D3D11, preset Leve, viewport 1280 × 800,
+render 960 × 600. Referência `1335309`, correção `db3d0c9`, saves e
+perfis de navegador isolados. No corredor de 24 veículos agendados,
+quatro rodadas alternadas no molhado (40 s simulados de aquecimento
+e 120 s renderizados), mais A/B seco (40 + 75 s). Todas ficaram em
+74,99 FPS, p95 13,4 ms, sem quadros >50 ms, e pico de 6 NPCs. No
+molhado, 7 chegadas por rodada e p95 de simulação 0,7 ms em ambas;
+no seco, 5 chegadas e 0,6 → 0,7 ms. Zero contatos, saídas, recusas
+ou erros. No fim do corredor, a correção tinha 10 geometrias a menos
+nos dois pisos. O patamar de quadros nesta configuração não mede
+folga de GPU nem implica melhora de FPS.
+
+Cada versão rodou também **360 s renderizados sem reiniciar** no
+Simulador de Cidade, após cerca de 42 s simulados de aquecimento.
+Em ambas, 62 viagens terminaram durante a janela (64 com as duas
+do aquecimento), em 3 zonas; pico de 9 NPCs, 10 veículos no mundo
+contando o jogador. As seis junções avançaram na segunda metade.
+Todos os 12 checkpoints por versão tiveram zero contatos, saídas,
+recusas ou travamentos ativos. Sem erros de página.
+
+| Cidade renderizada | FPS médio | p95 de quadro | 1% low | Máximo | Geometrias | Texturas | Heap JS após GC |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Referência | 74,99 | 13,4 ms | 74,05 | 13,8 ms | 459 → 724 | 138 → 515 | 34,55 → 36,35 MiB |
+| Correção | 74,98 | 13,4 ms | 72,57 | 26,9 ms | 459 → 674 | 138 → 505 | 34,54 → 36,28 MiB |
+
+O FPS ficou estável nesse hardware, mas o acúmulo gráfico não
+estabilizou com a mesma frota. Na versão corrigida, aos 180 s havia
+569 geometrias e 329 texturas; aos 360 s, 674 e 505. São contagens
+do Three.js, não bytes de VRAM. Uma sonda isolada no candidato criou,
+renderizou e retirou 7 veículos por tipo, preservando apenas o
+veículo do jogador entre ciclos. Entre a 1ª e a 7ª retirada de cada
+tipo, as geometrias subiram em 66 (popular), 36 (caminhão) e 18
+(moto); com piloto da moto visível, as texturas subiram em 31.
+No ônibus, geometrias e texturas ficaram estáveis. Esses números
+atribuem parte da retenção ao ciclo dos modelos, não toda a retenção
+a uma única classe. O caso estacionado e o caso em rota foram
+medidos separadamente; não são contagens de FPS.
+
+**Aceite do Marco 8 continua aberto por retenção gráfica, não por
+regressão de FPS reproduzida na JJ.** Próximo corte: liberar só os
+recursos privados comprovados dos demais modelos, manter a ordem
+de criação e os recursos compartilhados, repetir a sonda mista e a
+suíte de campanha, e verificar se a série urbana estabiliza. Os
+pilotos da campanha não foram ampliados e a main não foi alterada.
+
 ## Como reproduzir
 
 - `npm run test:lane-corridor`: matriz curta; `npm run test:lane-endurance`:
@@ -223,4 +270,4 @@ O Simulador cobre seis junções, não tráfego denso em todo o mapa. Nenhum des
 ensaios verifica chuva renderizada na campanha, Linha 230 ou as três cidades.
 O passo fixo não substitui o jogo renderizado no hardware do jogador. Estes dados não sustentam habilitar o piloto por padrão,
 declarar o Marco 8 encerrado ou iniciar a auditoria estrutural. Próximo:
-validação renderizada prolongada em hardware alvo com tráfego urbano simultâneo; só então decidir sobre o primeiro recorte seguinte de campanha.
+resolver a retenção remanescente e repetir a sessão urbana renderizada em hardware alvo; só então decidir sobre o primeiro recorte seguinte de campanha.
