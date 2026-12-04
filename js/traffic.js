@@ -301,6 +301,7 @@ function aiCiv(v,dt){
   driveTraffic(v,ts,diff,dt);
 }
 function aiRoute(v,dt){
+  if(v.cityJoin&&typeof b230CityJoinStop==='function'&&b230CityJoinStop(v)){driveTraffic(v,0,0,dt);return;}
   const r=v.route;
   if(!r?.length){driveTraffic(v,0,0,dt);return;}
   const i=v.ri%r.length,t=r[i],dx=t.x-v.pos.x,dz=t.z-v.pos.z,d=Math.hypot(dx,dz);

@@ -86,15 +86,88 @@ function b230Start(v){const from=BUS.stops[v.bus.si],next=BUS.stops[v.bus.next],
   }
   else{const fx=-Math.sin(v.heading),fz=-Math.cos(v.heading);A=nearestNode(v.pos.x+fx*12,v.pos.z+fz*12);prev=nearestNode(v.pos.x-fx*20,v.pos.z-fz*20);if(prev===A||!NODES[A].n.includes(prev))prev=-1;else pts.push(segPt(prev,A,LANE,true));}
   return{pts,A,prev};}
+// Adaptador da malha dirigida de Porto. O preflight é compartilhável:
+// outra cidade pode fornecer seus próprios arcos sem mudar a geometria.
+function b230CityJoinPlan(v,join){
+  const {node,goal,goalNext,branch}=join,center=NODES[node];
+  const actor={x:v.pos.x,z:v.pos.z,h:v.heading,a:vLen(v)/2,b:vHalfW(v)};
+  const near=(x,z)=>Math.hypot(x-center.x,z-center.z)<49,centerY=groundY(center.x,center.z);
+  const obstacles=[];
+  for(const o of vehicles){
+    if(o===v||Math.abs(o.pos.y-centerY)>=2.4||!near(o.pos.x,o.pos.z))continue;
+    const x=o.pos.x,z=o.pos.z,h=o.heading,ox=-Math.sin(h),oz=-Math.cos(h);
+    const distance=Math.hypot(actor.x-x,actor.z-z);
+    const closing=o.driver&&distance<33&&ox*-Math.sin(v.heading)+oz*-Math.cos(v.heading)<-.45
+      &&(actor.x-x)*ox+(actor.z-z)*oz>4;
+    const shape={x,z,h,a:vLen(o)/2,b:vHalfW(o),closing,
+      stationary:(['parked','wreck'].includes(o.mode)||o===player.car&&o.mode==='player')&&Math.abs(o.speed)<.25};
+    obstacles.push(shape);
+    // Um carro em sentido oposto pode bloquear antes de estacionar por
+    // recuperação. A projeção é limitada e não substitui a colisão real.
+    if(closing&&o.speed>.25){
+      const travel=Math.min(9,o.speed*2.4);
+      for(let d=1.5;d<=travel;d+=1.5)obstacles.push({...shape,x:x+ox*d,z:z+oz*d});
+    }
+  }
+  if(!obstacles.some(o=>o.stationary||o.closing))return {action:'keep'};
+  for(const c of colliders){
+    const x=(c.minX+c.maxX)/2,z=(c.minZ+c.maxZ)/2;
+    if(near(x,z))obstacles.push({x,z,h:0,a:(c.maxZ-c.minZ)/2,b:(c.maxX-c.minX)/2});
+  }
+  for(const p of peds)if(!p.inside&&!p.inCar&&p.down<=0&&near(p.pos.x,p.pos.z))
+    obstacles.push({x:p.pos.x,z:p.pos.z,h:0,a:.43,b:.43});
+  if(!player.car&&!indoor&&near(player.pos.x,player.pos.z))
+    obstacles.push({x:player.pos.x,z:player.pos.z,h:0,a:.45,b:.45});
+  const prefix=v.route.slice(v.ri,branch),planned=v.route.slice(v.ri);
+  const options=[];
+  for(const next of center.n){
+    if(next===join.originalNext)continue;
+    const dest=NODES[next],dx=dest.x-center.x,dz=dest.z-center.z;
+    const alignment=(-Math.sin(v.heading)*dx-Math.cos(v.heading)*dz)/Math.hypot(dx,dz);
+    if(alignment<-.12)continue;
+    const tail=busPath(node,next,goal,goalNext);
+    const legal=tail[0]===next&&tail.at(-1)===goal&&!tail.includes(node)
+      &&tail.slice(1).every((x,i)=>NODES[tail[i]].n.includes(x)&&x!==tail[i-1])
+      &&NODES[goal].n.includes(goalNext)&&tail.at(-2)!==goalNext;
+    if(!legal)continue;
+    const alternative=[];
+    busGridWaypoints(alternative,[node,...tail],-1,goalNext);
+    alternative.push(...join.terminus);
+    options.push({id:next,legal,alignment,points:prefix.concat(alternative),alternative});
+  }
+  options.sort((a,b)=>b.alignment-a.alignment||a.alternative.length-b.alternative.length||a.id-b.id);
+  const plan=RouteClearance.choose(actor,planned,options,{road:trafficRoad,obstacles});
+  return {...plan,route:options.find(o=>o.id===plan.id)?.alternative};
+}
+function b230CityJoinStop(v){
+  const join=v.cityJoin;
+  if(!join||v.ri<join.branch-10||v.ri>join.branch||v.panic>0)return false;
+  // Passageiro da Linha 230 não é o motorista manual.
+  if(v===player.car&&(BUS.rider!==v||!v.autopilot))return false;
+  const center=NODES[join.node];
+  if(Math.hypot(v.pos.x-center.x,v.pos.z-center.z)>24)return false;
+  if((join.checked??-Infinity)+.5>T)return join.waiting===true;
+  join.checked=T;
+  const plan=b230CityJoinPlan(v,join);
+  join.waiting=plan.action==='wait';
+  if(plan.action==='detour'){
+    v.route=v.route.slice(0,join.branch).concat(plan.route);
+    v.cityRejoinChoice={node:join.node,target:plan.id,time:T};v.cityJoin=null;
+  }
+  return join.waiting||plan.action==='detour';
+}
 {const br0=busRouteTo;busRouteTo=function(v,st){const from=BUS.stops[v.bus.si];
     if(!B230.stops.length||(!st.special&&!(from&&from.special)&&!ladIn(v.pos.x,v.pos.z)&&!(avIn(v.pos.x,v.pos.z)&&v.pos.z>151)))return br0.apply(this,arguments);
-    const s=b230Start(v),pts=s.pts;
+    const s=b230Start(v),pts=s.pts;v.cityJoin=null;
     if(st.special&&!pts.at(-1)?.stop){
       busGridWaypoints(pts,busPath(s.prev,s.A,st.entryNode,-99),s.prev);
       pts.push(...st.before,{x:st.x,z:st.z,stop:true});}
     else if(!st.special){
-      busGridWaypoints(pts,busPath(s.prev,s.A,st.Na,st.Nb),s.prev,st.Nb);
-      pts.push({x:st.c.x-st.dir.x*11+st.o.x*LANE,z:st.c.z-st.dir.z*11+st.o.z*LANE});pts.push({x:st.x,z:st.z,stop:true});}
+      const nodes=busPath(s.prev,s.A,st.Na,st.Nb),branch=pts.length;
+      const terminus=[{x:st.c.x-st.dir.x*11+st.o.x*LANE,z:st.c.z-st.dir.z*11+st.o.z*LANE},{x:st.x,z:st.z,stop:true}];
+      busGridWaypoints(pts,nodes,s.prev,st.Nb);pts.push(...terminus);
+      if(from?.special&&branch>0&&nodes.length>1)
+        v.cityJoin={node:s.A,goal:st.Na,goalNext:st.Nb,originalNext:nodes[1],branch,terminus};}
     v.route=pts;v.ri=0;v.mode='route';if(v.bus.state!=='drive')v.bus.dt=0;v.bus.state='drive';v.bus.lastRi=0;};}
 {const bp0=buildPortoBrasil;buildPortoBrasil=function(){const r=bp0.apply(this,arguments);b230Build();return r;};}
 // desembarque na altura certa: a animação da porta começava em 0,75 m fixo (no mirante o ônibus está a ~25 m)

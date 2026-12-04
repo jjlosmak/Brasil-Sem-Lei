@@ -10,7 +10,8 @@ module.exports=async function auditLine230(first,url,artifacts){
   const focus=process.argv.includes('--marco9-linha230-foco');
   const beira=process.argv.includes('--marco9-beira-aceite');
   const mirante=process.argv.includes('--marco9-mirante-aceite');
-  assert(!(beira&&mirante),'Escolha um recorte por execução');
+  const detour=process.argv.includes('--marco9-desvio-real');
+  assert(!(beira&&mirante)&&(!detour||mirante),'Escolha um recorte por execução');
   const seedValue=Number(process.env.BSL_QA_SEED??20261204);
   const climate=process.env.BSL_QA_CLIMATE;
   const extraTraffic=Number(process.env.BSL_QA_TRAFFIC??0);
@@ -32,7 +33,7 @@ module.exports=async function auditLine230(first,url,artifacts){
     },seedValue);
     await page.goto(url,{waitUntil:'networkidle',timeout:80000});
     await page.waitForFunction(()=>document.querySelector('#loading').style.display==='none',null,{timeout:60000,polling:100});
-    const row=await page.evaluate(({kind,rainy,focus,beira,mirante,maxSeconds,extraTraffic})=>{
+    const row=await page.evaluate(({kind,rainy,focus,beira,mirante,maxSeconds,extraTraffic,detour})=>{
       const saveKey='santaesperanca_save_v1',save=localStorage.getItem(saveKey);
       started=true;paused=false;story=42;ST.intro=true;uiMode=null;mission=null;wanted=0;indoor=null;
       document.querySelector('#title').style.display='none';
@@ -140,6 +141,10 @@ module.exports=async function auditLine230(first,url,artifacts){
           if(v.bus.state==='drive'&&Math.abs(v.speed)<.15){still+=dt;longestStill=Math.max(still,longestStill);}else still=0;
         }else{
           still=0;
+          if(detour&&departing&&v.cityRejoinChoice){
+            const n=NODES[v.cityRejoinChoice.node];
+            if(Math.hypot(x-n.x,z-n.z)<22)sample('cityExit',time);
+          }
           if(beira&&departing&&!leftAvenue&&z<=154)leftAvenue={time,x,z};
         }
         if(still>=12&&!stall&&kind==='av'){
@@ -196,9 +201,9 @@ module.exports=async function auditLine230(first,url,artifacts){
         clearanceHere:avRoad(140,331)&&!avRoad(140,332),
         lampRetained:colliders.some(c=>Math.abs(c.minX-152.45)<.01&&Math.abs(c.minZ-317.75)<.01),
       };
-      return {kind,rainy,wetMin,wetMax,layout,passenger,addedTraffic:added,vehicleLength:half*2,vehicleWidth:side*2,seenNpcs,arriving,departing,next,
+      return {kind,rainy,wetMin,wetMax,layout,passenger,rejoin:v.cityRejoinChoice??null,addedTraffic:added,vehicleLength:half*2,vehicleWidth:side*2,seenNpcs,arriving,departing,next,
         stillSeconds:longestStill,stall,leftAvenue,lastPose:next?null:{x:v.pos.x,z:v.pos.z,routeIndex:v.ri,speed:v.speed},stages,saveSame:localStorage.getItem(saveKey)===save,simulatedSeconds:ticks*dt};
-    },{kind,rainy,focus,beira,mirante,maxSeconds,extraTraffic});
+    },{kind,rainy,focus,beira,mirante,maxSeconds,extraTraffic,detour});
     runs.push(row);console.log(JSON.stringify(row));
     await fs.writeFile(path.join(artifacts,(beira||mirante)?'marco9-linha230-'+(beira?'beira':'mirante')+'-'+seedValue+(climate?'-'+climate:'')+(extraTraffic?'-carga'+extraTraffic:'')+'.json':focus?'marco9-linha230-foco.json':'marco9-linha230.json'),JSON.stringify({runs,errors},null,2)+'\n');
   }
@@ -207,6 +212,7 @@ module.exports=async function auditLine230(first,url,artifacts){
     assert(r.stages.approach?.n>5&&r.stages.departure?.n>5,JSON.stringify(r));
     assert(r.rainy?r.wetMin>.5:r.wetMax<.02,JSON.stringify(r));
     assert(r.saveSame&&r.addedTraffic===extraTraffic,JSON.stringify(r));
+    if(detour)assert(r.rejoin&&r.stages.cityExit?.n>5,'O desvio precisa acontecer e ser medido');
     if(mirante){
       const phases=Object.values(r.stages),p=r.passenger;
       assert(r.arriving&&r.departing&&r.next&&r.stillSeconds<45,JSON.stringify(r));

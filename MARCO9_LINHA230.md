@@ -569,3 +569,80 @@ traçado. Não remover, mover ou ignorar o veículo. Testar uma
 saída inicial em frente quando a curva a leste estiver ocupada,
 ou outra ligação geométrica validada com a carroceria inteira,
 sem mudar itinerários indiscriminadamente ou forçar ultrapassagem.
+
+## Reentrada na cidade: desvio com verificação de carroceria
+
+O bloqueio da picape foi reproduzido preservando o veículo. O
+controle conservou a rota quando a passagem estava livre; com
+apenas a picape na rota original, escolheu outro arco dirigido
+na malha e atingiu o mesmo ponto seguinte. Sem uma alternativa
+compatível, aguardou antes de fechar a passagem. Nenhum ator
+foi movido para liberar a manobra. Uma primeira revisão só via
+obstáculos estacionados: na campanha, a picape vinha em sentido
+oposto, parava e só depois adquiria o estado de estacionada. A
+passagem precisava ser decidida antes de o ônibus se comprometer
+com a curva, não quando já estava encostado.
+
+A revisão usa um verificador independente do nome da rua ou da
+cidade. O adaptador fornece arcos dirigidos já permitidos, opções
+de reconexão ao itinerário e o piso do mapa. O verificador varre
+a carroceria (perímetro e interior), verifica sobreposição de
+envelopes com veículos e colisores e rejeita giro inicial que
+não caiba. A previsão de aproximação oposta é limitada a 9 m;
+não substitui a checagem real, a prioridade, o semáforo ou a
+reserva. Uma alternativa válida retoma o itinerário do mesmo
+ponto, sem ré forçada ou remoção de obstáculos. Se nenhuma
+passar, espera e consulta de novo; a direção manual não é tomada.
+
+No ensaio de campanha que falhava (semente 20261206, chuva),
+o ônibus identificou a aproximação em 160,57 s, antes da boca,
+selecionou o arco direto até o próximo nó e concluiu em 197,73 s.
+Nenhuma saída de pista ou contato no trecho do Mirante e nos
+146 passos auditados da reentrada. O embarque, o desembarque,
+o deck e o save do teste foram preservados. No teste pareado
+com a picape já estacionada, o ônibus chegou em 56,47 s, com
+zero contato e a picape na posição original. Com todos os
+candidatos ocupados não atravessou a entrada.
+
+A geometria e as adjacências foram sondadas **sem ativar tráfego**
+na malha das três cidades para o perfil de carro comum:
+
+| Cidade | Casos geométricos avaliados | Com alternativa compatível |
+|---|---:|---:|
+| Porto Dourado | 231 | 197 |
+| Vila Aurora | 28 | 25 |
+| São Bento do Sertão | 22 | 17 |
+
+Os demais casos não receberam alternativa; não foram forçados.
+Vila e São Bento preservaram as rejeições estruturais anteriores
+(1 e 2). O componente é reutilizável; a chamada em campanha
+continua limitada à volta da Linha 230 para a malha de Porto.
+A sonda não comprova circulação de NPCs em outras cidades nem
+muda a condução padrão delas.
+
+No mesmo código, a repetição com passageiro a bordo também
+concluiu em 56,47 s, sem cancelar a viagem, transferir direção,
+ter contato ou sair da pista. As 10 verificações de regressão
+passaram. A Beira-Mar combinada no molhado passou em 222,83 s,
+corredor e poste preservados. A variante seca do Mirante manteve
+seu resultado anteriormente aprovado.
+
+Para reproduzir:
+
+- `node tests/route-clearance.cjs`: tipo/dimensões de carroceria,
+  regras dos arcos, obstáculo, geometria, alternativas ocupadas,
+  espera e reutilização dos dados em três posições.
+- `node tests/player-feedback.cjs --marco9-desvio`: cenário livre,
+  picape, todas as alternativas bloqueadas e passageiro a bordo.
+- `BSL_QA_SEED=20261206 BSL_QA_CLIMATE=chuva node tests/player-feedback.cjs --marco9-linha230 --marco9-mirante-aceite --marco9-desvio-real`:
+  reprodução do trajeto completo e teste de reentrada.
+- `node tests/player-feedback.cjs --marco9-desvio-malha`:
+  relatório de geometria das três cidades, sem ativação.
+- `node tests/player-feedback.cjs --marco9-campaign-baseline`:
+  regressões sem trocar os critérios anteriores.
+
+**Checkpoint da Linha 230 aceito nesses cenários.** O próximo
+trabalho é ampliar o piloto opcional em recortes de campanha,
+validar a entrega ao controlador legado e repetir ensaios de jogo
+e hardware. A main não foi alterada e a expansão geral ainda
+não está autorizada tecnicamente.
