@@ -31,7 +31,7 @@ const MDEFS=[
   {t:'arriveFriend',at:'rodov'},
   SC([A('rafael','rodov',4.1,-2.2,-Math.PI/2)],[['rafael','Ô misera! Achei que tu tinha virado carioca de vez!','joy',{voz:'m01/reuniao_01'}],['lucas','Tu tá atrasado doze minutos, macho.','amused',{voz:'m01/reuniao_02'}],
     ['rafael','Doze minutos de Patrimônio valem uma hora de carro novo.','amused',{voz:'m01/reuniao_03'}],['lucas','Tu ainda chama essa lata de Patrimônio?','amused',{voz:'m01/reuniao_04'}],['rafael','Respeita. Esse Fusca é mais velho que nós dois juntos.','point',{voz:'m01/reuniao_05'}],
-    ['rafael','Vem cá, bicho.','affection',{voz:'m01/reuniao_06',hug:'rafael',shot:'wide'}],['rafael','Tá magro, visse? O Rio te comeu.','concern',{voz:'m01/reuniao_07'}],['lucas','O Rio come todo mundo. E lá em casa?','concern',{voz:'m01/reuniao_08'}],
+    ['rafael','Vem cá, bicho.','affection',{voz:'m01/reuniao_06',hug:'rafael',shot:'wide',holdWide:true}],['rafael','Tá magro, visse? O Rio te comeu.','concern',{voz:'m01/reuniao_07'}],['lucas','O Rio come todo mundo. E lá em casa?','concern',{voz:'m01/reuniao_08'}],
     ['rafael','A vó tá… tá na luta. Tu vai ver. Dirige aí, que eu tô moído de rodar o dia todo.','sad',{voz:'m01/reuniao_09',reaction:'concern'}]],{tp:{at:'rodov',dx:2.6,dz:-2.2,face:-Math.PI/2}}),
   {t:'enterCar',car:'rafa',obj:'Entre no Fusca do Rafa',passenger:'rafael'},
   GO('exitP','Pegue a rodovia para a Vila Aurora',{car:true,talk:[['rafael','A Vila mudou, visse? Agora tem dono. Os do Sol mandam em tudo.','m01/carro_1'],['rafael','O Seu Zé ainda vende fiado. Só pra tua vó, que é gente boa.','m01/carro_2'],['rafael','Ela não sabe que tu chega hoje. Vai ser surpresa.','m01/carro_3']]}),

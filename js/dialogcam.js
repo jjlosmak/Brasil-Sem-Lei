@@ -39,7 +39,11 @@ function dcamShot(kind,fc,a,b,side,k){
     return{pos:new THREE.Vector3(a.pos.x+dx*2.4*k,(a.pos.y||0)+1.72,a.pos.z+dz*2.6*k),look:dcamHead(a,1.56),fov:40};}
   const ux0=b.pos.x-a.pos.x,uz0=b.pos.z-a.pos.z,l=Math.hypot(ux0,uz0)||1,ux=ux0/l,uz=uz0/l,nx=-uz*side,nz=ux*side;// n = lado da câmera
   if(kind==='wide'){// plano de conjunto: perpendicular ao eixo, os dois inteiros no quadro
-    const mx=(a.pos.x+b.pos.x)/2,mz=(a.pos.z+b.pos.z)/2,D=(l*0.9+3.4)*k,y=(a.pos.y||0);
+    const mx=(a.pos.x+b.pos.x)/2,mz=(a.pos.z+b.pos.z)/2,y=(a.pos.y||0);
+    // No abraço marcado, mantenha a distância do início do plano. A aproximação
+    // dos atores não deve puxar a lente para dentro nem cobrir os pés com a legenda.
+    const h=fc.holdWide,spread=h?Math.max(l,Math.hypot(h.bx-h.ax,h.bz-h.az)):l;
+    const D=(spread*0.9+3.4)*k;
     return{pos:new THREE.Vector3(mx+nx*D,y+1.75,mz+nz*D),look:new THREE.Vector3(mx,y+1.15,mz),fov:46};}
   const S=kind==='react'?fc.le:fc.se,F=S===a?b:a;// S = quem está no quadro, F = quem está de costas/fora
   const sx=F.pos.x-S.pos.x,sz=F.pos.z-S.pos.z,sl=Math.hypot(sx,sz)||1,dx=sx/sl,dz=sz/sl;// direção S→F

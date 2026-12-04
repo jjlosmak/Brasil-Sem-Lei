@@ -94,7 +94,7 @@ function updateDialog(dt){if(!dlg)return;const pg=dlg.pages[dlg.i];dlg.shown=Mat
   // A leitura nunca avança por tempo; o jogador confirma cada segmento.
   }
 function dlgFocus(){if(!dlg)return null;const pg=dlg.pages[dlg.i],s=pg.who==='narrador'?(dlg.last||dlg.npc||player):(dlgEnt(pg.who)||player),l=s===player?(dlg.last||dlg.npc||player):player;
-  return{s:s.pos,l:l.pos,se:s,le:l,shot:dlg.shot};}
+  return{s:s.pos,l:l.pos,se:s,le:l,shot:dlg.shot,holdWide:pg.acting?.holdWide&&dlg.hugBeat};}
 // fala curta sem travar o jogador (telefone, mensagem, comentário): legenda na parte de baixo
 const psubQ=[];let psubCur=null;
 function sayLine(name,tag,text,col){splitSeg(text,90).forEach(t=>psubQ.push({name,tag,text:t,col}));}
