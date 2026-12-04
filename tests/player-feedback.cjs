@@ -63,7 +63,7 @@ const root=path.resolve(__dirname,'..'),artifacts=path.join(__dirname,'artifacts
    finally{await browser.close();server.close();}
    return;
  }
- if(process.argv.includes('--marco9-duas')){
+ if(process.argv.includes('--marco9-duas')||process.argv.includes('--marco9-chuva')){
    try{await require('./marco9-duas-curvas.cjs')(page,url,artifacts);}
    finally{await browser.close();server.close();}
    return;

@@ -364,7 +364,7 @@ if (line230TrainingMode) {
 const marco9Mode=new URLSearchParams(location.search).get('marco9');
 if (!labMode && (marco9Mode==='mercado' || marco9Mode==='piloto')) {
   const script=document.createElement('script');
-  script.src=marco9Mode==='piloto'?'js/marco9-pilot.js?v=4':'js/marco9-shadow.js?v=1';
+  script.src=marco9Mode==='piloto'?'js/marco9-pilot.js?v=5':'js/marco9-shadow.js?v=1';
   document.body.append(script);
 }
 </script>

@@ -61,3 +61,57 @@ simulação original ao longo de 20 segundos. Isso confirma a
 permanência na IA anterior, não aprova o piloto na chuva.
 A próxima validação testa a ligação de Oficinas à Via Principal
 com o jogador dirigindo e a saída ocupada.
+
+## Segundo recorte · controlador ativo no molhado
+
+Base: `900b3b9`. Não basta recusar o piloto na chuva. O modo
+experimental de Porto usa `/?marco9=piloto&curva=duas&pista=adaptativa`.
+O jogador entra na campanha e liga cada cartão. Sem o parâmetro extra,
+o piloto anterior continua restrito a pista seca. Nenhum padrão da
+campanha ou da física do jogador foi alterado.
+
+O mesmo plano de velocidade existente admite a aderência instantânea:
+com piso molhado reduz a aceleração lateral planejada e a capacidade
+presumida de frenagem, antecipa a admissão e reduz a aproximação de
+fila, cruzamento e parada. A velocidade do plano usa a raiz quadrada
+da escala de aderência. No seco, a escala é 1. Não há ajuste por rua,
+nem alteração do asfalto ou das regras de prioridade. Uma mudança de
+clima durante a curva atualiza o perfil sem reconstruir a malha.
+A alternativa de simplesmente remover a trava de chuva foi descartada:
+conservar a frenagem nominal teria assumido a aderência seca.
+
+### Evidência e fronteiras
+
+- `node tests/player-feedback.cjs --marco9-chuva`: Oficinas e Mercado
+  assumiram e devolveram os carros à IA anterior na chuva, e novamente
+  quando a chuva começou após a entrada na curva. A auditoria usa 91
+  pontos da carroceria por quadro, além dos testes anteriores de
+  contato, saída, continuidade de pose, rotas e save sintético.
+- `BSL_QA_SEED=20261207 BSL_QA_WEATHER=3 node tests/player-feedback.cjs --marco9-chuva`:
+  repetição com tempestade em uma segunda semente.
+- `node tests/player-feedback.cjs --lane-expansion --marco9-chuva-malha`:
+  27 travessias (três conexões por cidade, seco/chuva/tempestade),
+  sem contato estático ou invasão, com velocidade menor no molhado.
+  A escolha dos recortes veio das conexões validadas, sem nome de rua.
+  Uma rua nova de mão única também manteve o ensaio de integração
+  anterior. Este é um teste dirigido, sem trânsito ambiente, portanto
+  não representa liberação da campanha em Vila ou São Bento.
+
+- `node tests/player-feedback.cjs --marco9-chuva --marco9-bloqueio`:
+  o carro do jogador ocupou a saída de Oficinas no molhado. O piloto
+  esperou antes do cruzamento (173 quadros de espera por saída).
+  O jogador desobstruiu com W/S, moveu o carro 11,78 m sem autopiloto;
+  o NPC então retomou e concluiu sem contato ou invasão. Save intacto.
+- Regressões: dois controles secos e desligamento seletivo mantidos;
+  sem `pista=adaptativa`, as duas opções continuam recusando pista
+  molhada sem alterar o tráfego legado. Baseline de campanha: 10/10.
+  Passaram também os testes unitários de malha e de desvio.
+
+Próximo: ligar o controlador a percursos **já usados** pelos NPCs por
+compatibilidade entre a faixa e a rota existente, e manter a entrega
+à IA anterior quando o alinhamento ou a regra não for comprovado.
+O alinhamento de Vila e São Bento deve considerar a posição lateral
+real da rota antiga; não duplicar o piloto de Porto por nome de rua.
+Ainda faltam comparações com tráfego ambiente, missões e saves, além de
+medição renderizada na JJ. A main e o Marco 0 de Cidade Viva continuam
+aguardando o aceite técnico de trânsito.

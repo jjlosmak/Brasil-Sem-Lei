@@ -2,8 +2,10 @@
 
 // Opção local de teste. O módulo nem é solicitado pelo jogo sem ?marco9=piloto.
 const Marco9Pilot = (() => {
-  const selection=new URLSearchParams(location.search).get('curva');
+  const params=new URLSearchParams(location.search);
+  const selection=params.get('curva');
   const dual=selection==='duas';
+  const adaptiveWeather=params.get('pista')==='adaptativa';
   const original=aiRoute, leases=new Map();
   let preparing=null, hooked=false;
   const panelStack=dual ? document.createElement('div') : null;
@@ -25,7 +27,7 @@ const Marco9Pilot = (() => {
     let mode='off', wanted=false, model=null, owner=null;
     const completed=new WeakSet(), lastCheck=new WeakMap();
     const stats={acquired:0,returned:0,withdrawn:0,relinquished:0,timeouts:0,priorityWaits:0,exitWaits:0,last:null};
-    const profile=Object.freeze({queueOnGuide:true});
+    const profile=Object.freeze({queueOnGuide:true,adaptiveWeather});
     const stoppedLimit=8; // segundos simulados sem avanço útil; não conta o tempo pausado
     const waitingMessages={
       priorityStops:'Aguardando a preferência da Via Principal.',
@@ -81,7 +83,7 @@ const Marco9Pilot = (() => {
     }
 
     function candidate(v) {
-      if (!wanted || !model || !started || paused || indoor || curMap!=='porto' || wet>.05 ||
+      if (!wanted || !model || !started || paused || indoor || curMap!=='porto' || !adaptiveWeather&&wet>.05 ||
         v.type!=='popular' || v===player.car || v.mode!=='route' || !v.driver || !v.ruaLocal || v.dead ||
         v.police || v.busLine || v.rideCar || v.autopilot || v.panic>0 || v.speed<0 || completed.has(v) ||
         v.ri<1 || v.ri>=model.route.startTurn || v.pos.x>model.point.x-9 || distance(v.pos,model.point)>42 ||
@@ -92,7 +94,8 @@ const Marco9Pilot = (() => {
       if (!p || p.offset>.7 || p.yaw>.25 || trafficOffRoad(v,v.pos.x,v.pos.z,v.heading)) return null;
       const remaining=model.entry.length-p.station;
       // Admita só antes de comprometer a conversão, com distância para frear.
-      if (remaining<Math.max(11,v.speed**2/4+6) || remaining>29) return null;
+      const brakeScale=adaptiveWeather ? LaneDriving.weatherScale(wet) : 1;
+      if (remaining<Math.max(11,v.speed**2/(4*brakeScale)+6) || remaining>29) return null;
       const guide=LaneDriving.create(v,model.network,model.laneIds,5,true);
       const returnState=Marco9Return.bind(v,guide,model.route);
       if (!returnState || !LaneDriving.routeFits(v,guide.points,.85)) return null;
@@ -149,7 +152,7 @@ const Marco9Pilot = (() => {
     function step(v, dt){
       const session=owner;
       if(!session || v!==session.v)return original(v,dt);
-      if(v.panic>0||wet>.05||curMap!=='porto'||indoor)session.withdraw=true;
+      if(v.panic>0||!adaptiveWeather&&wet>.05||curMap!=='porto'||indoor)session.withdraw=true;
       if((!wanted||session.withdraw) && restoreBeforeTurn(session)) {
         release(session.timedOut?'timeouts':'withdrawn');return original(v,dt);
       }
@@ -187,7 +190,7 @@ const Marco9Pilot = (() => {
       }
       if(owner || mode==='loading')return;
       if(!started||curMap!=='porto'||indoor){status.textContent='Entre em Porto Dourado antes de ativar.';return;}
-      if(wet>.05){status.textContent='O piloto só foi validado em pista seca.';return;}
+      if(!adaptiveWeather&&wet>.05){status.textContent='O piloto só foi validado em pista seca.';return;}
       wanted=true;setStatus('loading','Preparando a curva…');
       try{
         preparing??=(async()=>{
@@ -213,7 +216,7 @@ const Marco9Pilot = (() => {
   function load(name){
     return new Promise((resolve,reject)=>{
       const script=document.createElement('script');
-      script.src='js/'+name+'.js?v=marco9-pilot-2';
+      script.src='js/'+name+'.js?v=marco9-pilot-3';
       script.onload=resolve;script.onerror=()=>{script.remove();reject(Error(name));};
       document.head.append(script);
     });
