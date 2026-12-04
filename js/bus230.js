@@ -30,6 +30,15 @@ function b230HillAccess(S,a,b){
   }
   return points.map((p,i)=>turns.has(i)?{...p,turn:true}:p);
 }
+// Ceder na boca da ladeira bloqueia o fluxo contrário: a dianteira
+// do ônibus ainda atravessa o espaço de manobra do carro que está saindo.
+// A espera começa antes do cruzamento, sem soltar a reserva de entrada.
+function b230HillEntrySpeed(v,heading,target){
+  if(!v.busLine||v.bus?.state!=='drive'||busNextStop(v)?.special!=='hill')return target;
+  const {x,z}=v.pos;
+  if(z<=-151||z>=-110||Math.abs(x-LAD.EX)>=5.8||Math.cos(heading)<=.65||!hillHasTraffic(v))return target;
+  return Math.min(target,Math.max(0,(z+126.5)*.62));
+}
 function b230MakeStops(){const S=LAD.road.S,E=S.length-1,Bc=LAD.balao,e=S[E-12],a0=(Math.atan2(e.z-Bc.z,e.x-Bc.x)+Math.PI*2)%(Math.PI*2),l=1.9;
   const av={special:'av',name:'Beira-Mar',sh:B230.shelters.av,x:AVB.LANES.S[2],z:250,heading:Math.PI,dir:{x:0,z:1},o:{x:-1,z:0},c:{x:AVB.LANES.S[2],z:250},wait:[],
     entryNode:malhaNode(140,140),exitNode:malhaNode(140,140)};

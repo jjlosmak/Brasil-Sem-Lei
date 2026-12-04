@@ -510,3 +510,48 @@ anterior atingível, como nas provas aceitas da Beira-Mar.
   não integrar à main antes de estabilizar a entrada, repetir a
   Linha 230 combinada e passar os critérios de expansão do Marco 9.
   Não é aprovação de FPS, campanha ampla ou Operação Cidade Viva.
+
+### Candidato de espera antecipada na entrada
+
+A frenagem usa a regra de ocupação existente, limitada à Linha 230
+subindo pela entrada da Ladeira. Quando a ladeira está ocupada, o
+alvo de velocidade cai antes do cruzamento; não se abre a reserva
+por tempo, nem há marcha a ré forçada. Semáforo e checagens de
+colisão permanecem no caminho do controlador. O objetivo é dar
+espaço de saída sem introduzir outro dono da direção.
+
+Na reprodução pareada, o compacto começou na mesma posição e
+aguardou 12 s antes de retomar a rota de saída; o ônibus, nas
+mesmas coordenadas iniciais, percorreu a aproximação normalmente.
+Sem o limite antecipado, avançou até z≈−151 e a dupla ficou presa
+por 85 s. Com o limite, parou em z≈−126,10 e não fechou a boca:
+o compacto saiu aos 21,80 s e o ônibus entrou aos 25,97 s,
+zero contatos e sem alterar o save. O teste automatizado usa o
+código do jogo (`node tests/player-feedback.cjs --marco9-mirante-porteira`)
+e verifica que a espera acontece antes da boca, que a ordem é
+saída→entrada e que não há contato nem teletransporte.
+
+Após integrar a espera ao código de teste, o Mirante repetiu o
+seco de semente 20261204 (176,07 s) e a chuva mais carregada
+20261205 (224,17 s, oito carros extras), e a Beira-Mar combinada
+passou na chuva (222,83 s). Nesses ensaios não houve contato ou
+invasão; o embarque, o desembarque e o deck foram preservados.
+
+A semente molhada 20261206 agora **subiu** ao Mirante (70,07 s),
+embarcou/desembarcou com segurança e desceu com zero violações de
+piso ou contatos no trecho medido. Ainda assim não atingiu o ponto
+seguinte em 540 s: a última posição foi x≈−86,09, z≈−141,33,
+velocidade zero, já na transição de saída para a cidade; é outro
+caso, não o bloqueio inicial da subida. Preservar como falha aberta,
+localizar a causa real da última transição e repetir a Linha 230
+antes de ativar novos trechos na campanha. A main segue intacta.
+
+Preparação para a expansão, sem ativar nada: a regressão de malha
+`--lane-expansion` voltou a passar. A leitura encontrou 148/24/27
+faixas em Porto Dourado, Vila Aurora e São Bento do Sertão e
+306/35/39 conexões, respectivamente. Uma e duas rejeições em
+Vila/Sertão ficaram fora da rede. Isso só identifica candidatos;
+não valida as cidades em campanha. Depois da Linha 230, começar
+com recortes opcionais do Porto e usar Rua Principal de Vila e
+Rua da Matriz de São Bento como candidatas posteriores, só com
+entrega segura ao controlador legado e testes nativos.
