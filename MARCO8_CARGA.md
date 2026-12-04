@@ -138,6 +138,32 @@ de página no candidato substituto (`db3d0c9`), inclusive parada e
 continuação da Linha 230 após o Mirante. Essa é a versão a comparar em
 hardware alvo com a referência `1335309` antes de fechar o Marco 8.
 
+## Antes e depois no PC do trabalho
+
+Referência `1335309` e correção `db3d0c9` (cópia de teste `9b54d33`),
+na mesma Intel HD Graphics 630/D3D11, Edge 158.0.4370.45, modo Leve,
+viewport 1280 × 800 e render 960 × 600. Cada condição teve 40 s
+simulados de aquecimento e 75 s renderizados de medição. As rodadas
+de referência e candidata foram em horários diferentes e sem alternar
+a ordem; são observações, não uma estimativa causal do FPS.
+
+| Piso | FPS médio | p95 de quadro | 1% low | Quadros acima de 50 ms | Geometrias no fim |
+|---|---:|---:|---:|---:|---:|
+| Seco | 45,9 → 53,3 | 39,3 → 26,9 ms | 16,8 → 15,1 | 36 → 46 | 621 → 611 |
+| Molhado | 49,9 → 30,1 | 27,0 → 53,1 ms | 22,5 → 17,4 | 9 → 118 | 633 → 623 |
+
+Nos dois pisos, o pico foi seis NPCs, cinco chegadas até o fim da cena
+(uma antes da janela), sem contatos, saídas da via, recusas ou erros
+de página. A correção terminou com dez geometrias a menos em cada
+condição. Para o FPS, o resultado foi misto: no seco, a média subiu,
+mas as quedas pontuais persistiram; no molhado, a média caiu cerca
+de 40% e o p95 de quadro quase dobrou. Também piorou o tempo de
+simulação monitorado no molhado (2,9 → 4,8 ms por passo).
+Não atribuir essa diferença à correção sem repetição comparável,
+mas ela ultrapassa os limites de investigação. **Marco 8 permanece
+aberto e o piloto segue sem expansão.** Repetir alternando A/B e
+priorizando o piso molhado, com sessão prolongada na JJ disponível.
+
 ## Como reproduzir
 
 - `npm run test:lane-corridor`: matriz curta; `npm run test:lane-endurance`:
