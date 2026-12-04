@@ -40,16 +40,56 @@ rotas recusadas ou reservas remanescentes nos sete ensaios.
 Ordem, liberação de junção pela cauda, recuperação (inclui respeito ao
 semáforo), detector de travamentos e pilotos de caminhão/moto também passaram.
 
-Heap JS retido após coleta, rodada a rodada: 26,79 → 27,00 → 27,12 → 27,18 MiB;
+O **Simulador de Cidade** de Porto ficou seis minutos simulados na mesma
+sessão, sem reiniciar. As três zonas completaram 19/19/18 viagens (56 no
+total) e seus seis cruzamentos registraram 21/19/20/19/20/18 passagens.
+Todos continuaram escoando na segunda metade. Pico de nove NPCs do
+controlador, até dez veículos no mundo contando o do jogador e nenhum
+pedestre no laboratório. Sem contatos, saídas, rotas recusadas ou travamentos
+ativos nas seis amostras. Heap JS pós-coleta variou de 28,89 a 29,84 MiB. A suíte do laboratório
+urbano também passou: preservação de câmera/controle do jogador, troca de
+física, saída bloqueada e retomada, e rede automática nas três cidades.
+
+No teste separado com **Popular a cidade com tráfego**, o fluxo adicional
+alcançou 16 carros simultâneos e 63 viagens em 112 s simulados. As quatro
+direções estavam presentes, sem contatos, saídas ou recusas monitoradas.
+É outra configuração de Porto, não 16 carros no corredor misto nem validação
+da campanha.
+
+Heap JS retido após coleta no corredor, rodada a rodada: 26,79 → 27,00 → 27,12 → 27,18 MiB;
 um documento e 134 ouvintes em todas as leituras. Nós de DOM foram de 1.781
 a 1.837. O aumento pequeno desacelerou, mas não demonstra estabilidade
 indefinida, nem mede memória gráfica ou RSS do processo. Monitorar sessão
 renderizada maior antes de concluir que não há retenção relevante.
 
+## PC do trabalho: sessão renderizada
+
+Edge headless no Windows, GPU Intel HD Graphics 630 via D3D11 (sem
+SwiftShader), preset Leve, viewport 1280 × 800 e render interno 960 × 600.
+Sonda do commit `9bf4813`, mais de 5.600 quadros medidos por condição,
+uma amostra de aproximadamente 120 segundos para cada piso.
+
+| Piso | FPS médio | FPS mínimo | 1% low | p95 quadro | p95 simulação | Heap JS pós-coleta |
+|---|---:|---:|---:|---:|---:|---:|
+| Seco | 47,3 | 5,0 | 14,4 | 39,8 ms | 3,3 ms | 31,26 → 35,43 MiB |
+| Molhado | 47,8 | 4,2 | 13,7 | 39,9 ms | 2,9 ms | 31,17 → 34,83 MiB |
+
+Pico de seis veículos, cinco chegadas em cada janela e zero contatos,
+saídas ou rotas recusadas. As demais viagens ainda estavam em andamento:
+a validação de 24/24 é a do passo fixo, não deste recorte de dois minutos.
+Na sessão inteira houve quadros isolados com ~200–240 ms; os últimos 240
+quadros tiveram p95 perto de 27 ms, mas isso não representa a amostra inteira.
+Não atribuir os picos a CPU, GPU ou chuva a partir de uma rodada por piso.
+O heap partiu com pouca frota ativa, portanto a diferença inclui o
+carregamento do cenário e não prova vazamento. A carga mais longa e a
+repetição com a cena aquecida na JJ permanecem pendentes.
+
 ## Como reproduzir
 
 - `npm run test:lane-corridor`: matriz curta; `npm run test:lane-endurance`:
   quatro rodadas e heap JS via CDP. Resultados em `tests/artifacts/`.
+- `npm run test:lane-city-endurance`: seis minutos simulados no Simulador
+  de Cidade, em três zonas, sem reiniciar o cenário.
 - `npm run test:lane-native`: sonda renderizada em processo isolado do
   navegador. Por padrão, roda 120 s por condição (seco/molhado) e grava FPS
   médio, mínimo (pior quadro), 1% low (inverso da média do 1% mais lento),
@@ -65,9 +105,8 @@ renderizada maior antes de concluir que não há retenção relevante.
 ## Limites e próximo corte
 
 O corredor é unidirecional e a aderência molhada é a do cenário de laboratório.
-Não exercita chuva renderizada na campanha, tráfego denso em todo o mapa, Linha
-230 ou as três cidades. O ensaio com pausas/reinícios não substitui uma sessão
-de jogo contínua. Estes dados não sustentam habilitar o piloto por padrão,
+O Simulador cobre seis junções, não tráfego denso em todo o mapa. Nenhum destes
+ensaios verifica chuva renderizada na campanha, Linha 230 ou as três cidades.
+O passo fixo não substitui o jogo renderizado no hardware do jogador. Estes dados não sustentam habilitar o piloto por padrão,
 declarar o Marco 8 encerrado ou iniciar a auditoria estrutural. Próximo:
-validação renderizada prolongada em hardware alvo e tráfego simultâneo desde
-a cidade; só então decidir sobre o primeiro recorte seguinte de campanha.
+validação renderizada prolongada em hardware alvo com tráfego urbano simultâneo; só então decidir sobre o primeiro recorte seguinte de campanha.

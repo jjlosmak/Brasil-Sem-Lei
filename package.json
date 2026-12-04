@@ -19,6 +19,7 @@
     "test:lane-junction-group": "node tests/lane-junction-group.cjs",
     "test:lane-frame": "node tests/player-feedback.cjs --lane-frame",
     "test:lane-native": "node tests/player-feedback.cjs --lane-native",
+    "test:lane-city-endurance": "node tests/player-feedback.cjs --lane-city-endurance",
     "test:lane-endurance": "node tests/player-feedback.cjs --lane-endurance",
     "test:lane-corridor": "node tests/player-feedback.cjs --lane-corridor",
     "test:lane-load": "node tests/player-feedback.cjs --lane-load",

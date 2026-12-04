@@ -13,7 +13,7 @@ const root=path.resolve(__dirname,'..'),artifacts=path.join(__dirname,'artifacts
    finally{await browser.close();server.close();}
    return;
  }
- if(process.argv.includes('--lane-load')||process.argv.includes('--lane-corridor')||process.argv.includes('--lane-endurance')||process.argv.includes('--lane-frame')){
+ if(process.argv.includes('--lane-load')||process.argv.includes('--lane-corridor')||process.argv.includes('--lane-endurance')||process.argv.includes('--lane-city-endurance')||process.argv.includes('--lane-frame')){
    try{await require('./lane-load.cjs')(page,url,artifacts);}
    finally{await browser.close();server.close();}
    return;

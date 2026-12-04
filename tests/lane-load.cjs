@@ -16,15 +16,46 @@ module.exports = async function testLaneLoad(page,url,artifacts) {
   await page.route('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',route=>
     route.fulfill({path:require.resolve('three/build/three.min.js'),contentType:'text/javascript'}));
   const endurance=process.argv.includes('--lane-endurance');
+  const cityEndurance=process.argv.includes('--lane-city-endurance');
   const corridor=endurance||process.argv.includes('--lane-corridor');
   const baseline=process.env.TRAFFIC_BENCHMARK_BASELINE;
-  const cdp=endurance ? await page.context().newCDPSession(page) : null;
+  const cdp=endurance || cityEndurance ? await page.context().newCDPSession(page) : null;
   const memory=async()=>{
     await cdp.send('HeapProfiler.collectGarbage');
     const {usedSize,totalSize}=await cdp.send('Runtime.getHeapUsage');
     const {documents,nodes,jsEventListeners}=await cdp.send('Memory.getDOMCounters');
     return {usedSize,totalSize,documents,nodes,jsEventListeners};
   };
+  if (cityEndurance) {
+    await page.goto(url+'/?mode=laboratory&cenario=transito&entrada=cidade',
+      {waitUntil:'domcontentloaded',timeout:95000});
+    await page.waitForFunction(()=>started&&player.car&&$('cityTrafficScenario').value==='citysim',
+      null,{timeout:80000,polling:100});
+    const windows=[];
+    // Mesma sessão e mesma frota contínua; não reinicia nem troca de região.
+    for(let window=0;window<6;window++){
+      const report=await page.evaluate(()=>{
+        for(let i=0;i<3600;i++) CityTrafficLab.advance(1/60);
+        return {...CityTrafficLab.visualReport(),worldVehicles:vehicles.length,worldPedestrians:peds.length};
+      });
+      report.retainedAfterGC=await memory();
+      windows.push(report);
+      console.log('cidade',window+1,JSON.stringify(report));
+    }
+    await cdp.detach();
+    await fs.writeFile(path.join(artifacts,'lane-city-endurance.json'),JSON.stringify({windows,errors},null,2)+'\n');
+    assert.deepEqual(errors,[]);
+    const middle=windows[2],end=windows.at(-1);
+    assert.equal(end.zones.length,3);
+    assert.equal(end.passages.length,6);
+    assert(end.passages.every((n,i)=>n>middle.passages[i]),'As seis junções devem continuar escoando');
+    assert(end.zones.every((z,i)=>z.finished>middle.zones[i].finished &&
+      Object.keys(z.completedByType).length>=3),'As três zonas devem seguir com frota mista');
+    assert(end.cityPeak>=6&&end.cityPeak<=9);
+    assert.equal(end.contacts+end.outside+end.rejected+end.waiting,0,
+      'Sem contato, saída, recusa ou travamento ativo no fim');
+    return;
+  }
   let useBaseline=false;
   if (baseline) {
     const source=await fs.readFile(baseline,'utf8');
