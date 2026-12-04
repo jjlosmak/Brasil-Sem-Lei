@@ -131,3 +131,36 @@ publicado ainda reproduz a rota atual, inclusive seus bloqueios;
 nenhuma dessas variantes está ativa na campanha nem na main.
 Próximo: repetir em mais de uma semente, corrigir as transições
 da Beira-Mar, testar o Mirante molhado e o desembarque no deck.
+
+## Mirante molhado e desembarque na pose real
+
+Validação em cópias instrumentadas em 04/12/2026, com o raio
+do asfalto confirmado em cada execução. A versão de raio
+11 m chegou em 55,20 s, parou por 8,03 s e chegou ao ponto
+seguinte em 142,83 s simulados, sem contato observado. O
+contorno ficou dentro do piso nas 80 amostras da parada;
+ainda saiu em 42 de 487 amostras na chegada e 66 de 529 na
+descida. A versão original também completou a rota molhada,
+em uma execução mais lenta (256,47 s); essa diferença não
+estabelece ganho causal de tempo.
+
+Em ensaios separados, o personagem embarcou pela interação
+normal após a chegada real e a animação de desembarque acabou
+com os pés no chão e o jogador fora do ônibus em ambos os
+raios. O piso estava na altura correta, mas a coordenada de
+desembarque não ficou dentro dos limites geométricos do deck:
+
+| Raio | z ao terminar a animação | z inicial do deck | Distância longitudinal até o deck |
+|---|---:|---:|---:|
+| 9,5 m (atual) | −285,67 | −283,90 | 1,77 m |
+| 11 m (protótipo) | −285,56 | −282,40 | 3,16 m |
+
+No protótipo, caminhar 3,78 m com o controle normal levou
+ao deck, sem obstáculo nas amostras e com desnível de 0,15 m,
+mas parte desse percurso (0,23 s simulados) ainda ficou no
+asfalto. O teste antigo valida altura, não a posição no deck.
+A geometria maior resolve a parada, mas piora o afastamento
+do deck e não resolve os acessos. Manter experimental: o
+próximo corte deve alinhar o desembarque e criar uma ligação
+de pedestres fora da trajetória do ônibus, sem teletransporte,
+antes de considerar a geometria aprovada.
