@@ -8,9 +8,13 @@ module.exports=async function testHandoff(first,url,artifacts){
   const seed=Number(process.env.BSL_QA_SEED??20261203);
   assert(Number.isInteger(seed)&&seed>=0&&seed<=0xffffffff);
   const ambient=process.argv.includes('--marco9-entrega-ambiente');
+  const diagnostics=process.argv.includes('--marco9-entrega-diagnostico');
+  const rounded=process.argv.includes('--marco9-entrega-arredondada');
+  const sentinel=process.argv.includes('--marco9-entrega-bica-sentinela');
+  assert(!sentinel||rounded&&!diagnostics);
   const browser=first.context().browser(),cases=[];
   let page=first;
-  for(const map of ['porto','vila','sertao'])for(const weather of [0,2]){
+  for(const map of (sentinel?['vila']:['porto','vila','sertao']))for(const weather of [0,2]){
     if(cases.length){await page.close();page=await browser.newPage({viewport:{width:1280,height:800}});}
     page.on('pageerror',e=>errors.push(e.message));
     await page.route('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',r=>
@@ -24,14 +28,17 @@ module.exports=async function testHandoff(first,url,artifacts){
     await page.getByRole('button',{name:/CONTINUAR/}).click({timeout:80000});
     for(const name of ['lane-expansion','lane-driving','lane-junction','marco9-return'])
       await page.addScriptTag({url:url+'/js/'+name+'.js'});
-    const result=await page.evaluate(({map,weather,ambient})=>{
+    const result=await page.evaluate(({map,weather,ambient,rounded,sentinel})=>{
       setMap(map);setWeather(weather,true);TL.t=0;T=0;paused=false;uiMode=null;
       const original=aiRoute,graph=LaneExpansion.live(map,{alignLegacy:true});
       const locals=vehicles.filter(v=>v.ruaLocal&&regionOf(v.pos.x,v.pos.z)===map&&RUAS_LOOP_STEPS.has(v.route));
       const population=vehicles.length;
       const probes=[];
+      const prepared=new Map();
       let selected=null;
-      for(const v of locals){
+      // Prioriza ligações já admissíveis; só sonda novos conectores se o
+      // conjunto de rotas existentes não oferece uma opção neste recorte.
+      for(const phase of sentinel?[true]:rounded?[false,true]:[false])for(const v of locals){
         if(selected)break;
         const p0=v.pos.clone(),h0=v.heading,s0=v.speed,ri0=v.ri;
         const priority=v.type==='pickup'&&map==='sertao';
@@ -40,23 +47,43 @@ module.exports=async function testHandoff(first,url,artifacts){
         for(const step of steps){
           if(selected)break;
           const label=[step.inArc.road.name,step.outArc.road.name];
+          if(sentinel&&label.join('|')!=='Descida da Bica|Rua principal')continue;
           // Fixture em ponto já existente, antes da curva; não muda a
           // rota nem retira um bloqueio no teste com trânsito ambiente.
           for(let ri=step.start+2;ri<step.turn-5;ri++){
             const a=v.route[ri-1],b=v.route[ri];
             if(Math.hypot(a.x-b.x,a.z-b.z)<.5)continue;
             v.ri=ri; v.pos.set(a.x,groundY(a.x,a.z),a.z);v.heading=Math.atan2(a.x-b.x,a.z-b.z);v.speed=0;
-            const binding=LaneExpansion.binding(graph,v);
+            let binding=LaneExpansion.binding(graph,v);
             const guide=binding&&LaneDriving.create(v,graph,[binding.entry.id,binding.exit.id],5,true);
-            const state=guide&&Marco9Return.bindExisting(v,guide,binding);
-            probes.push({label,ri,bound:!!binding,fit:!!guide&&LaneDriving.routeFits(v,guide.points,.85),accepted:!!state});
-            if(state){selected={v,state,binding,label};break;}
+            const detail={};
+            const fit=!!guide&&LaneDriving.routeFits(v,guide.points,.85,detail);
+            let state=fit&&Marco9Return.bindExisting(v,guide,binding), model=graph, trim=null;
+            const alternates=[];
+            if(phase&&binding&&!fit){
+              const id=binding.edge.id;
+              if(!prepared.has(id)){
+                const world={surfaceAt:({x,z})=>trafficRoad(x,z)?groundY(x,z):null,obstacles:colliders};
+                prepared.set(id,[1.5,3,4.5,6,8].map(t=>LaneNetwork.roundedConnection(graph,world,binding.edge,t)).filter(Boolean));
+              }
+              for(const candidate of prepared.get(id)){
+                const proposal={...binding,entry:candidate.entry,exit:candidate.exit,edge:candidate.edge};
+                const sampled=LaneDriving.create(v,candidate.network,[proposal.entry.id,proposal.exit.id],5,true);
+                const failure={};
+                const fits=sampled&&LaneDriving.routeFits(v,sampled.points,.85,failure);
+                const safe=fits&&Marco9Return.bindExisting(v,sampled,proposal);
+                alternates.push({trim:candidate.trim,fits:!!fits,failure,accepted:!!safe});
+                if(safe){state=safe;model=candidate.network;binding=proposal;trim=candidate.trim;break;}
+              }
+            }
+            probes.push({label,ri,bound:!!binding,fit,detail,alternates,accepted:!!state});
+            if(state){selected={v,state,binding,label,model,trim};break;}
           }
         }
         if(!selected){v.pos.copy(p0);v.heading=h0;v.speed=s0;v.ri=ri0;}
       }
       if(!selected)return {map,weather,ambient,population,probes,admitted:false};
-      const {v,state,binding,label}=selected;
+      const {v,state,binding,label,model,trim}=selected;
       if(!ambient){
         for(const o of vehicles.slice())if(o!==v)removeVehicle(o);
         for(const p of peds.slice())removePed(p);
@@ -65,12 +92,13 @@ module.exports=async function testHandoff(first,url,artifacts){
       const beginning=snapshot(),originalRoute=v.route,originalIndex=v.ri,saved=localStorage.getItem('santaesperanca_save_v1');
       // As posições negativas não são “corrigidas” para admitir o ator.
       v.heading+=Math.PI;
-      const wrongHeading=!Marco9Return.bindExisting(v,LaneDriving.create(v,graph,[binding.entry.id,binding.exit.id],5,true),binding);
+      const wrongHeading=!Marco9Return.bindExisting(v,LaneDriving.create(v,model,[binding.entry.id,binding.exit.id],5,true),binding);
       v.heading=beginning[2];
       const prior=[];
-      const control=LaneJunction.create(graph,binding.edge.junction);
-      const driver=LaneDriving.create(v,graph,[binding.entry.id,binding.exit.id],5,true,control,null,{adaptiveWeather:true,queueOnGuide:true});
+      const control=LaneJunction.create(model,binding.edge.junction);
+      const driver=LaneDriving.create(v,model,[binding.entry.id,binding.exit.id],5,true,control,null,{adaptiveWeather:true,queueOnGuide:true});
       let handed=false,zeroJump=false,owned=false,contacts=0,off=0,staticHit=0,afterFrames=0,maxStep=0,overtake=0;
+      let firstOff=null;
       aiRoute=function(actor,dt){
         if(actor!==v||handed)return original(actor,dt);
         if(actor===player.car)return original(actor,dt);
@@ -95,26 +123,35 @@ module.exports=async function testHandoff(first,url,artifacts){
             const l=-a+i*a/6,s=-b+j*b/3;
             if(!trafficRoad(v.pos.x+fx*l-fz*s,v.pos.z+fz*l+fx*s)){outside=true;break;}
           }
-          if(outside)off++;
+          if(outside){off++;firstOff??={t:T,pose:snapshot(),handed};}
           if(vehicles.some(o=>o!==v&&trafficOverlap(v,v.pos.x,v.pos.z,v.heading,o)>.03))contacts++;
           if(carCircles(v).some(p=>colliders.some(c=>circleAABB(p.x,p.z,1.05,c))))staticHit++;
           if(v.route!==originalRoute||(!handed&&v.ri!==originalIndex))overtake++;
           if(f%120===0)prior.push({t:T,station:driver.telemetry.station,reason:driver.telemetry.reason,pose:snapshot()});
         }
       }finally{aiRoute=original;control.unregister(v);}
-      return {map,weather,ambient,population,probes,admitted:true,label,type:v.type,size:[vLen(v),2*vHalfW(v)],
-        handed,zeroJump,owned,wrongHeading,contacts,off,staticHit,maxStep,afterFrames,overtake,
+      return {map,weather,ambient,population,probes,admitted:true,label,type:v.type,trim,size:[vLen(v),2*vHalfW(v)],
+        handed,zeroJump,owned,wrongHeading,contacts,off,firstOff,staticHit,maxStep,afterFrames,overtake,
         sameSave:saved===localStorage.getItem('santaesperanca_save_v1'),
         routeKept:v.route===originalRoute,handoff:state.handoff,prior};
-    },{map,weather,ambient});
+    },{map,weather,ambient,rounded,sentinel});
     cases.push(result);
     console.log(JSON.stringify({map,weather,ambient,admitted:result.admitted,label:result.label,type:result.type,
-      off:result.off,contacts:result.contacts,handed:result.handed,probes:result.probes.length}));
+      off:result.off,contacts:result.contacts,handed:result.handed,trim:result.trim,probes:result.probes.length}));
   }
-  await fs.writeFile(path.join(artifacts,`marco9-entrega-${seed}-${ambient?'ambiente':'dirigido'}.json`),
+  await fs.writeFile(path.join(artifacts,`marco9-entrega-${seed}-${ambient?'ambiente':'dirigido'}${rounded?'-arredondada':''}${sentinel?'-sentinela':''}.json`),
     JSON.stringify({seed,ambient,cases,errors},null,2)+'\n');
   assert.deepEqual(errors,[]);
+  if(diagnostics)return;
+  if(sentinel){
+    // Contraprova: passar no esboço geométrico NÃO autoriza habilitar
+    // essa ligação. O ensaio com a física acusa o erro.
+    assert(cases.length===2&&cases.every(c=>c.admitted&&c.off>0&&c.firstOff&&c.sameSave),JSON.stringify(cases));
+    return;
+  }
   assert(cases.some(c=>c.admitted),'É preciso testar entregas reais, não só recusas');
+  if(rounded)assert(cases.every(c=>c.admitted)&&cases.filter(c=>c.map==='sertao').every(c=>c.type==='pickup'&&c.trim!==null),
+    'Os recortes de Porto e da picape em São Bento precisam rodar, não só passar por exclusão');
   for(const c of cases.filter(c=>c.admitted)){
     assert(c.handed&&c.zeroJump&&c.owned&&c.wrongHeading&&c.routeKept&&c.sameSave,JSON.stringify(c));
     assert(c.contacts+c.off+c.staticHit+c.overtake===0&&c.afterFrames>=120&&c.maxStep<.25,JSON.stringify(c));

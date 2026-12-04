@@ -171,6 +171,51 @@ const LaneNetwork = (() => {
     return pilotRightTurn(network, world, 'Rua das Oficinas', 84, -61, withFlow);
   }
 
+  // Gera uma candidata de teste dentro das guias atuais, sem mexer na
+  // rua, direção ou regras. O teste estático não habilita o controlador:
+  // a carroceria real ainda precisa passar no ensaio em movimento.
+  function roundedConnection(network, world, edge, trim) {
+    if(!network.connections.includes(edge)||!Number.isFinite(trim)||trim<1||trim>8)return null;
+    const from=network.lanes.find(l=>l.id===edge.from),into=network.lanes.find(l=>l.id===edge.to);
+    if(!from||!into||from.level!==into.level)return null;
+    const cut=(points,reverse)=>{
+      const ps=reverse?points.slice().reverse():points;
+      let length=0,i=1;
+      for(;i<ps.length && length<trim;i++)length+=distance(ps[i],ps[i-1]);
+      if(ps.length-i<12)return null;
+      return reverse?ps.slice(i-1).reverse():ps.slice(i-1);
+    };
+    const approach=cut(from.points,true),exit=cut(into.points,false);
+    if(!approach||!exit)return null;
+    const a=approach.at(-1),d=exit[0];
+    const unit=(p,q)=>{const l=distance(p,q);return l>.001?{x:(q.x-p.x)/l,z:(q.z-p.z)/l}:null;};
+    const u=unit(approach.at(-2),a),v=unit(d,exit[1]);
+    if(!u||!v)return null;
+    const cross=(p,q)=>p.x*q.z-p.z*q.x;
+    const det=cross(u,v),angle=Math.abs(Math.atan2(det,u.x*v.x+u.z*v.z));
+    // Não inventar retorno ou alargar segmentos retos sem necessidade.
+    if(angle<.18||angle>2.46)return null;
+    const delta={x:d.x-a.x,z:d.z-a.z};
+    const forward=cross(delta,v)/det,back=cross(u,delta)/det;
+    if(forward<2||back<2||Math.max(forward,back)>26||Math.max(forward,back)>2.3*Math.min(forward,back))return null;
+    const ratio=(4/3)*Math.tan(angle/4)/Math.tan(angle/2);
+    const b={x:a.x+u.x*ratio*forward,z:a.z+u.z*ratio*forward};
+    const c={x:d.x-v.x*ratio*back,z:d.z-v.z*ratio*back};
+    const n=Math.max(2,Math.ceil(3*Math.max(distance(a,b),distance(b,c),distance(c,d))/sampleStep));
+    const points=Array.from({length:n+1},(_,i)=>{
+      const t=i/n,m=1-t;
+      const p={x:m**3*a.x+3*m*m*t*b.x+3*m*t*t*c.x+t**3*d.x,
+        z:m**3*a.z+3*m*m*t*b.z+3*m*t*t*c.z+t**3*d.z,y:lerp(a.y,d.y,t)};
+      return {...p,y:world.surfaceAt(p,edge.level)??p.y};
+    });
+    const checked=validate({...edge,points},world,[]);
+    if(!checked)return null;
+    const shorten=(lane,points)=>({...lane,points,length:points.slice(1).reduce((n,p,i)=>n+distance(points[i],p),0)});
+    const entry=shorten(from,approach),out=shorten(into,exit);
+    // Cópia do recorte, sem encolher faixas de outros itinerários reais.
+    return {network:{...network,lanes:[entry,out],connections:[checked]},entry,exit:out,edge:checked,trim,angle};
+  }
+
   function pilotRightTurn(network, world, entryName, x, z, withFlow = false) {
     const junction = network?.junctions.find(j => j.point.x === x && j.point.z === z);
     if (!junction) return null;
@@ -221,7 +266,7 @@ const LaneNetwork = (() => {
     return {network:selected,laneIds:[from.id,to.id],throughLaneIds,junction:junction.id};
   }
 
-  return { build, workshopTurn, pilotRightTurn };
+  return { build, workshopTurn, pilotRightTurn, roundedConnection };
 })();
 
 function marketLaneWorld() {

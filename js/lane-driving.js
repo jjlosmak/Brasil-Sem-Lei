@@ -105,22 +105,27 @@ const LaneDriving = (() => {
     return false;
   }
 
-  function routeFits(vehicle, points, maxBend = .8) {
+  function routeFits(vehicle, points, maxBend = .8, detail = null) {
     const half = vLen(vehicle) / 2, width = vHalfW(vehicle);
+    const reject=(reason,pose,extra)=>{
+      if(detail)Object.assign(detail,{reason,station:pose.station,x:pose.x,z:pose.z,...extra});
+      return false;
+    };
     for (let i = 0; i < points.length; i++) {
       if (i >= 12 && i + 12 < points.length) {
         const before = points[i - 12], after = points[i + 12];
         const ax = points[i].x - before.x, az = points[i].z - before.z;
         const bx = after.x - points[i].x, bz = after.z - points[i].z;
-        if (Math.abs(Math.atan2(ax * bz - az * bx, ax * bx + az * bz)) > maxBend) return false;
+        const angle=Math.abs(Math.atan2(ax*bz-az*bx,ax*bx+az*bz));
+        if(angle>maxBend)return reject('curvatura',points[i],{angle,maxBend});
       }
       const a = points[Math.max(0, i - 3)], b = points[Math.min(points.length - 1, i + 3)];
       const dx = b.x - a.x, dz = b.z - a.z, span = Math.hypot(dx, dz);
-      if (span < .01) return false;
+      if(span<.01)return reject('direção',points[i]);
       const fx = dx / span, fz = dz / span;
       for (const along of [-half, 0, half]) for (const side of [-width, width]) {
-        if (!trafficRoad(points[i].x + fx * along - fz * side,
-          points[i].z + fz * along + fx * side)) return false;
+        const x=points[i].x+fx*along-fz*side,z=points[i].z+fz*along+fx*side;
+        if(!trafficRoad(x,z))return reject('carroceria',points[i],{probeX:x,probeZ:z});
       }
     }
     return true;

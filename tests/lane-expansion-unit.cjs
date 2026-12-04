@@ -42,4 +42,20 @@ const closed = api.build('nova',records,{...world,obstacles:[{minX:43,maxX:47,mi
 assert(closed.issues.some(i=>i.reason==='obstáculo fixo na trajetória'));
 assert.equal(api.routes(closed).find(a.id,c.id),null,'sem atravessar uma faixa recusada');
 assert.equal(api.build('ausente',records,world).lanes.length,0);
+const junctionRoads=[
+  road('curva','Chegada',[-42,0],[0,0],{oneway:true,width:12}),
+  road('curva','Saída',[0,0],[0,42],{oneway:true,width:12}),
+];
+const paved={surfaceAt:p=>(p.x>=-44&&p.x<6&&Math.abs(p.z)<=6)||(p.z>=-6&&p.z<=44&&Math.abs(p.x)<=6)?0:null,obstacles:[]};
+const turnGraph=api.build('curva',junctionRoads,paved);
+const turnAPI=vm.runInContext('LaneNetwork',root), turn=turnGraph.connections[0];
+assert(turn);
+const fitted=turnAPI.roundedConnection(turnGraph,paved,turn,3);
+assert(fitted&&fitted.edge.from===turn.from&&fitted.edge.to===turn.to&&fitted.edge.junction===turn.junction);
+assert.equal(turnGraph.connections[0],turn);
+assert(fitted.entry.length<turnGraph.lanes[0].length);
+assert(fitted.exit.length<turnGraph.lanes[1].length);
+assert.equal(turnAPI.roundedConnection(turnGraph,{...paved,obstacles:[{minX:-7,maxX:1,minZ:1,maxZ:7}]},turn,3),null);
+assert.equal(turnAPI.roundedConnection(turnGraph,paved,{...turn},3),null);
+assert.equal(turnAPI.roundedConnection(turnGraph,paved,turn,12),null);
 console.log('Marco 7: rotas de três faixas, mão única, nível, bloqueio, pavimento e cidade isolada.');

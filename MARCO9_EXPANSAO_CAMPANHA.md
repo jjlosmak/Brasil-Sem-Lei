@@ -208,3 +208,58 @@ contatos ou mudança de save. O trecho genérico ficou desligado
 nos outros casos; não é prova de desempenho renderizado.
 Repetições de Porto (`--marco9-chuva --marco9-bloqueio`) e dos
 testes unitários de expansão e desvio passaram.
+
+
+## Quinto recorte · arredondar a trajetória sem alterar a cidade
+
+Base: `ab4c685`. A sonda aponta a primeira pose recusada usando os
+mesmos limites anteriores. No caminho Rua da Matriz → Estrada da
+Fazenda, São Bento, a primeira reprovação foi de curvatura em
+x≈62,01/z≈−6001,28: 0,945 rad no mesmo ensaio que limita a 0,85.
+Também houve curvatura acima do limite no arco que precede a Matriz
+e nas conversões legadas de Oficinas e Mercado em Porto.
+
+O gerador de candidatas recua o início e o fim da conversão nas
+duas faixas existentes e deriva a curva das tangentes locais.
+Mantém o mesmo arco dirigido, nível e categorias. Não alarga ruas,
+afasta colisor, muda waypoint nem reduz tolerâncias. A cópia do
+recorte respeita a validação de piso e obstáculo do grafo, a
+carroceria do veículo real e os critérios anteriores de devolução.
+A sonda preserva primeiro o recorte já elegível; só tenta uma
+alternativa geométrica quando não encontra uma opção existente
+no ensaio. Não há ativação no jogo normal.
+
+### Reprodução
+
+- `node tests/player-feedback.cjs --marco9-entrega --marco9-entrega-diagnostico`
+  registra a primeira falha por trajeto sem confundir diagnóstico
+  com aprovação.
+- `node tests/player-feedback.cjs --marco9-entrega --marco9-entrega-arredondada`
+  e a variante `--marco9-entrega-ambiente` testam retomada, corpo,
+  colisores, contato, save e pose, no seco e na chuva.
+- A sentinela `--marco9-entrega --marco9-entrega-arredondada --marco9-entrega-bica-sentinela`
+  registra uma **reprovação** em Descida da Bica → Rua Principal:
+  o novo esboço passa na triagem estática, mas a carroceria invade
+  o limite enquanto o piloto ainda dirige (17 quadros no seco e 9
+  com chuva). Não habilitar. Vila mantém o recorte anterior pela
+  Baixada da Feira, em vez de usar a candidata que falhou.
+- `node tests/lane-expansion-unit.cjs` verifica que a curva é
+  derivada de um arco já válido, não modifica a malha original e
+  rejeita obstáculos e entradas fora do limite.
+
+Resultado executado: 18 ensaios válidos, dos quais 12 com trânsito
+ambiente (sementes 20261203 e 20261207). No seco e na chuva a
+picape de São Bento (5,30 × 2,10 m) passou da Rua da Matriz para
+a Estrada da Fazenda com recuo de 3 m, manteve o itinerário,
+devolveu comando sem salto e rodou mais 150 quadros com IA
+legada, sem contato, invasão ou mudança de save. Mercado → Via
+Principal em Porto passou com 1,5 m de recuo. Vila manteve a
+Baixada da Feira já validada. Também passou a regressão do
+piloto de Porto com chuva e saída ocupada pelo jogador.
+
+Esses ensaios são dirigidos, não aprovam ativação ampla nem
+medem FPS nativo. Próximo: qualificar por conexão e perfil em
+opção de campanha, exigir colisores, tráfego disputado e
+retirada segura, e impedir admissão da Bica até corrigir a
+deriva real. Continuam pendentes as verificações de missão,
+retomada e benchmark renderizado nos recortes reais. Main intacta.
