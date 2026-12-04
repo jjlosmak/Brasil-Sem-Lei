@@ -135,6 +135,28 @@ module.exports=async function testDual(first,url,artifacts){
     assert.equal(drained.state.active,0);
     shutdowns[target]={within,toggled,drained};
   }
+
+  // Uma semente/condição idêntica com o piloto indisponível deve manter
+  // o tráfego legado ao tentar ligar as duas curvas em pista molhada.
+  const setWet=()=>page.evaluate(()=>{setWeather(2,true);if(wet<=.05)throw Error('Pista não molhou');});
+  await boot();
+  await setWet();
+  const wetLegacy=await snapshot();
+  await boot(dual);
+  await page.locator('#marco9PilotStack').waitFor();
+  await setWet();
+  for(const key of keys){
+    await page.locator('#marco9Pilot-'+key+' button').click();
+    assert.match(await page.locator('#marco9Pilot-'+key+' [role=status]').textContent(),/só foi validado em pista seca/);
+  }
+  const wetFallback=await page.evaluate(()=>Marco9Pilot.report());
+  assert.equal(wetFallback.active,0);
+  for(const key of keys){
+    assert.equal(wetFallback[key].wanted,false);
+    assert.equal(wetFallback[key].acquired,0);
+  }
+  assert.deepEqual(await snapshot(),wetLegacy);
+  assert.equal(wetLegacy.save,save);
   assert.deepEqual(errors,[]);
-  await fs.writeFile(path.join(artifacts,'marco9-duas-curvas.json'),JSON.stringify({complete,shutdowns,errors},null,2)+'\n');
+  await fs.writeFile(path.join(artifacts,'marco9-duas-curvas.json'),JSON.stringify({complete,shutdowns,wetFallback,errors},null,2)+'\n');
 };

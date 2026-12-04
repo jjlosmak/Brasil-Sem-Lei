@@ -47,3 +47,17 @@ branch separada.
 
 - Base `bae18f03e0fd3a11e7b105137b6f59e5ab0c46c9` (Linha 230).
 - Prova geométrica isolada da malha: Porto Dourado 197/231, Vila Aurora 25/28, São Bento do Sertão 17/22 cenários com alternativa. Não é teste de circulação real nas três cidades e não habilita o controlador nelas.
+
+## Primeira revalidação em Porto Dourado
+
+No checkpoint combinado, `node tests/player-feedback.cjs --marco9-duas`
+passou com a semente 20261203. Em pista seca, Oficinas e Mercado
+completaram em paralelo e devolveram os dois carros à IA anterior,
+inclusive ao desligar uma curva por vez. Sem contato, invasão,
+erros de página ou mudança no save sintético. O caso molhado
+comparou duas execuções com o mesmo estado inicial e confirmou
+que tentar habilitar as curvas não assume veículos nem muda a
+simulação original ao longo de 20 segundos. Isso confirma a
+permanência na IA anterior, não aprova o piloto na chuva.
+A próxima validação testa a ligação de Oficinas à Via Principal
+com o jogador dirigindo e a saída ocupada.
