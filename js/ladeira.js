@@ -27,8 +27,18 @@ function ladIn(x,z){return z<LAD.ZE&&z>LAD.ZN-2&&x>LAD.X0-0.5&&x<LAD.X1+0.5&&(z<
 const ladCK=(x,z)=>Math.floor(x/LAD.CELL)+','+Math.floor(z/LAD.CELL);
 function ladCellAdd(map,minX,maxX,minZ,maxZ,item){const C=LAD.CELL;for(let cx=Math.floor(minX/C);cx<=Math.floor(maxX/C);cx++)for(let cz=Math.floor(minZ/C);cz<=Math.floor(maxZ/C);cz++){const k=cx+','+cz;(map[k]||(map[k]=[])).push(item);}}
 // rua mais próxima: distância ao eixo e altura do asfalto naquele ponto
+// O abrigo e o deck permanecem na planta original. A reentrância no
+// meio-fio abre espaço para os pés do passageiro, sem ampliar o balão inteiro.
+function ladDockRadius(b,a){return b.r<11?b.r:b.r-.45*(1-ladSS((Math.abs(a-1.17)-.035)/.075));}
+function ladApronEdge(x){const b=LAD.balao,dx=x-b.x;let a=.6,c=1.55;
+  for(let i=0;i<30;i++){const t=(a+c)*.5;if(Math.cos(t)*ladDockRadius(b,t)>dx)a=t;else c=t;}
+  const m=(a+c)*.5;return b.z+Math.sin(m)*ladDockRadius(b,m)+.035;
+}
+function ladApronAt(x,z){const b=LAD.balao,m=LAD.mirante;
+  return !!b&&!!m&&x>b.x+2&&x<b.x+8&&z>ladApronEdge(x)&&z<m.minZ+.12;
+}
 function ladNear(x,z){const L=LAD.cells[ladCK(x,z)];if(!L)return null;let b2=1e18,bh=0,bt=null;
-  for(const s of L){if(s.disc){const d=Math.max(0,Math.hypot(x-s.x,z-s.z)-s.r+LAD.HW);if(d*d<b2){b2=d*d;bh=s.h;bt=s;}continue;}
+  for(const s of L){if(s.disc){const d=Math.max(0,Math.hypot(x-s.x,z-s.z)-ladDockRadius(s,Math.atan2(z-s.z,x-s.x))+LAD.HW);if(d*d<b2){b2=d*d;bh=s.h;bt=s;}continue;}
     const vx=s.bx-s.ax,vz=s.bz-s.az;let t=((x-s.ax)*vx+(z-s.az)*vz)/s.l2;t=t<0?0:t>1?1:t;const px=s.ax+vx*t-x,pz=s.az+vz*t-z,d2=px*px+pz*pz;
     if(d2<b2){b2=d2;bh=s.ha+(s.hb-s.ha)*t;bt=s;}}
   return{d:Math.sqrt(b2),h:bh,seg:bt};}
@@ -36,7 +46,7 @@ function ladNear(x,z){const L=LAD.cells[ladCK(x,z)];if(!L)return null;let b2=1e1
 function ladBase(x,z){const T=ladT(x,z),r=ladNear(x,z);if(!r)return T;const o=r.d,A=LAD.HW,S=A+LAD.SW;
   if(o<A)return r.h;if(o<S)return r.h+LAD.CURB;if(o<S+LAD.BAND)return r.h+LAD.CURB+(T-r.h-LAD.CURB)*ladSS((o-S)/LAD.BAND);return T;}
 function ladStairAt(x,z){for(const st of LAD.stairs){if(Math.abs(x-st.x)<st.hw&&z<=st.zs&&z>=st.ze){const i=Math.round((st.zs-z)/0.1);return st.prof[Math.min(st.prof.length-1,Math.max(0,i))];}}return null;}
-function ladH(x,z){const s=ladStairAt(x,z);if(s!=null)return s;const m=LAD.mirante;if(m&&x>m.minX&&x<m.maxX&&z>m.minZ&&z<m.maxZ)return m.h;return ladBase(x,z);}
+function ladH(x,z){if(ladApronAt(x,z))return LAD.mirante.h;const s=ladStairAt(x,z);if(s!=null)return s;const m=LAD.mirante;if(m&&x>m.minX&&x<m.maxX&&z>m.minZ&&z<m.maxZ)return m.h;return ladBase(x,z);}
 // ---------- planejamento (determinístico: o mesmo bairro em todo jogo) ----------
 function ladPlan(){
   const curve=new THREE.CatmullRomCurve3(LAD_PTS.map(p=>new THREE.Vector3(p[0],0,p[1])),false,'centripetal');
@@ -120,6 +130,15 @@ function ladOBBHit(x,z,r){const L=LAD.hcells[ladCK(x,z)];if(!L)return false;for(
 function ladPush(pos,r){const L=LAD.hcells[ladCK(pos.x,pos.z)];if(!L)return null;let hit=null;
   for(const o of L){const h=ladPushOBB(pos.x,pos.z,r,o);if(h){pos.x+=h.nx*h.pen;pos.z+=h.nz*h.pen;hit=h;}}return hit;}
 ladPlan();
+// A ampliação é aplicada depois da geração original do bairro: o raio
+// de planejamento continua 9,5 m para não trocar a sequência de casas,
+// árvores, postes, escadas, alturas da ladeira e posição do mirante.
+{const b=LAD.balao;b.r=11;const c=LAD.CELL,r=b.r+LAD.HW+LAD.SW+LAD.BAND+.6;
+  for(let ix=Math.floor((b.x-r)/c);ix<=Math.floor((b.x+r)/c);ix++)
+    for(let iz=Math.floor((b.z-r)/c);iz<=Math.floor((b.z+r)/c);iz++){
+      const L=LAD.cells[ix+','+iz]??=[];if(!L.includes(b))L.push(b);
+    }}
+
 
 // ---------- construção da malha ----------
 const LAD_DS={};function ladDS(mat){return LAD_DS[mat.uuid]||(LAD_DS[mat.uuid]=Object.assign(mat.clone(),{side:THREE.DoubleSide}));}
@@ -132,7 +151,7 @@ function ladStrip(rows,mat,parent,uvS){// rows: lista de linhas de pontos [x,y,z
   geo.setIndex(I);geo.computeVertexNormals();const m=new THREE.Mesh(geo,ladDS(mat));m.receiveShadow=true;superficiePorto(m);parent.add(m);return m;}
 function ladMeshH(x,z){let h=ladBase(x,z);const r=ladNear(x,z);if(r&&r.d<LAD.HW+LAD.SW+0.3)h=Math.min(h,r.h)-0.45;
   for(const st of LAD.stairs)if(Math.abs(x-st.x)<st.hw+0.6&&z<=st.zs+0.4&&z>=st.ze-0.4)h=Math.min(h,ladBase(st.x,z))-0.7;
-  const m=LAD.mirante;if(x>m.minX-0.3&&x<m.maxX+0.3&&z>m.minZ-0.3&&z<m.maxZ+0.3)h=Math.min(h,m.h-0.6);return h;}
+  const m=LAD.mirante;if(ladApronAt(x,z))h=Math.min(h,m.h-0.6);if(x>m.minX-0.3&&x<m.maxX+0.3&&z>m.minZ-0.3&&z<m.maxZ+0.3)h=Math.min(h,m.h-0.6);return h;}
 // trechos entre as passagens (para calçada e muro do limite norte)
 function ladSpans(a,b){const out=[];let x=a;for(const g of LAD.GAPS.slice().sort((p,q)=>p-q)){out.push([x,g-LAD.GAP]);x=g+LAD.GAP;}out.push([x,b]);return out;}
 function ladBuild(){if(LAD.built)return;LAD.built=true;const PG=portoGroup,rnd=ladRand(777),S=LAD.road.S,A=LAD.HW,SW=LAD.SW,C=LAD.CURB;
@@ -164,9 +183,11 @@ function ladBuild(){if(LAD.built)return;LAD.built=true;const PG=portoGroup,rnd=l
     const bad0=top.map(r=>r.skip);for(let i=0;i<top.length-1;i++)if(bad0[i+1])top[i].skip=curb[i].skip=skirt[i].skip=true;
     ladStrip(top,MAT.sidewalk,PG,2);ladStrip(curb,MAT.cornice,PG,1);ladStrip(skirt,MAT.cornice,PG,1);}}
   // balão de retorno: disco de asfalto e anel de calçada (aberto onde a rua chega)
-  {const B=LAD.balao,N=48,rows=[],ring=[],curb=[],skirt=[];
-    const disc=new THREE.Mesh(new THREE.CircleGeometry(B.r,N).rotateX(-Math.PI/2),MAT.asphalt);disc.position.set(B.x,B.h+0.007,B.z);disc.receiveShadow=true;superficiePorto(disc);PG.add(disc);
-    for(let k=0;k<=N;k++){const a=k/N*Math.PI*2,cx=Math.cos(a),cz=Math.sin(a),ix=B.x+cx*B.r,iz=B.z+cz*B.r,ox=B.x+cx*(B.r+SW),oz=B.z+cz*(B.r+SW),y=B.h+C;
+  {const B=LAD.balao,N=160,rows=[],ring=[],curb=[],skirt=[];
+    const mesh=new THREE.CircleGeometry(B.r,N).rotateX(-Math.PI/2),pos=mesh.attributes.position;
+    for(let i=1;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i),scale=ladDockRadius(B,Math.atan2(z,x))/B.r;pos.setXYZ(i,x*scale,0,z*scale);}
+    const disc=new THREE.Mesh(mesh,MAT.asphalt);disc.position.set(B.x,B.h+0.007,B.z);disc.receiveShadow=true;superficiePorto(disc);PG.add(disc);
+    for(let k=0;k<=N;k++){const a=k/N*Math.PI*2,cx=Math.cos(a),cz=Math.sin(a),rr=ladDockRadius(B,a),ix=B.x+cx*rr,iz=B.z+cz*rr,ox=B.x+cx*(B.r+SW),oz=B.z+cz*(B.r+SW),y=B.h+C;
       let open=false;for(const sg of LAD.segs.filter(q=>q.road===0).slice(-24)){const vx=sg.bx-sg.ax,vz=sg.bz-sg.az;let t=((ix-sg.ax)*vx+(iz-sg.az)*vz)/sg.l2;t=clamp(t,0,1);if(Math.hypot(sg.ax+vx*t-ix,sg.az+vz*t-iz)<A+0.6){open=true;break;}}
       const t2=[[ix,y,iz],[ox,y,oz]],c2=[[ix,B.h,iz],[ix,y,iz]],k2=[[ox,y,oz],[ox,B.h-0.8,oz]];t2.skip=c2.skip=k2.skip=open;ring.push(t2);curb.push(c2);skirt.push(k2);}
     ladStrip(ring,MAT.sidewalk,PG,2);ladStrip(curb,MAT.cornice,PG,1);ladStrip(skirt,MAT.cornice,PG,1);}
@@ -202,6 +223,8 @@ function ladBuild(){if(LAD.built)return;LAD.built=true;const PG=portoGroup,rnd=l
   // mirante: deck de pedra sobre pilares, guarda-corpo nos três lados abertos, bancos, luneta e placa
   {const m=LAD.mirante,w=m.maxX-m.minX,d=m.maxZ-m.minZ,cx=(m.minX+m.maxX)/2,cz=(m.minZ+m.maxZ)/2;
     addSurface(worldBox(w,0.4,d,2),MAT.paver,cx,m.h-0.2,cz,true,true,PG);
+    const seam=[];for(let x=LAD.balao.x+2;x<=LAD.balao.x+8.01;x+=.25)seam.push([[x,m.h+.012,ladApronEdge(x)],[x,m.h+.012,m.minZ]]);
+    ladStrip(seam,MAT.paver,PG,2);
     for(let x=m.minX+1.5;x<m.maxX;x+=5)for(const z of[m.maxZ-0.8,cz]){const g=Math.min(ladBase(x,z),m.h)-1;inst(stoneM,x,(g+m.h-0.4)/2,z,0.7,m.h-0.4-g,0.7,true);}
     const rail=(x0,z0,x1,z1)=>{const L=Math.hypot(x1-x0,z1-z0),ax=x1!==x0;inst(MAT.cornice,(x0+x1)/2,m.h+0.5,(z0+z1)/2,ax?L:0.3,1.0,ax?0.3:L,true);inst(MAT.white,(x0+x1)/2,m.h+1.03,(z0+z1)/2,ax?L+0.1:0.38,0.06,ax?0.38:L+0.1,true);
       colliders.push({minX:Math.min(x0,x1)-0.15,maxX:Math.max(x0,x1)+0.15,minZ:Math.min(z0,z1)-0.15,maxZ:Math.max(z0,z1)+0.15});};
@@ -241,7 +264,11 @@ function ladMapCanvas(){if(typeof mapC==='undefined')return;const S=1.5,x0=-180,
   for(let z=LAD.ZN;z<LAD.ZS;z+=2)for(let x=LAD.X0;x<LAD.X1;x+=2){const h=ladT(x,z),k=clamp(h/34,0,1);g.fillStyle='rgb('+(96+50*k|0)+','+(128+28*k|0)+','+(78+12*k|0)+')';g.fillRect(X(x),Z(z),2*S+0.5,2*S+0.5);}
   g.lineCap=g.lineJoin='round';const path=S2=>{g.beginPath();S2.forEach((p,i)=>i?g.lineTo(X(p.x),Z(p.z)):g.moveTo(X(p.x),Z(p.z)));};
   for(const [col,w] of[['#b9b2a6',(LAD.HW+LAD.SW)*2*S],['#2b2b30',LAD.HW*2*S],['#d9b23a',1.5]])for(const rd of LAD.roads){g.strokeStyle=col;g.lineWidth=w;path(rd.S);g.stroke();}
-  const B=LAD.balao;g.fillStyle='#b9b2a6';g.beginPath();g.arc(X(B.x),Z(B.z),(B.r+LAD.SW)*S,0,7);g.fill();g.fillStyle='#2b2b30';g.beginPath();g.arc(X(B.x),Z(B.z),B.r*S,0,7);g.fill();
+  const B=LAD.balao;g.fillStyle='#b9b2a6';g.beginPath();g.arc(X(B.x),Z(B.z),(B.r+LAD.SW)*S,0,7);g.fill();g.fillStyle='#2b2b30';g.beginPath();for(let i=0;i<=160;i++){const a=i/160*Math.PI*2,r=ladDockRadius(B,a),
+    x=X(B.x+Math.cos(a)*r),z=Z(B.z+Math.sin(a)*r);if(i===0)g.moveTo(x,z);else g.lineTo(x,z);}g.closePath();g.fill();
+  g.fillStyle='#c9b48a';g.beginPath();
+  for(let i=0;i<=24;i++){const x=B.x+2+i/4;if(i===0)g.moveTo(X(x),Z(ladApronEdge(x)));else g.lineTo(X(x),Z(ladApronEdge(x)));}
+  g.lineTo(X(B.x+8),Z(LAD.mirante.minZ));g.lineTo(X(B.x+2),Z(LAD.mirante.minZ));g.closePath();g.fill();
   const m=LAD.mirante;g.fillStyle='#c9b48a';g.fillRect(X(m.minX),Z(m.minZ),(m.maxX-m.minX)*S,(m.maxZ-m.minZ)*S);
   g.fillStyle='#d8d2c4';for(const st of LAD.stairs)g.fillRect(X(st.x-st.hw),Z(st.ze),st.hw*2*S,(st.zs-st.ze)*S);
   g.strokeStyle='#8a7a5a';g.lineWidth=1;for(const h of LAD.houses){g.save();g.translate(X(h.x),Z(h.z));g.rotate(-h.ry);g.fillStyle=h.mat<0.55?'#e0b884':'#d89a7a';g.fillRect(-h.hw*S,-h.hd*S,h.w*S,h.d*S);g.strokeRect(-h.hw*S,-h.hd*S,h.w*S,h.d*S);g.restore();}

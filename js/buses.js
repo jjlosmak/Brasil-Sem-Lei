@@ -69,7 +69,9 @@ function updateBuses(dt){if(!BUS.ready){if(!started||!SHELTERS.length)return;BUS
     }
     const last=v.route[v.route.length-1],dl=Math.hypot(last.x-v.pos.x,last.z-v.pos.z);
     if(v.ri<(b.lastRi||0)||v.ri>=v.route.length-1)v.ri=v.route.length-1;b.lastRi=v.ri;if(dl<6)v.speed*=0.9;
-    if(dl<6&&Math.abs(v.speed)<4){v.mode='parked';b.si=b.next;b.next=(b.next+1)%BUS.stops.length;b.state='dwell';b.t=BUS_DWELL;b.board=[];b.alight=0;
+    // No Mirante, a porta abre só depois de o ônibus terminar de encostar.
+    const dockSpeed=busNextStop(v)?.special==='hill' ? .4 : 4;
+    if(dl<6&&Math.abs(v.speed)<dockSpeed){v.mode='parked';b.si=b.next;b.next=(b.next+1)%BUS.stops.length;b.state='dwell';b.t=BUS_DWELL;b.board=[];b.alight=0;
       busArrive(v);if(BUS.rider===v){beep(660,0.08,'square',0.06);showMsg('🚌 Ponto '+BUS.stops[b.si].name+' — aperte E para descer');}}}
   if(BUS.rider&&player.car!==BUS.rider){BUS.rider.autopilot=false;BUS.rider=null;}}
 function boardBus(v){if(money<BUS_FARE){showMsg('Passagem: $'+BUS_FARE+'. Você não tem dinheiro.');return;}money-=BUS_FARE;

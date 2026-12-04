@@ -417,3 +417,96 @@ na faixa de pedestres. Próximo ponto em 164,37 s simulados.
 Não publicado: tratar os grupos restantes, auditar o retorno do
 balão e testar o mesmo em seca e circulação controlada, ainda
 sem alargar a ladeira inteira.
+
+## Curvas e desembarque do Mirante · 04/12/2026
+
+A Beira-Mar permanece no checkpoint aceito. Para o Mirante, a
+primeira variante com rota a 0,64 m do eixo ainda teve 1/4
+amostras fora (subida/descida) na chuva e 2/6 no seco, com
+nove sondas por amostra. Localizamos os últimos desvios perto
+das curvas de z≈−188, −255 e −272. Reforçar o traçado foi
+suficiente; não alargamos a ladeira inteira nem os cotovelos.
+
+O recorte implementado usa pontos de aproximação a cada duas
+amostras da via e offset de 0,48 m na Ladeira, com redução de
+velocidade antecipada nos cotovelos e arco interno de saída
+do balão. O piloto não apaga atores, não reposiciona o ônibus
+e não relaxa a colisão nem a reserva da ladeira.
+
+O disco passa de 9,5 a 11 m, com uma reentrância localizada de
+até 45 cm junto à porta e faixa pavimentada separada do asfalto.
+A parada termina com o veículo abaixo de 0,4 m/s antes de abrir.
+A ampliação ocorre **depois** da geração histórica do bairro:
+expandir antes fazia o gerador passar de 43 a 45 casas, alterando
+posições. Com a ordem corrigida, a comparação da planta mostrou
+exatamente as mesmas 43 casas, 70 árvores, 29 postes, três escadas,
+230 caixas de colisão na região amostrada e o mesmo deck (incluindo
+posição e altura). Só a pavimentação localizada foi alterada.
+
+A validação roda o código do jogo, com passo de 1/30 s e 297
+sondas no corpo de 12,42 × 2,90 m a cada passo na ladeira,
+incluindo as nove principais. O personagem embarcou a partir
+da faixa fora da pista, usou o desembarque animado e caminhou
+1,64 m até o deck; o círculo de colisão de 35 cm não invadiu a
+pista no desembarque ou nessa caminhada. Sem colisor cruzado,
+contato de veículo observado, invasão da faixa de pedestres ou
+gravação no save de teste.
+
+| Semente e condição | Passos na subida / parada / descida | Fora do piso / faixa pedestre / contatos | Próximo ponto |
+|---|---:|---:|---:|
+| 20261204, seco | 1.885 / 240 / 1.990 | 0 / 0 / 0 | 176,07 s |
+| 20261204, chuva | 1.894 / 240 / 2.007 | 0 / 0 / 0 | 176,47 s |
+| 20261205, chuva | 1.979 / 240 / 2.033 | 0 / 0 / 0 | 176,47 s |
+| 20261205, chuva e 8 carros adicionais | 1.926 / 240 / 2.029 | 0 / 0 / 0 | 224,17 s |
+
+Na carga, a frota amostrada atingiu 66 veículos em fundo,
+contra 58 no caso comum da mesma semente, não 66 na ladeira.
+A verificação combinada da Beira-Mar, com os dois ajustes no
+mesmo código e chuva de semente 20261204, concluiu em 222,83 s
+sem sair da pista ou da faixa e preservou o poste e o save.
+
+A regressão de campanha passou em **10/10**, sem erro de página.
+
+### Entrada da Ladeira da Saudade: bloqueio reproduzido
+
+Na reconstrução controlada, o compacto reaparece na posição
+observada na saída molhada, com o trecho final da rota normal.
+Com o ônibus junto do limite z≈−151, nenhum dos dois avançou
+em 85 s mesmo com o sinal verde, sem contato. A reserva impede
+a entrada do ônibus, mas a posição de espera já ocupa espaço
+que o compacto precisa para descer. Mudar apenas o ponto inicial
+do ônibus sem fazê-lo esperar não resolveu: ele foi até a boca e
+voltou a segurar o compacto. No controle com espera em z=−128
+até o compacto liberar a saída, o compacto chegou a z≥−145 em
+2,07 s e o ônibus entrou em 6,03 s, sem colisão. A espera no controle
+é do cenário de teste; ainda não altera a lógica da campanha.
+
+A prova separa dois casos: ceder passagem é necessário; ceder tão
+perto da boca que a saída não escoa gera o bloqueio. O próximo
+recorte precisa validar frenagem antes da travessia e, se necessário,
+reserva antecipada sem ignorar veículos que já estejam na ladeira.
+
+### Imobilidade da sonda sintética da Beira-Mar
+
+A sonda criava o ônibus em x=137,1 e z=153, com rumo 2,8 rad.
+Não era semáforo, fila ou limite da pista. A aceleração pedida
+seguia em 5 m/s, mas a primeira proposta real mudava o rumo
+para 2,76333 rad. Nessa varredura, o círculo da traseira penetraria
+11,25 cm no colisor do poste em (140; 149,2), abortando o movimento.
+A sonda anterior de +0,12 m em linha reta excluía o giro e deixava
+passar. A caixa estática [139,75; 148,95]–[140,25; 149,45] e a
+verificação de colisão ficaram intactas. É um caso negativo útil
+de posicionamento; para ensaio de viagem, iniciar no ponto
+anterior atingível, como nas provas aceitas da Beira-Mar.
+
+### Reprodução e limite
+
+- `node tests/player-feedback.cjs --marco9-linha230 --marco9-mirante-aceite`
+  com `BSL_QA_CLIMATE=seco` ou `chuva`, `BSL_QA_SEED=20261205`
+  para outra semente, e `BSL_QA_TRAFFIC=8` para carga adicional.
+- Repita a Beira-Mar com `--marco9-beira-aceite` e a regressão com
+  `--marco9-campaign-baseline`. Os critérios anteriores continuam.
+- Código do Mirante e teste na branch `ai/dot/marco9-linha230`;
+  não integrar à main antes de estabilizar a entrada, repetir a
+  Linha 230 combinada e passar os critérios de expansão do Marco 9.
+  Não é aprovação de FPS, campanha ampla ou Operação Cidade Viva.

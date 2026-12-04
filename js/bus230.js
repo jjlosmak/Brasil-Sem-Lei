@@ -15,6 +15,21 @@ function b230Build(){if(typeof AVB==='undefined'||typeof LAD==='undefined'||!LAD
   B230.shelters.hill=b230Shelter(-66+3,(m.minZ+1.45)+18.55,'N',m.h-0.15);
   flushInst(PG);}
 function b230HillLoop(r,a1,a2,n){const out=[];for(let k=0;k<=n;k++){const a=a1+(a2-a1)*k/n;out.push({x:LAD.balao.x+Math.cos(a)*r,z:LAD.balao.z+Math.sin(a)*r});}return out;}
+// A carroceria longa precisa começar a curvar antes no cotovelo. A
+// ocupação da ladeira continua protegida pelo controle de entrada existente.
+function b230HillAccess(S,a,b){
+  const spacing=2,shift=.48,dir=a<=b?1:-1,points=[];
+  const add=i=>{const p=S[i];points.push({x:p.x-dir*p.tz*shift,z:p.z+dir*p.tx*shift});};
+  for(let i=a;dir*(b-i)>0;i+=dir*spacing)add(i);
+  add(b);
+  const turns=new Set();
+  for(let i=1;i<points.length-1;i++){
+    const p=points[i-1],q=points[i],r=points[i+1];
+    const angle=Math.abs(wrapAng(Math.atan2(q.x-p.x,q.z-p.z)-Math.atan2(r.x-q.x,r.z-q.z)));
+    if(angle>.055*spacing)for(let k=Math.max(0,i-2);k<=Math.min(points.length-1,i+2);k++)turns.add(k);
+  }
+  return points.map((p,i)=>turns.has(i)?{...p,turn:true}:p);
+}
 function b230MakeStops(){const S=LAD.road.S,E=S.length-1,Bc=LAD.balao,e=S[E-12],a0=(Math.atan2(e.z-Bc.z,e.x-Bc.x)+Math.PI*2)%(Math.PI*2),l=1.9;
   const av={special:'av',name:'Beira-Mar',sh:B230.shelters.av,x:AVB.LANES.S[2],z:250,heading:Math.PI,dir:{x:0,z:1},o:{x:-1,z:0},c:{x:AVB.LANES.S[2],z:250},wait:[],
     entryNode:malhaNode(140,140),exitNode:malhaNode(140,140)};
@@ -36,10 +51,10 @@ function b230MakeStops(){const S=LAD.road.S,E=S.length-1,Bc=LAD.balao,e=S[E-12],
   for(let z=290;z>=186;z-=8)av.after.push({x:149.35,z});
   av.after.push({x:149.35,z:182},{x:149.02,z:174},{x:148.50,z:169},{x:146.80,z:162},
     {x:145.6,z:158},{x:142.2,z:150},{x:142.2,z:146});
-  const hill={special:'hill',name:'Alto da Saudade (Mirante)',sh:B230.shelters.hill,x:-68,z:Bc.z+6.6,heading:-Math.PI/2,dir:{x:1,z:0},o:{x:0,z:1},c:{x:-68,z:Bc.z+6.6},wait:[],
+  const hill={special:'hill',name:'Alto da Saudade (Mirante)',sh:B230.shelters.hill,x:-68.8,z:Bc.z+7,heading:-Math.PI/2,dir:{x:1,z:0},o:{x:0,z:1},c:{x:-68.8,z:Bc.z+7},wait:[],
     entryNode:malhaNode(-84,-140),exitNode:malhaNode(-84,-140)};
-  hill.before=[{x:-84+l,z:-144}].concat(malhaLane(S,0,E-12,l),b230HillLoop(7,a0-0.6,Math.PI/2+0.55,5));
-  hill.after=b230HillLoop(6.5,Math.PI/2-0.7,a0-Math.PI*2+0.6,7).concat(malhaLane(S,E-14,0,l),[{x:-84-l,z:-144}]);
+  hill.before=[{x:-84+l,z:-144}].concat(b230HillAccess(S,0,E-12),b230HillLoop(7,a0-0.6,Math.PI/2+0.55,5));
+  hill.after=b230HillLoop(6,Math.PI/2-0.66,a0-Math.PI*2+0.6,9).map(p=>({...p,turn:true})).concat(b230HillAccess(S,E-14,0),[{x:-84-l,z:-144}]);
   return[hill,av];}
 // pontos novos entram na sequência pela posição em volta da cidade (a linha é circular, ordenada pelo ângulo)
 {const sb0=setupBusLine;setupBusLine=function(){const ok=sb0.apply(this,arguments);if(!ok||!B230.shelters.av)return ok;
