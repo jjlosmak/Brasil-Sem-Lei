@@ -97,6 +97,12 @@ repetição com a cena aquecida na JJ permanecem pendentes.
   no Windows, o padrão é Edge headless/D3D11. Conferir o renderer registrado:
   SwiftShader e similares não valem como desempenho do PC do jogador.
   Para um smoke de software controlado, `TRAFFIC_SOFTWARE=1`. Não usa save real.
+  Para excluir o começo da cena, use `TRAFFIC_WARMUP_SECONDS=40` (segundos
+  *simulados*, com desenho ligado). A saída discrimina janelas de 30 s e
+  quadros acima de 50/100 ms, registra tarefas JavaScript longas quando
+  suportadas e conta geometrias/texturas/programas do Three.js no começo
+  e no fim. Esses contadores não representam bytes de VRAM nem provam a
+  causa de um pico.
 - No jogo: **Laboratório de Trânsito → Corredor misto · 2 cruzamentos**.
   Escolher **24**, alternar **Pista molhada** entre as rodadas e manter
   a mesma vista e configuração. A corrida prolongada em tempo real é distinta

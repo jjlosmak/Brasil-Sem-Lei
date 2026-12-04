@@ -101,7 +101,14 @@ const root=path.resolve(__dirname,'..'),artifacts=path.join(__dirname,'artifacts
    finally{await browser.close();server.close();}
    return;
  }
- await page.addInitScript(()=>{window.requestAnimationFrame=()=>0;});
+ const campaignBaseline=process.argv.includes('--marco9-campaign-baseline');
+ await page.addInitScript(campaignBaseline=>{
+   window.requestAnimationFrame=()=>0;
+   if(campaignBaseline){
+     let seed=20261204;
+     Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+   }
+ },campaignBaseline);
  page.on('pageerror',e=>{errors.push(e.message);console.log('ERROR',e.stack);});
  await page.route('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',route=>route.fulfill({path:require.resolve('three/build/three.min.js'),contentType:'text/javascript'}));
  try{
@@ -109,6 +116,25 @@ const root=path.resolve(__dirname,'..'),artifacts=path.join(__dirname,'artifacts
  await page.waitForFunction(()=>document.querySelector('#loading').style.display==='none',null,{timeout:30000,polling:100});
  console.log(await page.evaluate(()=>({ready:!started,vehicles:vehicles.length,peds:peds.length,hospital:!!SHOPS_AT.hospital})));
  await page.evaluate(()=>{started=true;paused=true;uiMode=null;ST.intro=true;document.querySelector('#title').style.display='none';});
+ if(campaignBaseline){
+   const checks=[];
+   // Baseline do jogo legado, antes de qualquer ampliação do piloto.
+   for(const suite of ['bus230','beiramar']) {
+     if(checks.length){
+       await page.reload({waitUntil:'networkidle',timeout:60000});
+       await page.waitForFunction(()=>document.querySelector('#loading').style.display==='none',
+         null,{timeout:30000,polling:100});
+       await page.evaluate(()=>{started=true;paused=true;uiMode=null;ST.intro=true;document.querySelector('#title').style.display='none';});
+     }
+     const results=await page.evaluate(fs.readFileSync(path.join(__dirname,suite+'.scenarios.js'),'utf8'));
+     checks.push(...results.map(result=>({suite,...result})));
+   }
+   await fs.promises.writeFile(path.join(artifacts,'marco9-campaign-baseline.json'),
+     JSON.stringify({checks,errors},null,2)+'\n');
+   console.log(JSON.stringify({checks,errors},null,2));
+   require('node:assert/strict').deepEqual({failures:checks.filter(x=>!x.ok),errors},{failures:[],errors:[]});
+   return;
+ }
  let result=[];
  if(fs.existsSync(__dirname+'/cinematics.scenarios.js'))result=result.concat(await page.evaluate(fs.readFileSync(__dirname+'/cinematics.scenarios.js','utf8')));
  if(fs.existsSync(__dirname+'/player-feedback.scenarios.js'))result=result.concat(await page.evaluate(fs.readFileSync(__dirname+'/player-feedback.scenarios.js','utf8')));
