@@ -8,20 +8,27 @@ module.exports=async function auditLine230(first,url,artifacts){
   const browser=first.context().browser(), errors=[], runs=[];
   let page=first;
   const focus=process.argv.includes('--marco9-linha230-foco');
+  const beira=process.argv.includes('--marco9-beira-aceite');
+  const seedValue=Number(process.env.BSL_QA_SEED??20261204);
+  const climate=process.env.BSL_QA_CLIMATE;
+  const maxSeconds=beira?540:400;
+  assert(Number.isInteger(seedValue)&&seedValue>=0&&seedValue<=0xffffffff,'Semente inválida');
+  assert(!climate||['seco','chuva'].includes(climate),'Clima deve ser seco ou chuva');
   for(const kind of ['hill','av'])for(const rainy of [false,true]){
-    if(focus&&!(kind==='av'&&rainy))continue;
+    if(beira&&(kind!=='av'||climate&&rainy!==(climate==='chuva')))continue;
+    if(!beira&&focus&&!(kind==='av'&&rainy))continue;
     if(runs.length){await page.close();page=await browser.newPage({viewport:{width:1280,height:800}});}
     page.on('pageerror',e=>errors.push(e.message));
     await page.route('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', r=>
       r.fulfill({path:require.resolve('three/build/three.min.js'),contentType:'text/javascript'}));
-    await page.addInitScript(()=>{
-      let seed=20261204;
+    await page.addInitScript(seedValue=>{
+      let seed=seedValue;
       Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
       requestAnimationFrame=()=>0;
-    });
+    },seedValue);
     await page.goto(url,{waitUntil:'networkidle',timeout:80000});
     await page.waitForFunction(()=>document.querySelector('#loading').style.display==='none',null,{timeout:60000,polling:100});
-    const row=await page.evaluate(({kind,rainy,focus})=>{
+    const row=await page.evaluate(({kind,rainy,focus,beira,maxSeconds})=>{
       const saveKey='santaesperanca_save_v1',save=localStorage.getItem(saveKey);
       started=true;paused=false;story=42;ST.intro=true;uiMode=null;mission=null;wanted=0;indoor=null;
       document.querySelector('#title').style.display='none';
@@ -40,13 +47,45 @@ module.exports=async function auditLine230(first,url,artifacts){
       player.pos.set(161,.15,34);
       const dt=1/30, half=vLen(v)/2, side=vHalfW(v);
       const names=['fL','fM','fR','midL','midM','midR','rL','rM','rR'];
-      const stages={};let ticks=0, arriving=null,departing=null,next=null;
+      // Teste independente do detector de tráfego: o retângulo da
+      // carroceria não pode atravessar o meio-fio ou o canteiro entre
+      // as sondas. Teste de eixos separadores para os trechos da avenida.
+      const median=[];
+      if(beira){
+        let edge=AVB.ZS;
+        for(const cut of AVB.RET){median.push([edge,cut-AVB.GAP]);edge=avGapEnd(cut);}
+        median.push([edge,AVB.ZE]);
+      }
+      function bodyOutside(x,z,fx,fz,pad=0){
+        const a=half+pad,b=side+pad,ax=Math.abs(fx),az=Math.abs(fz);
+        const rx=a*ax+b*az,rz=a*az+b*ax;
+        if(x-rx<=AVB.SB||x+rx>=AVB.NE||z+rz>=AVB.ZE)return 'meio-fio';
+        for(const [first,last] of median){
+          const X=x-(AVB.CW+AVB.CE)*.5,Z=z-(first+last)*.5;
+          const w=(AVB.CE-AVB.CW)*.5,d=(last-first)*.5;
+          if(Math.abs(X)>=w+rx||Math.abs(Z)>=d+rz)continue;
+          if(Math.abs(X*fx+Z*fz)>=a+w*ax+d*az||Math.abs(-X*fz+Z*fx)>=b+w*az+d*ax)continue;
+          return 'canteiro';
+        }
+        return null;
+      }
+      const stages={};let ticks=0, arriving=null,departing=null,next=null,leftAvenue=null;
       let longestStill=0,still=0,seenNpcs=vehicles.length,wetMin=wet,wetMax=wet,stall=null;
       const point=(x,z)=>({x,z});
       function sample(phase,time) {
         const x=v.pos.x,y=v.pos.y,z=v.pos.z,h=v.heading,fx=-Math.sin(h),fz=-Math.cos(h);
         const p=stages[phase]??={n:0,outsideEnvelopeFrames:0,engineOffFrames:0,miss:Object.fromEntries(names.map(n=>[n,0])),first:null,last:null,contactFrames:0,maxGroundAboveCenter:0,maxLaneOffset:null};
         p.n++;
+        if(beira&&v.bus.state==='drive'&&z>170&&z<312
+          &&Math.abs(x-130.25)>1.6&&Math.abs(x-149.75)>1.6){
+          p.busLaneOutside=(p.busLaneOutside??0)+1;p.laneFirst??={time,x,z,h};p.laneLast={time,x,z,h};
+        }
+        if(beira&&z>162){
+          p.bodyChecks=(p.bodyChecks??0)+1;
+          const cause=bodyOutside(x,z,fx,fz),tight=bodyOutside(x,z,fx,fz,.10);
+          if(cause){p.bodyOutside=(p.bodyOutside??0)+1;p.bodyFirst??={time,x,z,h,cause};}
+          if(tight){p.bodyTight=(p.bodyTight??0)+1;p.tightFirst??={time,x,z,h,cause:tight};}
+        }
         const outside=[];let n=0;
         for(const longitudinal of [half,0,-half])for(const across of [side,0,-side]){
           const xx=x+longitudinal*fx-across*fz,zz=z+longitudinal*fz+across*fx;
@@ -65,16 +104,19 @@ module.exports=async function auditLine230(first,url,artifacts){
           p.maxLaneOffset=Math.max(p.maxLaneOffset??0,d);
         }
       }
-      for(let f=0;f<30*400;f++){
+      for(let f=0;f<30*maxSeconds;f++){
         T+=dt;step(dt);ticks++;
         const time=ticks*dt;
         const x=v.pos.x,z=v.pos.z;
         const inSpecial=kind==='hill'?z<-151&&ladIn(x,z):z>154&&avIn(x,z);
         if(inSpecial){
           const phase=arriving ? v.bus.si===k&&v.bus.state==='dwell' ? 'stop' : 'departure' : 'approach';
-          if(f%3===0)sample(phase,time);
+          if(beira||f%3===0)sample(phase,time);
           if(v.bus.state==='drive'&&Math.abs(v.speed)<.15){still+=dt;longestStill=Math.max(still,longestStill);}else still=0;
-        }else still=0;
+        }else{
+          still=0;
+          if(beira&&departing&&!leftAvenue&&z<=154)leftAvenue={time,x,z};
+        }
         if(still>=12&&!stall&&kind==='av'){
           const h=v.heading,to=v.route?.[v.ri],length=vLen(v),width=vHalfW(v)*.85,overhang=length/2-.9;
           const can=(heading,step)=>{
@@ -100,16 +142,27 @@ module.exports=async function auditLine230(first,url,artifacts){
           next={time,name:BUS.stops[nextK].name??'ponto seguinte',x,z};break;
         }
       }
-      return {kind,rainy,wetMin,wetMax,vehicleLength:half*2,vehicleWidth:side*2,seenNpcs,arriving,departing,next,
-        stillSeconds:longestStill,stall,stages,saveSame:localStorage.getItem(saveKey)===save,simulatedSeconds:ticks*dt};
-    },{kind,rainy,focus});
+      const layout=!beira?null:{
+        lowerGap:avGapEnd(AVB.RET.at(-1)),sameUpperGap:!avRoad(140,246.5),
+        clearanceHere:avRoad(140,331)&&!avRoad(140,332),
+        lampRetained:colliders.some(c=>Math.abs(c.minX-152.45)<.01&&Math.abs(c.minZ-317.75)<.01),
+      };
+      return {kind,rainy,wetMin,wetMax,layout,vehicleLength:half*2,vehicleWidth:side*2,seenNpcs,arriving,departing,next,
+        stillSeconds:longestStill,stall,leftAvenue,lastPose:next?null:{x:v.pos.x,z:v.pos.z,routeIndex:v.ri,speed:v.speed},stages,saveSame:localStorage.getItem(saveKey)===save,simulatedSeconds:ticks*dt};
+    },{kind,rainy,focus,beira,maxSeconds});
     runs.push(row);console.log(JSON.stringify(row));
-    await fs.writeFile(path.join(artifacts,focus?'marco9-linha230-foco.json':'marco9-linha230.json'),JSON.stringify({runs,errors},null,2)+'\n');
+    await fs.writeFile(path.join(artifacts,beira?'marco9-linha230-beira-'+seedValue+(climate?'-'+climate:'')+'.json':focus?'marco9-linha230-foco.json':'marco9-linha230.json'),JSON.stringify({runs,errors},null,2)+'\n');
   }
   assert.deepEqual(errors,[]);
   for(const r of runs){
     assert(r.stages.approach?.n>5&&r.stages.departure?.n>5,JSON.stringify(r));
     assert(r.rainy?r.wetMin>.5:r.wetMax<.02,JSON.stringify(r));
     assert(r.saveSame,JSON.stringify(r));
+    if(beira){
+      const phases=Object.values(r.stages);
+      assert(r.arriving&&r.departing&&r.leftAvenue&&r.next&&r.stillSeconds<45,JSON.stringify(r));
+      assert(r.layout?.lowerGap===331.5&&r.layout.sameUpperGap&&r.layout.clearanceHere&&r.layout.lampRetained,JSON.stringify(r));
+      assert(phases.every(p=>p.bodyChecks>0&&!p.bodyOutside&&!p.busLaneOutside&&!p.outsideEnvelopeFrames&&!p.contactFrames),JSON.stringify(r));
+    }
   }
 };

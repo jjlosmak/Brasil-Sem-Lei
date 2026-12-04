@@ -18,10 +18,24 @@ function b230HillLoop(r,a1,a2,n){const out=[];for(let k=0;k<=n;k++){const a=a1+(
 function b230MakeStops(){const S=LAD.road.S,E=S.length-1,Bc=LAD.balao,e=S[E-12],a0=(Math.atan2(e.z-Bc.z,e.x-Bc.x)+Math.PI*2)%(Math.PI*2),l=1.9;
   const av={special:'av',name:'Beira-Mar',sh:B230.shelters.av,x:AVB.LANES.S[2],z:250,heading:Math.PI,dir:{x:0,z:1},o:{x:-1,z:0},c:{x:AVB.LANES.S[2],z:250},wait:[],
     entryNode:malhaNode(140,140),exitNode:malhaNode(140,140)};
-  av.before=[{x:137.8,z:150},{x:133.5,z:157},{x:130.25,z:165}];for(let z=173;z<240;z+=8)av.before.push({x:130.25,z});
-  av.after=[];for(let z=258;z<=310;z+=8)av.after.push({x:130.25,z});
-  av.after.push({x:131.5,z:316},{x:134,z:321},{x:137.5,z:324.5},{x:141,z:326.5},{x:144.5,z:326},{x:147.5,z:322},{x:149.3,z:316},{x:149.75,z:308});
-  for(let z=300;z>=166;z-=8)av.after.push({x:149.75,z});av.after.push({x:146,z:158},{x:142.2,z:150},{x:142.2,z:146});
+  // Aproximação gradual ao corredor exclusivo para não varrer a calçada.
+  av.before=[{x:137.8,z:150},{x:134.8,z:156,turn:true},{x:132.35,z:162,turn:true},
+    {x:131.65,z:167,turn:true},{x:131.45,z:178,turn:true},{x:131.14,z:188,turn:true},{x:130.9,z:198,turn:true},
+    {x:130.55,z:206},{x:130.25,z:218},{x:130.25,z:234}];
+  // Retorno interno. Só retomar a faixa externa após passar o poste a
+  // leste; colisores, ponto de parada e rotas dos outros veículos não mudam.
+  av.after=[];
+  for(let z=258;z<=282;z+=8)av.after.push({x:130.25,z});
+  av.after.push({x:130.45,z:290,turn:true},{x:131.05,z:298,turn:true},
+    {x:131.6,z:306,turn:true},{x:131.8,z:313,turn:true});
+  const cx=139.9,cz=318.7,r=8.1;
+  for(let i=0;i<=14;i++){const a=i*Math.PI/14;
+    const t=Math.max(0,(i-7)/7),inside=.38*t*t*(3-2*t);
+    av.after.push({x:cx-r*Math.cos(a)-inside,z:cz+r*Math.sin(a),turn:true});}
+  av.after.push({x:147.9,z:317,turn:true},{x:148.4,z:312.7,turn:true},{x:148.65,z:306,turn:true},{x:148.9,z:298,turn:true});
+  for(let z=290;z>=186;z-=8)av.after.push({x:149.35,z});
+  av.after.push({x:149.35,z:182},{x:149.02,z:174},{x:148.50,z:169},{x:146.80,z:162},
+    {x:145.6,z:158},{x:142.2,z:150},{x:142.2,z:146});
   const hill={special:'hill',name:'Alto da Saudade (Mirante)',sh:B230.shelters.hill,x:-68,z:Bc.z+6.6,heading:-Math.PI/2,dir:{x:1,z:0},o:{x:0,z:1},c:{x:-68,z:Bc.z+6.6},wait:[],
     entryNode:malhaNode(-84,-140),exitNode:malhaNode(-84,-140)};
   hill.before=[{x:-84+l,z:-144}].concat(malhaLane(S,0,E-12,l),b230HillLoop(7,a0-0.6,Math.PI/2+0.55,5));

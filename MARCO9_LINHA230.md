@@ -269,3 +269,110 @@ e `DOCK_DELAY=.7`; para o seco, acrescente `DOCK_DRY=1`.
 Amostras de ocupação da saída ficam sob `DOCK_CITY_TRACE=1`.
 Nenhuma das variantes de mapa foi publicada nesta branch ou na
 main; apenas este resultado foi registrado.
+
+## Retorno da Beira-Mar · nova prioridade em 04/12/2026
+
+O marco 8 foi aceito apenas no escopo técnico do laboratório.
+Na Linha 230, esta rodada priorizou a Beira-Mar antes da ladeira.
+O poste de referência e seus colisores foram preservados. As
+viagens começam no ponto anterior da linha, passam pela parada da
+Beira-Mar e só terminam no ponto seguinte (Quadra 6), sem
+teletransporte do ônibus nem remoção de atores durante o circuito.
+Há também uma sonda parcial iniciada na entrada da avenida.
+
+| Variante | Condição | Fora da pista, chegada/parada/saída | Próximo ponto |
+|---|---|---:|---:|
+| Transições revistas e arco de 8,3 m | Seco | 7 / 0 / 6 | 202,37 s |
+| Transições revistas e arco de 8,3 m | Chuva | 7 / 0 / 5 | 262,83 s |
+| Alongar a chegada ao corredor | Chuva | 0 / 0 / 5 | 262,83 s |
+| Arco de 8,1 m e recuo localizado do canteiro | Seco | 0 / 0 / 2 | 202,37 s |
+| Arco de 8,1 m e recuo localizado do canteiro | Chuva | 0 / 0 / 0 | 262,83 s |
+
+As primeiras três linhas usam nove pontos da carroceria a cada
+0,1 s; nas duas últimas o teste roda a cada passo de 1/30 s.
+Todos os ensaios acima preservaram o save e não observaram contato
+com outro veículo no trecho medido. Os tempos são de simulação e
+não estabelecem ganho causal de desempenho.
+
+O novo arco contorna o poste e só retoma a faixa externa depois
+da saída do retorno. A alteração de geometria recua apenas a
+ponta sul da última abertura do canteiro (z=330→331,5), sem
+mudar sua borda norte, a outra abertura ou a posição dos postes.
+O teste do retângulo de 12,42 × 2,90 m usa os eixos separadores
+para verificar interferência com o canteiro ou meio-fio além
+das sondas, nos trechos com centro dentro da avenida e z>162.
+No seco, o arco ainda deixava a frente 7 mm além da borda leste
+em dois passos no mesmo ponto. Não arredondamos a falha para zero.
+
+Na réplica com os arquivos reais do jogo, trouxemos de volta para
+dentro a segunda metade da curva em até 0,38 m. A carroceria ficou
+dentro no seco (511 passos na chegada, 240 na parada e 1.411 na
+saída) e na chuva (514, 240 e 1.528), com zero contatos. O ônibus
+completou às 202,37 s e 262,83 s, respectivamente. Em ambos ainda
+houve sete passos com menos que a folga testada (retângulo acrescido
+em 0,10 m em cada dimensão local). Não se ampliou a pista leste nem
+se alterou o poste. Esta versão ainda não é candidata a entrega:
+a regressão de corredor dedicado flagrou uma transição de saída
+na família anterior, com o centro em x≈147,6, z≈170,0; o novo teste
+passou a cobrar a mesma regra em cada passo, sem afrouxá-la.
+
+Com uma segunda semente de tráfego, a série de 400 s chegou à
+Beira-Mar só em 309,03 s, retomou em 317,07 s e passou pelo retorno
+sem amostras fora da pista nem contatos. A janela encerrou antes
+do ponto seguinte. Isso não prova novo bloqueio na avenida;
+a réplica de 540 s passa a registrar a saída da avenida e a última
+posição quando falta o ponto seguinte.
+
+O ajuste seguinte manteve o arco interior e trouxe as transições
+de entrada e saída para a faixa exclusiva nos limites já testados
+(z>170 e z<312; tolerância de 1,6 m do eixo). Essa regra agora faz
+parte da verificação rigorosa a cada passo, junto com o contorno e
+os contatos. A condição adicional usa 540 s para distinguir um
+itinerário lento no restante da cidade de um retorno travado.
+
+| Código do candidato, sem substituições de QA | Chegada / parada / saída, passos observados | Fora da pista / faixa / contatos | Próximo ponto |
+|---|---:|---:|---:|
+| Semente 20261204, seco | 513 / 240 / 1.414 | 0 / 0 / 0 | 202,37 s |
+| Semente 20261204, chuva | 517 / 240 / 1.524 | 0 / 0 / 0 | 262,83 s |
+| Semente 20261206, chuva | 517 / 240 / 1.435 | 0 / 0 / 0 | 422,80 s |
+
+O intervalo de 0,10 m não foi um critério de aprovação: as três
+viagens tiveram quatro passos com folga menor na transição do
+corredor antes do retorno (z≈289). O retângulo sem folga ficou
+integralmente dentro da pista, e nenhum detector de colisão foi
+alterado. A verificação também confirmou a abertura do canteiro
+em z=331, fechada em z=332, e o poste original na mesma posição.
+
+Uma sonda sintética separada, que cria o ônibus diretamente
+em x=137,1 e z=153 em vez de partir de um ponto da linha,
+não avançou nessa configuração. O teste de 12 s não encontrou
+colisor estático no avanço de 0,12 m ao longo do rumo atual;
+a causa da espera e se ela é atingível por uma viagem normal
+precisam de uma reprodução pareada. Isso não substitui nem
+invalida a trajetória medida a partir do ponto real anterior.
+
+O teste de regressão `--marco9-campaign-baseline` passou em
+10/10 com este código e zero erros de página. A regressão da
+família anterior não reapareceu. O caso de 422,80 s chegou à
+Beira-Mar em 309,13 s, cruzou de volta para a cidade aos 365,00 s
+e chegou ao próximo ponto. O limite anterior de 400 s daria um
+falso incompleto nesse percurso. Os JSON completos ficaram no
+workspace de QA; os saves de teste não mudaram.
+
+### Reprodução e limite de aceite
+
+- `node tests/player-feedback.cjs --marco9-linha230 --marco9-beira-aceite`
+  roda seco e chuva, ou use `BSL_QA_CLIMATE=seco` / `chuva` e
+  `BSL_QA_SEED=20261206` para separar execuções. Grava o JSON com
+  as três fases, a saída da avenida e o estado final.
+- O teste `--marco9-campaign-baseline` continua independente. O
+  conjunto antigo não substitui a aferição da carroceria e não
+  demonstra estado de todo o tráfego normal das três cidades.
+- Arquivos: `js/bus230.js`, `js/beiramar.js`, versões de cache
+  em `index.html` e `tests/marco9-linha230.cjs`.
+- Checkpoint apenas em `ai/dot/marco9-linha230`; nenhum merge na
+  main. Ainda falta o ensaio com fila controlada no retorno, a
+  geometria das aproximações/curvas/descida do Mirante, a prova de
+  embarque/desembarque com a nova geometria e a reprodução pareada
+  do bloqueio na entrada da ladeira. Não iniciar Cidade Viva nem
+  ativar a campanha ampla antes de fechar o Marco 9.
