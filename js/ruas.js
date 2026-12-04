@@ -511,11 +511,12 @@ routePoints=function(from,to){
 // Proveniência efêmera: preserva o array, as poses e o esquema de save.
 // Expira junto com a rota e distingue arcos iguais em locais diferentes.
 const RUAS_LOOP_STEPS=new WeakMap();
+function ruaTrafficOffset(road){return road.oneway?0:road.backbone&&road.map==='porto'?LANE:1.45;}
 function ruaTrafficLoop(arcs){
   const legs=arcs.map(({road,dir})=>{
     const last=road.points.length-1;
     const trim=Math.min(last/4,5.5*last/road.size);
-    const lane=road.oneway?0:road.backbone&&road.map==='porto'?LANE:1.45;
+    const lane=ruaTrafficOffset(road);
     return {
       full:ruaSlice(road,dir>0?0:last,dir>0?last:0,lane),
       trimmed:ruaSlice(road,dir>0?trim:last-trim,dir>0?last-trim:trim,lane)

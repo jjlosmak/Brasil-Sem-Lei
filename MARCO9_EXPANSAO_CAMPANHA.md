@@ -158,3 +158,53 @@ Regressão dirigida: `--marco9-chuva --marco9-bloqueio` voltou a
 passar em Porto, com saída ocupada pelo jogador, espera e retomada
 sem contato, invasão ou alteração do save. Passaram também os
 testes unitários de expansão e de decisão de desvio.
+
+
+## Quarto recorte · entrega física de controle na mesma faixa
+
+Base: `644e8f9`. A sonda opt-in monta uma malha alinhada ao
+deslocamento lateral que a rota legada usa. O mesmo cálculo atende
+as três cidades; a faixa continua sujeita a largura, mão, piso,
+continuidade e obstáculos da malha. A largura na malha alinhada é
+limitada pelo meio-fio e pela separação central. Não muda a malha
+padrão, as ruas, colisores, ponto de parada ou waypoint original.
+
+O adaptador usa a proveniência do circuito existente: só prepara
+a tomada de controle entre a distância mínima de frenagem e 28 m
+da entrada, com rumo e alvo na mesma faixa, e com a checagem de
+carroceria/curvatura já usada pelo piloto. Na saída precisa de uma
+sequência reta orientada igual ao itinerário legado. A devolução
+usa o teste de alinhamento e avanço existente; só atualiza o
+próximo índice da mesma rota. Não toma direção manual nem transfere
+ônibus, carros de aplicativo ou atores incompatíveis nesse modo.
+
+`node tests/player-feedback.cjs --marco9-entrega` e
+`node tests/player-feedback.cjs --marco9-entrega --marco9-entrega-ambiente`:
+testes em campanhas sintéticas, com o ator do próprio circuito na
+aproximação. O segundo mantém os outros veículos, com a atualização
+normal de tráfego. Testa seco e chuva nas três cidades. Confere
+posição, orientação e velocidade idênticas no quadro de devolução,
+e 150 quadros seguindo com o controlador legado. Audita a
+carroceria em 91 pontos por quadro e verifica contatos e save.
+
+A aprovação é de um recorte, não de liberação de campanha.
+Em Porto continua a geometria opt-in de Oficinas/Mercado já
+validada; a malha alinhada genérica não admite automaticamente os
+conectores testados de Porto. Em São Bento, a picape real do
+circuito de Estrada do Riacho/Rua da Matriz não passou pelo teste
+de carroceria/curvatura do traçado para esta transferência, e
+a IA antiga foi preservada. Não baixar limiares para aprovar.
+Próximo: diagnosticar em quais poses ou mudanças de rumo esses
+conectores ficam incompatíveis, derivar ajustes de traçado
+reutilizáveis e comparar trânsito real antes de habilitar outros
+recortes. Main permanece intacta.
+
+Resultado: Baixada da Feira → Rua Principal em Vila Aurora aprovou
+seco/molhado, isoladamente e com os 57 veículos de campanha
+preservados (contagem global do jogo), nas sementes 20261203 e
+20261207 no modo ambiente. A picape real devolveu o controle sem
+salto de posição, rumo ou velocidade, sem sair da pista, sem
+contatos ou mudança de save. O trecho genérico ficou desligado
+nos outros casos; não é prova de desempenho renderizado.
+Repetições de Porto (`--marco9-chuva --marco9-bloqueio`) e dos
+testes unitários de expansão e desvio passaram.

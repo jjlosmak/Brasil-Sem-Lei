@@ -2,7 +2,7 @@
 
 // Marco 7: rede proveniente da malha viária, sem itinerários por nome de rua.
 const LaneExpansion = (() => {
-  function build(map, source, world, { backboneOffset = 1.9 } = {}) {
+  function build(map, source, world, { backboneOffset = 1.9, alignLegacy = false } = {}) {
     const seen = new Set(), sourceIds = new Map();
     const roads = (source ?? []).filter(r => r.map === map).map((road, index) => {
       const policy = road.lanePolicy ?? {};
@@ -12,8 +12,14 @@ const LaneExpansion = (() => {
       seen.add(id);
       sourceIds.set(road,id);
       const oneway = road.oneway === true, width = Number(road.width);
-      const laneWidth = oneway ? width : road.backbone ? Math.min(3.6,width/2) : width/2;
-      const offset = oneway ? 0 : road.backbone ? Math.min(backboneOffset,(width-laneWidth)/2) : width/4;
+      let laneWidth = oneway ? width : road.backbone ? Math.min(3.6,width/2) : width/2;
+      let offset = oneway ? 0 : road.backbone ? Math.min(backboneOffset,(width-laneWidth)/2) : width/4;
+      // O modo de transferência começa no eixo do itinerário existente;
+      // caso falte largura, o validador da malha recusa a faixa.
+      if(alignLegacy){
+        offset=ruaTrafficOffset(road);
+        if(!oneway)laneWidth=Math.min(laneWidth,2*offset,width-2*offset);
+      }
       const speed = Number.isFinite(policy.speedLimitKmh) && policy.speedLimitKmh > 0 ?
         policy.speedLimitKmh : road.backbone ? 40 : road.kind === 'terra' ? 20 : 30;
       const allowed = policy.closed === true ? [] : ['car'];
@@ -99,7 +105,7 @@ const LaneExpansion = (() => {
     }).sort((a,b)=>b.score-a.score);
   }
 
-  function live(map) {
+  function live(map, options={}) {
     const all = RUAS[map];
     if (!all?.length) return null;
     return build(map,all,{
@@ -108,7 +114,7 @@ const LaneExpansion = (() => {
         return trafficRoad(x,z) ? groundY(x,z) : null;
       },
       obstacles:colliders,
-    },{backboneOffset:LANE});
+    },{...options,backboneOffset:LANE});
   }
 
   return { build, routes, live, demonstrations, binding };
