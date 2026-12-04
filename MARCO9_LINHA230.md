@@ -376,3 +376,44 @@ workspace de QA; os saves de teste não mudaram.
   embarque/desembarque com a nova geometria e a reprodução pareada
   do bloqueio na entrada da ladeira. Não iniciar Cidade Viva nem
   ativar a campanha ampla antes de fechar o Marco 9.
+
+### Ensaios complementares do mesmo candidato
+
+- Semente 20261206 no seco: 513 passos de chegada, 240 de parada e
+  1.531 de saída. Zero contorno fora, saída do corredor ou contato
+  amostrado. Chegou à Quadra 6 em 342,33 s e preservou o save. Assim,
+  os quatro ensaios sem fila dirigida passaram (seco e molhado,
+  duas sementes), sem liberar o Marco 9 inteiro.
+- Fila sintética na chuva: o ônibus aguardou o compacto sair do
+  corredor (9 s entre início do cenário de espera e liberação),
+  completou a viagem em 222,83 s e não saiu da pista ou da faixa.
+  O detector marcou sobreposição com outra carroceria em 37 passos,
+  portanto a série falhou nesse critério. O roteiro do compacto
+  terminava sem uma parada explícita; a revisão usa um destino
+  fora do corredor e registra a identidade do primeiro par, sem
+  apagar ou reposicionar o ator.
+- Com o compacto agora terminando na faixa vizinha, a réplica
+  pareada da semente 20261204 repetiu os instantes de espera e
+  liberação e concluiu em 249,10 s, sem contatos nem violações.
+  Na semente 20261205, o ônibus também esperou, retomou e chegou
+  em 250,33 s, com zero amostras de contato ou invasão. A mudança
+  foi no cenário de teste, não no detector nem na condução.
+  Isso não equivale a validar todas as filas da campanha.
+
+A repetição da faixa de desembarque no Mirante manteve a parada em
+0/80 violações de contorno e o círculo de 35 cm do personagem fora
+da pista. O mapa de amostras dos acessos concentrou a chegada fora
+nas voltas em torno de z=−248 e a descida em torno de z=−280 e −192.
+Um dos pontos na descida passou cerca de 1,50 m da borda. Devem ser
+corrigidos os traçados locais, não apenas o asfalto do balão.
+
+Um protótipo local só do ônibus, com offset de faixa de 1,25 m
+(em vez de 1,9) e aproximação mais lenta às curvas, reduziu
+41→15 amostras fora na subida e 64→45 na descida na chuva.
+Os máximos nos grupos observados caíram (por exemplo, a volta
+perto de z=−192 de cerca de 1,50 para 0,61 m). A parada foi
+0/81, embarque e desembarque mantidos e zero contatos ou intrusões
+na faixa de pedestres. Próximo ponto em 164,37 s simulados.
+Não publicado: tratar os grupos restantes, auditar o retorno do
+balão e testar o mesmo em seca e circulação controlada, ainda
+sem alargar a ladeira inteira.
