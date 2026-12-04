@@ -1,10 +1,39 @@
 # Marco 9 · critérios para ampliar e liberar
 
 Esta é a preparação em cima da campanha legada da main `b80c7f1`.
-Ainda não altera a pilotagem, o mapa nem os saves. A primeira mudança de
-piloto espera o fechamento técnico do Marco 8. A autorização do diretor
+A campanha padrão continua intacta. Após o aceite técnico do Marco 8,
+o primeiro recorte opt-in está em branch isolada. A autorização do diretor
 cobre o avanço sem confirmações intermediárias; a integração na main é
 condicionada aos testes, não a este documento.
+
+## Primeiro recorte · Oficinas + Mercado
+
+A branch `ai/dot/marco9-duas-curvas` parte do aceite técnico do
+laboratório do Marco 8. Abra `/?marco9=piloto&curva=duas`, entre em
+Porto Dourado e clique **Ativar piloto** nos dois cartões. Continua
+limitado a pista seca, um popular existente por curva. As URLs
+individuais e a campanha sem parâmetros continuam disponíveis.
+
+Dois controles independentes reutilizam as mesmas curvas, rotas e
+regras de preferência. Um único ponto de entrada atribui cada carro
+a somente um responsável, no máximo dois carros por sessão ao mesmo
+tempo. Desligar um cartão não desliga o outro; se o carro já entrou
+na curva, mantém a manobra até poder voltar à rota sem salto.
+
+No teste determinístico `node tests/player-feedback.cjs --marco9-duas`,
+os dois populares originais assumiram juntos, completaram as rotas
+de 74/66 pontos e voltaram ao controlador anterior. Repetiu-se a
+sessão desligando primeiro só Oficinas e depois, em outro jogo
+isolado, só Mercado quando a curva correspondente já estava em
+andamento. Nos dois casos o outro controle continuou, sem colisão,
+saída da pista, mudança de percurso ou gravação no save. O modo
+inativo coincidiu com a campanha padrão na mesma partida sintética.
+Pico de dois carros controlados, sem posse duplicada.
+
+Não é equivalente a dirigir pela campanha em tempo real. Antes de
+ampliar, repetir com teclado e medir FPS/tempo de quadro no hardware
+do diretor; manter o piloto opcional e não integrar na main. A
+Linha 230 e as outras cidades não foram migradas neste recorte.
 
 ## Sequência de testes e cortes
 
