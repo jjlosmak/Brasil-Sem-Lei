@@ -555,3 +555,17 @@ não valida as cidades em campanha. Depois da Linha 230, começar
 com recortes opcionais do Porto e usar Rua Principal de Vila e
 Rua da Matriz de São Bento como candidatas posteriores, só com
 entrega segura ao controlador legado e testes nativos.
+
+### Diagnóstico da transição de saída para Porto Dourado
+
+Na repetição dirigida da semente 20261206, o bloqueio voltou na
+saída da descida: x≈−86,09, z≈−141,33, com alvo de curva a leste
+em x=−74, z=−137,8. Havia uma picape estacionada em x≈−82,68,
+z≈−135,21. O sinal estava verde e o ponto proposto ainda estava
+na pista, sem colisor estático; a separação de fila foi −2,19 m
+e a checagem de avanço recusou a pose. A interação com a picape
+é o bloqueio a reproduzir de forma pareada antes de alterar o
+traçado. Não remover, mover ou ignorar o veículo. Testar uma
+saída inicial em frente quando a curva a leste estiver ocupada,
+ou outra ligação geométrica validada com a carroceria inteira,
+sem mudar itinerários indiscriminadamente ou forçar ultrapassagem.
