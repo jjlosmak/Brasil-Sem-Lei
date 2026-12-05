@@ -398,3 +398,55 @@ até a rota e a razão original de parada, reproduzir disputa cruzada,
 desatar sem cortar a fila, remover carros ou enfraquecer colisões.
 Controle manual, transições, missões, save e medição nativa seguem
 pendentes; main não integrada.
+
+## 05/12 às 2h Fortaleza — rastreio do cruzamento seguinte
+
+**Base** `fb40aa8`. O rastro do legado agora captura a velocidade
+que a IA pediu, o que a fila permitiu, a decisão de preferência,
+o resultado da reserva, o semáforo e o alvo da rota. Observa as
+funções que já executam; não as chama de novo nem muda suas
+decisões. Também registra a posição dos veículos próximos. A opção
+de diagnóstico não dá aceite e não substitui as asserções do ensaio.
+
+**Causa observada no recorte curto, semente 20261207:** a Kombi
+pedia 11,5 m/s e a fila permitia 11,5 m/s, mas recebia alvo 0 da
+reserva de cruzamento; não era semáforo vermelho nem preferência
+lateral da própria Kombi naquele momento. O veículo de teste
+tinha avançado 14,4–14,5 m e parado perto de (137,8; -24), dentro
+da janela da próxima junção, em (140; -28). A espera era real.
+Não flexibilizamos a ocupação nem mudamos a rota da Kombi.
+
+Mover a picape 23 m ainda deixou outros veículos aguardando.
+Com a saída antecipadamente liberada por mais de 33 m, os carros
+ambientes **voltaram a circular**: a amostra aos 46 s mostra
+uma picape no seco e a Kombi na chuva passando com 6,5 m/s,
+sem retenção da reserva antiga. Apesar disso, o piloto não
+entregou dentro da janela original de 48 s em nenhum dos dois
+climas. Ainda havia tráfego cruzando/entrando na faixa de saída.
+
+**Escoamento observado:** mantendo o mesmo cenário, depois de
+liberar também a próxima junção, a semente 20261207 entregou
+a direção em **52,12 s seco / 56,88 s chuva** de tempo simulado
+(**11,07 s / 15,75 s** depois de a picape cruzar o limiar de
+liberação). Os carros foram movidos pela física, não reposicionados.
+Zero invasões, contatos ou salto, fila respeitada, rota e save
+sintético preservados. A sonda longa, de até 90 s, não substitui
+o resultado original de 48 s. O checkpoint muda somente teste
+e documentação; a espera legítima continua obrigatória.
+
+```sh
+# Diagnóstico da cadeia curta, sem aprovação automática do resultado
+BSL_QA_SEED=20261207 node tests/player-feedback.cjs --marco9-entrega --marco9-entrega-campanha --marco9-entrega-saida-ocupada --marco9-entrega-ambiente --marco9-entrega-rastro-legado
+# Aceite do escoamento após liberar fisicamente o cruzamento seguinte
+BSL_QA_SEED=20261207 node tests/player-feedback.cjs --marco9-entrega --marco9-entrega-campanha --marco9-entrega-saida-ocupada --marco9-entrega-ambiente --marco9-entrega-liberar-jusante --marco9-entrega-escoamento --marco9-entrega-rastro-legado
+```
+
+A tentativa de ampliar para a semente 20261203 **não passou**: no
+seco e na chuva, a prioridade/ocupação ambiente prevaleceu sobre o
+rótulo específico `exitStops`. Como a fixture usava esse rótulo
+para iniciar os seis segundos, a picape não saiu em nenhum dos
+dois ensaios. Sem contato ou invasão. Isso não é um teste válido
+de retomada pós-liberação nessa semente e não pode ser contado
+como cobertura. Próximo: separar o relógio físico da fixture
+do rótulo de arbitragem, preservar a prova de espera e repetir
+a matriz com tráfego antes dos demais gates. Sem integração à main.
