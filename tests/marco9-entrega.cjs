@@ -4,7 +4,7 @@ const fs=require('node:fs/promises');
 const path=require('node:path');
 
 module.exports=async function testHandoff(first,url,artifacts){
-  const save='{"story":5,"money":1234,"st":{"intro":true},"map":"porto"}',errors=[];
+  let save='{"story":5,"money":1234,"st":{"intro":true},"map":"porto"}',errors=[];
   const seed=Number(process.env.BSL_QA_SEED??20261203);
   assert(Number.isInteger(seed)&&seed>=0&&seed<=0xffffffff);
   const ambient=process.argv.includes('--marco9-entrega-ambiente');
@@ -17,6 +17,8 @@ module.exports=async function testHandoff(first,url,artifacts){
   const trace=process.argv.includes('--marco9-entrega-rastro-legado');
   const downstream=process.argv.includes('--marco9-entrega-liberar-jusante');
   const priorityCase=process.argv.includes('--marco9-entrega-preferencia');
+  const missionCase=process.argv.includes('--marco9-entrega-missao-save');
+  if(missionCase)save=JSON.stringify({...JSON.parse(save),sideDone:{race:true},car:{type:'popular',color:0x23597a,up:{engine:1,tires:0,armor:0,nitro:0,neon:null,spoiler:false,susp:0,plate:null,tint:0,wheels:0}}});
   const keyboard=process.argv.includes('--marco9-entrega-teclado');
   const sameCar=process.argv.includes('--marco9-entrega-mesmo-carro');
   const transition=process.argv.includes('--marco9-entrega-transicao');
@@ -25,6 +27,7 @@ module.exports=async function testHandoff(first,url,artifacts){
   const drainage=process.argv.includes('--marco9-entrega-escoamento');
   const qualified=campaign||process.argv.includes('--marco9-entrega-qualificada');
   const proof=qualified||sentinel ? require('./marco9-qualified-proofs.cjs') : [];
+  assert(!missionCase||campaign&&!keyboard&&!transition&&!withdraw&&!dispute&&!priorityCase&&!ambient);
   assert(!sameCar||keyboard);
   assert(!keyboard||campaign&&!transition&&!withdraw&&!dispute&&!priorityCase&&!ambient);
   assert(!reentry||transition);
@@ -34,15 +37,16 @@ module.exports=async function testHandoff(first,url,artifacts){
   assert((!sentinel||rounded&&!diagnostics)&&(!qualified||!sentinel&&!diagnostics));
   const browser=first.context().browser(),cases=[];
   let page=first;
-  for(const map of (sentinel?['vila']:transition?['porto','vila']:keyboard||withdraw||dispute||priorityCase?['porto']:['porto','vila','sertao']))for(const weather of [0,2]){
+  for(const map of (sentinel?['vila']:transition?['porto','vila']:missionCase||keyboard||withdraw||dispute||priorityCase?['porto']:['porto','vila','sertao']))for(const weather of [0,2]){
     if(cases.length){await page.close();page=await browser.newPage({viewport:{width:1280,height:800}});}
     page.on('pageerror',e=>errors.push(e.message));
     await page.route('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',r=>
       r.fulfill({path:require.resolve('three/build/three.min.js'),contentType:'text/javascript'}));
-    await page.addInitScript(({save,seed})=>{
+    await page.addInitScript(({save,seed,missionCase})=>{
       let s=seed; Math.random=()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296);
-      requestAnimationFrame=()=>0; localStorage.setItem('santaesperanca_save_v1',save);
-    },{save,seed});
+      requestAnimationFrame=()=>0;
+      if(!missionCase||localStorage.getItem('santaesperanca_save_v1')===null)localStorage.setItem('santaesperanca_save_v1',save);
+    },{save,seed,missionCase});
     await page.goto(campaign?url+'/?marco9=campanha':url,{waitUntil:'domcontentloaded',timeout:80000});
     await page.evaluate(()=>{requestLock=()=>{};initAudio=()=>{};});
     await page.getByRole('button',{name:/CONTINUAR/}).click({timeout:80000});
@@ -54,7 +58,7 @@ module.exports=async function testHandoff(first,url,artifacts){
       await page.waitForFunction(()=>Marco9Campaign.report().wanted,null,{polling:50,timeout:12000});
     }else for(const name of ['lane-expansion','lane-driving','lane-junction','marco9-return'])
       await page.addScriptTag({url:url+'/js/'+name+'.js'});
-    let result=await page.evaluate(async ({map,weather,ambient,rounded,sentinel,qualified,proof,campaign,withdraw,dispute,trace,downstream,drainage,priorityCase,continuous,transition,reentry,keyboard,sameCar})=>{
+    let result=await page.evaluate(async ({map,weather,ambient,rounded,sentinel,qualified,proof,campaign,withdraw,dispute,trace,downstream,drainage,priorityCase,continuous,transition,reentry,keyboard,sameCar,missionCase})=>{
       setMap(map);setWeather(weather,true);TL.t=0;T=0;paused=false;uiMode=null;
       const original=aiRoute,graph=LaneExpansion.live(map,{alignLegacy:true});
       const locals=vehicles.filter(v=>v.ruaLocal&&regionOf(v.pos.x,v.pos.z)===map&&RUAS_LOOP_STEPS.has(v.route));
@@ -133,7 +137,7 @@ module.exports=async function testHandoff(first,url,artifacts){
         return {enabled,off,service,manual,unknown,drift,noMutation:[v.pos.x,v.pos.z,v.ri,v.route,v.heading,v.speed].every((x,i)=>x===before[i])};
       })() : null;
       if(!ambient){
-        for(const o of vehicles.slice())if(o!==v&&(!transition||regionOf(o.pos.x,o.pos.z)===map))removeVehicle(o);
+        for(const o of vehicles.slice())if(o!==v&&(!missionCase||o!==myCar)&&(!transition||regionOf(o.pos.x,o.pos.z)===map))removeVehicle(o);
         for(const p of peds.slice())removePed(p);
       }
       const snapshot=()=>[v.pos.x,v.pos.z,v.heading,v.speed];
@@ -149,6 +153,50 @@ module.exports=async function testHandoff(first,url,artifacts){
         const a=points[index],b=points[index+1];
         return {x:a.x,z:a.z,heading:Math.atan2(a.x-b.x,a.z-b.z)};
       };
+      if(missionCase){
+        const report=()=>Marco9Campaign.report();
+        const car=myCar, def=sideFor('cida');
+        if(!car?.owned||def?.key!=='taxi')throw Error('Save de preparo ou missão da Cida inválidos');
+        const start={money,story,originalSave:saved};
+        const tick=()=>{const dt=1/60;T+=dt;updateTrafficLights(dt);updatePlayer(dt);updateVehicles(dt);updateMission(dt);};
+        const moveFixture=({x,z})=>{car.pos.set(x,groundY(x,z),z);car.speed=0;player.pos.copy(car.pos);};
+        // Carro próprio usado pela missão; o veículo do piloto nunca é movido pela fixture após admissão.
+        moveFixture({x:81.75,z:-49});
+        enterCar(car);startMission(def,'side');const active=mission;
+        let off=0,contacts=0,staticHit=0,maxStep=0,playerControl=true,route=true;
+        const next=()=>{
+          const previous=snapshot();tick();
+          const d=Math.hypot(v.pos.x-previous[0],v.pos.z-previous[1]);maxStep=Math.max(d,maxStep);
+          if(trafficOffRoad(v,v.pos.x,v.pos.z,v.heading))off++;
+          if(vehicles.some(o=>o!==v&&trafficOverlap(v,v.pos.x,v.pos.z,v.heading,o)>.03))contacts++;
+          if(carCircles(v).some(p=>colliders.some(c=>circleAABB(p.x,p.z,1.05,c))))staticHit++;
+          playerControl&&=player.car===car&&car.mode==='player'&&!car.autopilot;
+          route&&=v.route===originalRoute;
+        };
+        for(let i=0;i<2400;i++){
+          next();const o=report().owner;
+          if(o?.v===v&&o.station>o.entry+.75&&o.station<o.exit-.5)break;
+        }
+        const o=report().owner;
+        if(o?.v!==v||o.station<=o.entry+.75||o.station>=o.exit-.5||mission!==active||mission.data.stage!=='pickup')
+          return {map,weather,admitted:false,stage:mission?.data.stage,reason:'sem curva ativa e objetivo de embarque'};
+        const waiting={time:mission.timer,timed:mission.timed,objective:mission.obj,beacons:destBeacon.visible&&arrow.visible,wet};
+        const passenger=mission.data.ped;
+        moveFixture(passenger.pos);next();
+        const board={samePassenger:mission?.data.ped===passenger,inCar:passenger.inCar,hidden:!passenger.group.visible,
+          stage:mission?.data.stage,time:mission?.timer,owner:report().owner?.v===v,objective:mission?.obj,arrow:arrow.visible};
+        for(let i=0;i<12;i++)next();
+        const countdown=board.time-mission?.timer;
+        const expectedPay=250+Math.round(mission.timer-1/60)*8;
+        moveFixture(mission.data.dest);next();
+        const delivery={fare:money-start.money,expectedPay,count:mission?.data.n,stage:mission?.data.stage,
+          left:!passenger.inCar&&passenger.group.visible&&peds.includes(passenger),owner:report().owner?.v===v};
+        for(let i=0;i<900&&!report().returned;i++)next();
+        const r=report();
+        return {map,weather,admitted:true,waiting,board,countdown,delivery,playerControl,route,maxStep,off,contacts,staticHit,
+          handoff:r.last,acquired:r.acquired,returned:r.returned,released:r.released,activeStill:mission===active&&mission.data.n===1,
+          beforeManualSave:start.originalSave===localStorage.getItem('santaesperanca_save_v1'),money,story,sameStory:story===start.story};
+      }
       if(keyboard){
         const report=()=>Marco9Campaign.report();
         const tick=()=>{const dt=1/60;T+=dt;updateTrafficLights(dt);updatePlayer(dt);updateVehicles(dt);};
@@ -652,7 +700,7 @@ module.exports=async function testHandoff(first,url,artifacts){
           present:vehicles.includes(obstruction.obstacle)&&vehicles.includes(obstruction.follower),
           followerProgress:Math.hypot(obstruction.follower.pos.x-obstruction.behind.x,obstruction.follower.pos.z-obstruction.behind.z),
         }).filter(([k])=>k!=='obstacle'&&k!=='follower'))};
-    },{map,weather,ambient,rounded,sentinel,qualified,proof,campaign,withdraw,dispute,trace,downstream,drainage,priorityCase,continuous,transition,reentry,keyboard,sameCar});
+    },{map,weather,ambient,rounded,sentinel,qualified,proof,campaign,withdraw,dispute,trace,downstream,drainage,priorityCase,continuous,transition,reentry,keyboard,sameCar,missionCase});
     if(keyboard&&result.admitted){
       await page.keyboard.press('f');
       const entry=await page.evaluate(()=>marco9KeyboardQA.entry());
@@ -671,15 +719,72 @@ module.exports=async function testHandoff(first,url,artifacts){
       await stage(600,true);
       result={...result,entry,accelerate,steer,coast,brake,neutral,...await page.evaluate(()=>marco9KeyboardQA.finish())};
     }
+    if(missionCase&&result.admitted){
+      const state=()=>page.evaluate(()=>{
+        const raw=localStorage.getItem('santaesperanca_save_v1'),d=JSON.parse(raw);
+        const r=typeof Marco9Campaign==='undefined'?null:Marco9Campaign.report();
+        return {raw,parsed:{money:d.money,story:d.story,map:d.map,sideDone:d.sideDone,car:d.car,
+            missionStored:Object.hasOwn(d,'mission'),progress:d.st},
+          actual:{money,story,map:curMap,sideDone,car:myCar&&{type:myCar.type,color:myCar.color,up:{...myCar.up}},
+            progress:ST,mission:mission?.def.key??null,started,owned:myCar?.owned,present:vehicles.includes(myCar)},
+          pilot:r&&{wanted:r.wanted,acquired:r.acquired}};
+      });
+      // O evento do navegador usa o manipulador real de pausa. O clique abaixo é no botão visível.
+      await page.evaluate(()=>{uiClosedAt=performance.now()-1000;document.dispatchEvent(new Event('pointerlockchange'));});
+      await page.getByRole('button',{name:/Salvar jogo/}).click();
+      const savedState=await state();
+      const continueGame=async ()=>{
+        await page.evaluate(()=>{requestLock=()=>{};initAudio=()=>{};});
+        await page.getByRole('button',{name:/CONTINUAR/}).click({timeout:80000});
+        return state();
+      };
+      await page.reload({waitUntil:'domcontentloaded',timeout:80000});
+      const optInReload=await continueGame();
+      await page.goto(url,{waitUntil:'domcontentloaded',timeout:80000});
+      const standardReload=await continueGame();
+      result={...result,savedState,optInReload,standardReload};
+    }
     cases.push(result);
-    if(keyboard)console.log(JSON.stringify(result));
+    if(missionCase)console.log(JSON.stringify({map,weather,admitted:result.admitted,waiting:result.waiting,board:result.board,
+      delivery:result.delivery,off:result.off,contacts:result.contacts,staticHit:result.staticHit,handoff:result.handoff,
+      afterReload:result.standardReload?.actual.mission,money:result.money}));
+    else if(keyboard)console.log(JSON.stringify(result));
     else if(transition)console.log(JSON.stringify({...result,probes:result.probes.length}));
     else console.log(JSON.stringify({map,weather,ambient,admitted:result.admitted,label:result.label,type:result.type,
       off:result.off,contacts:result.contacts,handed:result.handed,trim:result.trim,probes:result.probes.length,obstruction:result.obstruction,crossingTraffic:result.crossingTraffic}));
   }
-  await fs.writeFile(path.join(artifacts,`marco9-entrega-${seed}-${ambient?'ambiente':'dirigido'}${rounded?'-arredondada':''}${sentinel?'-sentinela':''}${campaign?withdraw?'-retirada':dispute?'-saida-ocupada':priorityCase?'-preferencia':'-campanha':qualified?'-qualificada':''}${keyboard?(sameCar?'-teclado-mesmo-carro':'-teclado-outro-carro'):''}${transition?'-transicao':''}${reentry?'-readmissao':''}${continuous?'-continua':''}${trace?'-rastro':''}${downstream?'-jusante-livre':''}${drainage?'-escoamento':''}.json`),
+  await fs.writeFile(path.join(artifacts,`marco9-entrega-${seed}-${ambient?'ambiente':'dirigido'}${rounded?'-arredondada':''}${sentinel?'-sentinela':''}${campaign?withdraw?'-retirada':dispute?'-saida-ocupada':priorityCase?'-preferencia':'-campanha':qualified?'-qualificada':''}${missionCase?'-missao-save':''}${keyboard?(sameCar?'-teclado-mesmo-carro':'-teclado-outro-carro'):''}${transition?'-transicao':''}${reentry?'-readmissao':''}${continuous?'-continua':''}${trace?'-rastro':''}${downstream?'-jusante-livre':''}${drainage?'-escoamento':''}.json`),
     JSON.stringify({seed,ambient,cases,errors},null,2)+'\n');
   assert.deepEqual(errors,[]);
+  if(missionCase){
+    assert.equal(cases.length,2);
+    for(const c of cases){
+      assert(c.admitted&&c.waiting.timed&&c.waiting.beacons&&c.waiting.time>10&&c.waiting.time<60,JSON.stringify(c));
+      assert(c.weather?c.waiting.wet>.05:c.waiting.wet===0);
+      assert.match(c.waiting.objective,/Pegue o passageiro 1\/3/);
+      assert(c.board.owner&&c.board.samePassenger&&c.board.inCar&&c.board.hidden&&c.board.stage==='drive'&&
+        !c.board.arrow&&Math.abs(c.countdown-.2)<1e-7,JSON.stringify(c));
+      assert.match(c.board.objective,/Leve o passageiro/);
+      assert(c.delivery.owner&&c.delivery.left&&c.delivery.fare===c.delivery.expectedPay&&c.delivery.fare>250&&
+        c.delivery.count===1&&c.delivery.stage==='car'&&c.activeStill,JSON.stringify(c));
+      assert(c.beforeManualSave&&c.sameStory&&c.playerControl&&c.route&&c.off+c.contacts+c.staticHit===0&&c.maxStep<.25,JSON.stringify(c));
+      assert(c.acquired===1&&c.returned===1&&c.released===0&&c.handoff.noJump&&c.handoff.sameRoute,JSON.stringify(c));
+      const {savedState:s,optInReload:a,standardReload:b}=c;
+      assert(s.raw!==save&&s.actual.mission==='taxi'&&!s.parsed.missionStored&&s.parsed.map==='porto',JSON.stringify(c));
+      assert.equal(s.parsed.story,c.story);assert.equal(s.parsed.money,c.money);
+      assert.deepEqual(s.parsed.sideDone,{race:true});
+      assert.deepEqual(s.parsed.car,{...JSON.parse(save).car,livery:null});
+      assert.deepEqual(s.parsed.progress,s.actual.progress);
+      assert.deepEqual(a.pilot,{wanted:false,acquired:0});assert.equal(b.pilot,null);
+      for(const t of [a,b]){
+        assert.equal(t.raw,s.raw);assert.equal(t.actual.mission,null);
+        assert(t.actual.started&&t.actual.owned&&t.actual.present,JSON.stringify(c));
+        for(const key of ['money','story','map','sideDone','progress'])assert.deepEqual(t.actual[key],s.parsed[key]);
+        const {livery,...car}=s.parsed.car;assert.deepEqual(t.actual.car,car);
+      }
+    }
+    return;
+  }
   if(keyboard){
     assert.equal(cases.length,2);
     for(const c of cases){

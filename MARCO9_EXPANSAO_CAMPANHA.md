@@ -738,3 +738,50 @@ não substitui missão ativa com temporizador/objetivo, gravação e
 recarga de campanha, rollback ou medição de FPS nativo. As
 rotas e o código de produção permanecem intactos; não integrar
 ainda.
+
+### Missão ativa da Cida e gravação/recarga da campanha
+
+O ensaio parte de um save sintético com progresso de história,
+a Corrida de Rua já concluída e um carro próprio com melhoria
+de motor. Aciona o início oficial da missão da Cida e executa
+sua atualização real junto com a do trânsito. Com o NPC do
+Mercado já na curva, verifica o objetivo e o cronômetro de
+embarque, o passageiro no carro, a troca de objetivo, o
+desembarque e o pagamento de uma corrida conforme o temporizador.
+O carro de Lucas é posicionado perto da origem e do destino
+como fixture; não se simula todo o percurso do táxi. O NPC do
+piloto não é reposicionado após começar o trecho observado.
+
+Salva pelo botão visível **Salvar jogo** e depois recarrega
+o navegador e clica em **Continuar**, primeiro com a URL
+experimental (piloto desarmado) e depois sem ela. Compara
+os bytes do save e os valores restaurados em jogo: saldo,
+história, cidade, progresso, missão secundária concluída e
+carro próprio, incluindo pintura e motor. A corrida da Cida
+ainda ativa não é retomada ao carregar, conforme a regra
+existente do jogo; ela não faz parte do formato do save.
+A configuração e a posse do piloto também não são restauradas.
+
+```sh
+for seed in 20261203 20261207; do
+  BSL_QA_SEED=$seed node tests/player-feedback.cjs --marco9-entrega --marco9-entrega-campanha --marco9-entrega-missao-save
+done
+```
+
+**4/4** em Porto: duas sementes, seco e chuva, trânsito
+isolado. Foram creditados 570 e 602, conforme a semente e
+o tempo disponível; o saldo reapareceu intacto nas duas
+formas de continuar (oito recargas). O NPC manteve a posse
+durante o embarque e o desembarque e depois devolveu na
+rota original, sem salto, invasão ou contato. O primeiro
+rascunho de teste omitia os valores padrão dos acessórios
+no save de preparo; a versão final usa a estrutura de um
+save de campanha e compara o carro completo na recarga.
+Regressão de direção assumindo o carro do piloto: 2/2.
+Unitários de faixa e área livre passaram.
+
+O recorte valida uma corrida dentro da missão, não a
+conclusão das três corridas nem a cobertura das demais
+missões. Somente teste e documentação mudaram; ainda faltam
+rollback do controlador, FPS nativo e cobertura de campanha
+para liberar a main.
