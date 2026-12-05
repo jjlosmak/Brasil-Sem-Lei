@@ -580,3 +580,39 @@ ambiente já em circulação, sem parada final artificial na
 amostra e sem desativar a recuperação, retirar atores ou
 afrouxar as asserções. Confirmar seco e chuva nas duas sementes
 antes de atribuir qualquer fila remanescente ao piloto.
+
+### Contraprova com rota contínua
+
+A flag adicional `--marco9-entrega-preferencia-continua` mantém
+a mesma aproximação e o mesmo instante de partida, mas troca o fim
+artificial por 211,6 m de faixa contínua da Via principal, derivados
+de cinco faixas e das quatro conexões no grafo. Nenhuma parada
+terminal fica dentro da janela de 48 s. A prova exige que a picape
+não volte o índice de rota, atravesse a zona local e libere também
+o cruzamento seguinte (traseira ao menos 36 m adiante). A recuperação
+legada, o tráfego ambiente, os sinais e as verificações de carroceria
+continuam ativos. A variante curta original permanece reproduzível.
+
+```sh
+for seed in 20261203 20261207; do
+  BSL_QA_SEED=$seed node tests/player-feedback.cjs --marco9-entrega --marco9-entrega-campanha --marco9-entrega-preferencia --marco9-entrega-preferencia-continua --marco9-entrega-ambiente --marco9-entrega-rastro-legado
+done
+```
+
+| Semente com ambiente | Clima | Traseira liberou a zona local | Traseira a 36 m | Entrada do piloto |
+| --- | --- | ---: | ---: | ---: |
+| 20261203 | seco | 9,07 s | 16,03 s | 23,93 s |
+| 20261203 | chuva | 9,13 s | 16,12 s | 24,27 s |
+| 20261207 | seco | 9,07 s | 16,03 s | 31,03 s |
+| 20261207 | chuva | 9,13 s | 16,12 s | 31,43 s |
+
+**4/4 com ambiente**, em duas sementes, e **2/2 isolados**, seco
+e chuva. Houve espera física antes da entrada, devolução sem salto,
+nenhum reinício da rota da picape nos quatro rastros, nenhum contato,
+invasão ou alteração no save. O piloto foi observado por mais 10 s
+após a devolução. Verificações unitárias de rota e área passaram.
+Essa contraprova explica o resultado anterior deste recorte, não
+garante passagem em toda a cidade. Nenhum controlador mudou.
+
+Próximos gates: transições de cidade e de interior com posse ativa,
+jogador, missões/save, rollback e FPS no hardware. Main intacta.
