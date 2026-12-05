@@ -353,3 +353,48 @@ de todos os cruzamentos ou FPS. Próximo: disputa e saída ocupada
 deliberadas, controle manual, streaming/entrada em interior durante
 a posse, missões e save em campanha, retirada/rollback e medição
 renderizada antes da integração.
+
+## 05/12 à 1h Fortaleza — saída ocupada e fila deliberada
+
+**Base** `8bb3d36`, branch `ai/dot/marco9-expansao-campanha`.
+O teste anterior observava espera ambiente, mas não impunha saída
+bloqueada. Em `tests/marco9-entrega.cjs`, o cenário novo coloca
+uma picape real na faixa de saída da Travessa do Mercado e outra
+atrás do carro do piloto. A de trás usa a IA e a rota originais.
+A picape da saída sai por aceleração e freio da física do jogo,
+após seis segundos de espera confirmada, sem remoção ou mudança
+instantânea de pose. A reserva precisa apontar **saída ocupada**,
+o nariz do carro deve ficar antes da área do cruzamento, e o
+seguidor não pode passar. Depois, o piloto precisa completar a
+conversão e devolver a rota sem salto, contato, invasão ou mudança
+no save sintético. Sem mudanças no controlador ou no mapa.
+
+```sh
+BSL_QA_SEED=20261203 node tests/player-feedback.cjs --marco9-entrega --marco9-entrega-campanha --marco9-entrega-saida-ocupada
+BSL_QA_SEED=20261207 node tests/player-feedback.cjs --marco9-entrega --marco9-entrega-campanha --marco9-entrega-saida-ocupada
+```
+
+**Resultado:** 4/4 no recorte isolado da campanha, duas sementes no
+seco e na chuva. O seguidor ficou parado na fila por 239 quadros
+no seco e 257 na chuva, sem passar pelo piloto. A picape de saída
+deslocou 14,43 m / 14,51 m, sem salto; o piloto retomou e entregou
+o controle nos quatro casos. Zero contatos e invasões medidos,
+rota e save sintético preservados. Unidade da malha e RouteClearance
+também passaram.
+
+**Contraprova, semente 20261207, com `--marco9-entrega-ambiente`:**
+0/2 entregas em 48 s simulados, embora a picape de teste tenha saído
+os mesmos 14,43–14,51 m. Zero contato e invasão medidos; a fila não
+passou. O rastro do controlador mostra `occupiedStops` repetido
+após a saída da picape; no fim da amostragem havia outros veículos
+reais na zona de conflito, incluindo uma Kombi parada na mesma
+faixa de saída em ambos os climas. No seco havia também uma picape
+ambiente parada na região do cruzamento; na chuva alternou com
+`priorityStops`. O teste com ambiente **continua falhando**.
+Isso comprova bloqueio residual com tráfego, não que o piloto
+deveria atravessar a ocupação nem que uma única checagem causou a
+fila. O próximo recorte deve acompanhar a Kombi e os demais veículos
+até a rota e a razão original de parada, reproduzir disputa cruzada,
+desatar sem cortar a fila, remover carros ou enfraquecer colisões.
+Controle manual, transições, missões, save e medição nativa seguem
+pendentes; main não integrada.
