@@ -697,3 +697,44 @@ de saturação urbana, de controle manual, de missão ativa nem de
 desempenho. Próximos gates: entrada manual e teclado, inclusive
 se o jogador selecionar o carro em posse; depois missão/save,
 rollback e FPS nativo. Main intacta.
+
+### Controle manual com o piloto da campanha ativo
+
+O teste abre a campanha pelo botão **Continuar**, arma o piloto
+pela interface real e espera o NPC do Mercado entrar na curva.
+Com os quadros avançados deterministicamente, o Playwright usa
+`F` para entrar, `W` para acelerar, `A` para esterçar,
+`S` + Espaço para frear e `F` para sair. O observador chama
+a física original e verifica os comandos recebidos por ela,
+deslocamento, mudança de ângulo, frenagem e teclas soltas.
+
+A primeira variante entra num carro de apoio estacionado longe
+do cruzamento; o NPC continua sob controle e devolve à rota
+original sem salto. A segunda entra no próprio NPC já no meio
+da curva: sua posse deve ser descartada na primeira atualização
+do tráfego depois de `F`, sem entrega automática durante a
+direção manual nem readmissão depois que Lucas estaciona e sai.
+
+```sh
+for seed in 20261203 20261207; do
+  BSL_QA_SEED=$seed node tests/player-feedback.cjs --marco9-entrega --marco9-entrega-campanha --marco9-entrega-teclado
+  BSL_QA_SEED=$seed node tests/player-feedback.cjs --marco9-entrega --marco9-entrega-campanha --marco9-entrega-teclado --marco9-entrega-mesmo-carro
+done
+```
+
+**8/8** em Porto: duas sementes, dois climas e as duas
+variantes, com tráfego isolado neste recorte. No mesmo carro,
+a posse caiu na primeira atualização após a entrada, os
+comandos manuais moveram o carro e não houve readmissão.
+No outro, o NPC manteve a posse durante o ensaio de teclado
+e devolveu o itinerário sem salto. Não houve contato,
+invasão, alteração do save sintético ou mudança em história,
+carteira e referência de missão. A frenagem zerou a velocidade;
+o maior deslocamento medido em um quadro foi de 0,137 m.
+
+A seleção do NPC, o carro de apoio e a posição inicial de
+Lucas são fixtures; o teclado e a física são reais. O recorte
+não substitui missão ativa com temporizador/objetivo, gravação e
+recarga de campanha, rollback ou medição de FPS nativo. As
+rotas e o código de produção permanecem intactos; não integrar
+ainda.
