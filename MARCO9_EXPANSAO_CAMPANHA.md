@@ -890,3 +890,50 @@ e comparar posição, rumo e corredor da aproximação original,
 sem mover a picape nem alterar a aderência. A máquina-alvo
 estava indisponível; ainda falta medir FPS com render real.
 Só QA e documentação mudaram. Main intacta.
+
+### Janela de 60 s e rastreio do encaixe
+
+O teste volta aos saves de Vila e São Bento, sem preparar
+posições, itinerários ou veículos. Na resposta JavaScript
+servida apenas no navegador de QA, a sonda registra o ramo
+real de `bindExisting` que recusou o veículo e as medidas
+da aproximação; não altera nenhum predicado, a qualificação,
+o controlador distribuído ou as decisões de trânsito. Por
+exemplo, distingue uma distância de frenagem insuficiente
+de desvio lateral, alvo, rumo ou posição fora da pista.
+Há também um rastro por segundo quando o piloto tem posse.
+
+```sh
+for seed in 20261203 20261207; do
+  BSL_QA_SEED=$seed BSL_QA_MAPS=vila,sertao BSL_QA_SECONDS=60 BSL_QA_BIND_TRACE=1 node tests/player-feedback.cjs --marco9-natural
+done
+```
+
+**Vila:** quatro devoluções completas nas duas sementes;
+28,10 s no seco e 30,17 s na chuva. O corte anterior aos
+30 s é que não mostrava a devolução molhada. **São Bento no
+seco:** duas devoluções completas aos 30,53 s. Nos seis
+percursos concluídos, o veículo voltou à mesma rota sem
+salto, colisão, invasão ou mudança de save.
+
+**São Bento na chuva:** nas duas sementes, a mesma picape
+ainda estava parada sob o legado no fim de 60 s. Em cada
+uma, as 333 recusas do encaixe acusaram **só** distância
+maior que a janela máxima de 28 m. Ainda faltavam entre
+55,04 e 60,70 m para a entrada; a picape parou por volta de
+18,68 s em x=123,84, z=-6001,45 (índice 44), com faixa,
+rumo, alvo e frenagem dentro das exigências. No seco passou
+por esse ponto e foi admitida aos 21,48 s a 27,16 m da
+entrada, com 7,48 m/s e 17,00 m de espaço mínimo de
+frenagem. É uma parada a montante no **legado**, não
+evidência de que o piloto molhado precise de tolerâncias
+mais frouxas. As contagens são checagens repetidas da
+mesma picape, não veículos distintos; aprovar a assinatura
+não é sinônimo de invocar o encaixe após a devolução.
+
+Próximo: observar a ordem real de decisões do legado no
+ponto de parada (fila, preferência, reserva, piso ou
+colisão) e identificar o primeiro limitante sem alterar
+rota, aderência, atores ou limiares. Nada mudou em
+produção. Estes testes não medem FPS nativo nem liberam
+a main.
