@@ -834,3 +834,59 @@ sem render, não uma medição de FPS nem uma certificação do
 novo controlador ativo em toda a malha. Só QA e documentação
 mudaram. Antes da main faltam medir no hardware alvo e
 delimitar a cobertura efetiva da campanha.
+
+### Auditoria de admissões espontâneas na campanha
+
+Os ensaios dirigidos anteriores mostram que o controlador pode
+fazer a curva nos três perfis cadastrados quando o carro chega à
+aproximação certa. Este teste mede uma pergunta diferente: o
+tráfego do jogo chega sozinho a essas condições?
+
+Cada cenário abre **Continuar** com a cidade correspondente no
+save de teste, ativa a opção pelo painel e avança a simulação da
+campanha por 30 segundos a 60 Hz, com a pista seca ou molhada.
+Não posiciona NPCs, não injeta itinerários e não cria nem remove
+veículos pela fixture. O inventário inicial lê as conversões
+previstas nos itinerários reais, sem modificar o índice do ator.
+Durante a simulação, o observador conta os motivos registrados
+na admissão e registra posses, devoluções e amostras de segurança
+dos veículos controlados. O JSON inclui aproximações e perfis
+observados, sem publicar o save ou as poses de todos os atores.
+
+```sh
+for seed in 20261203 20261207; do
+  BSL_QA_SEED=$seed node tests/player-feedback.cjs --marco9-natural
+done
+```
+
+Rodada headless, sem render: não mede FPS. A janela de 30 s
+e Lucas parado no ponto de retorno da campanha não representam
+toda a circulação, viagens ou densidades possíveis.
+
+**Resultado em 12 cenários:** 10 admissões espontâneas, seis
+devoluções dentro da janela e quatro ainda em posse aos 30 s.
+As seis devoluções foram para a rota original, sem salto.
+Não houve contato, invasão, salto de pose ou alteração de save
+nos trechos observados sob posse. Nenhum ator recebeu liberação
+por invalidação. Unitários de faixa/área passaram.
+
+| Cidade | Seco (2 sementes) | Chuva (2 sementes) |
+| --- | --- | --- |
+| Porto Dourado | 2 admissões e devoluções; entrega entre 9,98 e 14,47 s | 2 admissões e devoluções; entrega entre 15,87 e 17,38 s |
+| Vila Aurora | 2 admissões e devoluções; entrega aos 28,10 s | 2 admissões aos 19,22 s; ainda em posse no corte |
+| São Bento do Sertão | 2 admissões aos 21,48 s; ainda em posse no corte | 0 admissões; a picape permaneceu no legado |
+
+O inventário inicial mostrou 10 combinações conectadas
+conversão/perfil em Porto, cinco em Vila e duas em São Bento;
+somente uma por cidade consta do cadastro aprovado. Em São Bento
+sob chuva, o itinerário e perfil certos apareceram: em cada
+semente houve 108 checagens com a assinatura aprovada e
+reconstrução da curva aceita, mas todas foram recusadas no
+encaixe de entrada (`Marco9Return.bindExisting`). São checagens
+repetidas, não 108 veículos. Não é falta de cadastro, e não
+se deve aliviar os critérios de encaixe para forçar o ingresso.
+A sonda deve estender a janela para Vila/chuvoso e São Bento
+e comparar posição, rumo e corredor da aproximação original,
+sem mover a picape nem alterar a aderência. A máquina-alvo
+estava indisponível; ainda falta medir FPS com render real.
+Só QA e documentação mudaram. Main intacta.

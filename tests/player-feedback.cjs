@@ -63,6 +63,11 @@ const root=path.resolve(__dirname,'..'),artifacts=path.join(__dirname,'artifacts
    finally{await browser.close();server.close();}
    return;
  }
+ if(process.argv.includes('--marco9-natural')){
+   try{await require('./marco9-natural.cjs')(page,url,artifacts);}
+   finally{await browser.close();server.close();}
+   return;
+ }
  if(process.argv.includes('--marco9-rollback')){
    try{await require('./marco9-rollback.cjs')(page,url,artifacts);}
    finally{await browser.close();server.close();}
