@@ -483,3 +483,48 @@ Isso valida o escoamento desta saída de Porto e não substitui a
 validação de disputa cruzada nem prova o restante da campanha.
 Próximos gates: disputa lateral com trajetórias físicas, transições,
 jogador, missões/save, rollback e FPS nativo. Sem integração à main.
+
+### Travessa do Mercado: preferência com trajetória transversal
+
+Ensaio separado da picape parada. O piloto mantém a conversão real;
+a segunda picape parte da faixa perpendicular da Via principal e
+segue em frente pela mesma faixa que recebe a conversão. As faixas e
+os conectores consecutivos precisam existir no grafo; o ensaio não
+inventa uma via nem coloca a picape no meio do cruzamento. A partir da
+partida, a picape usa `aiRoute` legado e a física do jogo. Observamos a
+ordem das duas carrocerias, prioridade em movimento, pelo menos um
+segundo de espera física enquanto a área está ocupada, saída, invasões
+e contatos, sem mudar as verificações do jogo.
+
+```sh
+BSL_QA_SEED=20261203 node tests/player-feedback.cjs --marco9-entrega --marco9-entrega-campanha --marco9-entrega-preferencia
+# Para a matriz com trânsito ambiente, acrescente --marco9-entrega-ambiente e repita com 20261207.
+```
+
+| Semente / cenário | Clima | Picape liberou a zona local | Piloto entrou | Resultado |
+| --- | --- | ---: | ---: | --- |
+| 20261203 isolado | seco | 9,07 s | 13,60 s | Devolveu sem salto |
+| 20261203 isolado | chuva | 9,13 s | 13,90 s | Devolveu sem salto |
+| 20261203 ambiente | seco | 9,07 s | 30,12 s | Preso na fila da saída |
+| 20261203 ambiente | chuva | 9,13 s | 30,62 s | Preso na fila da saída |
+| 20261207 ambiente | seco | 9,07 s | — | Parado antes de entrar (`priorityStops` na última amostra) |
+| 20261207 ambiente | chuva | 9,13 s | — | Parado antes de entrar (`occupiedStops` na última amostra) |
+
+**2/2 isolados e 0/4 aceitos com tráfego ambiente.** Nos seis
+casos, o piloto esperou a picape liberar a zona local. Isso não
+significa que ela nem os demais carros tenham deixado livre a faixa
+mais à frente. Sem contatos, invasões, mudança no save de teste ou
+mudança em produção. A janela de observação com ambiente foi de 48 s;
+nenhuma causa comum para os quatro casos foi confirmada.
+
+Uma versão exploratória que usava perfil de rota não local com
+ponto terminal de parada fazia a própria picape voltar em direção
+à travessa. O recorte final usa perfil de rua local, conserva a
+trajetória física e acompanha o ator até dez segundos depois da
+devolução no ensaio isolado, sem esconder pós-manobra.
+
+Próximo: rastrear atores a jusante e as razões de parada dos dois
+grupos (antes da entrada e na fila da saída). Depois reproduzir a
+liberação completa sem retirar veículos nem alterar prioridade.
+O ensaio anterior de escoamento continua válido no seu recorte;
+nenhum resultado autoriza integrar à main.

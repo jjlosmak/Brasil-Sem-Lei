@@ -16,14 +16,16 @@ module.exports=async function testHandoff(first,url,artifacts){
   const dispute=process.argv.includes('--marco9-entrega-saida-ocupada');
   const trace=process.argv.includes('--marco9-entrega-rastro-legado');
   const downstream=process.argv.includes('--marco9-entrega-liberar-jusante');
+  const priorityCase=process.argv.includes('--marco9-entrega-preferencia');
   const drainage=process.argv.includes('--marco9-entrega-escoamento');
   const qualified=campaign||process.argv.includes('--marco9-entrega-qualificada');
   const proof=qualified||sentinel ? require('./marco9-qualified-proofs.cjs') : [];
+  assert(!priorityCase||campaign&&!withdraw&&!dispute);
   assert((!withdraw||campaign)&&(!dispute||campaign&&!withdraw)&&(!trace||dispute&&ambient)&&(!downstream||dispute&&ambient)&&(!drainage||downstream));
   assert((!sentinel||rounded&&!diagnostics)&&(!qualified||!sentinel&&!diagnostics));
   const browser=first.context().browser(),cases=[];
   let page=first;
-  for(const map of (sentinel?['vila']:withdraw||dispute?['porto']:['porto','vila','sertao']))for(const weather of [0,2]){
+  for(const map of (sentinel?['vila']:withdraw||dispute||priorityCase?['porto']:['porto','vila','sertao']))for(const weather of [0,2]){
     if(cases.length){await page.close();page=await browser.newPage({viewport:{width:1280,height:800}});}
     page.on('pageerror',e=>errors.push(e.message));
     await page.route('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',r=>
@@ -43,7 +45,7 @@ module.exports=async function testHandoff(first,url,artifacts){
       await page.waitForFunction(()=>Marco9Campaign.report().wanted,null,{polling:50,timeout:12000});
     }else for(const name of ['lane-expansion','lane-driving','lane-junction','marco9-return'])
       await page.addScriptTag({url:url+'/js/'+name+'.js'});
-    const result=await page.evaluate(({map,weather,ambient,rounded,sentinel,qualified,proof,campaign,withdraw,dispute,trace,downstream,drainage})=>{
+    const result=await page.evaluate(({map,weather,ambient,rounded,sentinel,qualified,proof,campaign,withdraw,dispute,trace,downstream,drainage,priorityCase})=>{
       setMap(map);setWeather(weather,true);TL.t=0;T=0;paused=false;uiMode=null;
       const original=aiRoute,graph=LaneExpansion.live(map,{alignLegacy:true});
       const locals=vehicles.filter(v=>v.ruaLocal&&regionOf(v.pos.x,v.pos.z)===map&&RUAS_LOOP_STEPS.has(v.route));
@@ -138,6 +140,37 @@ module.exports=async function testHandoff(first,url,artifacts){
         const a=points[index],b=points[index+1];
         return {x:a.x,z:a.z,heading:Math.atan2(a.x-b.x,a.z-b.z)};
       };
+      const crossingTraffic=priorityCase?(()=>{
+        // A entrada vem de um eixo perpendicular ao piloto, mas é a
+        // continuação da faixa em que o piloto pretende entrar.
+        const {x,z}=binding.exit.points[0];
+        const q=binding.exit.points[1], norm=Math.hypot(q.x-x,q.z-z);
+        const fx=(q.x-x)/norm,fz=(q.z-z)/norm;
+        const heading=Math.atan2(-fx,-fz);
+        const crossingPoint=graph.junctions.find(j=>j.id===binding.edge.junction)?.point;
+        if(!crossingPoint)throw Error('Junção sem ponto');
+        const along=p=>(p.x-crossingPoint.x)*fx+(p.z-crossingPoint.z)*fz;
+        const aligned=p=>Math.abs((p.x-x)*fz-(p.z-z)*fx)<.1;
+        const incoming=graph.lanes.find(l=>l.to===binding.edge.junction&&aligned(l.end)&&along(l.start)<-14);
+        const outgoing=graph.lanes.find(l=>l.id===binding.exit.id);
+        const legal=graph.connections.some(c=>c.from===incoming?.id&&c.to===outgoing?.id&&c.junction===binding.edge.junction);
+        if(!incoming||!outgoing||!legal)throw Error('Sem trajetória preferencial legal na faixa real');
+        const start=incoming.points.find(p=>along(p)>=-21);
+        const after=graph.lanes.find(l=>l.from===outgoing.to&&aligned(l.start)&&along(l.end)>33&&
+          graph.connections.some(c=>c.from===outgoing.id&&c.to===l.id));
+        const end=after?.points.find(p=>along(p)>=33);
+        if(!start||!end||along(start)>-17)throw Error('Trecho preferencial sem aproximação ou saída livre');
+        const rival=spawnVehicle({...start,heading,type:'pickup',mode:'parked',fixed:true});
+        if(trafficOffRoad(rival,rival.pos.x,rival.pos.z,rival.heading))throw Error('Picape fora da via');
+        const mid=incoming.end;
+        const route=[{...mid},{...end,stop:true}];
+        rival.driver=false;
+        const approachIndex=driver.points.findIndex(p=>p.station>=state.crossing.entry);
+        const approach=poseAt(driver.points,Math.max(0,approachIndex-4));
+        const lateral=Math.abs(Math.sin(heading-approach.heading));
+        return {rival,route,along,lateral,incoming:incoming.id,outgoing:outgoing.id,launched:null,priorityFrames:0,
+          waitingFrames:0,entryAt:null,rivalEnters:null,rivalClears:null,rivalOff:0,rivalStatic:0,rivalContacts:0,rivalMaxStep:0};
+      })():null;
       const obstruction=dispute?(()=>{
         // Usa uma picape do jogo, no eixo da faixa de saída. Não remove
         // nem reposiciona a picape para destravar: ela dirige para sair.
@@ -213,6 +246,12 @@ module.exports=async function testHandoff(first,url,artifacts){
       try{
         for(let f=0;f<60*(drainage?90:48);f++){
           const before=snapshot(),already=handed;
+          const rival=crossingTraffic?.rival;
+          const rivalBefore=rival?.pos.clone();
+          if(rival&&crossingTraffic.launched===null&&T>=2){
+            crossingTraffic.launched=T;
+            Object.assign(rival,{mode:'route',driver:true,ruaLocal:true,route:crossingTraffic.route,ri:0,routeSpeed:4.3});
+          }
           const obs=obstruction?.obstacle, old=obs?.pos.clone();
           if(obs&&obstruction.hold>=360){
             obstruction.releasedAt??=T;
@@ -229,6 +268,24 @@ module.exports=async function testHandoff(first,url,artifacts){
           if(campaign){
             campaignStats=Marco9Campaign.report();
             if(campaignStats.owner?.v===v)owned=true;
+            if(crossingTraffic&&owned){
+              const c=crossingTraffic, live=campaignStats.owner, s=c.along(rival.pos), h=vLen(rival)/2;
+              if(s+h>=-2)c.rivalEnters??=T;
+              if(s-h>=6)c.rivalClears??=T;
+              if(live?.v===v&&live.station+vLen(v)/2>=live.entry)c.entryAt??=T;
+              if(live?.v===v&&live.reason==='priorityStops'&&rival.speed>.65&&s<0)c.priorityFrames++;
+              if(live?.v===v&&c.rivalEnters!==null&&c.rivalClears===null&&c.entryAt===null&&Math.abs(v.speed)<.2)c.waitingFrames++;
+              if(trafficOffRoad(rival,rival.pos.x,rival.pos.z,rival.heading)){
+                c.rivalOff++;
+                c.firstRivalOff??={t:T,x:rival.pos.x,z:rival.pos.z,heading:rival.heading,speed:rival.speed,
+                  next:rival.route?.[rival.ri],pilotReason:live?.reason??null,
+                  near:vehicles.filter(o=>o!==rival&&Math.hypot(o.pos.x-rival.pos.x,o.pos.z-rival.pos.z)<8)
+                    .map(o=>({type:o.type,mode:o.mode,x:o.pos.x,z:o.pos.z,speed:o.speed}))};
+              }
+              if(carCircles(rival).some(p=>colliders.some(o=>circleAABB(p.x,p.z,1.05,o))))c.rivalStatic++;
+              if(vehicles.some(o=>o!==rival&&trafficOverlap(rival,rival.pos.x,rival.pos.z,rival.heading,o)>.03))c.rivalContacts++;
+              c.rivalMaxStep=Math.max(c.rivalMaxStep,Math.hypot(rival.pos.x-rivalBefore.x,rival.pos.z-rivalBefore.z));
+            }
             if(obstruction&&owned){
               const live=campaignStats.owner;
               const stopped=live?.v===v&&Math.abs(v.speed)<.1&&live.reason==='exitStops';
@@ -273,7 +330,7 @@ module.exports=async function testHandoff(first,url,artifacts){
           }
           if(!owned)break;
           maxStep=Math.max(maxStep,Math.hypot(v.pos.x-before[0],v.pos.z-before[1]));
-          if(already&&++afterFrames>150)break;
+          if(already&&++afterFrames>(priorityCase?600:150))break;
           const a=vLen(v)/2,b=vHalfW(v),fx=-Math.sin(v.heading),fz=-Math.cos(v.heading);
           let outside=false;
           for(let i=0;i<=12&&!outside;i++)for(let j=0;j<=6;j++){
@@ -307,17 +364,21 @@ module.exports=async function testHandoff(first,url,artifacts){
         sameSave:saved===localStorage.getItem('santaesperanca_save_v1'),
         routeKept:v.route===originalRoute,handoff:state.handoff,prior,
         campaign:campaignStats&&{...campaignStats,owner:!!campaignStats.owner},disabled,
+        crossingTraffic:crossingTraffic&&Object.fromEntries(Object.entries({...crossingTraffic,
+          distance:crossingTraffic.along(crossingTraffic.rival.pos),
+          present:vehicles.includes(crossingTraffic.rival),sameRivalRoute:crossingTraffic.rival.route===crossingTraffic.route,
+        }).filter(([k])=>!['rival','route','along'].includes(k))),
         obstruction:obstruction&&Object.fromEntries(Object.entries({...obstruction,
           distance:Math.hypot(obstruction.obstacle.pos.x-obstruction.target.x,obstruction.obstacle.pos.z-obstruction.target.z),
           present:vehicles.includes(obstruction.obstacle)&&vehicles.includes(obstruction.follower),
           followerProgress:Math.hypot(obstruction.follower.pos.x-obstruction.behind.x,obstruction.follower.pos.z-obstruction.behind.z),
         }).filter(([k])=>k!=='obstacle'&&k!=='follower'))};
-    },{map,weather,ambient,rounded,sentinel,qualified,proof,campaign,withdraw,dispute,trace,downstream,drainage});
+    },{map,weather,ambient,rounded,sentinel,qualified,proof,campaign,withdraw,dispute,trace,downstream,drainage,priorityCase});
     cases.push(result);
     console.log(JSON.stringify({map,weather,ambient,admitted:result.admitted,label:result.label,type:result.type,
-      off:result.off,contacts:result.contacts,handed:result.handed,trim:result.trim,probes:result.probes.length,obstruction:result.obstruction}));
+      off:result.off,contacts:result.contacts,handed:result.handed,trim:result.trim,probes:result.probes.length,obstruction:result.obstruction,crossingTraffic:result.crossingTraffic}));
   }
-  await fs.writeFile(path.join(artifacts,`marco9-entrega-${seed}-${ambient?'ambiente':'dirigido'}${rounded?'-arredondada':''}${sentinel?'-sentinela':''}${campaign?withdraw?'-retirada':dispute?'-saida-ocupada':'-campanha':qualified?'-qualificada':''}${trace?'-rastro':''}${downstream?'-jusante-livre':''}${drainage?'-escoamento':''}.json`),
+  await fs.writeFile(path.join(artifacts,`marco9-entrega-${seed}-${ambient?'ambiente':'dirigido'}${rounded?'-arredondada':''}${sentinel?'-sentinela':''}${campaign?withdraw?'-retirada':dispute?'-saida-ocupada':priorityCase?'-preferencia':'-campanha':qualified?'-qualificada':''}${trace?'-rastro':''}${downstream?'-jusante-livre':''}${drainage?'-escoamento':''}.json`),
     JSON.stringify({seed,ambient,cases,errors},null,2)+'\n');
   assert.deepEqual(errors,[]);
   if(diagnostics||(trace&&!drainage))return;
@@ -328,7 +389,7 @@ module.exports=async function testHandoff(first,url,artifacts){
     return;
   }
   if(qualified){
-    assert(cases.length===(withdraw||dispute?2:6)&&cases.every(c=>c.admitted&&Object.values(c.gate).every(Boolean)),
+    assert(cases.length===(withdraw||dispute||priorityCase?2:6)&&cases.every(c=>c.admitted&&Object.values(c.gate).every(Boolean)),
       'As três cidades devem passar seco/chuva e recusar candidato não qualificado');
   }
   assert(cases.some(c=>c.admitted),'É preciso testar entregas reais, não só recusas');
@@ -338,6 +399,12 @@ module.exports=async function testHandoff(first,url,artifacts){
     if(campaign)assert(c.campaign.acquired===1&&(withdraw?
       c.disabled&&!c.campaign.wanted&&!c.campaign.owner&&(c.weather===0?c.campaign.withdrawn===1:c.campaign.returned===1):c.campaign.returned===1),JSON.stringify(c));
     assert(c.handed&&c.zeroJump&&c.owned&&c.wrongHeading&&c.routeKept&&c.sameSave,JSON.stringify(c));
+    if(priorityCase){
+      const q=c.crossingTraffic;
+      assert(q.present&&q.sameRivalRoute&&q.lateral>.7&&q.priorityFrames>0&&q.waitingFrames>=60&&
+        q.rivalEnters>q.launched&&q.rivalClears>q.rivalEnters&&q.entryAt>q.rivalClears&&
+        q.rivalOff+q.rivalStatic+q.rivalContacts===0&&q.rivalMaxStep<.25&&q.distance>12,JSON.stringify(c));
+    }
     if(dispute){
       const o=c.obstruction;
       if(drainage)assert(o.stoppedWithBlocker===360&&Number.isFinite(o.releasedAt)&&
