@@ -93,7 +93,9 @@ module.exports=async function natural(first,url,artifacts){
   const trace=process.env.BSL_QA_BIND_TRACE==='1';
   const served=trace&&traceBind(await fs.readFile(path.join(__dirname,'../js/marco9-return.js'),'utf8'));
   const tangent=process.env.BSL_QA_AMBIENT_TANGENT==='1';
-  const peers=tangent||process.env.BSL_QA_AMBIENT_PEERS==='1';
+  const windows=process.env.BSL_QA_AMBIENT_WINDOWS==='1';
+  assert(!(tangent&&windows),'Escolha apenas uma sonda de curva');
+  const peers=tangent||windows||process.env.BSL_QA_AMBIENT_PEERS==='1';
   const connected=peers||process.env.BSL_QA_AMBIENT_CYCLE==='1';
   const aligned=process.env.BSL_QA_LEGACY_ALIGN==='1';
   assert(!(connected&&aligned),'Escolha uma variante por rodada');
@@ -119,7 +121,7 @@ module.exports=async function natural(first,url,artifacts){
         r.fulfill({body:served,contentType:'text/javascript'}));
       if(legacy)await page.route(/\/js\/traffic\.js(?:\?|$)/,r=>
         r.fulfill({body:legacySource,contentType:'text/javascript'}));
-      if(connected)await require('./marco9-ambient-cycle.cjs').install(page,{tangent});
+      if(connected)await require('./marco9-ambient-cycle.cjs').install(page,{tangent,windows});
       if(aligned)await page.route(/\/js\/sertao\.js(?:\?|$)/,r=>
         r.fulfill({body:sertaoSource,contentType:'text/javascript'}));
       await page.goto(url+'/?marco9=campanha',{waitUntil:'domcontentloaded',timeout:80000});
@@ -127,7 +129,7 @@ module.exports=async function natural(first,url,artifacts){
       await page.getByRole('button',{name:/CONTINUAR/}).click({timeout:80000});
       await page.getByRole('button',{name:'Ativar piloto de campanha'}).click();
       await page.waitForFunction(()=>Marco9Campaign.report().wanted,null,{polling:50,timeout:12000});
-      const result=await page.evaluate(({map,weather,seconds,save,trace,legacy,startup,connected,peers,tangent})=>{
+      const result=await page.evaluate(({map,weather,seconds,save,trace,legacy,startup,connected,peers,tangent,windows})=>{
         if(curMap!==map)throw Error('Continuar não abriu a cidade do save de teste');
         setWeather(weather,true);T=0;TL.t=0;
         const local=v=>regionOf(v.pos.x,v.pos.z)===map;
@@ -311,16 +313,16 @@ module.exports=async function natural(first,url,artifacts){
           stock:inventory,globalInitialCount:initialCount,globalFinalCount:vehicles.length,
           boundNativeProfiles:new Set(inventory.flatMap(s=>s.bound.map(b=>b.edge+' / '+b.profile))).size,
           edgeStock:inventory.filter(s=>s.edgeMatches.length>0).map(s=>s.type),qualifiedStock:inventory.filter(s=>s.profileMatches.length>0).map(s=>s.type),
-          count,observed:[...observed.values()],listedAttempts:[...detail.values()],events,bindSamples,ownedSamples,legacySamples,legacyOrigin,circuits:[...circuits.values()],neighbors:[...neighbors.values()],fit:tangent?[...(window.qaAmbientTangents?.values()??[])]:[],
+          count,observed:[...observed.values()],listedAttempts:[...detail.values()],events,bindSamples,ownedSamples,legacySamples,legacyOrigin,circuits:[...circuits.values()],neighbors:[...neighbors.values()],fit:tangent?[...(window.qaAmbientTangents?.values()??[])]:windows?[...(window.qaAmbientWindowsReport?.values()??[])].map(v=>v.report):[],
           status:{wanted:r.wanted,acquired:r.acquired,returned:r.returned,released:r.released,withdrawn:r.withdrawn,pending:!!r.owner},
           ownerFrames,off,contacts,staticHit,poseJump,sameSave:save===localStorage.getItem('santaesperanca_save_v1')};
-      },{map,weather,seconds,save,trace,legacy,startup,connected,peers,tangent});
+      },{map,weather,seconds,save,trace,legacy,startup,connected,peers,tangent,windows});
       cases.push(result);
       const {stock,observed,bindSamples,ownedSamples,legacySamples,legacyOrigin,circuits,neighbors,...summary}=result;
       console.log(JSON.stringify({...summary,...(connected?{circuits:circuits.map(({samples,...rest})=>rest),neighbors:neighbors.map(({samples,...rest})=>rest)}:{})}));
     }finally{await page.close();}
   }
-  await fs.writeFile(path.join(artifacts,`marco9-natural-${seed}-${seconds}s${maps.length===allMaps.length?'':'-'+maps.join('-')}${trace?'-encaixe':''}${legacy?'-legado':''}${startup?'-partida':''}${aligned?'-rumo':''}${connected?'-ciclo':''}${peers?'-vizinhos':''}${tangent?'-tangente':''}.json`),JSON.stringify({seed,cases,errors},null,2)+'\n');
+  await fs.writeFile(path.join(artifacts,`marco9-natural-${seed}-${seconds}s${maps.length===allMaps.length?'':'-'+maps.join('-')}${trace?'-encaixe':''}${legacy?'-legado':''}${startup?'-partida':''}${aligned?'-rumo':''}${connected?'-ciclo':''}${peers?'-vizinhos':''}${tangent?'-tangente':''}${windows?'-janelas':''}.json`),JSON.stringify({seed,cases,errors},null,2)+'\n');
   assert.deepEqual(errors,[]);
   assert.equal(cases.length,maps.length*2);
   for(const c of cases){
@@ -334,7 +336,7 @@ module.exports=async function natural(first,url,artifacts){
         assert.equal(v.frames,seconds*60);
       }
     }
-    if(tangent)assert(c.fit.length>0&&c.fit.every(t=>t.attempted>0),'A sonda não avaliou a curva');
+    if(tangent||windows)assert(c.fit.length>0&&c.fit.every(t=>t.attempted>0),'A sonda não avaliou a curva');
     if(peers){
       assert(c.neighbors.length>0&&c.neighbors.every(v=>v.common.length>0&&v.frames===seconds*60));
       assert(c.legacyOrigin.filter(v=>v.neighbor).every(v=>c.legacySamples.some(s=>s.id===v.id&&s.afterResolve)));

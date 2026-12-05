@@ -1234,3 +1234,79 @@ Fusca no seco e no molhado. Se o piso não acomodar
 a manobra, avaliar ajuste local permitido ou rota
 alternativa conectada, sem remover proteção ou atores.
 FPS nativo e demais condições de integração pendentes.
+
+### 05/12, 20h de Fortaleza — janelas independentes na curva do Açude
+
+**Objetivo.** Verificar se a conexão Açude → Acesso ao Cruzeiro
+comporta uma curva dirigível sem alterar pista, colisores,
+mão única, atores, comportamento de fila ou pontos do leste.
+A tangente curta do checkpoint anterior não sustentou a
+saída; a variante desta rodada muda apenas a geometria
+efêmera da rota servida pela sonda.
+
+**Método.** A sonda de QA mede distâncias ao longo das
+faixas, não entre extremos, e varre independentemente os
+cortes de entrada e saída em 5,5, 7, 9, 11, 14 e 17 m.
+Preserva ao menos 8 m úteis no trecho não recortado.
+Para cada par, testa 64 combinações de braços cúbicos
+tangentes, amostra a curvatura e o retângulo de 4,8 ×
+2,1 m e consulta os colisores existentes. Entre 2.304
+curvas, 2.260 passaram a triagem espacial, mas apenas
+nove atingiram também o raio local amostrado de 4 m.
+Essas nove vieram de cortes 14/17 m (três) e 17/17 m
+(seis). A de maior raio local mínimo, 4,61 m (17/17 m),
+tem 13,24 m e 11 alvos reamostrados. Esse raio é um
+filtro da busca, não uma aprovação da física.
+O índice de cada trecho foi recalculado pela metadata
+da rota, sem alterar posições diretamente durante o teste.
+
+```sh
+for seed in 20261203 20261207; do
+  BSL_QA_SEED=$seed BSL_QA_MAPS=sertao BSL_QA_SECONDS=38 BSL_QA_BIND_TRACE=1 BSL_QA_AMBIENT_WINDOWS=1 node tests/player-feedback.cjs --marco9-natural
+done
+node tests/lane-expansion-unit.cjs && node tests/route-clearance.cjs
+```
+
+Fonte: artefatos locais `marco9-natural-<seed>-38s-sertao-encaixe-legado-partida-ciclo-vizinhos-janelas.json`.
+Os valores abaixo são distância percorrida / passagens pelo
+fim da rota / quadros com envelope completo fora da pista.
+Passar pelo fim da rota é um marcador de circulação; a
+primeira passagem de um carro que começa no meio do percurso
+não equivale, sozinha, a uma volta completa.
+
+| Semente | Piso | Fusca, oeste | Popular, oeste | Piloto leste |
+| --- | --- | --- | --- | --- |
+| 20261203 | Seco | 176,19 m / 2 / 9 | 171,72 m / 2 / 9 | devolução aos 30,25 s |
+| 20261203 | Chuva | 173,34 m / 1 / 8 | 170,16 m / 2 / 10 | devolução aos 32,55 s |
+| 20261207 | Seco | 176,19 m / 2 / 9 | 171,72 m / 2 / 9 | devolução aos 30,25 s |
+| 20261207 | Chuva | 173,34 m / 1 / 8 | 170,16 m / 2 / 10 | devolução aos 32,55 s |
+
+Sem repetição do travamento prolongado nestas janelas:
+até dois quadros consecutivos sem deslocamento significativo
+no oeste (critério da sonda: <0,002 m por quadro). Nenhum
+contato veículo/colisor nos três atores aferidos. Piloto
+do leste 4/4 com a mesma rota, zero invasão e sem salto;
+57 veículos preservados e saves idênticos.
+
+**Falha remanescente.** Projeção dos estados gravados
+após a resolução, com as dimensões dos atores, reproduziu
+todos os quadros da tabela. As invasões coincidem com
+dois alvos da curva próximos à entrada no Acesso
+(aprox. x=-118,22/z=-6026,33 e x=-117,44/z=-6025,42).
+O envelope chegou a x=-120,06 no molhado, cerca de
+6 cm além da borda oeste nessa faixa de z. A janela
+longa elimina a parada observada na variante anterior,
+mas o menor raio isolado não captura o erro real
+de acompanhamento. Zero invasão continua obrigatório.
+
+**Decisão: não integrar.** Próxima rodada: medir a
+folga lateral e o desvio de acompanhamento nesses
+dois alvos e escolher uma variante com folga espacial
+explícita antes do teste dinâmico, sem reduzir a
+carroceria aferida. Comparar com a referência 17/17
+no seco/chuva, preservar regras e estender a duração
+para observar voltas completas. Sem alteração do jogo
+padrão. Arquivos: sonda `tests/marco9-ambient-window.cjs`,
+instrumentação `tests/marco9-ambient-cycle.cjs` e
+`tests/marco9-natural.cjs`, mais este registro. FPS
+nativo e demais condições de integração pendentes.

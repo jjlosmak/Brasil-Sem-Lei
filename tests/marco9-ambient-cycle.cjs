@@ -38,7 +38,7 @@ function ambientCircuit(map,type,start,to){
     to:arc.next,dir:arc.dir,oneway:arc.road.oneway})),length:route.length,start:ri});
 }
 
-async function install(page,{tangent=false}={}){
+async function install(page,{tangent=false,windows=false}={}){
   const source=async name=>fs.readFile(path.join(__dirname,'../js/'+name+'.js'),'utf8');
   const replace=(s,needle,value)=>{
     assert.equal(s.split(needle).length,2,'Ponto de inicialização mudou: '+needle);return s.replace(needle,value);
@@ -49,6 +49,20 @@ async function install(page,{tangent=false}={}){
     const helper=require('./marco9-ambient-curve.cjs');
     ruas=replace(ruas,'    const turn=[];\n    for(const t of [.25,.5,.75,1]){',
       '    const fitted=qaAmbientTangent(leg,next,arcs[i],arcs[(i+1)%arcs.length]);\n    const turn=fitted??[];\n    if(!fitted)for(const t of [.25,.5,.75,1]){')+'\n'+helper.toString();
+  }
+  if(windows){
+    const helper=require('./marco9-ambient-window.cjs');
+    ruas=replace(ruas,'  const legs=arcs.map(({road,dir})=>{',`  const defaults=arcs.map(({road,dir})=>{
+    const last=road.points.length-1,trim=Math.min(last/4,5.5*last/road.size);
+    return dir>0?[trim,last-trim]:[last-trim,trim];
+  });
+  const {starts,ends,turns}=qaAmbientWindows(arcs,defaults);
+  const legs=arcs.map(({road,dir},i)=>{`);
+    ruas=replace(ruas,'    const trim=Math.min(last/4,5.5*last/road.size);\n    const lane=ruaTrafficOffset(road);','    const lane=ruaTrafficOffset(road);');
+    ruas=replace(ruas,'trimmed:ruaSlice(road,dir>0?trim:last-trim,dir>0?last-trim:trim,lane)',
+      'trimmed:ruaSlice(road,starts[i]??defaults[i][0],ends[i]??defaults[i][1],lane)');
+    ruas=replace(ruas,'    const turn=[];\n    for(const t of [.25,.5,.75,1]){',
+      '    const turn=turns[i]??[];\n    if(!turns[i])for(const t of [.25,.5,.75,1]){')+'\n'+helper.toString();
   }
   const old="[['pickup',0],['fusca',3]].forEach(([t,i])=>{const p=R[i];const v=spawnVehicle({x:p.x,z:p.z,heading:i<3?Math.PI/2:-Math.PI/2,mode:'route',type:t});v.route=R;v.ri=(i+1)%R.length;v.routeSpeed=9;});";
   const sertao=replace(await source('sertao'),old,
