@@ -38,13 +38,18 @@ function ambientCircuit(map,type,start,to){
     to:arc.next,dir:arc.dir,oneway:arc.road.oneway})),length:route.length,start:ri});
 }
 
-async function install(page){
+async function install(page,{tangent=false}={}){
   const source=async name=>fs.readFile(path.join(__dirname,'../js/'+name+'.js'),'utf8');
   const replace=(s,needle,value)=>{
     assert.equal(s.split(needle).length,2,'Ponto de inicialização mudou: '+needle);return s.replace(needle,value);
   };
-  const ruas=replace(await source('ruas'),'function ruasTraffic(){\n  ruasGraph();',
+  let ruas=replace(await source('ruas'),'function ruasTraffic(){\n  ruasGraph();',
     'function ruasTraffic(){\n  if(!RUAS_GRAFOS.sertao)ruasGraph();');
+  if(tangent){
+    const helper=require('./marco9-ambient-curve.cjs');
+    ruas=replace(ruas,'    const turn=[];\n    for(const t of [.25,.5,.75,1]){',
+      '    const fitted=qaAmbientTangent(leg,next,arcs[i],arcs[(i+1)%arcs.length]);\n    const turn=fitted??[];\n    if(!fitted)for(const t of [.25,.5,.75,1]){')+'\n'+helper.toString();
+  }
   const old="[['pickup',0],['fusca',3]].forEach(([t,i])=>{const p=R[i];const v=spawnVehicle({x:p.x,z:p.z,heading:i<3?Math.PI/2:-Math.PI/2,mode:'route',type:t});v.route=R;v.ri=(i+1)%R.length;v.routeSpeed=9;});";
   const sertao=replace(await source('sertao'),old,
     "ruasGraph();[['pickup',0],['fusca',3]].forEach(([type,i])=>ambientCircuit('sertao',type,R[i],R[(i+1)%R.length]));");

@@ -1188,3 +1188,49 @@ Provar que o popular e o Fusca passam mantendo a
 mão única, ordem, ocupação e proteção de pista,
 sem tratar o limite da guarda legada como critério
 de aprovação. Nenhuma alteração de produção ou na main.
+
+### Tangentes com os mesmos pontos de corte: ajuste rejeitado
+
+`BSL_QA_AMBIENT_TANGENT=1` acrescenta ao ensaio anterior
+uma busca geométrica de Béziers, usando as tangentes
+locais no trecho de mão única e na saída. Mantém os dois
+pontos de corte da curva anterior, o mapa e a física.
+Das 64 combinações de braços, todas passaram a triagem
+estática sob o retângulo de 4,8 × 2,1 m amostrado em 49
+poses (e verificação de colisores); a de menor curvatura
+máxima tinha 2,34 m de comprimento e curvatura máxima
+amostrada de 1,615 m⁻¹, equivalente a raio local de 0,62 m.
+Esse raio reduzido explica por que passar na triagem
+espacial não basta, embora não seja a única métrica de
+dirigibilidade da simulação.
+
+```sh
+for seed in 20261203 20261207; do
+  BSL_QA_SEED=$seed BSL_QA_MAPS=sertao BSL_QA_SECONDS=38 BSL_QA_BIND_TRACE=1 BSL_QA_AMBIENT_TANGENT=1 node tests/player-feedback.cjs --marco9-natural
+done
+```
+
+| Em 38 s | Seco | Chuva |
+| --- | --- | --- |
+| Popular, oeste | 132,94 m, 1 passagem pelo fim; 43 quadros fora | 135,56 m, 1 passagem; 49 quadros fora |
+| Fusca, oeste | 78,02 m, nenhuma passagem; 1.232 quadros fora | 81,85 m, nenhuma passagem; 1.122 quadros fora |
+
+O popular avançou mais no molhado que na variante
+anterior, mas a troca piorou o seco e deixou o Fusca
+parado na saída do Acesso, perto de z=-6027,5. A proteção
+rejeitou o movimento a partir de 17,60 s (seco) ou
+19,45 s (chuva), apesar de alvo de 4,5 m/s. Sem colisão
+observada nos três atores aferidos, o que não compensa
+a invasão da carroceria. No leste, a picape e o piloto
+mantiveram a progressão; piloto 4/4 a 30,25/32,55 s e
+sem alteração de save. Os 57 veículos foram preservados.
+
+**Decisão:** não usar a variante no jogo. Estender a
+janela de corte antes e depois da junção, procurar um
+raio praticável e verificar a continuidade da direção
+na reta de saída, com a primitiva de passo vigente.
+Exigir zero invasão e voltas reais do popular e do
+Fusca no seco e no molhado. Se o piso não acomodar
+a manobra, avaliar ajuste local permitido ou rota
+alternativa conectada, sem remover proteção ou atores.
+FPS nativo e demais condições de integração pendentes.
