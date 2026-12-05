@@ -1135,3 +1135,56 @@ done
   voltas, o piloto nas três cidades e FPS no hardware.
 
 Só QA e documentação. Nenhuma alteração na main.
+
+### Oeste: a fila é consequência da curva, não o primeiro defeito
+
+`BSL_QA_AMBIENT_PEERS=1` amplia a variante de ciclos
+conectados com uma sonda dos veículos que já compartilham
+as mesmas transições de arcos dirigidos. Seleção por
+proveniência da malha, não por ID, posição ou modelo.
+A sonda acompanha também o popular do oeste desde o
+nascimento e mede a carroceria completa de todos os
+atores selecionados. Registra a preferência e os testes
+de avanço lento quando eles realmente ocorrem, sem
+chamar a decisão de tráfego outra vez.
+
+```sh
+for seed in 20261203 20261207; do
+  BSL_QA_SEED=$seed BSL_QA_MAPS=sertao BSL_QA_SECONDS=38 BSL_QA_BIND_TRACE=1 BSL_QA_AMBIENT_PEERS=1 node tests/player-feedback.cjs --marco9-natural
+done
+```
+
+- **Primeiro evento na chuva, 7,45 s:** o popular
+  existente tenta sair do Açude para o Acesso ao
+  Cruzeiro. A fila permite os 3,5 m/s pedidos e
+  ninguém tem preferência naquele quadro. O carro
+  aponta 1,546 rad (~88,6°) fora da direção do próximo
+  ponto e o primeiro passo negado ameaça sair da
+  pista. o controlador zera a velocidade. A mesma regra
+  nega 1.695 passos na janela; não é retirada pelo
+  modo de teste.
+- **Efeito na fila, 14,60 s:** o Fusca já está na mesma
+  conversão. A projeção do popular parado zera seu
+  alvo de 3,5 m/s por 1.405 quadros até o fim. Depois
+  de parado, o popular cede a passagem em alguns quadros
+  mas essas cessões não explicam sua primeira parada. Nada
+  indica que simplesmente liberar o Fusca seja
+  seguro; não houve contato entre os dois.
+- **Contorno completo:** na chuva, o popular esteve
+  com parte da carroceria fora da pista em 1.845 de
+  2.280 quadros, mesmo com a guarda legada rejeitando
+  novos passos. Fusca e picape convertidos ficaram
+  dentro da pista. No seco, os três veículos passaram
+  e terminaram sem invasão, sobreposição ou colisão
+  estática amostrada.
+- **Piloto do leste:** 4/4 devoluções, mesmas janelas
+  de 30,25 s e 32,55 s, sem salto, contato, invasão
+  ou alteração no save durante a posse.
+
+**Próxima comparação:** corrigir a ligação entre as
+tangentes de chegada do Açude e saída do Acesso,
+medindo área varrida da carroceria, curva e retomada.
+Provar que o popular e o Fusca passam mantendo a
+mão única, ordem, ocupação e proteção de pista,
+sem tratar o limite da guarda legada como critério
+de aprovação. Nenhuma alteração de produção ou na main.

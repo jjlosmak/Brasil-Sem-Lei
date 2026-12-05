@@ -92,7 +92,8 @@ module.exports=async function natural(first,url,artifacts){
   assert(maps.length&&new Set(maps).size===maps.length&&maps.every(m=>allMaps.includes(m)));
   const trace=process.env.BSL_QA_BIND_TRACE==='1';
   const served=trace&&traceBind(await fs.readFile(path.join(__dirname,'../js/marco9-return.js'),'utf8'));
-  const connected=process.env.BSL_QA_AMBIENT_CYCLE==='1';
+  const peers=process.env.BSL_QA_AMBIENT_PEERS==='1';
+  const connected=peers||process.env.BSL_QA_AMBIENT_CYCLE==='1';
   const aligned=process.env.BSL_QA_LEGACY_ALIGN==='1';
   assert(!(connected&&aligned),'Escolha uma variante por rodada');
   assert(!connected||maps.length===1&&maps[0]==='sertao','Use o circuito conectado apenas em São Bento');
@@ -125,7 +126,7 @@ module.exports=async function natural(first,url,artifacts){
       await page.getByRole('button',{name:/CONTINUAR/}).click({timeout:80000});
       await page.getByRole('button',{name:'Ativar piloto de campanha'}).click();
       await page.waitForFunction(()=>Marco9Campaign.report().wanted,null,{polling:50,timeout:12000});
-      const result=await page.evaluate(({map,weather,seconds,save,trace,legacy,startup,connected})=>{
+      const result=await page.evaluate(({map,weather,seconds,save,trace,legacy,startup,connected,peers})=>{
         if(curMap!==map)throw Error('Continuar não abriu a cidade do save de teste');
         setWeather(weather,true);T=0;TL.t=0;
         const local=v=>regionOf(v.pos.x,v.pos.z)===map;
@@ -157,26 +158,38 @@ module.exports=async function natural(first,url,artifacts){
         const watched=new Set(stock.filter((_,i)=>inventory[i].profileMatches.length));
         const classic=startup?initial.filter(v=>v.mode==='route'&&v.route===MAPS[map].route):[];
         for(const v of classic)watched.add(v);
-        const circuits=new Map();
-        if(connected)for(const [v,plan] of window.marco9AmbientActors){
+        const circuits=new Map(),neighbors=new Map();
+        const track=(map,v,plan)=>{
           watched.add(v);
-          circuits.set(v,{...plan,type:v.type,frames:0,off:0,staticHit:0,contacts:0,
+          map.set(v,{...plan,type:v.type,frames:0,off:0,staticHit:0,contacts:0,
             maxJump:0,distance:0,wraps:0,maxStand:0,stand:0,lastRi:v.ri,x:v.pos.x,z:v.pos.z,samples:[]});
+        };
+        if(connected)for(const [v,plan] of window.marco9AmbientActors)track(circuits,v,plan);
+        if(peers){
+          const arcKey=({road,dir})=>JSON.stringify([road.name,dir===1?road.from:road.to,dir===1?road.to:road.from]);
+          const turns=v=>new Set((RUAS_LOOP_STEPS.get(v.route)??[]).map(s=>[arcKey(s.inArc),arcKey(s.outArc)].join(' → ')));
+          const derived=new Map([...circuits].map(([v])=>[v,turns(v)]));
+          for(const other of stock){
+            if(circuits.has(other))continue;
+            const common=[...turns(other)].filter(k=>[...derived.values()].some(t=>t.has(k)));
+            if(common.length)track(neighbors,other,{common,length:other.route.length,start:other.ri});
+          }
         }
+        const allTracked=[...circuits,...neighbors];
         const state=v=>({x:v.pos.x,z:v.pos.z,speed:v.speed,heading:v.heading,ri:v.ri,wait:v.wait,mode:v.mode,
           target:v.route?.[v.ri%v.route.length]});
         let frame=null;
-        const sample=v=>watched.has(v)&&T>=(startup?0:15)&&T<=32&&Marco9Campaign.report().owner?.v!==v;
+        const sample=v=>watched.has(v)&&T>=(startup?0:15)&&T<=(peers?seconds:32)&&Marco9Campaign.report().owner?.v!==v;
         if(legacy){
           const ids=new Map(vehicles.map((v,i)=>[v,i])),footIds=new Map(peds.map((p,i)=>[p,i]));
           if(startup)for(const v of watched){
             const q=state(v);
             legacyOrigin.push({id:ids.get(v),type:v.type,...q,classic:classic.includes(v),
               yaw:q.target&&wrapAng(Math.atan2(q.x-q.target.x,q.z-q.target.z)-q.heading),
-              outside:trafficOffRoad(v,q.x,q.z,q.heading)});
+              outside:trafficOffRoad(v,q.x,q.z,q.heading),neighbor:neighbors.has(v)});
           }
           window.marco9LegacyMove=(v,reason,x,z,heading,metrics={},o)=>{
-            if(frame?.v===v&&frame.inDrive)frame.row.denial={reason,x,z,heading,...metrics,
+            if(frame?.v===v&&(frame.inDrive||frame.inCreep))frame.row[frame.inCreep?'creepDenial':'denial']={reason,x,z,heading,...metrics,
               actor:o&&{id:ids.get(o),type:o.type,...state(o)}};
           };
           window.marco9LegacyGap=(v,kind,o,ahead,lateral,distance)=>{
@@ -186,6 +199,14 @@ module.exports=async function natural(first,url,artifacts){
             }
           };
           const q=trafficSpeedInQueue,y=trafficYield,l=lightStop,b=terrBumpAhead,d=driveTraffic,c=resolveCar,r=tr2Restart;
+          const creep=faixaLivreÀFrente;
+          if(peers)faixaLivreÀFrente=function(v,heading,reach,...rest){
+            const tracing=frame?.v===v;
+            if(tracing)frame.inCreep=true;
+            const free=creep(v,heading,reach,...rest);
+            if(tracing){frame.inCreep=false;frame.row.creep={heading,reach,free};}
+            return free;
+          };
           const h=typeof b230HillEntrySpeed==='function'?b230HillEntrySpeed:null;
           trafficSpeedInQueue=function(v,requested,...args){
             if(!sample(v))return q(v,requested,...args);
@@ -264,7 +285,7 @@ module.exports=async function natural(first,url,artifacts){
             if(carCircles(o).some(p=>colliders.some(c=>circleAABB(p.x,p.z,1.05,c))))staticHit++;
             if(prev&&o===lastOwner&&Math.hypot(o.pos.x-prev.x,o.pos.z-prev.z)>.25)poseJump++;
           }
-          for(const [actor,c] of circuits){
+          for(const [actor,c] of allTracked){
             c.frames++;
             const jump=Math.hypot(actor.pos.x-c.x,actor.pos.z-c.z);
             c.distance+=jump;c.maxJump=Math.max(c.maxJump,jump);
@@ -289,16 +310,16 @@ module.exports=async function natural(first,url,artifacts){
           stock:inventory,globalInitialCount:initialCount,globalFinalCount:vehicles.length,
           boundNativeProfiles:new Set(inventory.flatMap(s=>s.bound.map(b=>b.edge+' / '+b.profile))).size,
           edgeStock:inventory.filter(s=>s.edgeMatches.length>0).map(s=>s.type),qualifiedStock:inventory.filter(s=>s.profileMatches.length>0).map(s=>s.type),
-          count,observed:[...observed.values()],listedAttempts:[...detail.values()],events,bindSamples,ownedSamples,legacySamples,legacyOrigin,circuits:[...circuits.values()],
+          count,observed:[...observed.values()],listedAttempts:[...detail.values()],events,bindSamples,ownedSamples,legacySamples,legacyOrigin,circuits:[...circuits.values()],neighbors:[...neighbors.values()],
           status:{wanted:r.wanted,acquired:r.acquired,returned:r.returned,released:r.released,withdrawn:r.withdrawn,pending:!!r.owner},
           ownerFrames,off,contacts,staticHit,poseJump,sameSave:save===localStorage.getItem('santaesperanca_save_v1')};
-      },{map,weather,seconds,save,trace,legacy,startup,connected});
+      },{map,weather,seconds,save,trace,legacy,startup,connected,peers});
       cases.push(result);
-      const {stock,observed,bindSamples,ownedSamples,legacySamples,legacyOrigin,circuits,...summary}=result;
-      console.log(JSON.stringify({...summary,...(connected?{circuits:circuits.map(({samples,...rest})=>rest)}:{})}));
+      const {stock,observed,bindSamples,ownedSamples,legacySamples,legacyOrigin,circuits,neighbors,...summary}=result;
+      console.log(JSON.stringify({...summary,...(connected?{circuits:circuits.map(({samples,...rest})=>rest),neighbors:neighbors.map(({samples,...rest})=>rest)}:{})}));
     }finally{await page.close();}
   }
-  await fs.writeFile(path.join(artifacts,`marco9-natural-${seed}-${seconds}s${maps.length===allMaps.length?'':'-'+maps.join('-')}${trace?'-encaixe':''}${legacy?'-legado':''}${startup?'-partida':''}${aligned?'-rumo':''}${connected?'-ciclo':''}.json`),JSON.stringify({seed,cases,errors},null,2)+'\n');
+  await fs.writeFile(path.join(artifacts,`marco9-natural-${seed}-${seconds}s${maps.length===allMaps.length?'':'-'+maps.join('-')}${trace?'-encaixe':''}${legacy?'-legado':''}${startup?'-partida':''}${aligned?'-rumo':''}${connected?'-ciclo':''}${peers?'-vizinhos':''}.json`),JSON.stringify({seed,cases,errors},null,2)+'\n');
   assert.deepEqual(errors,[]);
   assert.equal(cases.length,maps.length*2);
   for(const c of cases){
@@ -311,6 +332,10 @@ module.exports=async function natural(first,url,artifacts){
         assert(v.arcs.length>=3&&v.arcs.every((arc,i)=>arc.to===v.arcs[(i+1)%v.arcs.length].from&&(!arc.oneway||arc.dir===1)));
         assert.equal(v.frames,seconds*60);
       }
+    }
+    if(peers){
+      assert(c.neighbors.length>0&&c.neighbors.every(v=>v.common.length>0&&v.frames===seconds*60));
+      assert(c.legacyOrigin.filter(v=>v.neighbor).every(v=>c.legacySamples.some(s=>s.id===v.id&&s.afterResolve)));
     }
     if(startup&&!connected&&c.map==='sertao'){
       assert(c.legacyOrigin.some(o=>o.type==='pickup'&&o.classic),'Não rastreou a picape do circuito antigo');
