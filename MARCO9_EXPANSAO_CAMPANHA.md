@@ -450,3 +450,36 @@ de retomada pós-liberação nessa semente e não pode ser contado
 como cobertura. Próximo: separar o relógio físico da fixture
 do rótulo de arbitragem, preservar a prova de espera e repetir
 a matriz com tráfego antes dos demais gates. Sem integração à main.
+
+### Reteste da fila com relógio físico independente
+
+O teste longo não depende mais de `exitStops` para começar a espera.
+Ele exige 360 quadros com o piloto parado próximo à linha, carroceria
+antes da entrada e a picape estacionada ainda sobreposta à pose da
+guia de saída. Registra separadamente os motivos observados, o início
+do comando físico da picape, a liberação a jusante e a devolução.
+Se a picape não sai ou o piloto sai antes da liberação, não há aceite.
+Nenhum parâmetro do jogo, controlador ou teste isolado foi alterado.
+
+Mesmo comando de aceite acima, com as sementes 20261203 e 20261207 e
+tráfego ambiente mantido. Tempos simulados desde o começo do ensaio,
+com a picape saindo fisicamente cerca de 33,4–33,5 m.
+
+| Semente | Clima | Quadros parada/saída ocupada | Liberação | Devolução | Após liberar |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 20261203 | seco | 360 | 20,52 s | 35,80 s | 15,28 s |
+| 20261203 | chuva | 360 | 21,67 s | 36,92 s | 15,25 s |
+| 20261207 | seco | 360 | 20,52 s | 31,48 s | 10,97 s |
+| 20261207 | chuva | 360 | 21,67 s | 32,35 s | 10,68 s |
+
+**4/4** no teste longo: zero contatos, invasões, ultrapassagens do
+seguidor, saltos ou mudanças no save sintético. A decisão alternou
+entre prioridade e ocupação durante a retenção. O controle isolado
+com a semente 20261203 manteve 360 quadros rotulados `exitStops`
+e passou no seco e na chuva (2/2). `lane-expansion-unit.cjs` e
+`route-clearance.cjs` também passaram.
+
+Isso valida o escoamento desta saída de Porto e não substitui a
+validação de disputa cruzada nem prova o restante da campanha.
+Próximos gates: disputa lateral com trajetórias físicas, transições,
+jogador, missões/save, rollback e FPS nativo. Sem integração à main.

@@ -165,7 +165,8 @@ module.exports=async function testHandoff(first,url,artifacts){
         // junção da malha antiga; a prova curta fica preservada.
         const clearAt=downstream?Math.max(14,ahead.s+20+vLen(obstacle)/2):14;
         return {obstacle,follower,target,behind,ahead,clearAt,hold:0,exitFrames:0,violation:0,creep:0,stopAt:null,
-          followerWait:0,followerPass:0,obstacleContact:0,blockerOff:0,maxMove:0};
+          followerWait:0,followerPass:0,obstacleContact:0,blockerOff:0,maxMove:0,
+          stoppedWithBlocker:0,holdReasons:{},releasedAt:null};
       })():null;
       let handed=false,zeroJump=false,owned=false,contacts=0,off=0,staticHit=0,afterFrames=0,maxStep=0,overtake=0;
       let firstOff=null,campaignStats=null,disabled=false;
@@ -214,6 +215,7 @@ module.exports=async function testHandoff(first,url,artifacts){
           const before=snapshot(),already=handed;
           const obs=obstruction?.obstacle, old=obs?.pos.clone();
           if(obs&&obstruction.hold>=360){
+            obstruction.releasedAt??=T;
             obs.mode='qa-traffic-manual'; // não é IA de rota nem posse do piloto
             const move=Math.hypot(obs.pos.x-obstruction.target.x,obs.pos.z-obstruction.target.z);
             if(move>=obstruction.clearAt)obstruction.clearT??=T;
@@ -231,11 +233,22 @@ module.exports=async function testHandoff(first,url,artifacts){
               const live=campaignStats.owner;
               const stopped=live?.v===v&&Math.abs(v.speed)<.1&&live.reason==='exitStops';
               if(obstruction.hold<360){
-                if(stopped){obstruction.stopAt??=snapshot();obstruction.exitFrames++;}
-                // O carro precisa esperar pelo mesmo tempo físico. A razão
-                // pode mudar para preferência se outro veículo se aproxima
-                // enquanto a mesma saída continua ocupada.
+                if(stopped)obstruction.exitFrames++;
+                const beforeEntry=live?.v===v&&live.station+vLen(v)/2<live.entry;
+                const {target}=obstruction;
+                // Prova independente do motivo de arbitragem: avançar até
+                // a pose na guia da saída encostaria na picape estacionada.
+                const blockerOnGuide=drainage&&obs.mode==='parked'&&vehicles.includes(obs)&&
+                  Math.abs(obs.speed)<.1&&trafficOverlap(v,target.x,target.z,target.heading,obs)>.03;
+                // Faixa de observação da margem de 3,5 m, não tolerância de invasão.
+                const stopWithBlocker=blockerOnGuide&&beforeEntry&&
+                  live.entry-live.station-vLen(v)/2<=4.5&&Math.abs(v.speed)<.1&&!!live.reason;
+                if((drainage&&stopWithBlocker)||(!drainage&&stopped))obstruction.stopAt??=snapshot();
                 if(obstruction.stopAt){
+                  if(stopWithBlocker){
+                    obstruction.stoppedWithBlocker++;
+                    obstruction.holdReasons[live.reason]=(obstruction.holdReasons[live.reason]??0)+1;
+                  }
                   obstruction.hold++;
                   obstruction.creep=Math.max(obstruction.creep,Math.hypot(v.pos.x-obstruction.stopAt[0],v.pos.z-obstruction.stopAt[1]));
                 }
@@ -327,8 +340,10 @@ module.exports=async function testHandoff(first,url,artifacts){
     assert(c.handed&&c.zeroJump&&c.owned&&c.wrongHeading&&c.routeKept&&c.sameSave,JSON.stringify(c));
     if(dispute){
       const o=c.obstruction;
-      if(drainage)assert(Number.isFinite(o.clearT)&&o.clearT<o.returnT,JSON.stringify(c));
-      assert(o.present&&o.hold===360&&o.exitFrames>=(ambient?1:360)&&o.distance>(downstream?o.clearAt-.5:12)&&o.maxMove<.15&&o.violation===0&&o.creep<.12&&
+      if(drainage)assert(o.stoppedWithBlocker===360&&Number.isFinite(o.releasedAt)&&
+        o.releasedAt<o.clearT&&o.clearT<o.returnT,JSON.stringify(c));
+      else assert(o.exitFrames>=(ambient?1:360),JSON.stringify(c));
+      assert(o.present&&o.hold===360&&o.distance>(downstream?o.clearAt-.5:12)&&o.maxMove<.15&&o.violation===0&&o.creep<.12&&
         o.followerWait>60&&o.followerPass===0&&o.followerProgress>5&&o.blockerOff+o.obstacleContact===0,JSON.stringify(c));
     }
     assert(c.contacts+c.off+c.staticHit+c.overtake===0&&c.afterFrames>=120&&c.maxStep<.25,JSON.stringify(c));
