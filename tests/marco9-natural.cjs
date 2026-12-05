@@ -76,6 +76,14 @@ function traceLegacy(source){
   return source;
 }
 
+// Contraprova de uma variável: conserva circuito, tipos, posições e alvo.
+function alignLegacySpawn(source){
+  const original="const p=R[i];const v=spawnVehicle({x:p.x,z:p.z,heading:i<3?Math.PI/2:-Math.PI/2,mode:'route',type:t});";
+  assert.equal(source.split(original).length,2,'spawnSertaoLife mudou; revise a contraprova');
+  return source.replace(original,
+    "const p=R[i],q=R[(i+1)%R.length];const v=spawnVehicle({x:p.x,z:p.z,heading:Math.atan2(p.x-q.x,p.z-q.z),mode:'route',type:t});");
+}
+
 module.exports=async function natural(first,url,artifacts){
   const seed=Number(process.env.BSL_QA_SEED??20261203),seconds=Number(process.env.BSL_QA_SECONDS??30);
   assert(Number.isInteger(seed)&&seed>=0&&seed<=0xffffffff);
@@ -84,7 +92,10 @@ module.exports=async function natural(first,url,artifacts){
   assert(maps.length&&new Set(maps).size===maps.length&&maps.every(m=>allMaps.includes(m)));
   const trace=process.env.BSL_QA_BIND_TRACE==='1';
   const served=trace&&traceBind(await fs.readFile(path.join(__dirname,'../js/marco9-return.js'),'utf8'));
-  const startup=process.env.BSL_QA_LEGACY_STARTUP==='1';
+  const aligned=process.env.BSL_QA_LEGACY_ALIGN==='1';
+  assert(!aligned||maps.length===1&&maps[0]==='sertao','Use a contraprova apenas em São Bento');
+  const startup=aligned||process.env.BSL_QA_LEGACY_STARTUP==='1';
+  const sertaoSource=aligned&&alignLegacySpawn(await fs.readFile(path.join(__dirname,'../js/sertao.js'),'utf8'));
   const legacy=startup||process.env.BSL_QA_LEGACY_TRACE==='1';
   const legacySource=legacy&&traceLegacy(await fs.readFile(path.join(__dirname,'../js/traffic.js'),'utf8'));
   const browser=first.context().browser(),cases=[],errors=[];
@@ -103,6 +114,8 @@ module.exports=async function natural(first,url,artifacts){
         r.fulfill({body:served,contentType:'text/javascript'}));
       if(legacy)await page.route(/\/js\/traffic\.js(?:\?|$)/,r=>
         r.fulfill({body:legacySource,contentType:'text/javascript'}));
+      if(aligned)await page.route(/\/js\/sertao\.js(?:\?|$)/,r=>
+        r.fulfill({body:sertaoSource,contentType:'text/javascript'}));
       await page.goto(url+'/?marco9=campanha',{waitUntil:'domcontentloaded',timeout:80000});
       await page.evaluate(()=>{requestLock=()=>{};initAudio=()=>{};});
       await page.getByRole('button',{name:/CONTINUAR/}).click({timeout:80000});
@@ -257,7 +270,7 @@ module.exports=async function natural(first,url,artifacts){
       console.log(JSON.stringify(summary));
     }finally{await page.close();}
   }
-  await fs.writeFile(path.join(artifacts,`marco9-natural-${seed}-${seconds}s${maps.length===allMaps.length?'':'-'+maps.join('-')}${trace?'-encaixe':''}${legacy?'-legado':''}${startup?'-partida':''}.json`),JSON.stringify({seed,cases,errors},null,2)+'\n');
+  await fs.writeFile(path.join(artifacts,`marco9-natural-${seed}-${seconds}s${maps.length===allMaps.length?'':'-'+maps.join('-')}${trace?'-encaixe':''}${legacy?'-legado':''}${startup?'-partida':''}${aligned?'-rumo':''}.json`),JSON.stringify({seed,cases,errors},null,2)+'\n');
   assert.deepEqual(errors,[]);
   assert.equal(cases.length,maps.length*2);
   for(const c of cases){
@@ -265,6 +278,8 @@ module.exports=async function natural(first,url,artifacts){
     assert(c.weather?c.wet>.05:c.wet===0,JSON.stringify(c));
     if(startup&&c.map==='sertao'){
       assert(c.legacyOrigin.some(o=>o.type==='pickup'&&o.classic),'Não rastreou a picape do circuito antigo');
+      if(aligned)assert.equal(c.legacyOrigin.filter(o=>o.classic&&o.outside===0&&Math.abs(o.yaw)<1e-9).length,2,
+        'Os dois atores precisam nascer alinhados e dentro da via na contraprova');
       for(const o of c.legacyOrigin.filter(o=>o.classic)){
         assert(c.legacySamples.some(e=>e.id===o.id&&e.t<1&&e.drive),'Não registrou a partida do ator legado');
       }

@@ -1031,3 +1031,53 @@ O Fusca do lado oeste nasce com o mesmo erro angular.
 Nenhuma mudança em código de produção. A campanha piloto
 continuou 2/2 no seco e 0/2 na chuva; a main e os saves
 ficaram intactos. FPS nativo e cobertura ainda pendentes.
+
+### Contraprova: corrigir só o rumo inicial não resolve
+
+A flag `BSL_QA_LEGACY_ALIGN=1` muda só o rumo ao nascer
+da picape e do Fusca do circuito antigo: calcula-o a
+partir do próximo ponto. Tipos, posições, próximos alvos,
+itinerário, colisores e regras continuam iguais. O arquivo
+`js/sertao.js` no repositório não muda; o teste serve a
+variante pelo navegador de QA e verifica alinhamento e
+amostras de pista no quadro inicial.
+
+```sh
+for seed in 20261203 20261207; do
+  BSL_QA_SEED=$seed BSL_QA_MAPS=sertao BSL_QA_SECONDS=35 BSL_QA_BIND_TRACE=1 BSL_QA_LEGACY_ALIGN=1 node tests/player-feedback.cjs --marco9-natural
+done
+```
+
+| Circuito | Seco | Chuva |
+| --- | --- | --- |
+| Legado original | Piloto devolveu 2/2; a outra picape travou fora da aproximação | 0/2; a outra picape travou no primeiro alvo |
+| Mesmo circuito, rumo inicial alinhado | 0/2 | 0/2 |
+
+Nos dois climas, os dois carros antigos chegam ao
+retorno e são barrados pelo mesmo limite de pista, com
+velocidade-alvo de 5 m/s na primeira recusa. A primeira
+recusa da picape muda para o **índice 2** (2,78 s no seco,
+3,25 s na chuva); a do Fusca ocorre no **índice 5**
+(3,15 s no seco, 3,58 s na chuva). A picape antiga para
+agora junto à junção com o Riacho, no lado sul da Matriz:
+(134,42; -6002,87) no seco e (135,18; -6003,69) na
+chuva. Em ambos, a picape local para mais cedo no caminho
+(índice 35, aos 14,25–14,28 s) com o mesmo ator à frente.
+Nenhuma chegou a invocar o encaixe da conversão cadastrada
+nessa variante. Os 57 veículos e o save do teste se
+mantiveram. Não houve posse do piloto na variante; isso
+não é uma validação de segurança do controlador.
+
+**Conclusão:** rejeitar o ajuste isolado de rumo como
+correção. O retorno de dois pontos continua inadequado
+e desloca o bloqueio para a aproximação anterior.
+Próximo recorte: construir e testar uma volta conectada
+e tangente pela malha, não forçar passagem nem mexer no
+limiar. A inicialização chama `spawnMapLife` antes de
+`ruasTraffic`; construir o grafo uma única vez ou separar
+o planejamento da atribuição de rota. Chamar `ruasGraph`
+duas vezes insere vias do esqueleto de Porto outra vez.
+Preservar `MAPS.sertao.route` para consumidores de
+missão, polícia e aplicativo fora desta prova.
+
+Nenhuma alteração de produção ou integração à main.
