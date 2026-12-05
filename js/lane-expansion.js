@@ -58,6 +58,42 @@ const LaneExpansion = (() => {
     return edge ? {route,index,step,entry,exit,edge} : null;
   }
 
+  // Evidência de ensaio vale para um perfil e um traçado dirigidos.
+  // A assinatura é uma revisão da geometria (mm), não substitui as
+  // verificações físicas a cada admissão e a cada passo do controlador.
+  function qualificationKey(network, binding, vehicle) {
+    if(!binding || !vehicle?.type)return null;
+    const {entry,exit,edge}=binding;
+    const mm=n=>Math.round(n*1000);
+    const points=ps=>ps.map(p=>[mm(p.x),mm(p.y),mm(p.z)]);
+    const lane=l=>[l.id,l.direction,l.level,mm(l.width),l.speedLimitKmh,l.allowed,points(l.points)];
+    const revision=JSON.stringify([lane(entry),lane(exit),edge.junction,edge.level,edge.allowed,points(edge.points)]);
+    let hash=2166136261,second=5381;
+    for(let i=0;i<revision.length;i++){
+      const c=revision.charCodeAt(i);
+      hash=Math.imul(hash^c,16777619);second=Math.imul(second,33)^c;
+    }
+    return JSON.stringify([network.map,edge.id,vehicle.type,mm(vLen(vehicle)),mm(2*vHalfW(vehicle)),
+      (hash>>>0).toString(16),(second>>>0).toString(16)]);
+  }
+
+  // A ausência de prova, ou de opt-in, devolve a decisão ao legado.
+  // Não modifica rota, espaço viário ou estado do veículo.
+  function qualify(network, vehicle, records, world, {enabled=false}={}) {
+    if(!enabled || !(records instanceof Map) || !records.size || !world ||
+       vehicle===player.car || vehicle?.mode!=='route' || !vehicle.driver ||
+       !vehicle.ruaLocal || vehicle.dead || vehicle.busLine || vehicle.rideCar ||
+       vehicle.autopilot || vehicle.panic>0 || !Number.isFinite(vehicle.speed) || vehicle.speed<0)return null;
+    const original=binding(network,vehicle),key=qualificationKey(network,original,vehicle);
+    if(!key || !records.has(key))return null;
+    const trim=records.get(key);
+    if(trim===null)return {network,binding:original,trim};
+    const candidate=LaneNetwork.roundedConnection(network,world,original.edge,trim);
+    if(!candidate)return null;
+    const {entry,exit,edge}=candidate;
+    return {network:candidate.network,binding:{...original,entry,exit,edge},trim};
+  }
+
   function routes(network) {
     const lanes = new Map(network.lanes.map(l => [l.id,l]));
     const outgoing = new Map();
@@ -117,5 +153,5 @@ const LaneExpansion = (() => {
     },{...options,backboneOffset:LANE});
   }
 
-  return { build, routes, live, demonstrations, binding };
+  return { build, routes, live, demonstrations, binding, qualificationKey, qualify };
 })();

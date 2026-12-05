@@ -263,3 +263,48 @@ opção de campanha, exigir colisores, tráfego disputado e
 retirada segura, e impedir admissão da Bica até corrigir a
 deriva real. Continuam pendentes as verificações de missão,
 retomada e benchmark renderizado nos recortes reais. Main intacta.
+
+## 04/12 às 23h Fortaleza — qualificação dirigida, desligada na campanha
+
+**Base** `78a0847`, branch `ai/dot/marco9-expansao-campanha`.
+A geometria estática não é licença para conduzir: a Descida da Bica
+mostrou isso na rodada anterior. Em vez de liberar todo conector
+que couber no esboço ou criar exceções por nome de rua,
+`js/lane-expansion.js` agora tem uma porta opt-in e reutilizável.
+Ela cruza a conexão dirigida da rota original com a revisão amostrada
+da malha e o tipo/comprimento/largura do veículo. Mudança no traçado,
+ausência de prova, direção diferente, jogador ou veículo de serviço
+não dão posse ao novo controlador. A opção nasce desligada. O candidato
+arredondado continua sujeito aos colisores e à superfície; a admissão
+geométrica não substitui a checagem física de aproximação e devolução.
+
+**Escopo:** o arquivo de prova `tests/marco9-qualified-proofs.cjs` é só
+do ensaio, sem efeito sobre a campanha, saves, mapa ou piloto prévio.
+`tests/marco9-entrega.cjs` usa o mesmo código de qualificação e o
+controlador real, mas com aproximações dirigidas e sem assumir o
+controle dos demais veículos. A Bica continua fora da lista de
+admissão, sem exceção na rua e sem reduzir os verificadores.
+
+**Próximo ponto de controle:** ligar a porta a uma opção explícita de
+campanha com arbitragem real de fila e prioridade, retirada segura e
+reteste de condições disputadas antes de ampliar o tráfego. Missões,
+save, rollback, tráfego espontâneo e medição nativa continuam gates.
+Main não integrada.
+
+**Testes executados no Chromium headless:** semente 20261203, seis
+aproximações com trânsito ambiente para capturar a prova na rodada;
+semente 20261207, seis entregas pelo caminho de qualificação (seco
+e chuva nas três cidades), 0 contatos, 0 invasões e 0 saltos na
+transferência; rotas e save sintético intactos. Os seis casos
+recusaram falta de opt-in, jogador, serviço, perfil diferente e
+mudança de 2 cm na conexão sem alterar rota ou pose na recusa.
+A Bica foi recusada pela porta no seco e na chuva mesmo passando
+na triagem estática; o ensaio forçado fora da porta repetiu 17/9
+amostras fora da pista. Unidade de expansão, RouteClearance e
+sintaxe também passaram. A evidência de qualificação não é
+aprovação de circulação espontânea ou de desempenho.
+
+```sh
+BSL_QA_SEED=20261207 node tests/player-feedback.cjs --marco9-entrega --marco9-entrega-qualificada --marco9-entrega-ambiente
+BSL_QA_SEED=20261203 node tests/player-feedback.cjs --marco9-entrega --marco9-entrega-arredondada --marco9-entrega-bica-sentinela
+```

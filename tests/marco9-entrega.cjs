@@ -11,7 +11,9 @@ module.exports=async function testHandoff(first,url,artifacts){
   const diagnostics=process.argv.includes('--marco9-entrega-diagnostico');
   const rounded=process.argv.includes('--marco9-entrega-arredondada');
   const sentinel=process.argv.includes('--marco9-entrega-bica-sentinela');
-  assert(!sentinel||rounded&&!diagnostics);
+  const qualified=process.argv.includes('--marco9-entrega-qualificada');
+  const proof=qualified||sentinel ? require('./marco9-qualified-proofs.cjs') : [];
+  assert((!sentinel||rounded&&!diagnostics)&&(!qualified||!sentinel&&!diagnostics));
   const browser=first.context().browser(),cases=[];
   let page=first;
   for(const map of (sentinel?['vila']:['porto','vila','sertao']))for(const weather of [0,2]){
@@ -28,17 +30,19 @@ module.exports=async function testHandoff(first,url,artifacts){
     await page.getByRole('button',{name:/CONTINUAR/}).click({timeout:80000});
     for(const name of ['lane-expansion','lane-driving','lane-junction','marco9-return'])
       await page.addScriptTag({url:url+'/js/'+name+'.js'});
-    const result=await page.evaluate(({map,weather,ambient,rounded,sentinel})=>{
+    const result=await page.evaluate(({map,weather,ambient,rounded,sentinel,qualified,proof})=>{
       setMap(map);setWeather(weather,true);TL.t=0;T=0;paused=false;uiMode=null;
       const original=aiRoute,graph=LaneExpansion.live(map,{alignLegacy:true});
       const locals=vehicles.filter(v=>v.ruaLocal&&regionOf(v.pos.x,v.pos.z)===map&&RUAS_LOOP_STEPS.has(v.route));
       const population=vehicles.length;
+      const records=new Map(proof);
+      const world={surfaceAt:({x,z})=>trafficRoad(x,z)?groundY(x,z):null,obstacles:colliders};
       const probes=[];
       const prepared=new Map();
       let selected=null;
       // Prioriza ligações já admissíveis; só sonda novos conectores se o
       // conjunto de rotas existentes não oferece uma opção neste recorte.
-      for(const phase of sentinel?[true]:rounded?[false,true]:[false])for(const v of locals){
+      for(const phase of qualified?[false]:sentinel?[true]:rounded?[false,true]:[false])for(const v of locals){
         if(selected)break;
         const p0=v.pos.clone(),h0=v.heading,s0=v.speed,ri0=v.ri;
         const priority=v.type==='pickup'&&map==='sertao';
@@ -55,15 +59,21 @@ module.exports=async function testHandoff(first,url,artifacts){
             if(Math.hypot(a.x-b.x,a.z-b.z)<.5)continue;
             v.ri=ri; v.pos.set(a.x,groundY(a.x,a.z),a.z);v.heading=Math.atan2(a.x-b.x,a.z-b.z);v.speed=0;
             let binding=LaneExpansion.binding(graph,v);
-            const guide=binding&&LaneDriving.create(v,graph,[binding.entry.id,binding.exit.id],5,true);
+            const proofKey=LaneExpansion.qualificationKey(graph,binding,v);
+            let model=graph,trim=null;
+            if(qualified){
+              const admitted=LaneExpansion.qualify(graph,v,records,world,{enabled:true});
+              if(!admitted)continue;
+              binding=admitted.binding;model=admitted.network;trim=admitted.trim;
+            }
+            const guide=binding&&LaneDriving.create(v,model,[binding.entry.id,binding.exit.id],5,true);
             const detail={};
             const fit=!!guide&&LaneDriving.routeFits(v,guide.points,.85,detail);
-            let state=fit&&Marco9Return.bindExisting(v,guide,binding), model=graph, trim=null;
+            let state=fit&&Marco9Return.bindExisting(v,guide,binding);
             const alternates=[];
             if(phase&&binding&&!fit){
               const id=binding.edge.id;
               if(!prepared.has(id)){
-                const world={surfaceAt:({x,z})=>trafficRoad(x,z)?groundY(x,z):null,obstacles:colliders};
                 prepared.set(id,[1.5,3,4.5,6,8].map(t=>LaneNetwork.roundedConnection(graph,world,binding.edge,t)).filter(Boolean));
               }
               for(const candidate of prepared.get(id)){
@@ -77,13 +87,27 @@ module.exports=async function testHandoff(first,url,artifacts){
               }
             }
             probes.push({label,ri,bound:!!binding,fit,detail,alternates,accepted:!!state});
-            if(state){selected={v,state,binding,label,model,trim};break;}
+            if(state){selected={v,state,binding,label,model,trim,proofKey};break;}
           }
         }
         if(!selected){v.pos.copy(p0);v.heading=h0;v.speed=s0;v.ri=ri0;}
       }
       if(!selected)return {map,weather,ambient,population,probes,admitted:false};
-      const {v,state,binding,label,model,trim}=selected;
+      const {v,state,binding,label,model,trim,proofKey}=selected;
+      const gate=qualified||sentinel ? (() => {
+        const verify=()=>LaneExpansion.qualify(graph,v,records,world,{enabled:true});
+        const before=[v.pos.x,v.pos.z,v.ri,v.route,v.heading,v.speed];
+        const enabled=!!verify();
+        const off=!LaneExpansion.qualify(graph,v,records,world);
+        const roleBefore=v.rideCar;v.rideCar=true;const service=!verify();v.rideCar=roleBefore;
+        const savedCar=player.car;player.car=v;const manual=!verify();player.car=savedCar;
+        const type=v.type;v.type='qualificacao-perfil-nao-testado';const unknown=!verify();v.type=type;
+        const live=LaneExpansion.binding(graph,v);
+        const changed={...graph,connections:graph.connections.map(e=>e!==live.edge?e:
+          {...e,points:e.points.map((p,i)=>i===1?{...p,x:p.x+.02}:p)})};
+        const drift=!LaneExpansion.qualify(changed,v,records,world,{enabled:true});
+        return {enabled,off,service,manual,unknown,drift,noMutation:[v.pos.x,v.pos.z,v.ri,v.route,v.heading,v.speed].every((x,i)=>x===before[i])};
+      })() : null;
       if(!ambient){
         for(const o of vehicles.slice())if(o!==v)removeVehicle(o);
         for(const p of peds.slice())removePed(p);
@@ -130,24 +154,28 @@ module.exports=async function testHandoff(first,url,artifacts){
           if(f%120===0)prior.push({t:T,station:driver.telemetry.station,reason:driver.telemetry.reason,pose:snapshot()});
         }
       }finally{aiRoute=original;control.unregister(v);}
-      return {map,weather,ambient,population,probes,admitted:true,label,type:v.type,trim,size:[vLen(v),2*vHalfW(v)],
+      return {map,weather,ambient,population,probes,admitted:true,label,type:v.type,trim,proofKey,gate,size:[vLen(v),2*vHalfW(v)],
         handed,zeroJump,owned,wrongHeading,contacts,off,firstOff,staticHit,maxStep,afterFrames,overtake,
         sameSave:saved===localStorage.getItem('santaesperanca_save_v1'),
         routeKept:v.route===originalRoute,handoff:state.handoff,prior};
-    },{map,weather,ambient,rounded,sentinel});
+    },{map,weather,ambient,rounded,sentinel,qualified,proof});
     cases.push(result);
     console.log(JSON.stringify({map,weather,ambient,admitted:result.admitted,label:result.label,type:result.type,
       off:result.off,contacts:result.contacts,handed:result.handed,trim:result.trim,probes:result.probes.length}));
   }
-  await fs.writeFile(path.join(artifacts,`marco9-entrega-${seed}-${ambient?'ambiente':'dirigido'}${rounded?'-arredondada':''}${sentinel?'-sentinela':''}.json`),
+  await fs.writeFile(path.join(artifacts,`marco9-entrega-${seed}-${ambient?'ambiente':'dirigido'}${rounded?'-arredondada':''}${sentinel?'-sentinela':''}${qualified?'-qualificada':''}.json`),
     JSON.stringify({seed,ambient,cases,errors},null,2)+'\n');
   assert.deepEqual(errors,[]);
   if(diagnostics)return;
   if(sentinel){
     // Contraprova: passar no esboço geométrico NÃO autoriza habilitar
     // essa ligação. O ensaio com a física acusa o erro.
-    assert(cases.length===2&&cases.every(c=>c.admitted&&c.off>0&&c.firstOff&&c.sameSave),JSON.stringify(cases));
+    assert(cases.length===2&&cases.every(c=>c.admitted&&c.off>0&&c.firstOff&&c.sameSave&&!c.gate.enabled),JSON.stringify(cases));
     return;
+  }
+  if(qualified){
+    assert(cases.length===6&&cases.every(c=>c.admitted&&Object.values(c.gate).every(Boolean)),
+      'As três cidades devem passar seco/chuva e recusar candidato não qualificado');
   }
   assert(cases.some(c=>c.admitted),'É preciso testar entregas reais, não só recusas');
   if(rounded)assert(cases.every(c=>c.admitted)&&cases.filter(c=>c.map==='sertao').every(c=>c.type==='pickup'&&c.trim!==null),
