@@ -11,12 +11,15 @@ module.exports=async function testHandoff(first,url,artifacts){
   const diagnostics=process.argv.includes('--marco9-entrega-diagnostico');
   const rounded=process.argv.includes('--marco9-entrega-arredondada');
   const sentinel=process.argv.includes('--marco9-entrega-bica-sentinela');
-  const qualified=process.argv.includes('--marco9-entrega-qualificada');
+  const campaign=process.argv.includes('--marco9-entrega-campanha');
+  const withdraw=process.argv.includes('--marco9-entrega-retirada');
+  const qualified=campaign||process.argv.includes('--marco9-entrega-qualificada');
   const proof=qualified||sentinel ? require('./marco9-qualified-proofs.cjs') : [];
+  assert(!withdraw||campaign);
   assert((!sentinel||rounded&&!diagnostics)&&(!qualified||!sentinel&&!diagnostics));
   const browser=first.context().browser(),cases=[];
   let page=first;
-  for(const map of (sentinel?['vila']:['porto','vila','sertao']))for(const weather of [0,2]){
+  for(const map of (sentinel?['vila']:withdraw?['porto']:['porto','vila','sertao']))for(const weather of [0,2]){
     if(cases.length){await page.close();page=await browser.newPage({viewport:{width:1280,height:800}});}
     page.on('pageerror',e=>errors.push(e.message));
     await page.route('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',r=>
@@ -25,12 +28,18 @@ module.exports=async function testHandoff(first,url,artifacts){
       let s=seed; Math.random=()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296);
       requestAnimationFrame=()=>0; localStorage.setItem('santaesperanca_save_v1',save);
     },{save,seed});
-    await page.goto(url,{waitUntil:'domcontentloaded',timeout:80000});
+    await page.goto(campaign?url+'/?marco9=campanha':url,{waitUntil:'domcontentloaded',timeout:80000});
     await page.evaluate(()=>{requestLock=()=>{};initAudio=()=>{};});
     await page.getByRole('button',{name:/CONTINUAR/}).click({timeout:80000});
-    for(const name of ['lane-expansion','lane-driving','lane-junction','marco9-return'])
+    if(campaign){
+      const button=page.getByRole('button',{name:'Ativar piloto de campanha'});
+      await button.waitFor();
+      assert(await page.evaluate(()=>!Marco9Campaign.report().wanted && !Marco9Campaign.report().acquired));
+      await button.click();
+      await page.waitForFunction(()=>Marco9Campaign.report().wanted,null,{polling:50,timeout:12000});
+    }else for(const name of ['lane-expansion','lane-driving','lane-junction','marco9-return'])
       await page.addScriptTag({url:url+'/js/'+name+'.js'});
-    const result=await page.evaluate(({map,weather,ambient,rounded,sentinel,qualified,proof})=>{
+    const result=await page.evaluate(({map,weather,ambient,rounded,sentinel,qualified,proof,campaign,withdraw})=>{
       setMap(map);setWeather(weather,true);TL.t=0;T=0;paused=false;uiMode=null;
       const original=aiRoute,graph=LaneExpansion.live(map,{alignLegacy:true});
       const locals=vehicles.filter(v=>v.ruaLocal&&regionOf(v.pos.x,v.pos.z)===map&&RUAS_LOOP_STEPS.has(v.route));
@@ -122,8 +131,8 @@ module.exports=async function testHandoff(first,url,artifacts){
       const control=LaneJunction.create(model,binding.edge.junction);
       const driver=LaneDriving.create(v,model,[binding.entry.id,binding.exit.id],5,true,control,null,{adaptiveWeather:true,queueOnGuide:true});
       let handed=false,zeroJump=false,owned=false,contacts=0,off=0,staticHit=0,afterFrames=0,maxStep=0,overtake=0;
-      let firstOff=null;
-      aiRoute=function(actor,dt){
+      let firstOff=null,campaignStats=null,disabled=false;
+      if(!campaign)aiRoute=function(actor,dt){
         if(actor!==v||handed)return original(actor,dt);
         if(actor===player.car)return original(actor,dt);
         owned=driver.step(dt);
@@ -138,6 +147,17 @@ module.exports=async function testHandoff(first,url,artifacts){
         for(let f=0;f<60*48;f++){
           const before=snapshot(),already=handed;
           T+=dt;updateTrafficLights(dt);updateVehicles(dt);
+          if(campaign){
+            campaignStats=Marco9Campaign.report();
+            if(campaignStats.owner?.v===v)owned=true;
+            if(withdraw&&owned&&!disabled&&(weather===0||campaignStats.owner?.station>campaignStats.owner?.entry+.75)){
+              document.querySelector('#marco9Campaign button').click();
+              disabled=true;
+            }
+            if(campaignStats.last?.kind===(withdraw&&weather===0?'withdrawn':'returned')&&owned){
+              handed=true;zeroJump=campaignStats.last.noJump;
+            }
+          }
           if(!owned)break;
           maxStep=Math.max(maxStep,Math.hypot(v.pos.x-before[0],v.pos.z-before[1]));
           if(already&&++afterFrames>150)break;
@@ -153,17 +173,18 @@ module.exports=async function testHandoff(first,url,artifacts){
           if(v.route!==originalRoute||(!handed&&v.ri!==originalIndex))overtake++;
           if(f%120===0)prior.push({t:T,station:driver.telemetry.station,reason:driver.telemetry.reason,pose:snapshot()});
         }
-      }finally{aiRoute=original;control.unregister(v);}
+      }finally{if(!campaign)aiRoute=original;control.unregister(v);}
       return {map,weather,ambient,population,probes,admitted:true,label,type:v.type,trim,proofKey,gate,size:[vLen(v),2*vHalfW(v)],
         handed,zeroJump,owned,wrongHeading,contacts,off,firstOff,staticHit,maxStep,afterFrames,overtake,
         sameSave:saved===localStorage.getItem('santaesperanca_save_v1'),
-        routeKept:v.route===originalRoute,handoff:state.handoff,prior};
-    },{map,weather,ambient,rounded,sentinel,qualified,proof});
+        routeKept:v.route===originalRoute,handoff:state.handoff,prior,
+        campaign:campaignStats&&{...campaignStats,owner:!!campaignStats.owner},disabled};
+    },{map,weather,ambient,rounded,sentinel,qualified,proof,campaign,withdraw});
     cases.push(result);
     console.log(JSON.stringify({map,weather,ambient,admitted:result.admitted,label:result.label,type:result.type,
       off:result.off,contacts:result.contacts,handed:result.handed,trim:result.trim,probes:result.probes.length}));
   }
-  await fs.writeFile(path.join(artifacts,`marco9-entrega-${seed}-${ambient?'ambiente':'dirigido'}${rounded?'-arredondada':''}${sentinel?'-sentinela':''}${qualified?'-qualificada':''}.json`),
+  await fs.writeFile(path.join(artifacts,`marco9-entrega-${seed}-${ambient?'ambiente':'dirigido'}${rounded?'-arredondada':''}${sentinel?'-sentinela':''}${campaign?withdraw?'-retirada':'-campanha':qualified?'-qualificada':''}.json`),
     JSON.stringify({seed,ambient,cases,errors},null,2)+'\n');
   assert.deepEqual(errors,[]);
   if(diagnostics)return;
@@ -174,13 +195,15 @@ module.exports=async function testHandoff(first,url,artifacts){
     return;
   }
   if(qualified){
-    assert(cases.length===6&&cases.every(c=>c.admitted&&Object.values(c.gate).every(Boolean)),
+    assert(cases.length===(withdraw?2:6)&&cases.every(c=>c.admitted&&Object.values(c.gate).every(Boolean)),
       'As três cidades devem passar seco/chuva e recusar candidato não qualificado');
   }
   assert(cases.some(c=>c.admitted),'É preciso testar entregas reais, não só recusas');
   if(rounded)assert(cases.every(c=>c.admitted)&&cases.filter(c=>c.map==='sertao').every(c=>c.type==='pickup'&&c.trim!==null),
     'Os recortes de Porto e da picape em São Bento precisam rodar, não só passar por exclusão');
   for(const c of cases.filter(c=>c.admitted)){
+    if(campaign)assert(c.campaign.acquired===1&&(withdraw?
+      c.disabled&&!c.campaign.wanted&&!c.campaign.owner&&(c.weather===0?c.campaign.withdrawn===1:c.campaign.returned===1):c.campaign.returned===1),JSON.stringify(c));
     assert(c.handed&&c.zeroJump&&c.owned&&c.wrongHeading&&c.routeKept&&c.sameSave,JSON.stringify(c));
     assert(c.contacts+c.off+c.staticHit+c.overtake===0&&c.afterFrames>=120&&c.maxStep<.25,JSON.stringify(c));
   }

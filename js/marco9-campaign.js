@@ -1,0 +1,150 @@
+'use strict';
+
+// Carregado somente em ?marco9=campanha e armado explicitamente no painel.
+const Marco9Campaign = (() => {
+  const originalRoute=aiRoute, originalUpdate=updateVehicles;
+  const panel=document.createElement('section');
+  panel.id='marco9Campaign';
+  panel.setAttribute('aria-label','Piloto de campanha');
+  panel.style.cssText='position:fixed;right:12px;top:118px;z-index:19;background:#102336ef;color:#eef7ff;border:1px solid #65859a;border-radius:10px;padding:12px;width:min(285px,calc(100vw - 48px));font:14px/1.4 system-ui';
+  panel.innerHTML='<strong>Marco 9 · Campanha experimental</strong><div><button type="button">Ativar piloto de campanha</button></div><p role="status">Desligado. Trânsito original ativo.</p>';
+  document.body.append(panel);
+  const button=panel.querySelector('button'),status=panel.querySelector('p');
+  const lastCheck=new WeakMap(), completed=new WeakMap();
+  const stats={acquired:0,returned:0,withdrawn:0,released:0,priority:0,blocked:0,signal:0,last:null};
+  const world={surfaceAt:({x,z},level)=>level==='surface'&&trafficRoad(x,z)?groundY(x,z):null,obstacles:colliders};
+  let wanted=false,loading=false,hooked=false,mat=null,session=null,records=null,generation=0;
+  const eligible=v=>v&&v!==player.car&&v.mode==='route'&&v.driver&&v.ruaLocal&&!v.dead&&
+    !v.police&&!v.busLine&&!v.rideCar&&!v.autopilot&&!(v.panic>0);
+  const pose=v=>[v.pos.x,v.pos.z,v.heading,v.speed];
+  function display(label){
+    status.textContent=label;
+    button.textContent=wanted?'Desligar piloto de campanha':'Ativar piloto de campanha';
+    button.disabled=loading||(!wanted&&!!session);
+  }
+  function release(kind,before=null){
+    const {v,control,state}=session;
+    control.unregister(v);
+    stats[kind]++;
+    if(kind!=='released')completed.set(v,{route:v.route,step:session.binding.step});
+    stats.last={kind,from:state.index,to:v.ri,pose:pose(v),noJump:before?.every((x,i)=>x===pose(v)[i])??null,sameRoute:v.route===state.plan.route};
+    session=null;
+    display(wanted?'Ativo neste recorte.':'Desligado. Trânsito original ativo.');
+  }
+  function beforeTurn(v,s){
+    const {state,driver,binding}=s;
+    const st=driver.telemetry.station||s.station;
+    if(st+vLen(v)/2>=state.crossing.entry-.5||trafficOffRoad(v,v.pos.x,v.pos.z,v.heading))return false;
+    const fx=-Math.sin(v.heading),fz=-Math.cos(v.heading);
+    for(let i=state.index;i<state.plan.startTurn;i++){
+      const p=v.route[i],dx=p.x-v.pos.x,dz=p.z-v.pos.z;
+      const along=dx*fx+dz*fz,across=Math.abs(dx*fz-dz*fx);
+      if(p.turn||p.stop)return false;
+      if(along<.85)continue;
+      if(along>4.5||across>.55||Math.abs(wrapAng(Math.atan2(-dx,-dz)-v.heading))>.22||
+         v.ri!==binding.index)return false;
+      v.ri=i;
+      return true;
+    }
+    return false;
+  }
+  function giveWay(v,state,exit){
+    const p=exit.points[0],dx=state.plan.dx,dz=state.plan.dz;
+    return trafficYield(v)||vehicles.some(o=>{
+      if(o===v||o.dead||!(o.driver||o===player.car)||o.speed<=.65||Math.abs(o.pos.y-p.y)>1.6)return false;
+      const x=o.pos.x-p.x,z=o.pos.z-p.z;
+      const along=-(x*dx+z*dz);
+      return along>4&&along<Math.min(30,10+o.speed*2.2)&&
+        Math.abs(x*dz-z*dx)<exit.width/2+.35&&(-Math.sin(o.heading)*dx-Math.cos(o.heading)*dz)>.82;
+    });
+  }
+  function acquire(v){
+    if(!wanted||session||!eligible(v)||regionOf(v.pos.x,v.pos.z)!==curMap||
+       (lastCheck.get(v)??-Infinity)+.12>T)return;
+    lastCheck.set(v,T);
+    const proof=LaneExpansion.qualify(mat?.graph,v,records,world,{enabled:true});
+    if(!proof)return;
+    const {network,binding}=proof;
+    const done=completed.get(v);
+    if(done?.route===v.route&&done.step===binding.step)return;
+    completed.delete(v);
+    const laneIds=[binding.entry.id,binding.exit.id];
+    const guide=LaneDriving.create(v,network,laneIds,5,true);
+    const state=Marco9Return.bindExisting(v,guide,binding);
+    if(!state)return;
+    const point=network.junctions.find(j=>j.id===binding.edge.junction)?.point;
+    const signal=curMap==='porto'&&point&&NODES.some(p=>Math.hypot(p.x-point.x,p.z-point.z)<3)
+      ? axis=>lightState(axis) : null;
+    const control=LaneJunction.create(network,binding.edge.junction,{signalState:signal,
+      footprint:o=>carCircles(o),yieldToTraffic:actor=>giveWay(actor,state,binding.exit)});
+    const driver=control&&LaneDriving.create(v,network,laneIds,5,true,control,null,{adaptiveWeather:true,queueOnGuide:true});
+    if(!driver)return;
+    const start=binding.entry.points;
+    let station=0,near=Infinity,walked=0;
+    for(let i=0;i<start.length;i++){
+      if(i)walked+=Math.hypot(start[i].x-start[i-1].x,start[i].z-start[i-1].z);
+      const r=Math.hypot(v.pos.x-start[i].x,v.pos.z-start[i].z);
+      if(r<near){near=r;station=walked;}
+    }
+    session={v,state,binding,control,driver,station,map:curMap};
+    stats.acquired++;
+  }
+  function tick(v,dt){
+    if(!started||paused||indoor)return originalRoute(v,dt);
+    if(!session&&wanted)acquire(v);
+    if(session?.v!==v)return originalRoute(v,dt);
+    const s=session;
+    const before=pose(v);
+    if(!wanted&&beforeTurn(v,s)){release('withdrawn',before);return;}
+    if(!s.driver.step(dt)){release('released');return;}
+    const why=s.control.holdReason(v);
+    if(why==='priorityStops')stats.priority++;
+    if(why==='exitStops'||why==='occupiedStops'||s.driver.telemetry.reason==='fila')stats.blocked++;
+    if(why==='signalStops')stats.signal++;
+    const at=pose(v);
+    if(Marco9Return.commit(v,s.state,s.driver.telemetry.station,true))release('returned',at);
+  }
+  function update(dt){
+    if(session&&(!eligible(session.v)||!vehicles.includes(session.v)||session.v.route!==session.state.plan.route||
+       session.v.ri!==session.state.index||session.map!==curMap))release('released');
+    if(wanted&&started&&!paused&&!indoor&&mat?.map!==curMap)
+      mat={map:curMap,graph:LaneExpansion.live(curMap,{alignLegacy:true})};
+    return originalUpdate(dt);
+  }
+  function load(name,ready){
+    if(ready())return Promise.resolve();
+    return new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      script.src='js/'+name+'.js?v=marco9-campanha-1';
+      script.onload=resolve;script.onerror=()=>{script.remove();reject(Error(name));};
+      document.head.append(script);
+    });
+  }
+  async function toggle(){
+    if(loading)return;
+    if(wanted){
+      wanted=false;generation++;
+      display(session?'Desligando assim que houver retomada segura.':'Desligado. Trânsito original ativo.');
+      return;
+    }
+    if(session||!started||indoor){display('Entre na cidade antes de ativar.');return;}
+    loading=true;const id=++generation;display('Preparando o piloto…');
+    try{
+      await Promise.all([
+        load('lane-expansion',()=>typeof LaneExpansion!=='undefined'),
+        load('lane-driving',()=>typeof LaneDriving!=='undefined'),
+        load('lane-junction',()=>typeof LaneJunction!=='undefined'),
+        load('marco9-return',()=>typeof Marco9Return!=='undefined'),
+        load('marco9-campaign-proofs',()=>typeof Marco9CampaignProofs!=='undefined'),
+      ]);
+      if(id!==generation)return;
+      records??=new Map(Marco9CampaignProofs);
+      if(!hooked){aiRoute=tick;updateVehicles=update;hooked=true;}
+      wanted=true;display('Ativo nos recortes qualificados. Os demais continuam no trânsito original.');
+    }catch{display('Piloto indisponível. Trânsito original ativo.');}
+    finally{loading=false;button.disabled=false;}
+  }
+  button.addEventListener('click',()=>void toggle());
+  return {report:()=>({wanted,loading,...stats,owner:session?{v:session.v,station:session.driver.telemetry.station,
+    entry:session.state.crossing.entry,exit:session.state.crossing.exit,reason:session.driver.telemetry.reason}:null})};
+})();

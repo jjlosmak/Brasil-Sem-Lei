@@ -308,3 +308,48 @@ aprovação de circulação espontânea ou de desempenho.
 BSL_QA_SEED=20261207 node tests/player-feedback.cjs --marco9-entrega --marco9-entrega-qualificada --marco9-entrega-ambiente
 BSL_QA_SEED=20261203 node tests/player-feedback.cjs --marco9-entrega --marco9-entrega-arredondada --marco9-entrega-bica-sentinela
 ```
+
+## 05/12 às 00h Fortaleza — piloto opt-in ligado à campanha
+
+**Base** `9ca7c68`; branch `ai/dot/marco9-expansao-campanha`.
+Em vez de ligar o controlador novo a toda a cidade, a entrada
+`/?marco9=campanha` abre um painel que começa desligado. O botão
+**Ativar piloto de campanha**, já dentro da cidade, autoriza no máximo
+um veículo por vez nas três conexões/perfis ensaiados. A URL normal
+não carrega esse módulo. A Descida da Bica, os demais veículos, o
+jogador, os ônibus e veículos de serviço continuam no sistema anterior.
+O manifesto de prova é compartilhado entre teste e piloto.
+
+A intervenção usa a rota do próprio veículo, a reserva de junção,
+os semáforos já identificados pela malha, ocupação de cruzamento e
+saída, distância de fila e preferência do tráfego. Não move um
+obstáculo, não remonta rota, não muda os limites de colisão. Ao
+desligar não admite novos veículos; devolve na aproximação quando
+há alvo seguro na rota original. Se a conversão estiver comprometida,
+deixa o carro terminar e devolver na mesma faixa, sem salto. O modo
+é temporário, não grava preferência no save.
+
+**Arquivos:** `index.html`, `js/marco9-campaign.js`,
+`js/marco9-campaign-proofs.js`, `tests/marco9-entrega.cjs` e
+`tests/marco9-qualified-proofs.cjs`. Main não integrada.
+
+**Evidência Chromium headless, semente 20261207:** na campanha
+carregada pela URL, com o botão efetivamente acionado, 6/6 entregas
+dirigidas no seco e na chuva nas três cidades. Zero invasões, contatos
+ou salto, rota e save sintético preservados (150+ quadros já no
+legado). Em Porto: desligamento seco antes da manobra retornou
+cedo; desligamento em chuva após entrar na curva concluiu e
+devolveu antes de desarmar, sem reserva ativa nem nova admissão.
+Houve espera por prioridade e ocupação no tráfego ambiente,
+mas os testes não impuseram uma fila ou cruzamento sinalizado.
+
+```sh
+BSL_QA_SEED=20261207 node tests/player-feedback.cjs --marco9-entrega --marco9-entrega-campanha --marco9-entrega-ambiente
+BSL_QA_SEED=20261207 node tests/player-feedback.cjs --marco9-entrega --marco9-entrega-campanha --marco9-entrega-ambiente --marco9-entrega-retirada
+```
+
+**Gate em aberto:** não é aprovação de tráfego espontâneo, prioridade
+de todos os cruzamentos ou FPS. Próximo: disputa e saída ocupada
+deliberadas, controle manual, streaming/entrada em interior durante
+a posse, missões e save em campanha, retirada/rollback e medição
+renderizada antes da integração.
