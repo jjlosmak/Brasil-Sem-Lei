@@ -90,12 +90,15 @@ const Marco9Campaign = (() => {
     stats.acquired++;
   }
   function tick(v,dt){
-    if(!started||paused||indoor)return originalRoute(v,dt);
-    if(!session&&wanted)acquire(v);
+    if(!started||paused)return session?.v===v?undefined:originalRoute(v,dt);
+    // O mundo continua simulando os carros enquanto Lucas viaja ou
+    // entra em um interior. A sessão em curso não perde a guia no meio
+    // da curva; novas sessões só começam na cidade ativa ao ar livre.
+    if(!session&&wanted&&!indoor&&mat?.map===curMap)acquire(v);
     if(session?.v!==v)return originalRoute(v,dt);
     const s=session;
     const before=pose(v);
-    if(!wanted&&beforeTurn(v,s)){release('withdrawn',before);return;}
+    if((!wanted||indoor||s.map!==curMap)&&beforeTurn(v,s)){release('withdrawn',before);return;}
     if(!s.driver.step(dt)){release('released');return;}
     const why=s.control.holdReason(v);
     if(why==='priorityStops')stats.priority++;
@@ -106,7 +109,7 @@ const Marco9Campaign = (() => {
   }
   function update(dt){
     if(session&&(!eligible(session.v)||!vehicles.includes(session.v)||session.v.route!==session.state.plan.route||
-       session.v.ri!==session.state.index||session.map!==curMap))release('released');
+       session.v.ri!==session.state.index||regionOf(session.v.pos.x,session.v.pos.z)!==session.map))release('released');
     if(wanted&&started&&!paused&&!indoor&&mat?.map!==curMap)
       mat={map:curMap,graph:LaneExpansion.live(curMap,{alignLegacy:true})};
     return originalUpdate(dt);

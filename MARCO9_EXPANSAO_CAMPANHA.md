@@ -616,3 +616,52 @@ garante passagem em toda a cidade. Nenhum controlador mudou.
 
 Próximos gates: transições de cidade e de interior com posse ativa,
 jogador, missões/save, rollback e FPS no hardware. Main intacta.
+
+### Viagem e interiores durante a curva
+
+A viagem real entre cidades muda a região ativa, mas mantém os
+veículos da cidade de origem na simulação. A entrada real em um
+interior também não interrompe a atualização do trânsito. O piloto
+não deve entregar um carro ainda na curva ao índice antigo da rota
+só porque o jogador mudou de lugar.
+
+A opção experimental passa a separar admissão e condução: admite
+somente na cidade ativa e ao ar livre. Uma sessão já iniciada pode
+devolver antes da curva se houver um próximo ponto compatível; se
+a curva já começou, mantém a guia e devolve na primeira janela de
+retomada segura. O ator realmente removido, alterado ou fora da
+sua região continua invalidando a sessão. Nenhuma pose é reposicionada
+pela transição do controlador.
+
+```sh
+BSL_QA_SEED=20261203 node tests/player-feedback.cjs --marco9-entrega --marco9-entrega-campanha --marco9-entrega-transicao
+```
+
+O teste aciona `travelTo` e `enterInterior` / `exitInterior` do
+jogo, com piloto comprovadamente entre a entrada e a saída da
+curva, e espera o término do fade. A lógica da viagem e da porta,
+a chegada a pé, a rota original, a história, a carteira e o save
+sintético são observados sem criar uma viagem ou um interior falso.
+
+**Antes: 0/4.** Na viagem Porto → Vila, o primeiro quadro
+descartava a sessão no meio da curva e voltava ao índice de
+aproximação. Na casa da Dona Marta, o trânsito legado guiava o
+carro enquanto o piloto ainda dizia que tinha posse. Os dois
+comportamentos ocorreram no seco e na chuva.
+
+**Depois: 4/4.** Porto → Vila devolveu na rota original em
+aproximadamente 3,02 s (seco) e 3,72 s (chuva) após o fade;
+na casa da Dona Marta, 3,65 s e 4,47 s. Não houve comando
+legado prematuro, salto, invasão, contato ou nova admissão no
+interior. A chegada e a saída pela porta conservaram o ponto
+previsto; jogador, história, carteira e bytes do save de teste
+permaneceram válidos. As transições foram ensaiadas isolando o
+tráfego na cidade de origem, não como passe livre com fila
+pesada ou cobertura de toda missão com entrada de interior.
+
+Regressões: 6/6 devoluções de campanha com tráfego nas três
+cidades (20261207, os dois climas), 2/2 retiradas voluntárias
+em Porto (20261203) e testes unitários de rota/área passaram.
+Ainda faltam reaquisição dirigida depois da viagem e do retorno
+à rua, entrada manual, missão ativa/save, rollback e FPS no
+hardware. A correção está somente na branch de expansão.

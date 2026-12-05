@@ -17,16 +17,18 @@ module.exports=async function testHandoff(first,url,artifacts){
   const trace=process.argv.includes('--marco9-entrega-rastro-legado');
   const downstream=process.argv.includes('--marco9-entrega-liberar-jusante');
   const priorityCase=process.argv.includes('--marco9-entrega-preferencia');
+  const transition=process.argv.includes('--marco9-entrega-transicao');
   const continuous=process.argv.includes('--marco9-entrega-preferencia-continua');
   const drainage=process.argv.includes('--marco9-entrega-escoamento');
   const qualified=campaign||process.argv.includes('--marco9-entrega-qualificada');
   const proof=qualified||sentinel ? require('./marco9-qualified-proofs.cjs') : [];
+  assert(!transition||campaign&&!withdraw&&!dispute&&!priorityCase&&!ambient);
   assert((!priorityCase||campaign&&!withdraw&&!dispute)&&(!continuous||priorityCase));
   assert((!withdraw||campaign)&&(!dispute||campaign&&!withdraw)&&(!trace||(dispute||priorityCase)&&ambient)&&(!downstream||dispute&&ambient)&&(!drainage||downstream));
   assert((!sentinel||rounded&&!diagnostics)&&(!qualified||!sentinel&&!diagnostics));
   const browser=first.context().browser(),cases=[];
   let page=first;
-  for(const map of (sentinel?['vila']:withdraw||dispute||priorityCase?['porto']:['porto','vila','sertao']))for(const weather of [0,2]){
+  for(const map of (sentinel?['vila']:transition?['porto','vila']:withdraw||dispute||priorityCase?['porto']:['porto','vila','sertao']))for(const weather of [0,2]){
     if(cases.length){await page.close();page=await browser.newPage({viewport:{width:1280,height:800}});}
     page.on('pageerror',e=>errors.push(e.message));
     await page.route('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',r=>
@@ -46,7 +48,7 @@ module.exports=async function testHandoff(first,url,artifacts){
       await page.waitForFunction(()=>Marco9Campaign.report().wanted,null,{polling:50,timeout:12000});
     }else for(const name of ['lane-expansion','lane-driving','lane-junction','marco9-return'])
       await page.addScriptTag({url:url+'/js/'+name+'.js'});
-    const result=await page.evaluate(({map,weather,ambient,rounded,sentinel,qualified,proof,campaign,withdraw,dispute,trace,downstream,drainage,priorityCase,continuous})=>{
+    const result=await page.evaluate(async ({map,weather,ambient,rounded,sentinel,qualified,proof,campaign,withdraw,dispute,trace,downstream,drainage,priorityCase,continuous,transition})=>{
       setMap(map);setWeather(weather,true);TL.t=0;T=0;paused=false;uiMode=null;
       const original=aiRoute,graph=LaneExpansion.live(map,{alignLegacy:true});
       const locals=vehicles.filter(v=>v.ruaLocal&&regionOf(v.pos.x,v.pos.z)===map&&RUAS_LOOP_STEPS.has(v.route));
@@ -125,7 +127,7 @@ module.exports=async function testHandoff(first,url,artifacts){
         return {enabled,off,service,manual,unknown,drift,noMutation:[v.pos.x,v.pos.z,v.ri,v.route,v.heading,v.speed].every((x,i)=>x===before[i])};
       })() : null;
       if(!ambient){
-        for(const o of vehicles.slice())if(o!==v)removeVehicle(o);
+        for(const o of vehicles.slice())if(o!==v&&(!transition||regionOf(o.pos.x,o.pos.z)===map))removeVehicle(o);
         for(const p of peds.slice())removePed(p);
       }
       const snapshot=()=>[v.pos.x,v.pos.z,v.heading,v.speed];
@@ -141,6 +143,76 @@ module.exports=async function testHandoff(first,url,artifacts){
         const a=points[index],b=points[index+1];
         return {x:a.x,z:a.z,heading:Math.atan2(a.x-b.x,a.z-b.z)};
       };
+      if(transition){
+        const to=map==='porto'?'vila':null;
+        const door=!to&&DOORS.find(d=>d.map===map&&d.id==='marta_house');
+        if(!to&&!door)throw Error('Porta real da campanha não encontrada');
+        const m0=mission, story0=story, money0=money, car0=player.car;
+        const target=to?TRAVEL.find(t=>t.map===map&&!t.car):door;
+        player.pos.set(target.x,groundY(target.x,target.z),target.z);
+        const at=()=>Marco9Campaign.report();
+        const cycle=()=>{const dt=1/60;T+=dt;updateTrafficLights(dt);updateVehicles(dt);};
+        for(let f=0;f<2400;f++){
+          cycle();
+          const o=at().owner;
+          if(o?.v===v&&o.station>o.entry+.75&&o.station<o.exit-.5)break;
+        }
+        const committed=at().owner;
+        if(committed?.v!==v||committed.station<=committed.entry+.75||committed.station>=committed.exit-.5)
+          return {map,weather,transition:true,admitted:false,probes,reason:'não chegou ao meio da curva'};
+        const wait=async test=>{
+          const limit=performance.now()+5000;
+          while(!test()){
+            if(performance.now()>limit)throw Error('Transição de campanha não completou');
+            await new Promise(resolve=>setTimeout(resolve,20));
+          }
+        };
+        const initial={station:committed.station,entry:committed.entry,exit:committed.exit,pose:snapshot(),routeIndex:v.ri};
+        const beforeReport=at();
+        if(to)travelTo(to,false);
+        else enterInterior(door.id,door.x,door.z,door.face);
+        await wait(()=>!uiMode&&(to?curMap===to:indoor===door.id));
+        const expected=to?MAPS[to].arriveFoot:INTERIORS[door.id].spawn;
+        const arrived=Math.hypot(player.pos.x-expected.x,player.pos.z-expected.z)<.01&&player.car===car0;
+        const transitionPose=snapshot();
+        let fallbackDuringLease=0,earlyFallback=0,maxStep=0,off=0,contacts=0,
+          foreignDuringInterior=0,oldCompletion=null,firstTick=null;
+        const legacyDrive=driveTraffic;
+        driveTraffic=function(actor,...args){
+          const now=at();
+          if(actor===v&&now.owner?.v===v)fallbackDuringLease++;
+          if(actor===v&&!oldCompletion&&now.returned===beforeReport.returned)earlyFallback++;
+          return legacyDrive.call(this,actor,...args);
+        };
+        try{
+          for(let f=0;f<630;f++){
+            const prev=snapshot();cycle();
+            const now=at();
+            if(f===0)firstTick={oldOwner:now.owner?.v===v,last:now.last,routeIndex:v.ri,pose:snapshot()};
+            if(!to&&now.owner&&now.owner.v!==v)foreignDuringInterior++;
+            if(!oldCompletion&&now.returned>beforeReport.returned)oldCompletion={
+              noJump:now.last.noJump,sameRoute:now.last.sameRoute,to:now.last.to,frame:f
+            };
+            maxStep=Math.max(maxStep,Math.hypot(v.pos.x-prev[0],v.pos.z-prev[1]));
+            if(trafficOffRoad(v,v.pos.x,v.pos.z,v.heading))off++;
+            if(vehicles.some(o=>o!==v&&trafficOverlap(v,v.pos.x,v.pos.z,v.heading,o)>.03))contacts++;
+            if(oldCompletion&&f>oldCompletion.frame+119)break;
+          }
+        }finally{driveTraffic=legacyDrive;}
+        const after=at();
+        let back=null;
+        if(door){
+          exitInterior();
+          await wait(()=>!uiMode&&!indoor);
+          back=Math.hypot(player.pos.x-door.x,player.pos.z-door.z)<.01&&!INTERIORS[door.id].g.visible;
+        }
+        return {map,weather,transition:true,admitted:true,probes,kind:to?'viajar':'interior',destination:to||door.id,
+          arrived,back,initial,transitionPose,firstTick,fallbackDuringLease,earlyFallback,maxStep,off,contacts,foreignDuringInterior,
+          oldCompletion,remain:after.owner?.v===v,originalRoute:v.route===originalRoute,present:vehicles.includes(v),
+          released:after.released-beforeReport.released,returned:after.returned-beforeReport.returned,
+          sameSave:saved===localStorage.getItem('santaesperanca_save_v1'),
+          sameState:mission===m0&&story===story0&&money===money0&&player.car===car0};
+      }
       const crossingTraffic=priorityCase?(()=>{
         // A entrada vem de um eixo perpendicular ao piloto, mas é a
         // continuação da faixa em que o piloto pretende entrar.
@@ -444,14 +516,24 @@ module.exports=async function testHandoff(first,url,artifacts){
           present:vehicles.includes(obstruction.obstacle)&&vehicles.includes(obstruction.follower),
           followerProgress:Math.hypot(obstruction.follower.pos.x-obstruction.behind.x,obstruction.follower.pos.z-obstruction.behind.z),
         }).filter(([k])=>k!=='obstacle'&&k!=='follower'))};
-    },{map,weather,ambient,rounded,sentinel,qualified,proof,campaign,withdraw,dispute,trace,downstream,drainage,priorityCase,continuous});
+    },{map,weather,ambient,rounded,sentinel,qualified,proof,campaign,withdraw,dispute,trace,downstream,drainage,priorityCase,continuous,transition});
     cases.push(result);
-    console.log(JSON.stringify({map,weather,ambient,admitted:result.admitted,label:result.label,type:result.type,
+    if(transition)console.log(JSON.stringify({...result,probes:result.probes.length}));
+    else console.log(JSON.stringify({map,weather,ambient,admitted:result.admitted,label:result.label,type:result.type,
       off:result.off,contacts:result.contacts,handed:result.handed,trim:result.trim,probes:result.probes.length,obstruction:result.obstruction,crossingTraffic:result.crossingTraffic}));
   }
-  await fs.writeFile(path.join(artifacts,`marco9-entrega-${seed}-${ambient?'ambiente':'dirigido'}${rounded?'-arredondada':''}${sentinel?'-sentinela':''}${campaign?withdraw?'-retirada':dispute?'-saida-ocupada':priorityCase?'-preferencia':'-campanha':qualified?'-qualificada':''}${continuous?'-continua':''}${trace?'-rastro':''}${downstream?'-jusante-livre':''}${drainage?'-escoamento':''}.json`),
+  await fs.writeFile(path.join(artifacts,`marco9-entrega-${seed}-${ambient?'ambiente':'dirigido'}${rounded?'-arredondada':''}${sentinel?'-sentinela':''}${campaign?withdraw?'-retirada':dispute?'-saida-ocupada':priorityCase?'-preferencia':'-campanha':qualified?'-qualificada':''}${transition?'-transicao':''}${continuous?'-continua':''}${trace?'-rastro':''}${downstream?'-jusante-livre':''}${drainage?'-escoamento':''}.json`),
     JSON.stringify({seed,ambient,cases,errors},null,2)+'\n');
   assert.deepEqual(errors,[]);
+  if(transition){
+    assert(cases.length===4);
+    for(const c of cases){
+      assert(c.admitted&&c.arrived&&(c.kind!=='interior'||c.back)&&c.sameState&&c.sameSave&&c.present&&c.originalRoute,JSON.stringify(c));
+      assert(c.oldCompletion?.noJump&&c.oldCompletion.sameRoute&&c.earlyFallback===0&&c.fallbackDuringLease===0&&
+        !c.remain&&c.foreignDuringInterior===0&&c.off+c.contacts===0&&c.maxStep<.25,JSON.stringify(c));
+    }
+    return;
+  }
   if(diagnostics||(trace&&!drainage&&!priorityCase))return;
   if(sentinel){
     // Contraprova: passar no esboço geométrico NÃO autoriza habilitar
