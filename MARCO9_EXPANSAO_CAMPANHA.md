@@ -980,3 +980,54 @@ done
   a velocidade de corte do freio para empurrar a fila.
   Manter os atores e colisores, sem mudar `main` ou aprovar
   a campanha com base nesta análise. FPS nativo pendente.
+
+### Origem do bloqueio: retorno improvisado no circuito antigo
+
+`BSL_QA_LEGACY_STARTUP=1` amplia a sonda para o primeiro
+quadro até 32 s. Identifica os carros do circuito antigo
+pela referência `v.route===MAPS[map].route`, e não por
+posição, modelo ou número do veículo. Durante a chamada
+original de direção, registra qual regra de `trafficCanMove`
+rejeitou o movimento; não altera nem repete a verificação.
+
+```sh
+for seed in 20261203 20261207; do
+  BSL_QA_SEED=$seed BSL_QA_MAPS=sertao BSL_QA_SECONDS=35 BSL_QA_BIND_TRACE=1 BSL_QA_LEGACY_STARTUP=1 node tests/player-feedback.cjs --marco9-natural
+done
+```
+
+A picape que trava a fila é a do circuito antigo de
+`spawnSertaoLife`. Ela nasce em (120; -5997,8) a 0 m/s,
+com a carroceria dentro da pista, mas apontada cerca de
+**172°** fora da direção do primeiro alvo (135; -6000).
+O Fusca do lado oeste nasce com o mesmo erro angular.
+
+- **Chuva:** a picape antiga tenta fazer a volta inicial.
+  Aos 1,78 s, ainda antes de atingir o primeiro alvo, o
+  movimento pedido colocaria um ponto da carroceria fora
+  da via. A proteção de pista bloqueia o passo e zera a
+  velocidade, embora a fila permita 5 m/s. A picape fica
+  oblíqua em (117,10; -6002,56), limitando a fila da picape
+  local **16,8 s depois**, conforme a sonda anterior.
+- **Seco:** a picape antiga chega a avançar o índice do
+  primeiro alvo, mas ao tentar voltar para a faixa oposta
+  também toca o limite analisado pela proteção (~4,55 s).
+  Para mais ao leste e do outro lado (133,90; -5996,61),
+  por isso a picape local consegue passar e completar o
+  piloto. O Fusca antigo também encontra a proteção de
+  pista nos dois climas. Só alinhar o rumo inicial **não
+  está validado** como solução para os retornos.
+- **Próximo:** testar, isoladamente, nascimento tangente
+  à primeira faixa e um itinerário de retorno conectado,
+  com geometria que caiba nos dois sentidos. A malha já tem
+  um ciclo leste via Estrada do Riacho e Estrada da Fazenda,
+  e outro a oeste via Rua do Açude e Acesso ao Cruzeiro.
+  Verificar direção legal, carroceria, tráfego que já existe
+  e escoamento dos dois atores; não remover veículos, mudar
+  colisores ou afrouxar verificações. Preservar os percursos
+  usuais de aplicativo/polícia que reutilizam o circuito
+  de mapa até validá-los separadamente.
+
+Nenhuma mudança em código de produção. A campanha piloto
+continuou 2/2 no seco e 0/2 na chuva; a main e os saves
+ficaram intactos. FPS nativo e cobertura ainda pendentes.
