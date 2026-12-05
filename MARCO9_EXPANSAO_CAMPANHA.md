@@ -1081,3 +1081,57 @@ Preservar `MAPS.sertao.route` para consumidores de
 missão, polícia e aplicativo fora desta prova.
 
 Nenhuma alteração de produção ou integração à main.
+
+### Contraprova com ciclos conectados: o leste voltou a fluir
+
+`BSL_QA_AMBIENT_CYCLE=1` instala uma variante **só no
+navegador de QA**. Constrói o grafo uma vez, no início da
+vida de São Bento, e calcula um arco de partida legal
+a partir do percurso original. Busca o retorno pelos
+arcos reais sem reutilizar o arco de saída, usa
+`ruaTrafficLoop` e escolhe o ponto livre mais próximo
+da posição original no trecho tangente (máximo de 6 m).
+Não reposiciona veículos depois da partida nem altera
+`MAPS.sertao.route`, física, mapa ou colisores.
+
+```sh
+for seed in 20261203 20261207; do
+  BSL_QA_SEED=$seed BSL_QA_MAPS=sertao BSL_QA_SECONDS=70 BSL_QA_BIND_TRACE=1 BSL_QA_AMBIENT_CYCLE=1 node tests/player-feedback.cjs --marco9-natural
+done
+```
+
+| Veículo e ciclo | Seco em 70 s | Chuva em 70 s |
+| --- | --- | --- |
+| Picape: Matriz → Riacho → Fazenda | 446,38–449,20 m, 2 passagens pelo fim do itinerário | 446,44–446,76 m, 2 passagens |
+| Fusca: Matriz → Açude (mão única) → Acesso ao Cruzeiro | 337,10 m, 3 passagens pelo fim | 66,21 m, nenhuma passagem |
+
+- **Conversão do piloto:** a picape local já existente
+  voltou a completar a conversão nas duas sementes, no seco e na chuva (4/4):
+  30,25 s e 32,55 s, respectivamente. Sem salto, contato,
+  invasão ou alteração do save sob posse. A passagem
+  temporária da picape do outro sentido no Riacho causou
+  espera de menos de 0,3 s da picape local, seguida de
+  avanço; não foi preciso reduzir a folga.
+- **Dois carros do circuito substituído:** 4.200 quadros
+  por ator e caso, zero amostras da carroceria fora da
+  pista, de sobreposição entre carros acima do limiar ou
+  de colisão estática. Maior avanço por quadro de 0,150 m.
+  A frota de 57 veículos foi preservada; os pontos
+  iniciais são (120; -5998,55) e (-121,76; -6001,45).
+- **Oeste na chuva ainda não aprovado:** o Fusca parou
+  no Açude já na transição para o Acesso, em
+  (-115,68; -6038,15), por cerca de 55,4 s da janela.
+  A sonda mediu alvo de 3,5 m/s, fila zerada pela
+  projeção de um carro popular que já circulava no
+  mesmo retorno e estava parado no outro lado da curva.
+  Não houve bloqueio de pista nesse quadro para o
+  Fusca; ainda falta saber por que o carro à frente
+  parou e se o espaço à frente está de fato livre.
+- **Gate:** não integrar a variante. Testar o escoamento
+  conjunto no oeste, com rastreamento dos dois carros,
+  sem alterar suas posições ou remover o carro à frente.
+  Separar fila legítima de projeção indevida e preservar
+  a proteção de carroceria. Depois revalidar as duas
+  voltas, o piloto nas três cidades e FPS no hardware.
+
+Só QA e documentação. Nenhuma alteração na main.
