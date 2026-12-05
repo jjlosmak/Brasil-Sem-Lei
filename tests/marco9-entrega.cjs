@@ -13,6 +13,9 @@ module.exports=async function testHandoff(first,url,artifacts){
   const sentinel=process.argv.includes('--marco9-entrega-bica-sentinela');
   const campaign=process.argv.includes('--marco9-entrega-campanha');
   const withdraw=process.argv.includes('--marco9-entrega-retirada');
+  const withdrawBefore=process.argv.includes('--marco9-entrega-retirada-antes');
+  const withdrawTurn=process.argv.includes('--marco9-entrega-retirada-curva');
+  assert(!(withdrawBefore&&withdrawTurn)&&(!(withdrawBefore||withdrawTurn)||withdraw));
   const dispute=process.argv.includes('--marco9-entrega-saida-ocupada');
   const trace=process.argv.includes('--marco9-entrega-rastro-legado');
   const downstream=process.argv.includes('--marco9-entrega-liberar-jusante');
@@ -58,7 +61,7 @@ module.exports=async function testHandoff(first,url,artifacts){
       await page.waitForFunction(()=>Marco9Campaign.report().wanted,null,{polling:50,timeout:12000});
     }else for(const name of ['lane-expansion','lane-driving','lane-junction','marco9-return'])
       await page.addScriptTag({url:url+'/js/'+name+'.js'});
-    let result=await page.evaluate(async ({map,weather,ambient,rounded,sentinel,qualified,proof,campaign,withdraw,dispute,trace,downstream,drainage,priorityCase,continuous,transition,reentry,keyboard,sameCar,missionCase})=>{
+    let result=await page.evaluate(async ({map,weather,ambient,rounded,sentinel,qualified,proof,campaign,withdraw,withdrawBefore,withdrawTurn,dispute,trace,downstream,drainage,priorityCase,continuous,transition,reentry,keyboard,sameCar,missionCase})=>{
       setMap(map);setWeather(weather,true);TL.t=0;T=0;paused=false;uiMode=null;
       const original=aiRoute,graph=LaneExpansion.live(map,{alignLegacy:true});
       const locals=vehicles.filter(v=>v.ruaLocal&&regionOf(v.pos.x,v.pos.z)===map&&RUAS_LOOP_STEPS.has(v.route));
@@ -477,7 +480,9 @@ module.exports=async function testHandoff(first,url,artifacts){
           stoppedWithBlocker:0,holdReasons:{},releasedAt:null};
       })():null;
       let handed=false,zeroJump=false,owned=false,contacts=0,off=0,staticHit=0,afterFrames=0,maxStep=0,overtake=0;
-      let firstOff=null,campaignStats=null,disabled=false;
+      const earlyWithdraw=withdrawBefore||(!withdrawTurn&&weather===0);
+      let firstOff=null,campaignStats=null,disabled=false,atDisable=null,offTravel=0,handbackPose=null;
+      let afterOffFrames=0;
       if(!campaign)aiRoute=function(actor,dt){
         if(actor!==v||handed)return original(actor,dt);
         if(actor===player.car)return original(actor,dt);
@@ -645,11 +650,19 @@ module.exports=async function testHandoff(first,url,artifacts){
               if(vehicles.some(o=>o!==obs&&trafficOverlap(obs,obs.pos.x,obs.pos.z,obs.heading,o)>.03))obstruction.obstacleContact++;
               obstruction.maxMove=Math.max(obstruction.maxMove,Math.hypot(obs.pos.x-old.x,obs.pos.z-old.z));
             }
-            if(withdraw&&owned&&!disabled&&(weather===0||campaignStats.owner?.station>campaignStats.owner?.entry+.75)){
+            const live=campaignStats.owner;
+            if(withdraw&&owned&&!disabled&&live?.v===v&&
+               (earlyWithdraw||live.station>live.entry+.75&&live.station<live.exit-.5)){
+              atDisable={station:live.station,entry:live.entry,exit:live.exit,pose:snapshot(),wet};
               document.querySelector('#marco9Campaign button').click();
               disabled=true;
             }
-            if(campaignStats.last?.kind===(withdraw&&weather===0?'withdrawn':'returned')&&owned){
+            if(campaignStats.last?.kind===(withdraw&&earlyWithdraw?'withdrawn':'returned')&&owned){
+              if(!handed)handbackPose=snapshot();
+              else if(withdraw){
+                afterOffFrames++;
+                offTravel=Math.hypot(v.pos.x-handbackPose[0],v.pos.z-handbackPose[1]);
+              }
               if(!handed&&obstruction)obstruction.returnT=T;
               handed=true;zeroJump=campaignStats.last.noJump;
             }
@@ -690,7 +703,7 @@ module.exports=async function testHandoff(first,url,artifacts){
         handed,zeroJump,owned,wrongHeading,contacts,off,firstOff,staticHit,maxStep,afterFrames,overtake,
         sameSave:saved===localStorage.getItem('santaesperanca_save_v1'),
         routeKept:v.route===originalRoute,handoff:state.handoff,prior,restarts:tracingPriority?restarts:undefined,
-        campaign:campaignStats&&{...campaignStats,owner:!!campaignStats.owner},disabled,
+        campaign:campaignStats&&{...campaignStats,owner:!!campaignStats.owner},disabled,atDisable,offTravel,afterOffFrames,earlyWithdraw,
         crossingTraffic:crossingTraffic&&Object.fromEntries(Object.entries({...crossingTraffic,
           distance:crossingTraffic.along(crossingTraffic.rival.pos),
           present:vehicles.includes(crossingTraffic.rival),sameRivalRoute:crossingTraffic.rival.route===crossingTraffic.route,
@@ -700,7 +713,7 @@ module.exports=async function testHandoff(first,url,artifacts){
           present:vehicles.includes(obstruction.obstacle)&&vehicles.includes(obstruction.follower),
           followerProgress:Math.hypot(obstruction.follower.pos.x-obstruction.behind.x,obstruction.follower.pos.z-obstruction.behind.z),
         }).filter(([k])=>k!=='obstacle'&&k!=='follower'))};
-    },{map,weather,ambient,rounded,sentinel,qualified,proof,campaign,withdraw,dispute,trace,downstream,drainage,priorityCase,continuous,transition,reentry,keyboard,sameCar,missionCase});
+    },{map,weather,ambient,rounded,sentinel,qualified,proof,campaign,withdraw,withdrawBefore,withdrawTurn,dispute,trace,downstream,drainage,priorityCase,continuous,transition,reentry,keyboard,sameCar,missionCase});
     if(keyboard&&result.admitted){
       await page.keyboard.press('f');
       const entry=await page.evaluate(()=>marco9KeyboardQA.entry());
@@ -753,7 +766,7 @@ module.exports=async function testHandoff(first,url,artifacts){
     else console.log(JSON.stringify({map,weather,ambient,admitted:result.admitted,label:result.label,type:result.type,
       off:result.off,contacts:result.contacts,handed:result.handed,trim:result.trim,probes:result.probes.length,obstruction:result.obstruction,crossingTraffic:result.crossingTraffic}));
   }
-  await fs.writeFile(path.join(artifacts,`marco9-entrega-${seed}-${ambient?'ambiente':'dirigido'}${rounded?'-arredondada':''}${sentinel?'-sentinela':''}${campaign?withdraw?'-retirada':dispute?'-saida-ocupada':priorityCase?'-preferencia':'-campanha':qualified?'-qualificada':''}${missionCase?'-missao-save':''}${keyboard?(sameCar?'-teclado-mesmo-carro':'-teclado-outro-carro'):''}${transition?'-transicao':''}${reentry?'-readmissao':''}${continuous?'-continua':''}${trace?'-rastro':''}${downstream?'-jusante-livre':''}${drainage?'-escoamento':''}.json`),
+  await fs.writeFile(path.join(artifacts,`marco9-entrega-${seed}-${ambient?'ambiente':'dirigido'}${rounded?'-arredondada':''}${sentinel?'-sentinela':''}${campaign?withdraw?'-retirada':dispute?'-saida-ocupada':priorityCase?'-preferencia':'-campanha':qualified?'-qualificada':''}${withdrawBefore?'-antes':''}${withdrawTurn?'-curva':''}${missionCase?'-missao-save':''}${keyboard?(sameCar?'-teclado-mesmo-carro':'-teclado-outro-carro'):''}${transition?'-transicao':''}${reentry?'-readmissao':''}${continuous?'-continua':''}${trace?'-rastro':''}${downstream?'-jusante-livre':''}${drainage?'-escoamento':''}.json`),
     JSON.stringify({seed,ambient,cases,errors},null,2)+'\n');
   assert.deepEqual(errors,[]);
   if(missionCase){
@@ -837,7 +850,12 @@ module.exports=async function testHandoff(first,url,artifacts){
     'Os recortes de Porto e da picape em São Bento precisam rodar, não só passar por exclusão');
   for(const c of cases.filter(c=>c.admitted)){
     if(campaign)assert(c.campaign.acquired===1&&(withdraw?
-      c.disabled&&!c.campaign.wanted&&!c.campaign.owner&&(c.weather===0?c.campaign.withdrawn===1:c.campaign.returned===1):c.campaign.returned===1),JSON.stringify(c));
+      c.disabled&&!c.campaign.wanted&&!c.campaign.owner&&(c.earlyWithdraw?c.campaign.withdrawn===1:c.campaign.returned===1):c.campaign.returned===1),JSON.stringify(c));
+    if(withdrawBefore||withdrawTurn){
+      const d=c.atDisable;
+      assert(d&&(withdrawBefore?d.station<d.entry:d.station>d.entry+.75&&d.station<d.exit-.5),JSON.stringify(c));
+      assert((c.weather?d.wet>.05:d.wet===0)&&c.afterOffFrames>=150&&c.offTravel>.5&&c.campaign.released===0,JSON.stringify(c));
+    }
     assert(c.handed&&c.zeroJump&&c.owned&&c.wrongHeading&&c.routeKept&&c.sameSave,JSON.stringify(c));
     if(priorityCase){
       const q=c.crossingTraffic;

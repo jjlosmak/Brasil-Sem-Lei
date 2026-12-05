@@ -785,3 +785,52 @@ conclusão das três corridas nem a cobertura das demais
 missões. Somente teste e documentação mudaram; ainda faltam
 rollback do controlador, FPS nativo e cobertura de campanha
 para liberar a main.
+
+### Retorno ao trânsito legado
+
+O teste pareia a URL padrão, a URL experimental nunca
+ativada e a experimental armada e desarmada pelo botão
+antes da simulação. Executa seis segundos a 60 Hz por
+cidade/clima, com a população normal e Lucas na chegada
+daquela cidade. A cada segundo compara assinaturas SHA-256
+das posições, direções, velocidades, estados de rota,
+semáforo, save e dados básicos da campanha. Exige veículos
+locais em movimento, não só igualdade num quadro congelado.
+A campanha padrão nunca carrega o piloto; a variante
+desarmada após uso da interface carrega o código, mas
+não registra nenhum quadro de posse ou pedido ativo.
+
+A retirada em Porto tem duas variantes no mesmo recorte
+do Mercado: clique no botão antes da entrada e clique
+durante a curva. Ambos os climas executam os dois casos.
+No primeiro, o NPC volta à aproximação da rota antiga;
+no segundo, termina a curva antes de devolver. Em cada
+caso, a verificação exige pelo menos 150 quadros depois da
+devolução, movimento legado observado e nenhuma nova posse.
+A amostra de segurança usa a carroceria e colisores
+existentes, sem mudar o controlador.
+
+```sh
+for seed in 20261203 20261207; do
+  BSL_QA_SEED=$seed node tests/player-feedback.cjs --marco9-rollback
+  for ponto in antes curva; do
+    BSL_QA_SEED=$seed node tests/player-feedback.cjs --marco9-entrega --marco9-entrega-campanha --marco9-entrega-retirada --marco9-entrega-retirada-$ponto
+  done
+done
+```
+
+**Retirada ativa: 8/8** no seco e na chuva, duas sementes
+e dois pontos de desligamento. Após a entrega, o legado
+moveu o NPC entre 11,1 e 15,4 m em 151 quadros, sem salto,
+contato, invasão, reaquisição ou alteração do save. Unitários
+de rota e de área livre passaram.
+
+**Equivalência desarmada: 24/24 comparações** com a URL padrão
+(2 sementes × 3 cidades × 2 climas × 2 maneiras de ficar
+desarmado). Em 57 veículos, houve movimento local nos seis
+cenários de ambas as sementes; todas as assinaturas batem e
+nenhuma posse foi aberta. É uma comparação de simulação
+sem render, não uma medição de FPS nem uma certificação do
+novo controlador ativo em toda a malha. Só QA e documentação
+mudaram. Antes da main faltam medir no hardware alvo e
+delimitar a cobertura efetiva da campanha.
