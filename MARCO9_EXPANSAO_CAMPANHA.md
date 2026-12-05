@@ -665,3 +665,35 @@ em Porto (20261203) e testes unitários de rota/área passaram.
 Ainda faltam reaquisição dirigida depois da viagem e do retorno
 à rua, entrada manual, missão ativa/save, rollback e FPS no
 hardware. A correção está somente na branch de expansão.
+
+### Nova admissão depois da viagem ou volta à rua
+
+`--marco9-entrega-readmissao` estende a prova de transição.
+O primeiro NPC precisa devolver a direção antes de o segundo
+assumir o mesmo controlador. Para viagem, o segundo é um NPC de
+Vila com o itinerário nativo; quando não está em posse ainda, o
+ensaio o prepara num ponto elegível da própria rota. Para a
+casa da Dona Marta, um segundo ator do mesmo perfil usa o
+itinerário aprovado. Ele permanece elegível por oito quadros
+dentro do interior sem nova admissão, e só pode assumir após
+a porta devolver o jogador à rua. Nenhum ator recebe mudança
+de pose após começar a parte observada.
+
+```sh
+BSL_QA_SEED=20261203 node tests/player-feedback.cjs --marco9-entrega --marco9-entrega-campanha --marco9-entrega-transicao --marco9-entrega-readmissao
+```
+
+**8/8** nas sementes 20261203 e 20261207, no seco e na chuva.
+Nas quatro viagens Porto → Vila, o segundo carro foi admitido
+na cidade de destino e devolveu na mesma rota sem salto. Nos
+quatro retornos da casa da Dona Marta, o candidato comprovadamente
+elegível não foi admitido enquanto Lucas estava dentro; assumiu
+no primeiro quadro observado após sair. Nenhuma colisão, invasão,
+mudança no save ou sobreposição de posses. Unitários de rota/área
+passaram. Só testes e documentação mudaram.
+
+O recorte é dirigido, com isolamento na origem: não é uma prova
+de saturação urbana, de controle manual, de missão ativa nem de
+desempenho. Próximos gates: entrada manual e teclado, inclusive
+se o jogador selecionar o carro em posse; depois missão/save,
+rollback e FPS nativo. Main intacta.

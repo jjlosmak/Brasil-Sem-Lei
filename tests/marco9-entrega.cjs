@@ -18,10 +18,12 @@ module.exports=async function testHandoff(first,url,artifacts){
   const downstream=process.argv.includes('--marco9-entrega-liberar-jusante');
   const priorityCase=process.argv.includes('--marco9-entrega-preferencia');
   const transition=process.argv.includes('--marco9-entrega-transicao');
+  const reentry=process.argv.includes('--marco9-entrega-readmissao');
   const continuous=process.argv.includes('--marco9-entrega-preferencia-continua');
   const drainage=process.argv.includes('--marco9-entrega-escoamento');
   const qualified=campaign||process.argv.includes('--marco9-entrega-qualificada');
   const proof=qualified||sentinel ? require('./marco9-qualified-proofs.cjs') : [];
+  assert(!reentry||transition);
   assert(!transition||campaign&&!withdraw&&!dispute&&!priorityCase&&!ambient);
   assert((!priorityCase||campaign&&!withdraw&&!dispute)&&(!continuous||priorityCase));
   assert((!withdraw||campaign)&&(!dispute||campaign&&!withdraw)&&(!trace||(dispute||priorityCase)&&ambient)&&(!downstream||dispute&&ambient)&&(!drainage||downstream));
@@ -48,7 +50,7 @@ module.exports=async function testHandoff(first,url,artifacts){
       await page.waitForFunction(()=>Marco9Campaign.report().wanted,null,{polling:50,timeout:12000});
     }else for(const name of ['lane-expansion','lane-driving','lane-junction','marco9-return'])
       await page.addScriptTag({url:url+'/js/'+name+'.js'});
-    const result=await page.evaluate(async ({map,weather,ambient,rounded,sentinel,qualified,proof,campaign,withdraw,dispute,trace,downstream,drainage,priorityCase,continuous,transition})=>{
+    const result=await page.evaluate(async ({map,weather,ambient,rounded,sentinel,qualified,proof,campaign,withdraw,dispute,trace,downstream,drainage,priorityCase,continuous,transition,reentry})=>{
       setMap(map);setWeather(weather,true);TL.t=0;T=0;paused=false;uiMode=null;
       const original=aiRoute,graph=LaneExpansion.live(map,{alignLegacy:true});
       const locals=vehicles.filter(v=>v.ruaLocal&&regionOf(v.pos.x,v.pos.z)===map&&RUAS_LOOP_STEPS.has(v.route));
@@ -200,15 +202,83 @@ module.exports=async function testHandoff(first,url,artifacts){
           }
         }finally{driveTraffic=legacyDrive;}
         const after=at();
-        let back=null;
+        let back=null,readmission=null,next=null,interiorWitness=null;
+        if(reentry&&oldCompletion){
+          const reGraph=LaneExpansion.live(to||map,{alignLegacy:true});
+          const qualifies=o=>!!LaneExpansion.qualify(reGraph,o,records,world,{enabled:true});
+          if(to&&after.owner&&regionOf(after.owner.v.pos.x,after.owner.v.pos.z)===to)
+            next=after.owner.v;
+          if(!next&&door){
+            // Um segundo carro do mesmo perfil na aproximação comprovada.
+            // Não reposiciona nem reutiliza o carro que acabou a manobra.
+            next=spawnVehicle({x:beginning[0],z:beginning[1],heading:beginning[2],type:v.type,mode:'route',fixed:true});
+            Object.assign(next,{route:originalRoute,ri:originalIndex,ruaLocal:true,driver:true,routeSpeed:v.routeSpeed});
+          }
+          if(!next&&to&&!after.owner){
+            // Mantém um NPC e a rota nativa de Vila; escolhe apenas um
+            // ponto legal de partida da aproximação, como no teste inicial.
+            for(const o of vehicles){
+              if(!o.ruaLocal||regionOf(o.pos.x,o.pos.z)!==to||!RUAS_LOOP_STEPS.has(o.route))continue;
+              const pos=o.pos.clone(),heading=o.heading,ri=o.ri,speed=o.speed;
+              for(const step of RUAS_LOOP_STEPS.get(o.route)){
+                for(let i=step.start+2;i<step.turn-5;i++){
+                  const p=o.route[i-1],q=o.route[i];
+                  o.pos.set(p.x,groundY(p.x,p.z),p.z);
+                  o.heading=Math.atan2(p.x-q.x,p.z-q.z);o.ri=i;o.speed=0;
+                  if(qualifies(o)&&!vehicles.some(a=>a!==o&&trafficOverlap(o,o.pos.x,o.pos.z,o.heading,a)>.03)){
+                    next=o;break;
+                  }
+                }
+                if(next)break;
+              }
+              if(next)break;
+              o.pos.copy(pos);o.heading=heading;o.ri=ri;o.speed=speed;
+            }
+          }
+          if(next&&door){
+            const before=at(),eligibleBefore=qualifies(next);
+            for(let f=0;f<8;f++)cycle();
+            const current=at();
+            interiorWitness={eligibleBefore,eligibleAfter:qualifies(next),noOwner:!current.owner,
+              acquired:current.acquired-before.acquired};
+          }
+        }
         if(door){
           exitInterior();
           await wait(()=>!uiMode&&!indoor);
           back=Math.hypot(player.pos.x-door.x,player.pos.z-door.z)<.01&&!INTERIORS[door.id].g.visible;
         }
+        if(reentry&&next){
+          const before=at(),route=next.route;
+          readmission={present:true,newActor:next!==v,map:curMap,initialOwner:before.owner?.v===next,
+            stopInterior:interiorWitness,off:0,contacts:0,staticHit:0,maxStep:0,wrongOwner:0,
+            ownerAt:null,finished:null,sameRoute:null,firstOff:null,acquiredDelta:null};
+          if(before.owner?.v===next)readmission.ownerAt=0;
+          for(let f=0;f<2100;f++){
+            const px=next.pos.x,pz=next.pos.z;
+            cycle();
+            const now=at();
+            if(now.owner&&now.owner.v!==next)readmission.wrongOwner++;
+            if(now.owner?.v===next)readmission.ownerAt??=f+1;
+            if(readmission.ownerAt!==null&&now.returned>before.returned&&now.last?.kind==='returned'){
+              readmission.finished={noJump:now.last.noJump,sameRoute:now.last.sameRoute,to:now.last.to};
+            }
+            readmission.maxStep=Math.max(readmission.maxStep,Math.hypot(next.pos.x-px,next.pos.z-pz));
+            if(trafficOffRoad(next,next.pos.x,next.pos.z,next.heading)){
+              readmission.off++;readmission.firstOff??={x:next.pos.x,z:next.pos.z,heading:next.heading,frame:f};
+            }
+            if(vehicles.some(o=>o!==next&&trafficOverlap(next,next.pos.x,next.pos.z,next.heading,o)>.03))readmission.contacts++;
+            if(carCircles(next).some(p=>colliders.some(c=>circleAABB(p.x,p.z,1.05,c))))readmission.staticHit++;
+            if(readmission.finished)break;
+          }
+          readmission.sameRoute=route===next.route;
+          readmission.acquiredDelta=at().acquired-before.acquired;
+          readmission.present=vehicles.includes(next);
+          readmission.activeMap=regionOf(next.pos.x,next.pos.z)===curMap;
+        }
         return {map,weather,transition:true,admitted:true,probes,kind:to?'viajar':'interior',destination:to||door.id,
           arrived,back,initial,transitionPose,firstTick,fallbackDuringLease,earlyFallback,maxStep,off,contacts,foreignDuringInterior,
-          oldCompletion,remain:after.owner?.v===v,originalRoute:v.route===originalRoute,present:vehicles.includes(v),
+          oldCompletion,readmission,remain:after.owner?.v===v,originalRoute:v.route===originalRoute,present:vehicles.includes(v),
           released:after.released-beforeReport.released,returned:after.returned-beforeReport.returned,
           sameSave:saved===localStorage.getItem('santaesperanca_save_v1'),
           sameState:mission===m0&&story===story0&&money===money0&&player.car===car0};
@@ -516,13 +586,13 @@ module.exports=async function testHandoff(first,url,artifacts){
           present:vehicles.includes(obstruction.obstacle)&&vehicles.includes(obstruction.follower),
           followerProgress:Math.hypot(obstruction.follower.pos.x-obstruction.behind.x,obstruction.follower.pos.z-obstruction.behind.z),
         }).filter(([k])=>k!=='obstacle'&&k!=='follower'))};
-    },{map,weather,ambient,rounded,sentinel,qualified,proof,campaign,withdraw,dispute,trace,downstream,drainage,priorityCase,continuous,transition});
+    },{map,weather,ambient,rounded,sentinel,qualified,proof,campaign,withdraw,dispute,trace,downstream,drainage,priorityCase,continuous,transition,reentry});
     cases.push(result);
     if(transition)console.log(JSON.stringify({...result,probes:result.probes.length}));
     else console.log(JSON.stringify({map,weather,ambient,admitted:result.admitted,label:result.label,type:result.type,
       off:result.off,contacts:result.contacts,handed:result.handed,trim:result.trim,probes:result.probes.length,obstruction:result.obstruction,crossingTraffic:result.crossingTraffic}));
   }
-  await fs.writeFile(path.join(artifacts,`marco9-entrega-${seed}-${ambient?'ambiente':'dirigido'}${rounded?'-arredondada':''}${sentinel?'-sentinela':''}${campaign?withdraw?'-retirada':dispute?'-saida-ocupada':priorityCase?'-preferencia':'-campanha':qualified?'-qualificada':''}${transition?'-transicao':''}${continuous?'-continua':''}${trace?'-rastro':''}${downstream?'-jusante-livre':''}${drainage?'-escoamento':''}.json`),
+  await fs.writeFile(path.join(artifacts,`marco9-entrega-${seed}-${ambient?'ambiente':'dirigido'}${rounded?'-arredondada':''}${sentinel?'-sentinela':''}${campaign?withdraw?'-retirada':dispute?'-saida-ocupada':priorityCase?'-preferencia':'-campanha':qualified?'-qualificada':''}${transition?'-transicao':''}${reentry?'-readmissao':''}${continuous?'-continua':''}${trace?'-rastro':''}${downstream?'-jusante-livre':''}${drainage?'-escoamento':''}.json`),
     JSON.stringify({seed,ambient,cases,errors},null,2)+'\n');
   assert.deepEqual(errors,[]);
   if(transition){
@@ -531,6 +601,14 @@ module.exports=async function testHandoff(first,url,artifacts){
       assert(c.admitted&&c.arrived&&(c.kind!=='interior'||c.back)&&c.sameState&&c.sameSave&&c.present&&c.originalRoute,JSON.stringify(c));
       assert(c.oldCompletion?.noJump&&c.oldCompletion.sameRoute&&c.earlyFallback===0&&c.fallbackDuringLease===0&&
         !c.remain&&c.foreignDuringInterior===0&&c.off+c.contacts===0&&c.maxStep<.25,JSON.stringify(c));
+      if(reentry){
+        const q=c.readmission;
+        assert(q?.present&&q.newActor&&q.activeMap&&q.map==='vila'&&q.ownerAt!==null&&q.finished?.noJump&&
+          q.finished.sameRoute&&q.sameRoute&&q.wrongOwner+q.off+q.contacts+q.staticHit===0&&q.maxStep<.25&&
+          q.acquiredDelta===(q.initialOwner?0:1),JSON.stringify(c));
+        if(c.kind==='interior')assert(q.stopInterior.eligibleBefore&&q.stopInterior.eligibleAfter&&
+          q.stopInterior.noOwner&&q.stopInterior.acquired===0&&!q.initialOwner,JSON.stringify(c));
+      }
     }
     return;
   }
