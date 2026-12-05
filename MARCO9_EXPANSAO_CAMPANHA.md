@@ -528,3 +528,55 @@ grupos (antes da entrada e na fila da saída). Depois reproduzir a
 liberação completa sem retirar veículos nem alterar prioridade.
 O ensaio anterior de escoamento continua válido no seu recorte;
 nenhum resultado autoriza integrar à main.
+
+### Rastro da fila na disputa de preferência
+
+O mesmo ensaio de preferência aceita `--marco9-entrega-rastro-legado`
+com tráfego ambiente. O rastro registra a decisão efetiva sem chamar
+a arbitragem duas vezes: alvo de velocidade, fila, semáforo,
+reserva, vizinhança e candidatos cuja distância coincide com a
+distância real da fila. Para o piloto, a distância registrada é a
+da consulta direta; o controlador também pode frear pela projeção da
+carroceria na guia. O ensaio continua falhando se não completar a
+devolução; o rastro não transforma contraprova em aceite.
+
+```sh
+for seed in 20261203 20261207; do
+  BSL_QA_SEED=$seed node tests/player-feedback.cjs --marco9-entrega --marco9-entrega-campanha --marco9-entrega-preferencia --marco9-entrega-ambiente --marco9-entrega-rastro-legado
+done
+```
+
+Na amostra de **46,02 s**, semente 20261203, os dois veículos
+se reconhecem mutuamente na fila: o piloto mede 1,66 m (seco) e
+2,51 m (chuva) até a picape; a picape, já virada no sentido oposto,
+mede 1,72 m e 2,59 m até o piloto. Ambos pararam. Na semente
+20261207, o piloto ainda está antes da entrada; a moto do ambiente
+oscila entre esperar a picape e a reserva da junção seguinte
+(140, −28). Por exemplo, na chuva tinha caminho de fila para
+11,5 m/s, mas a reserva resultou em alvo 0 enquanto a picape e
+um esportivo ocupavam a caixa da junção. Isso explica a retenção
+nessas amostras, não a origem da volta da picape.
+
+**Origem da volta confirmada nos quatro casos.** Aos 25,35 s
+(seco) e 25,50 s (chuva), a recuperação legada `tr2Restart`
+é chamada com a picape parada no alvo final intencional
+(`stop: true`, perto de z = −20,5). O contador de imobilidade
+chega a 11 s, e a recuperação muda o índice de 1 para 0, cujo
+alvo está no cruzamento (z = −51). A picape então volta na
+direção do piloto ou da moto. Esse comportamento da rota
+sintética curta contamina o diagnóstico da expansão: a
+diferença entre o ensaio isolado e o ambiente não é, por si,
+prova de impasse espontâneo no controlador novo.
+
+As 96 amostras de pose, estação e razão (quatro casos, 24 por
+caso) e os contadores da picape coincidem com o ensaio sem
+instrumentação. Ambos os comandos rastreados mantiveram saída
+1 (0/4 aceitos); sem invasão, contato ou alteração no save.
+As verificações unitárias de rota e área passaram. Só QA e
+documentação mudaram.
+
+Próxima contraprova: seguir uma rota legal contínua ou um NPC
+ambiente já em circulação, sem parada final artificial na
+amostra e sem desativar a recuperação, retirar atores ou
+afrouxar as asserções. Confirmar seco e chuva nas duas sementes
+antes de atribuir qualquer fila remanescente ao piloto.

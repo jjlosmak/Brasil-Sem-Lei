@@ -21,7 +21,7 @@ module.exports=async function testHandoff(first,url,artifacts){
   const qualified=campaign||process.argv.includes('--marco9-entrega-qualificada');
   const proof=qualified||sentinel ? require('./marco9-qualified-proofs.cjs') : [];
   assert(!priorityCase||campaign&&!withdraw&&!dispute);
-  assert((!withdraw||campaign)&&(!dispute||campaign&&!withdraw)&&(!trace||dispute&&ambient)&&(!downstream||dispute&&ambient)&&(!drainage||downstream));
+  assert((!withdraw||campaign)&&(!dispute||campaign&&!withdraw)&&(!trace||(dispute||priorityCase)&&ambient)&&(!downstream||dispute&&ambient)&&(!drainage||downstream));
   assert((!sentinel||rounded&&!diagnostics)&&(!qualified||!sentinel&&!diagnostics));
   const browser=first.context().browser(),cases=[];
   let page=first;
@@ -220,31 +220,77 @@ module.exports=async function testHandoff(first,url,artifacts){
         if(!readings.has(o))readings.set(o,{});
         return readings.get(o);
       };
-      const legacy={aiCiv,driveTraffic,giveWayAtGrid,trafficYield,trafficSpeedInQueue};
+      const tracingPriority=trace&&priorityCase;
+      let observedFrame=0;
+      const identify=o=>vehicles.indexOf(o);
+      const concise=o=>({id:identify(o),type:o.type,mode:o.mode,x:o.pos.x,z:o.pos.z,speed:o.speed});
+      const sampleFrame=()=>tracingPriority&&observedFrame%120===0;
+      const restarts=[];
+      const legacy={aiCiv,driveTraffic,giveWayAtGrid,trafficYield,trafficSpeedInQueue,trafficGap,lightStop,tr2Restart};
       if(trace){
         aiCiv=function(o,...args){if(o.mode==='civ')readings.set(o,{});return legacy.aiCiv.call(this,o,...args);};
         driveTraffic=function(o,target,angle,...args){
-          if(o.mode==='civ')Object.assign(probe(o),{target,angle,atLight:!!o.atLight});
+          if(o.mode==='civ'||sampleFrame())Object.assign(probe(o),{target,angle,atLight:!!o.atLight});
           return legacy.driveTraffic.call(this,o,target,angle,...args);
         };
         giveWayAtGrid=function(o,...args){
+          const node=NODES[o.B], existing=sampleFrame()&&node?cruzamentosOcupados.get(node):null;
           const x=legacy.giveWayAtGrid.call(this,o,...args);
           if(o.mode==='civ')probe(o).grid=x;
+          if(sampleFrame()&&node&&x)probe(o).gridEvidence={
+            node:{x:node.x,z:node.z},
+            previous:existing?.until>T&&existing.v!==o?concise(existing.v):null,
+            occupied:vehicles.filter(p=>p!==o&&Math.abs(p.pos.x-node.x)<8.5&&Math.abs(p.pos.z-node.z)<8.5).map(concise),
+          };
           return x;
         };
         trafficYield=function(o,...args){
           const x=legacy.trafficYield.call(this,o,...args);
-          if(o.mode==='civ')probe(o).yield=x;
+          if(o.mode==='civ'||sampleFrame())probe(o).yield=x;
           return x;
         };
         trafficSpeedInQueue=function(o,desired,...args){
           const x=legacy.trafficSpeedInQueue.call(this,o,desired,...args);
-          if(o.mode==='civ')Object.assign(probe(o),{desired,queue:x});
+          if(o.mode==='civ'||sampleFrame())Object.assign(probe(o),{desired,queue:x});
+          return x;
+        };
+      }
+      if(tracingPriority){
+        tr2Restart=function(o,...args){
+          const relevant=o===crossingTraffic.rival||o===v;
+          const prior=relevant?{...concise(o),index:o.ri,next:o.route?.[o.ri],stage:o.recStage,stuck:o.stuckT}:null;
+          const r=legacy.tr2Restart.call(this,o,...args);
+          if(prior)restarts.push({t:T,role:o===v?'pilot':'preferencial',previous:prior,index:o.ri,next:o.route?.[o.ri]});
+          return r;
+        };
+        lightStop=function(o,desired,...args){
+          const x=legacy.lightStop.call(this,o,desired,...args);
+          if(sampleFrame())Object.assign(probe(o),{beforeLight:desired,afterLight:x});
+          return x;
+        };
+        trafficGap=function(o,panic,heading=o.heading,filter=null){
+          if(!sampleFrame())return legacy.trafficGap.call(this,o,panic,heading,filter);
+          const fx=-Math.sin(heading),fz=-Math.cos(heading),half=vLen(o)/2,range=12+Math.abs(o.speed)*2.2,b=vHalfW(o);
+          const matches=[];
+          // O filtro continua retornando o mesmo resultado. Só registramos
+          // candidatos que coincidam com a distância devolvida pelo jogo;
+          // pedestres também podem ser a origem da distância.
+          const x=legacy.trafficGap.call(this,o,panic,heading,candidate=>{
+            if(filter&&!filter(candidate))return false;
+            const rx=candidate.pos.x-o.pos.x,rz=candidate.pos.z-o.pos.z,along=rx*fx+rz*fz;
+            const L=vLen(candidate)/2,W=vHalfW(candidate),da=Math.abs(Math.sin(wrapAng(candidate.heading-heading)));
+            if(along>0&&along<=range+L+half&&Math.abs(rx*fz-rz*fx)<W*(1-da)+L*da+b+(panic?0:.25))
+              matches.push({...concise(candidate),gap:along-L*(1-da)-W*da-half});
+            return true;
+          });
+          Object.assign(probe(o),{gap:x,gapMatches:matches.filter(m=>Math.abs(x-m.gap)<.001)});
           return x;
         };
       }
       try{
         for(let f=0;f<60*(drainage?90:48);f++){
+          observedFrame=f;
+          if(sampleFrame())for(const o of vehicles)readings.delete(o);
           const before=snapshot(),already=handed;
           const rival=crossingTraffic?.rival;
           const rivalBefore=rival?.pos.clone();
@@ -343,26 +389,27 @@ module.exports=async function testHandoff(first,url,artifacts){
           if(v.route!==originalRoute||(!handed&&v.ri!==originalIndex))overtake++;
           if(f%120===0){
             const live=campaignStats?.owner;
-            const local=dispute?vehicles.filter(o=>o!==v&&Math.hypot(o.pos.x-v.pos.x,o.pos.z-v.pos.z)<31)
-              .map(o=>({type:o.type,id:vehicles.indexOf(o),mode:o.mode,role:o===obs?'saida':o===obstruction.follower?'fila':'ambiente',
+            const local=(dispute||tracingPriority)?vehicles.filter(o=>o!==v&&(o===rival||Math.hypot(o.pos.x-v.pos.x,o.pos.z-v.pos.z)<31||
+              tracingPriority&&Math.hypot(o.pos.x-rival.pos.x,o.pos.z-rival.pos.z)<26))
+              .map(o=>({type:o.type,id:identify(o),mode:o.mode,role:o===rival?'preferencial':o===obs?'saida':o===obstruction?.follower?'fila':'ambiente',
                 x:o.pos.x,z:o.pos.z,speed:o.speed,yaw:o.heading,decision:trace?readings.get(o):undefined,
-                a:trace?NODES[o.A]:undefined,b:trace?NODES[o.B]:undefined,wp:trace?o.wp?.[0]:undefined,
+                a:trace?NODES[o.A]:undefined,b:trace?NODES[o.B]:undefined,wp:trace?(o.wp?.[0]??o.route?.[o.ri]):undefined,
                 wait:trace?o.wait:undefined,signal:trace?TL.t%20:undefined,
                 closest:trace?vehicles.filter(p=>p!==o&&Math.hypot(p.pos.x-o.pos.x,p.pos.z-o.pos.z)<12)
                   .map(p=>({id:vehicles.indexOf(p),dx:p.pos.x-o.pos.x,dz:p.pos.z-o.pos.z,type:p.type})):undefined})):undefined;
             prior.push({t:T,station:campaign?live?.station??null:driver.telemetry.station,
-              reason:campaign?live?.reason??null:driver.telemetry.reason,pose:snapshot(),local});
+              reason:campaign?live?.reason??null:driver.telemetry.reason,pose:snapshot(),pilot:tracingPriority?{id:identify(v),...readings.get(v)}:undefined,local});
           }
         }
       }finally{
         if(!campaign)aiRoute=original;
-        if(trace)({aiCiv,driveTraffic,giveWayAtGrid,trafficYield,trafficSpeedInQueue}=legacy);
+        if(trace)({aiCiv,driveTraffic,giveWayAtGrid,trafficYield,trafficSpeedInQueue,trafficGap,lightStop,tr2Restart}=legacy);
         control.unregister(v);
       }
       return {map,weather,ambient,population,probes,admitted:true,label,type:v.type,trim,proofKey,gate,size:[vLen(v),2*vHalfW(v)],
         handed,zeroJump,owned,wrongHeading,contacts,off,firstOff,staticHit,maxStep,afterFrames,overtake,
         sameSave:saved===localStorage.getItem('santaesperanca_save_v1'),
-        routeKept:v.route===originalRoute,handoff:state.handoff,prior,
+        routeKept:v.route===originalRoute,handoff:state.handoff,prior,restarts:tracingPriority?restarts:undefined,
         campaign:campaignStats&&{...campaignStats,owner:!!campaignStats.owner},disabled,
         crossingTraffic:crossingTraffic&&Object.fromEntries(Object.entries({...crossingTraffic,
           distance:crossingTraffic.along(crossingTraffic.rival.pos),
@@ -381,7 +428,7 @@ module.exports=async function testHandoff(first,url,artifacts){
   await fs.writeFile(path.join(artifacts,`marco9-entrega-${seed}-${ambient?'ambiente':'dirigido'}${rounded?'-arredondada':''}${sentinel?'-sentinela':''}${campaign?withdraw?'-retirada':dispute?'-saida-ocupada':priorityCase?'-preferencia':'-campanha':qualified?'-qualificada':''}${trace?'-rastro':''}${downstream?'-jusante-livre':''}${drainage?'-escoamento':''}.json`),
     JSON.stringify({seed,ambient,cases,errors},null,2)+'\n');
   assert.deepEqual(errors,[]);
-  if(diagnostics||(trace&&!drainage))return;
+  if(diagnostics||(trace&&!drainage&&!priorityCase))return;
   if(sentinel){
     // Contraprova: passar no esboço geométrico NÃO autoriza habilitar
     // essa ligação. O ensaio com a física acusa o erro.
