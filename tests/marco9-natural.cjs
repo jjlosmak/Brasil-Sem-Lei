@@ -44,6 +44,30 @@ function traceBind(source){
   return source.slice(0,start)+bind+source.slice(end);
 }
 
+function traceLegacy(source){
+  const replace=(needle,value)=>{
+    assert.equal(source.split(needle).length,2,'Cálculo da fila mudou: '+needle);
+    source=source.replace(needle,value);
+  };
+  replace('if(lat<wo+wv+(panic?0:0.25))gap=Math.min(gap,ah-Lo*(1-da)-vHalfW(o)*da-Lv);',
+    `if(lat<wo+wv+(panic?0:0.25)){
+      const distance=ah-Lo*(1-da)-vHalfW(o)*da-Lv;
+      if(distance<gap)window.marco9LegacyGap?.(v,'veiculo',o,ah,lat,distance);
+      gap=Math.min(gap,distance);
+    }`);
+  replace('const ped=(x,z,r)=>{','const ped=(x,z,r,actor)=>{');
+  replace('if(Math.abs(rx*fz-rz*fx)<wv+r)gap=Math.min(gap,ah-Lv-r);',
+    `const lat=Math.abs(rx*fz-rz*fx);
+    if(lat<wv+r){
+      const distance=ah-Lv-r;
+      if(distance<gap)window.marco9LegacyGap?.(v,actor===player?'jogador':'pedestre',actor,ah,lat,distance);
+      gap=Math.min(gap,distance);
+    }`);
+  replace('ped(player.pos.x,player.pos.z,0.6);','ped(player.pos.x,player.pos.z,0.6,player);');
+  replace('ped(p.pos.x,p.pos.z,0.5);','ped(p.pos.x,p.pos.z,0.5,p);');
+  return source;
+}
+
 module.exports=async function natural(first,url,artifacts){
   const seed=Number(process.env.BSL_QA_SEED??20261203),seconds=Number(process.env.BSL_QA_SECONDS??30);
   assert(Number.isInteger(seed)&&seed>=0&&seed<=0xffffffff);
@@ -52,6 +76,8 @@ module.exports=async function natural(first,url,artifacts){
   assert(maps.length&&new Set(maps).size===maps.length&&maps.every(m=>allMaps.includes(m)));
   const trace=process.env.BSL_QA_BIND_TRACE==='1';
   const served=trace&&traceBind(await fs.readFile(path.join(__dirname,'../js/marco9-return.js'),'utf8'));
+  const legacy=process.env.BSL_QA_LEGACY_TRACE==='1';
+  const legacySource=legacy&&traceLegacy(await fs.readFile(path.join(__dirname,'../js/traffic.js'),'utf8'));
   const browser=first.context().browser(),cases=[],errors=[];
   for(const map of maps)for(const weather of [0,2]){
     const page=cases.length?await browser.newPage({viewport:{width:1280,height:800}}):first;
@@ -66,12 +92,14 @@ module.exports=async function natural(first,url,artifacts){
       },{seed,save});
       if(trace)await page.route(/\/js\/marco9-return\.js(?:\?|$)/,r=>
         r.fulfill({body:served,contentType:'text/javascript'}));
+      if(legacy)await page.route(/\/js\/traffic\.js(?:\?|$)/,r=>
+        r.fulfill({body:legacySource,contentType:'text/javascript'}));
       await page.goto(url+'/?marco9=campanha',{waitUntil:'domcontentloaded',timeout:80000});
       await page.evaluate(()=>{requestLock=()=>{};initAudio=()=>{};});
       await page.getByRole('button',{name:/CONTINUAR/}).click({timeout:80000});
       await page.getByRole('button',{name:'Ativar piloto de campanha'}).click();
       await page.waitForFunction(()=>Marco9Campaign.report().wanted,null,{polling:50,timeout:12000});
-      const result=await page.evaluate(({map,weather,seconds,save,trace})=>{
+      const result=await page.evaluate(({map,weather,seconds,save,trace,legacy})=>{
         if(curMap!==map)throw Error('Continuar não abriu a cidade do save de teste');
         setWeather(weather,true);T=0;TL.t=0;
         const local=v=>regionOf(v.pos.x,v.pos.z)===map;
@@ -99,6 +127,41 @@ module.exports=async function natural(first,url,artifacts){
         const count={attempts:0,noBinding:0,unlistedEdge:0,unlistedProfile:0,exactRejected:0,qualified:0,bindRejected:0};
         const observed=new Map(),detail=new Map(),events=[];
         const bindSamples=[],ownedSamples=[];
+        const legacySamples=[];
+        const watched=new Set(stock.filter((_,i)=>inventory[i].profileMatches.length));
+        const state=v=>({x:v.pos.x,z:v.pos.z,speed:v.speed,heading:v.heading,ri:v.ri,wait:v.wait,mode:v.mode,
+          target:v.route?.[v.ri%v.route.length]});
+        let frame=null;
+        const sample=v=>watched.has(v)&&T>=15&&T<=32&&Marco9Campaign.report().owner?.v!==v;
+        if(legacy){
+          const ids=new Map(vehicles.map((v,i)=>[v,i])),footIds=new Map(peds.map((p,i)=>[p,i]));
+          window.marco9LegacyGap=(v,kind,o,ahead,lateral,distance)=>{
+            if(frame?.v===v&&frame.inQueue){
+              frame.gapActor={kind,id:kind==='veiculo'?ids.get(o):footIds.get(o),type:o.type,
+                ...state(o),ahead,lateral,distance};
+            }
+          };
+          const q=trafficSpeedInQueue,y=trafficYield,l=lightStop,b=terrBumpAhead,d=driveTraffic,c=resolveCar,r=tr2Restart;
+          const h=typeof b230HillEntrySpeed==='function'?b230HillEntrySpeed:null;
+          trafficSpeedInQueue=function(v,requested,...args){
+            if(!sample(v))return q(v,requested,...args);
+            const row={t:T,id:ids.get(v),before:state(v),requested};
+            frame={v,row,inQueue:true};const allowed=q(v,requested,...args);
+            row.queue=allowed;row.gapActor=frame.gapActor;frame.inQueue=false;
+            legacySamples.push(row);
+            return allowed;
+          };
+          trafficYield=function(v,...args){const out=y(v,...args);if(frame?.v===v)frame.row.yield=out;return out;};
+          lightStop=function(v,target,...args){const out=l(v,target,...args);if(frame?.v===v)frame.row.light={target,out};return out;};
+          if(h)b230HillEntrySpeed=function(v,heading,target,...args){const out=h(v,heading,target,...args);
+            if(frame?.v===v)frame.row.hill={target,out};return out;};
+          terrBumpAhead=function(v,...args){const out=b(v,...args);if(frame?.v===v)frame.row.terrain=Number.isFinite(out)?out:null;return out;};
+          driveTraffic=function(v,target,angle,...args){const out=d(v,target,angle,...args);
+            if(frame?.v===v){frame.row.drive={target,angle};frame.row.afterDrive=state(v);}return out;};
+          resolveCar=function(v,...args){const out=c(v,...args);if(frame?.v===v){frame.row.afterResolve=state(v);frame=null;}return out;};
+          tr2Restart=function(v,...args){if(sample(v))legacySamples.push({t:T,id:ids.get(v),restart:state(v)});return r(v,...args);};
+        }
+
         if(trace)window.marco9BindRecord=(reason,v,metrics={})=>bindSamples.push({
           t:T,reason,ri:v.ri,x:v.pos.x,z:v.pos.z,speed:v.speed,heading:v.heading,...metrics
         });
@@ -160,21 +223,25 @@ module.exports=async function natural(first,url,artifacts){
           stock:inventory,globalInitialCount:initialCount,globalFinalCount:vehicles.length,
           boundNativeProfiles:new Set(inventory.flatMap(s=>s.bound.map(b=>b.edge+' / '+b.profile))).size,
           edgeStock:inventory.filter(s=>s.edgeMatches.length>0).map(s=>s.type),qualifiedStock:inventory.filter(s=>s.profileMatches.length>0).map(s=>s.type),
-          count,observed:[...observed.values()],listedAttempts:[...detail.values()],events,bindSamples,ownedSamples,
+          count,observed:[...observed.values()],listedAttempts:[...detail.values()],events,bindSamples,ownedSamples,legacySamples,
           status:{wanted:r.wanted,acquired:r.acquired,returned:r.returned,released:r.released,withdrawn:r.withdrawn,pending:!!r.owner},
           ownerFrames,off,contacts,staticHit,poseJump,sameSave:save===localStorage.getItem('santaesperanca_save_v1')};
-      },{map,weather,seconds,save,trace});
+      },{map,weather,seconds,save,trace,legacy});
       cases.push(result);
-      const {stock,observed,bindSamples,ownedSamples,...summary}=result;
+      const {stock,observed,bindSamples,ownedSamples,legacySamples,...summary}=result;
       console.log(JSON.stringify(summary));
     }finally{await page.close();}
   }
-  await fs.writeFile(path.join(artifacts,`marco9-natural-${seed}-${seconds}s${maps.length===allMaps.length?'':'-'+maps.join('-')}${trace?'-encaixe':''}.json`),JSON.stringify({seed,cases,errors},null,2)+'\n');
+  await fs.writeFile(path.join(artifacts,`marco9-natural-${seed}-${seconds}s${maps.length===allMaps.length?'':'-'+maps.join('-')}${trace?'-encaixe':''}${legacy?'-legado':''}.json`),JSON.stringify({seed,cases,errors},null,2)+'\n');
   assert.deepEqual(errors,[]);
   assert.equal(cases.length,maps.length*2);
   for(const c of cases){
     assert(c.status.wanted&&c.initialTotal>0&&c.localMoved>0&&c.stock.length>0&&c.count.attempts>0&&c.sameSave,JSON.stringify(c));
     assert(c.weather?c.wet>.05:c.wet===0,JSON.stringify(c));
+    if(legacy&&c.qualifiedStock.length){
+      assert(c.legacySamples.some(e=>e.drive&&e.afterResolve),'Sonda não capturou a execução de uma rota nativa');
+      assert(c.legacySamples.every(e=>!e.gapActor||e.gapActor.distance<=e.gapActor.ahead),'Fonte do vão inválida');
+    }
     if(trace){
       assert.equal(c.bindSamples.filter(e=>e.reason!=='aceito').length,c.count.bindRejected);
       assert(c.bindSamples.length<=c.count.qualified&&c.bindSamples.length-c.count.bindRejected>=c.status.acquired);

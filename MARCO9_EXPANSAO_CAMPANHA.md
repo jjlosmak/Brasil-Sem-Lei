@@ -937,3 +937,46 @@ colisão) e identificar o primeiro limitante sem alterar
 rota, aderência, atores ou limiares. Nada mudou em
 produção. Estes testes não medem FPS nativo nem liberam
 a main.
+
+### São Bento: a segunda picape limita a fila antes do piloto
+
+Reprodução de 35 s no mesmo cenário natural, com duas
+sementes. `BSL_QA_LEGACY_TRACE=1` registra de 15 a 32 s
+a decisão original de fila para os veículos de rota nativa
+com prova cadastrada. O rastro registra o ator que forneceu
+o menor vão, sem executar a lógica de fila, preferência,
+reserva ou colisão uma segunda vez. A instrumentação da
+projeção vive só na resposta HTTP do teste.
+
+```sh
+for seed in 20261203 20261207; do
+  BSL_QA_SEED=$seed BSL_QA_MAPS=sertao BSL_QA_SECONDS=35 BSL_QA_BIND_TRACE=1 BSL_QA_LEGACY_TRACE=1 node tests/player-feedback.cjs --marco9-natural
+done
+```
+
+- **Seco:** 2/2 devoluções aos 30,53 s, com posse desde
+  21,48 s; a picape não recebeu alvo abaixo de 0,25 m/s na
+  janela amostrada. Zero contato, invasão, salto ou mudança
+  de save sob posse.
+- **Chuva:** 0/2 admissões. Em cada semente, 806 quadros
+  entre 18,58 e 32 s mostram o mesmo limitante: uma segunda
+  picape de rota, parada em x=117,10 z=-6002,56, no
+  índice 1 e mirando x=135 z=-6000. A picape do piloto
+  pede 7,6 m/s, mas mede 2,86065 m de vão. O cálculo
+  legado `(vão - 2,6) × 0,95` fornece 0,24761 m/s;
+  com velocidade abaixo de 0,6 m/s, `driveTraffic` mantém
+  o freio. Nem o semáforo, nem o limitador do ônibus, nem
+  a lombada reduzem esse alvo. `resolveCar` não corrigiu
+  posição ou velocidade da picape rastreada nesses quadros.
+  Os 57 veículos foram preservados. A amostra direta de
+  frenagem aos 18,58 s antecede a identificação anterior
+  feita na cadência de tentativas do encaixe (~18,68 s).
+- **Próximo:** seguir a segunda picape desde a inicialização,
+  verificar a origem da rota, seu primeiro alvo, sentido,
+  espaço para manobra, restrição de pista e eventual segundo
+  ator da fila. O alvo coincide com o ponto 1 do circuito
+  antigo de São Bento, mas esta sonda ainda não registrou
+  por que o veículo ficou parado. Não diminuir a folga ou
+  a velocidade de corte do freio para empurrar a fila.
+  Manter os atores e colisores, sem mudar `main` ou aprovar
+  a campanha com base nesta análise. FPS nativo pendente.
