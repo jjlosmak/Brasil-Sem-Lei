@@ -1310,3 +1310,74 @@ padrão. Arquivos: sonda `tests/marco9-ambient-window.cjs`,
 instrumentação `tests/marco9-ambient-cycle.cjs` e
 `tests/marco9-natural.cjs`, mais este registro. FPS
 nativo e demais condições de integração pendentes.
+
+### 05/12, 21h de Fortaleza — folga lateral no Açude
+
+**Objetivo.** Manter o fluxo que voltou na variante 17/17,
+sem os quadros em que a carroceria cruzou a borda oeste.
+Separar a folga prevista pela geometria do desvio medido
+em movimento. A rota é servida exclusivamente pela sonda;
+nenhum arquivo do jogo normal é alterado.
+
+**Método.** Reaproveitar somente curvas-base que passaram
+a triagem anterior; aplicar 0 a 0,75 m de viés em direção
+ao eixo da via de saída, com uma janela suave que zera no
+começo e no fim e mantém as tangentes. Exigir faixa de
+saída do mesmo lado, raio amostrado mínimo de 4 m, o mesmo
+teste de colisores e acréscimo de 0,25 m em cada lado do
+retângulo de ensaio (4,8 × 2,6 m em vez de 4,8 × 2,1 m).
+Priorizar o maior afastamento da borda externa entre
+candidatos qualificados; usar o raio como desempate.
+Na simulação, manter a aferição independente dos
+contornos reais de cada carro e registrar o erro
+perpendicular em relação ao segmento-alvo durante a curva.
+
+```sh
+for seed in 20261203 20261207; do
+  BSL_QA_SEED=$seed BSL_QA_MAPS=sertao BSL_QA_SECONDS=60 BSL_QA_BIND_TRACE=1 BSL_QA_AMBIENT_MARGIN=1 node tests/player-feedback.cjs --marco9-natural
+done
+node tests/lane-expansion-unit.cjs && node tests/route-clearance.cjs
+```
+
+Artefatos: `marco9-natural-<seed>-60s-sertao-encaixe-legado-partida-ciclo-vizinhos-janelas-folga.json`.
+
+**Resultado.** Oito entre 54 combinações com folga
+passaram. Escolha: cortes de 14/17 m, viés máximo de
+0,60 m, raio mínimo amostrado de 4,04 m, largura
+aferida de 2,60 m, comprimento de 11,52 m e nove
+alvos. Nas duas sementes, estes foram os resultados:
+
+| Piso | Distância Fusca / popular | Passagens pelo fim, ambos | Quadros fora, ambos | Piloto leste |
+| --- | --- | --- | --- | --- |
+| Seco | 285,62 / 281,76 m | 3 cada | 0 / 0 | devolução aos 30,25 s |
+| Chuva | 281,31 / 276,75 m | 3 cada | 0 / 0 | devolução aos 32,55 s |
+
+Os carros partiram no meio das rotas: três passagens
+pelo fim incluem duas voltas completas. Nas quatro
+execuções, ambos e a picape do leste completaram
+3.600 quadros aferidos por veículo, sem contatos
+ou colisores invadidos. No oeste, no máximo dois
+quadros seguidos sem deslocamento significativo.
+Maior erro perpendicular ao segmento-alvo: 0,3653 m;
+ele não equivale à folga da carroceria até o limite
+da pista. No leste, o piloto passou 4/4, sem invasão,
+salto, contato ou troca de rota; 57 veículos preservados
+e saves idênticos. As duas sementes repetiram a
+trajetória do oeste: não são prova de outra densidade
+de tráfego. Unitários de expansão e passagem rodoviária
+passaram.
+
+**Decisão: qualificar provisoriamente o recorte em QA,
+não integrar à main.** Promover a variante a uma prova
+controlada antes de cobrir campanha normal: pré-calcular
+a curva a partir da malha, verificar a identidade dos
+arcos/acessos e o espaço de nascimento, manter a rota
+anterior quando a qualificação não puder ser reproduzida
+e não executar a varredura de QA dentro de cada partida.
+Preservar as rotas usadas por polícia/aplicativo e
+confirmar equivalência quando a opção estiver desligada.
+Testar densidade diferente e replicar o método em outras
+conexões; ainda faltam as condições de integração, incluindo
+FPS renderizado no computador alvo. Arquivos: as três
+sondas ambient-window, ambient-cycle e natural em
+`tests/`, além deste relatório. Sem alteração de runtime.

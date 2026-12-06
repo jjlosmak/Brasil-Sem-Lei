@@ -93,7 +93,8 @@ module.exports=async function natural(first,url,artifacts){
   const trace=process.env.BSL_QA_BIND_TRACE==='1';
   const served=trace&&traceBind(await fs.readFile(path.join(__dirname,'../js/marco9-return.js'),'utf8'));
   const tangent=process.env.BSL_QA_AMBIENT_TANGENT==='1';
-  const windows=process.env.BSL_QA_AMBIENT_WINDOWS==='1';
+  const margin=process.env.BSL_QA_AMBIENT_MARGIN==='1';
+  const windows=margin||process.env.BSL_QA_AMBIENT_WINDOWS==='1';
   assert(!(tangent&&windows),'Escolha apenas uma sonda de curva');
   const peers=tangent||windows||process.env.BSL_QA_AMBIENT_PEERS==='1';
   const connected=peers||process.env.BSL_QA_AMBIENT_CYCLE==='1';
@@ -121,7 +122,7 @@ module.exports=async function natural(first,url,artifacts){
         r.fulfill({body:served,contentType:'text/javascript'}));
       if(legacy)await page.route(/\/js\/traffic\.js(?:\?|$)/,r=>
         r.fulfill({body:legacySource,contentType:'text/javascript'}));
-      if(connected)await require('./marco9-ambient-cycle.cjs').install(page,{tangent,windows});
+      if(connected)await require('./marco9-ambient-cycle.cjs').install(page,{tangent,windows,margin});
       if(aligned)await page.route(/\/js\/sertao\.js(?:\?|$)/,r=>
         r.fulfill({body:sertaoSource,contentType:'text/javascript'}));
       await page.goto(url+'/?marco9=campanha',{waitUntil:'domcontentloaded',timeout:80000});
@@ -129,7 +130,7 @@ module.exports=async function natural(first,url,artifacts){
       await page.getByRole('button',{name:/CONTINUAR/}).click({timeout:80000});
       await page.getByRole('button',{name:'Ativar piloto de campanha'}).click();
       await page.waitForFunction(()=>Marco9Campaign.report().wanted,null,{polling:50,timeout:12000});
-      const result=await page.evaluate(({map,weather,seconds,save,trace,legacy,startup,connected,peers,tangent,windows})=>{
+      const result=await page.evaluate(({map,weather,seconds,save,trace,legacy,startup,connected,peers,tangent,windows,margin})=>{
         if(curMap!==map)throw Error('Continuar não abriu a cidade do save de teste');
         setWeather(weather,true);T=0;TL.t=0;
         const local=v=>regionOf(v.pos.x,v.pos.z)===map;
@@ -179,6 +180,13 @@ module.exports=async function natural(first,url,artifacts){
           }
         }
         const allTracked=[...circuits,...neighbors];
+        const measured=new Map();
+        if(windows)for(const [actor,c] of allTracked){
+          const turn=RUAS_LOOP_STEPS.get(actor.route)?.find(s=>s.inArc.road.oneway&&!s.outArc.road.oneway);
+          if(!turn)continue;
+          measured.set(actor,turn);
+          c.curveTrace={frames:0,absoluteError:0,min:0,max:0,firstOff:null,lastOff:null,westmost:null};
+        }
         const state=v=>({x:v.pos.x,z:v.pos.z,speed:v.speed,heading:v.heading,ri:v.ri,wait:v.wait,mode:v.mode,
           target:v.route?.[v.ri%v.route.length]});
         let frame=null;
@@ -296,12 +304,35 @@ module.exports=async function natural(first,url,artifacts){
             if(c.lastRi>c.length-3&&actor.ri<3)c.wraps++;
             c.lastRi=actor.ri;c.x=actor.pos.x;c.z=actor.pos.z;
             const a=vLen(actor)/2,b=vHalfW(actor),fx=-Math.sin(actor.heading),fz=-Math.cos(actor.heading);
-            let outside=false;
-            for(let i=0;i<=12&&!outside;i++)for(let j=0;j<=6;j++){
+            const turn=measured.get(actor);
+            const onCurve=turn&&actor.ri>=turn.turn&&actor.ri<turn.end;
+            let outside=false,west=null;
+            for(let i=0;i<=12&&(!outside||windows);i++)for(let j=0;j<=6;j++){
               const l=-a+i*a/6,s=-b+j*b/3;
-              if(!trafficRoad(actor.pos.x+fx*l-fz*s,actor.pos.z+fz*l+fx*s)){outside=true;break;}
+              const x=actor.pos.x+fx*l-fz*s,z=actor.pos.z+fz*l+fx*s;
+              if(!trafficRoad(x,z)){
+                outside=true;
+                west=west===null?x:Math.min(west,x);
+                if(!windows)break;
+              }
             }
             if(outside)c.off++;
+            if(turn){
+              const trace=c.curveTrace;
+              if(onCurve){
+                const p=actor.route[actor.ri-1],q=actor.route[actor.ri],dx=q.x-p.x,dz=q.z-p.z;
+                const n=Math.hypot(dx,dz);
+                if(n>1e-7){
+                  const error=((actor.pos.x-p.x)*dz-(actor.pos.z-p.z)*dx)/n;
+                  trace.frames++;trace.absoluteError=Math.max(trace.absoluteError,Math.abs(error));
+                  trace.min=Math.min(trace.min,error);trace.max=Math.max(trace.max,error);
+                }
+              }
+              if(outside){
+                const at={t:T,ri:actor.ri,x:actor.pos.x,z:actor.pos.z,onCurve};
+                trace.firstOff??=at;trace.lastOff=at;trace.westmost=trace.westmost===null?west:Math.min(trace.westmost,west);
+              }
+            }
             if(vehicles.some(p=>p!==actor&&trafficOverlap(actor,actor.pos.x,actor.pos.z,actor.heading,p)>.03))c.contacts++;
             if(carCircles(actor).some(p=>colliders.some(q=>circleAABB(p.x,p.z,1.05,q))))c.staticHit++;
             if(f%60===0||f===seconds*60-1)c.samples.push({t:T,...state(actor)});
@@ -316,13 +347,13 @@ module.exports=async function natural(first,url,artifacts){
           count,observed:[...observed.values()],listedAttempts:[...detail.values()],events,bindSamples,ownedSamples,legacySamples,legacyOrigin,circuits:[...circuits.values()],neighbors:[...neighbors.values()],fit:tangent?[...(window.qaAmbientTangents?.values()??[])]:windows?[...(window.qaAmbientWindowsReport?.values()??[])].map(v=>v.report):[],
           status:{wanted:r.wanted,acquired:r.acquired,returned:r.returned,released:r.released,withdrawn:r.withdrawn,pending:!!r.owner},
           ownerFrames,off,contacts,staticHit,poseJump,sameSave:save===localStorage.getItem('santaesperanca_save_v1')};
-      },{map,weather,seconds,save,trace,legacy,startup,connected,peers,tangent,windows});
+      },{map,weather,seconds,save,trace,legacy,startup,connected,peers,tangent,windows,margin});
       cases.push(result);
       const {stock,observed,bindSamples,ownedSamples,legacySamples,legacyOrigin,circuits,neighbors,...summary}=result;
       console.log(JSON.stringify({...summary,...(connected?{circuits:circuits.map(({samples,...rest})=>rest),neighbors:neighbors.map(({samples,...rest})=>rest)}:{})}));
     }finally{await page.close();}
   }
-  await fs.writeFile(path.join(artifacts,`marco9-natural-${seed}-${seconds}s${maps.length===allMaps.length?'':'-'+maps.join('-')}${trace?'-encaixe':''}${legacy?'-legado':''}${startup?'-partida':''}${aligned?'-rumo':''}${connected?'-ciclo':''}${peers?'-vizinhos':''}${tangent?'-tangente':''}${windows?'-janelas':''}.json`),JSON.stringify({seed,cases,errors},null,2)+'\n');
+  await fs.writeFile(path.join(artifacts,`marco9-natural-${seed}-${seconds}s${maps.length===allMaps.length?'':'-'+maps.join('-')}${trace?'-encaixe':''}${legacy?'-legado':''}${startup?'-partida':''}${aligned?'-rumo':''}${connected?'-ciclo':''}${peers?'-vizinhos':''}${tangent?'-tangente':''}${windows?'-janelas':''}${margin?'-folga':''}.json`),JSON.stringify({seed,cases,errors},null,2)+'\n');
   assert.deepEqual(errors,[]);
   assert.equal(cases.length,maps.length*2);
   for(const c of cases){
@@ -336,6 +367,7 @@ module.exports=async function natural(first,url,artifacts){
         assert.equal(v.frames,seconds*60);
       }
     }
+    if(margin)assert(c.fit.every(r=>r.paddedAttempted>0),'Varredura de folga não executada');
     if(tangent||windows)assert(c.fit.length>0&&c.fit.every(t=>t.attempted>0),'A sonda não avaliou a curva');
     if(peers){
       assert(c.neighbors.length>0&&c.neighbors.every(v=>v.common.length>0&&v.frames===seconds*60));

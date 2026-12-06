@@ -38,7 +38,7 @@ function ambientCircuit(map,type,start,to){
     to:arc.next,dir:arc.dir,oneway:arc.road.oneway})),length:route.length,start:ri});
 }
 
-async function install(page,{tangent=false,windows=false}={}){
+async function install(page,{tangent=false,windows=false,margin=false}={}){
   const source=async name=>fs.readFile(path.join(__dirname,'../js/'+name+'.js'),'utf8');
   const replace=(s,needle,value)=>{
     assert.equal(s.split(needle).length,2,'Ponto de inicialização mudou: '+needle);return s.replace(needle,value);
@@ -56,7 +56,7 @@ async function install(page,{tangent=false,windows=false}={}){
     const last=road.points.length-1,trim=Math.min(last/4,5.5*last/road.size);
     return dir>0?[trim,last-trim]:[last-trim,trim];
   });
-  const {starts,ends,turns}=qaAmbientWindows(arcs,defaults);
+  const {starts,ends,turns}=qaAmbientWindows(arcs,defaults,${margin});
   const legs=arcs.map(({road,dir},i)=>{`);
     ruas=replace(ruas,'    const trim=Math.min(last/4,5.5*last/road.size);\n    const lane=ruaTrafficOffset(road);','    const lane=ruaTrafficOffset(road);');
     ruas=replace(ruas,'trimmed:ruaSlice(road,dir>0?trim:last-trim,dir>0?last-trim:trim,lane)',
