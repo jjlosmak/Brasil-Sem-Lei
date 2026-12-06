@@ -212,6 +212,11 @@ const LaneDriving = (() => {
           speed = Math.min(speed, limit);
           if (serviceControl.state === 'dwell' && limit === 0) reason = 'embarque';
         }
+        if (pilotProfile?.pedestrianLimit) {
+          const limit = pilotProfile.pedestrianLimit(vehicle, speed, points, index, at.station);
+          if (limit < speed && !reason && limit < .8) reason = 'pedestre';
+          speed = Math.min(speed, limit);
+        }
         telemetry.station = at.station;
         telemetry.remaining = end - at.station;
         telemetry.reason = reason;

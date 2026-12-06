@@ -2857,3 +2857,86 @@ de conflito com margem para a carroceria, sem reduzir 1,45,
 suprimir passagem de pedestre, mudar a pista ou adiar
 artificialmente a liberação. Mantêm-se pendentes a matriz
 de campanha, readmissão e FPS nativo. Não integrar ainda.
+
+## Costura da previsão com a guia durante a travessia (06/12, 19h de Fortaleza)
+
+O rastro da fila chuvosa `20261203` discrimina a causa.
+Antes do quadro 1803 o pedestre já seguia para leste na
+mesma linha: não mudou de intenção nesse quadro. No 1802,
+nenhuma das 90 combinações de posição prevista do pedestre
+e segmento da guia piorava a janela de passagem. No 1803,
+uma única combinação mudou a decisão. Ela vinha do primeiro
+segmento, de só 0,262 m, construído da posição real até
+o próximo ponto amostrado. O pequeno erro lateral criava
+uma falsa curva: a direção desse segmento era aproximada
+por (−0,825; −0,565), em vez da direção seguinte da guia
+(−0,567; −0,824). A curva falsa fez o cálculo apontar
+sobreposição: pedestre a 3,8 s e estimativa de liberar a
+traseira em 3,67 s. O freio desnecessário colocou o carro
+precisamente na passagem futura.
+
+A prévia completa agora aplica o limite comum de pedestres
+também durante a posse, seguindo a posição projetada na guia.
+Para prever os primeiros metros, distribui o desvio lateral
+real ao longo da faixa e converge à guia dentro do alcance
+máximo de antecipação do esterço (4 m). Isso evita que o
+ponto de amostragem mais próximo, por si só, vire uma curva
+da previsão. Conserva a tangente física na reação curta, o
+fim finito da guia, os limites já impostos à velocidade, e
+a elegibilidade da rota original. Não muda a direção real,
+nenhuma trajetória cadastrada, pedestres, colisores nem o
+limiar de 1,45. Não afeta a prévia simples, o carro do
+jogador, ônibus ou missões.
+
+A prova de fila chuvosa `20261203` voltou a manter a
+passagem livre: distância mínima **5,000** e duas devoluções aos **32,55/68,97 s**.
+Em `20261207`, o antigo impacto confirmado aos 31,63 s
+não ocorreu. A picape parou aos **31,70 s**, com distância
+3,250, retomou aos **34,00 s** e devolveu o controle na mesma
+rota aos **36,98/77,55 s**. A distância mínima da picape foi
+**2,843**, incluindo a segunda passagem. O gate de 75 s do
+check anterior não foi enfraquecido: quando há uma espera
+legítima por pedestres, a segunda volta pode ficar pendente
+aos 75 s. A prova adicional de 85 s exige que as duas
+devoluções realmente ocorram, sem pendência, sem salto,
+sem contato e na mesma rota.
+ 
+```sh
+export BSL_QA_MAPS=sertao BSL_QA_AMBIENT_NATIVE=1 BSL_QA_AMBIENT_COMPLETE=1
+export BSL_QA_OPENING_RNG=1 BSL_QA_AMBIENT_PED=1 BSL_QA_SECONDS=85
+for seed in 20261203 20261207; do
+  BSL_QA_SEED=$seed BSL_QA_AMBIENT_DENSE=1 node tests/player-feedback.cjs --marco9-natural
+  BSL_QA_SEED=$seed BSL_QA_AMBIENT_CROSS=1 node tests/player-feedback.cjs --marco9-natural
+done
+node tests/marco9-guide-ped-regression.cjs <JSON-1a5ffe4-75s> <JSON-atual-85s-seed07>
+node tests/marco9-guide-projection.cjs
+```
+
+Na matriz de São Bento a 85 s, **8/8** cenários passaram
+(fila e transversal, seco e chuva, duas sementes). Mínimo
+global 2,380; nenhum impacto pedestre em São Bento, nenhum
+toque de veículo, salto, invasão de pista ou colisor nos
+atores acompanhados. Ambas as devoluções ocorreram em cada
+caso, com os mesmos atores de tráfego e o save intacto.
+Unitários de projeção, travessia, expansão e obstáculo passaram.
+O ensaio de Porto (60 s, duas sementes) e Vila (105 s, seed
+20261207) passou seus critérios de paridade: os JSONs são iguais
+ao checkpoint `afd342d` removendo somente a nova anotação de
+posse num testemunho de Porto. Rollback 24/24, byte idêntico
+nas duas sementes.
+
+**Limite de escopo e próximo recorte.** A anotação de Porto
+identificou que, num impacto já presente no baseline do
+Mercado chuvoso, a popular id 45 estava sob controle da guia
+(estação 43,438, quadro 3209, seed `20261203`). A paridade
+com a versão anterior não prova segurança nessa cidade.
+Antes da matriz final, reprovar esse caso por teste explícito
+e validar a proteção em Porto e Vila nas conexões
+qualificadas, sem assumir que todos os impactos do
+trânsito de fundo pertencem ao novo controlador. Preservar
+retomada da Bica, controles, missões e saves. Readmissão
+após viagem e FPS nativo continuam pendentes. A correção
+de São Bento fica apenas na prévia da branch de expansão;
+não integrar à main. O patch da seção anterior é histórico,
+para replay a partir de `1a5ffe4`, não para aplicar sobre este
+checkpoint.

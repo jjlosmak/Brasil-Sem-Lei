@@ -101,7 +101,8 @@ const Marco9Campaign = (() => {
       ? axis=>lightState(axis) : null;
     const control=LaneJunction.create(network,binding.edge.junction,{signalState:signal,
       footprint:o=>carCircles(o),yieldToTraffic:actor=>giveWay(actor,state,binding.exit)});
-    const driver=control&&LaneDriving.create(v,network,laneIds,5,true,control,null,{adaptiveWeather:true,queueOnGuide:true});
+    const driver=control&&LaneDriving.create(v,network,laneIds,5,true,control,null,{adaptiveWeather:true,queueOnGuide:true,
+      pedestrianLimit:routesPreview?Marco9Ambient.pedestrianSpeed:null});
     if(!driver)return;
     const start=binding.entry.points;
     let station=0,near=Infinity,walked=0;
@@ -147,7 +148,7 @@ const Marco9Campaign = (() => {
     if(ready())return Promise.resolve();
     return new Promise((resolve,reject)=>{
       const script=document.createElement('script');
-      script.src='js/'+name+'.js?v=marco9-campanha-2';
+      script.src='js/'+name+'.js?v=marco9-campanha-3';
       script.onload=resolve;script.onerror=()=>{script.remove();reject(Error(name));};
       document.head.append(script);
     });

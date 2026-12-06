@@ -350,7 +350,7 @@ canvas{display:block}
 <script src="js/laboratory-telemetry.js?v=4"></script>
 <script src="js/vehicle-physics-v2.js?v=3"></script>
 <script src="js/marco9-pedestrian-gap.js?v=2"></script>
-<script src="js/marco9-ambient.js?v=4"></script>
+<script src="js/marco9-ambient.js?v=5"></script>
 <script src="js/main.js?v=47"></script>
 <script src="js/lane-network.js?v=4"></script>
 <script src="js/lane-network-debug.js?v=1"></script>
@@ -367,7 +367,7 @@ const marco9Mode=new URLSearchParams(location.search).get('marco9');
 const marco9Campaign=typeof Marco9Ambient!=='undefined'&&Marco9Ambient.campaign;
 if (!labMode && (marco9Mode==='mercado' || marco9Mode==='piloto' || marco9Campaign)) {
   const script=document.createElement('script');
-  script.src=marco9Campaign?'js/marco9-campaign.js?v=3':marco9Mode==='piloto'?'js/marco9-pilot.js?v=5':'js/marco9-shadow.js?v=1';
+  script.src=marco9Campaign?'js/marco9-campaign.js?v=4':marco9Mode==='piloto'?'js/marco9-pilot.js?v=5':'js/marco9-shadow.js?v=1';
   document.body.append(script);
 }
 </script>

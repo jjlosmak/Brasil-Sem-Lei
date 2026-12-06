@@ -144,11 +144,17 @@ const Marco9Ambient=(()=>{
     const map=RUAS_LOOP_STEPS.get(v.route)?.[0]?.inArc.road.map;
     return guardedLocalMaps.has(map)&&regionOf(v.pos.x,v.pos.z)===map;
   }
-  function pedestrianSpeed(v,target){
+  // A mesma folga lê a rota civil ou a guia efetivamente usada
+  // durante a posse. A guia é finita e nunca muda o itinerário do NPC.
+  function pedestrianSpeed(v,target,guide=null,index=0,station=0){
     if(target<=0||!pedestrianEligible(v))return target;
     const x=v.pos.x,z=v.pos.z,speed=Math.abs(v.speed);
-    const brake=5*(1-.35*wet)*Math.min(1.25,v.gripMul||1);
-    const extent=v.parts.L/2-.9,horizon=Marco9PedestrianGap.horizon;
+    // Na guia, o pedal de freio tem limite .17; driveCar usa ganho 26.
+    const brake=(guide?26*.17:5)*(1-.35*wet)*Math.min(1.25,v.gripMul||1);
+    // A guia frenada pelo pedal limitado analisa uma janela adicional
+    // de parada da velocidade nominal (5 m/s), até no piso molhado.
+    const extent=v.parts.L/2-.9;
+    const horizon=Marco9PedestrianGap.horizon+(guide?5/(26*.17*.65):0);
     const reach=Math.min(42,Math.max(4,Math.max(speed,target)*horizon+extent+3,
       speed*speed/(2*brake)+speed*.25+1));
     const near=(p,extra=0)=>Math.abs(p.x-x)<=reach+extent+1.6+extra&&Math.abs(p.z-z)<=reach+extent+1.6+extra;
@@ -167,10 +173,23 @@ const Marco9Ambient=(()=>{
     if(!feet.length)return target;
     const segments=[{x,z,fx:-Math.sin(v.heading),fz:-Math.cos(v.heading),at:0,length:1.25,turn:false,coast:true}];
     let px=x,pz=z,at=0,time=0;
-    for(let k=0;k<v.route.length&&at<reach;k++){
-      const q=v.route[(v.ri+k)%v.route.length],after=v.route[(v.ri+k+1)%v.route.length];
+    const route=guide??v.route;
+    const start=guide?index+1:v.ri,count=guide?route.length-start:route.length;
+    const from=guide?.[index],to=guide?.[index+1];
+    const anchor=guide?clamp((station-from.station)/(to.station-from.station),0,1):0;
+    const offsetX=guide?x-lerp(from.x,to.x,anchor):0,offsetZ=guide?z-lerp(from.z,to.z,anchor):0;
+    // Projeta o desvio atual ao longo da faixa, sem fabricar uma curva
+    // quase transversal na costura de dois pontos muito próximos.
+    const guidedPoint=q=>{
+      if(!q)return null;
+      const fade=Math.max(0,1-(q.station-station)/4);
+      return {x:q.x+offsetX*fade,z:q.z+offsetZ*fade};
+    };
+    for(let k=0;k<count&&at<reach;k++){
+      const q=guide?guidedPoint(route[start+k]):route[(start+k)%route.length];
+      const after=guide?guidedPoint(route[start+k+1]):route[(start+k+1)%route.length];
       const dx=q.x-px,dz=q.z-pz,n=Math.hypot(dx,dz);
-      const turn=!!q.turn||!!after.turn||Math.abs(wrapAng(Math.atan2(-dx,-dz)-Math.atan2(q.x-after.x,q.z-after.z)))>.34;
+      const turn=!!q.turn||!!after&&(!!after.turn||Math.abs(wrapAng(Math.atan2(-dx,-dz)-Math.atan2(q.x-after.x,q.z-after.z)))>.34);
       if(n>.001){
         segments.push({x:px,z:pz,fx:dx/n,fz:dz/n,at,length:Math.min(n,reach-at),time,turn});
         time+=n/Math.max(.001,Math.min(speed,target,turn?2.4:Infinity)*.87);
