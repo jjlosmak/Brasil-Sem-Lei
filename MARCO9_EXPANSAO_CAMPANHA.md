@@ -1527,3 +1527,70 @@ e retomada segura nas duas direções de conflito, antes
 de expandir para novos enlaces. Não confundir o caso
 de dois atores extras com toda densidade ou prova de
 prioridade transversal. FPS renderizado pendente.
+
+### 06/12, 0h de Fortaleza — encontro transversal na Matriz
+
+**Objetivo.** Observar o popular que chega pelo Acesso
+em encontro real com um carro vindo transversalmente
+pela Matriz, além da fila longitudinal já ensaiada.
+Avaliar circulação, prioridade observada, envelope,
+contatos e retomada nos dois climas, sem alterar
+os scripts ou os veículos originais do jogo.
+
+**Montagem.** O compacto adicional nasce em faixa livre
+a leste do cruzamento e segue para oeste pelo arco
+direcionado que chega ao mesmo nó da Matriz. Assim os
+percursos se encontram na mesma faixa de saída, em vez
+de testar dois fluxos que apenas passam longe um do
+outro. O ensaio libera apenas a parada do compacto,
+sem mudar posição ou velocidade. Ao chegar ao mesmo
+alvo da rota da Matriz, o compacto prossegue pelo
+circuito já existente; posição, direção e alvo são
+preservados. Nenhum ator original é retirado.
+
+O ensaio observa aproximações em até 12 m do nó,
+direções distintas e conflito projetado em 2,6 s,
+além da ordem de passagem 6 m a oeste, e registra
+as respostas da regra de preferência. Em movimento,
+mede o envelope dos quatro atores acompanhados em
+cada quadro, sem modificar o passo de simulação.
+
+```sh
+for seed in 20261203 20261207; do
+  BSL_QA_SEED=$seed BSL_QA_MAPS=sertao BSL_QA_SECONDS=70 BSL_QA_AMBIENT_NATIVE=1 BSL_QA_AMBIENT_CROSS=1 node tests/player-feedback.cjs --marco9-natural
+done
+node tests/lane-expansion-unit.cjs && node tests/route-clearance.cjs
+```
+
+**Resultados (cada linha repetida nas duas sementes).**
+
+| Piso | Quadros com aproximação simultânea | Conflito projetado / preferência pelo popular | Popular passa / compacto passa |
+| --- | --- | --- | --- |
+| Seco | 164 | 29 / 29 | 12,12 s / 14,23 s |
+| Chuva | 161 | 30 / 30 | 12,28 s / 14,55 s |
+
+O compacto parou depois de já ter sido liberado pelo
+ensaio, cedeu a vez e atravessou 2,12/2,27 s depois
+do popular. A regra consultada não mandou o popular
+ceder em nenhum desses quadros de conflito. A menor
+distância observada entre centros nessa janela foi
+6,08/6,01 m; não representa espaço de para-choque.
+O compacto passou ao circuito existente sem mudar o
+alvo corrente. Com quatro atores aferidos durante
+4.200 quadros por caso, não foram detectadas saídas
+da pista, contato ou colisor. Os 57 carros da partida
+foram preservados (58 com o adicional), assim como
+a rota-base e o save. O piloto do leste devolveu a
+rota sem salto em 4/4 casos (30,25 s seco / 32,55 s
+chuva). Unitários passaram. A asserção explícita de
+preferência também foi verificada nos quatro artefatos
+`marco9-natural-<seed>-70s-sertao-ciclo-vizinhos-nativo-transversal-5.json`.
+
+**Decisão: aprovar este encontro transversal na prévia
+e expandir o método; não integrar à main.** Só o módulo
+de QA e este registro mudaram. A próxima prova em Vila
+Aurora deve tratar a Descida da Bica como contraprova
+de envelope dinâmico, sem reclassificá-la com base
+na triagem estática. Faltam outros enlaces da campanha,
+outras prioridades no cruzamento e regressões finais
+incluindo desempenho no computador alvo.

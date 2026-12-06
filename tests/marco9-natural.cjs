@@ -99,6 +99,10 @@ module.exports=async function natural(first,url,artifacts){
   const ambientNative=process.env.BSL_QA_AMBIENT_NATIVE==='1';
   const ambientOff=process.env.BSL_QA_AMBIENT_OFF==='1';
   const dense=process.env.BSL_QA_AMBIENT_DENSE==='1';
+  const cross=process.env.BSL_QA_AMBIENT_CROSS==='1';
+  const crossAt=Number(process.env.BSL_QA_CROSS_RELEASE??5);
+  assert(!cross||ambientNative&&!dense&&seconds>=60&&Number.isFinite(crossAt)&&crossAt>=0&&crossAt<=12,
+    'Disputa exige prévia nativa sem outro cenário e ao menos 60 s');
   assert(!dense||ambientNative&&seconds>=70,'Carga exige prévia nativa e ao menos 70 s');
   const peers=ambientNative||tangent||windows||process.env.BSL_QA_AMBIENT_PEERS==='1';
   const connected=peers||process.env.BSL_QA_AMBIENT_CYCLE==='1';
@@ -136,7 +140,7 @@ module.exports=async function natural(first,url,artifacts){
       await page.getByRole('button',{name:/CONTINUAR/}).click({timeout:80000});
       await page.getByRole('button',{name:'Ativar piloto de campanha'}).click();
       await page.waitForFunction(()=>Marco9Campaign.report().wanted,null,{polling:50,timeout:12000});
-      const result=await page.evaluate(({map,weather,seconds,save,trace,legacy,startup,connected,peers,tangent,windows,margin,ambientNative,ambientOff,dense})=>{
+      const result=await page.evaluate(({map,weather,seconds,save,trace,legacy,startup,connected,peers,tangent,windows,margin,ambientNative,ambientOff,dense,cross,crossAt})=>{
         if(curMap!==map)throw Error('Continuar não abriu a cidade do save de teste');
         setWeather(weather,true);T=0;TL.t=0;
         const local=v=>regionOf(v.pos.x,v.pos.z)===map;
@@ -263,6 +267,77 @@ module.exports=async function natural(first,url,artifacts){
               density.allPassedAt=T;
           };
         }
+        let crossing=null,advanceCross=null,observeCross=null;
+        if(cross){
+          const native=[...neighbors].find(([o,p])=>o.type==='popular'&&p.proof==='sertao-acude-acesso-v1');
+          if(!native)throw Error('Popular nativo ausente');
+          const [subject]=native,ref=subject.route,steps=RUAS_LOOP_STEPS.get(ref);
+          const qaTurn=steps.find(s=>s.ambientProof===native[1].proof),exit=steps.find(s=>s.start===qaTurn.end);
+          if(!exit||exit.inArc.road!==qaTurn.outArc.road)throw Error('Sem encontro entre Acesso e Matriz');
+          const node=exit.inArc.next,west=exit.outArc,turnEnd=exit.end%ref.length;
+          const center=exit.inArc.road.points[exit.inArc.dir===1?exit.inArc.road.points.length-1:0];
+          const directedX=arc=>(arc.road.points.at(-1).x-arc.road.points[0].x)*arc.dir;
+          const graph=RUAS_GRAFOS[map];
+          const east=graph.get(node).find(arc=>arc.road.name===west.road.name&&directedX(arc)>0);
+          const approach=east&&graph.get(east.next).find(arc=>arc.road===east.road&&arc.next===node);
+          if(!approach||directedX(west)>=0||west.road.name!==approach.road.name)throw Error('Matriz sem faixas contíguas');
+          const road=approach.road,last=road.points.length-1,lane=ruaTrafficOffset(road);
+          const samples=ruaSlice(road,approach.dir===1?0:last,approach.dir===1?last:0,lane);
+          const start=samples.findIndex(q=>q.x-center.x>23&&q.x-center.x<29&&freeSpot(q.x,q.z,6));
+          if(start<0||!ref[turnEnd]||Math.abs(ref[turnEnd].z-samples.at(-1).z)>.05)throw Error('Sem nascimento livre na Matriz');
+          const prefix=samples.slice(start),birth=prefix[0],join=prefix.length;
+          const heading=Math.atan2(birth.x-prefix[1].x,birth.z-prefix[1].z);
+          for(let i=0;i<=12;i++)for(let j=0;j<=6;j++){
+            if(!trafficRoad(birth.x+(i-6)*.4,birth.z+(j-3)*.35))throw Error('Nascimento na Matriz saiu da pista');
+          }
+          if([-1.5,1.5].some(l=>colliders.some(c=>circleAABB(birth.x+l,birth.z,1.05,c))))throw Error('Nascimento na Matriz toca colisor');
+          const before=vehicles.slice(),actor=spawnVehicle({x:birth.x,z:birth.z,heading,mode:'route',type:'compact',color:0x8430c8});
+          actor.route=[{...birth,stop:true},...prefix.slice(1),...ref.slice(turnEnd)];
+          actor.ri=0;actor.routeSpeed=6.3;actor.ruaLocal=true;
+          track(added,actor,{id:'Matriz oeste',length:actor.route.length,start:0,birth:{...birth,heading}});
+          crossing={node,releaseAt:crossAt,released:null,handoff:null,bothFrames:0,projectedConflictFrames:0,
+            subjectYield:0,crossYield:0,firstBoth:null,firstConflict:null,passes:{subject:null,cross:null},
+            closest:null,subjectMinSpeed:null,crossMinSpeed:null,originalStillHere:false,stops:[]};
+          const within=(p,e)=>Math.hypot(p.x-e.x,p.z-e.z);
+          const updateMin=(key,v)=>{crossing[key]=crossing[key]===null?v:Math.min(crossing[key],v);};
+          advanceCross=()=>{
+            if(crossing.released===null&&T>=crossAt){
+              actor.route[0]=birth;crossing.released=T;
+            }
+            if(crossing.handoff===null&&actor.ri===join){
+              const old=actor.route[actor.ri],sameTarget=old===ref[turnEnd];
+              if(!sameTarget)throw Error('O alvo ao concluir a travessia mudou');
+              actor.route=ref;actor.ri=turnEnd;
+              const sample=added.get(actor);
+              sample.lastRi=turnEnd;sample.length=ref.length;
+              crossing.handoff={t:T,sameTarget};
+            }
+          };
+          observeCross=()=>{
+            crossing.originalStillHere=before.every(v=>vehicles.includes(v));
+            if(T>25||crossing.released===null)return;
+            if(subject.pos.x<center.x-6&&Math.abs(subject.pos.z-ref[turnEnd].z)<1.4)crossing.passes.subject??=T;
+            if(actor.pos.x<center.x-6&&Math.abs(actor.pos.z-ref[turnEnd].z)<1.4)crossing.passes.cross??=T;
+            if(within(subject.pos,center)>12||within(actor.pos,center)>12||actor.pos.x<center.x-6)return;
+            const sx=-Math.sin(subject.heading),sz=-Math.cos(subject.heading);
+            const ax=-Math.sin(actor.heading),az=-Math.cos(actor.heading);
+            if(sz<.65||ax>-.65)return;
+            crossing.bothFrames++;crossing.firstBoth??=T;
+            updateMin('closest',within(subject.pos,actor.pos));
+            updateMin('subjectMinSpeed',Math.abs(subject.speed));
+            updateMin('crossMinSpeed',Math.abs(actor.speed));
+            const rx=actor.pos.x-subject.pos.x,rz=actor.pos.z-subject.pos.z;
+            const dx=ax*actor.speed-sx*subject.speed,dz=az*actor.speed-sz*subject.speed;
+            const square=dx*dx+dz*dz,at=square>.5?-(rx*dx+rz*dz)/square:-1;
+            if(at>=0&&at<=2.6&&Math.hypot(rx+at*dx,rz+at*dz)<vHalfW(subject)+vHalfW(actor)+1.6){
+              crossing.projectedConflictFrames++;crossing.firstConflict??=T;
+              // Função de observação pura; a IA original já executou o quadro acima.
+              if(trafficYield(subject))crossing.subjectYield++;
+              if(trafficYield(actor))crossing.crossYield++;
+            }
+            if(Math.abs(subject.speed)<.25&&crossing.stops.length<8)crossing.stops.push({t:T,x:subject.pos.x,z:subject.pos.z});
+          };
+        }
         const allTracked=[...circuits,...neighbors,...added];
         const measured=new Map();
         if(windows||ambientNative)for(const [actor,c] of allTracked){
@@ -357,7 +432,7 @@ module.exports=async function natural(first,url,artifacts){
         let lastOwner=null;
         for(let f=0;f<seconds*60;f++){
           const prev=lastOwner?.pos.clone();
-          const dt=1/60;T+=dt;releaseDensity?.();step(dt);
+          const dt=1/60;T+=dt;releaseDensity?.();advanceCross?.();step(dt);
           const r=Marco9Campaign.report(),v=r.owner?.v;
           if(r.acquired>acquired){
             acquired=r.acquired;
@@ -422,6 +497,7 @@ module.exports=async function natural(first,url,artifacts){
             if(f%60===0||f===seconds*60-1)c.samples.push({t:T,...state(actor)});
           }
           updateDensity?.();
+          observeCross?.();
           lastOwner=v;
         }
         const r=Marco9Campaign.report();
@@ -433,16 +509,18 @@ module.exports=async function natural(first,url,artifacts){
           ...(ambientOff?{ambientOffActive:typeof Marco9Ambient!=='undefined'&&Marco9Ambient.enabled,offStart,offEnd:ambientSignature()}:{}),
           ...(ambientNative?{mapRouteUnchanged:mapRoute===JSON.stringify(MAPS.sertao.route)}:{}),
           ...(dense?{density:{...density,actors:[...added.values()]}}:{}),
+          ...(cross?{crossing:{...crossing,actors:[...added.values()]}}:{}),
           status:{wanted:r.wanted,acquired:r.acquired,returned:r.returned,released:r.released,withdrawn:r.withdrawn,pending:!!r.owner},
           ownerFrames,off,contacts,staticHit,poseJump,sameSave:save===localStorage.getItem('santaesperanca_save_v1')};
-      },{map,weather,seconds,save,trace,legacy,startup,connected,peers,tangent,windows,margin,ambientNative,ambientOff,dense});
+      },{map,weather,seconds,save,trace,legacy,startup,connected,peers,tangent,windows,margin,ambientNative,ambientOff,dense,cross,crossAt});
       cases.push(result);
       const {stock,observed,bindSamples,ownedSamples,legacySamples,legacyOrigin,circuits,neighbors,offStart,offEnd,...summary}=result;
+      if(cross)summary.crossing={...summary.crossing,actors:summary.crossing.actors.map(({samples,...rest})=>rest)};
       if(dense)summary.density={...summary.density,actors:summary.density.actors.map(({samples,...rest})=>rest)};
       console.log(JSON.stringify({...summary,...(connected?{circuits:circuits.map(({samples,...rest})=>rest),neighbors:neighbors.map(({samples,...rest})=>rest)}:{})}));
     }finally{await page.close();}
   }
-  await fs.writeFile(path.join(artifacts,`marco9-natural-${seed}-${seconds}s${maps.length===allMaps.length?'':'-'+maps.join('-')}${trace?'-encaixe':''}${legacy?'-legado':''}${startup?'-partida':''}${aligned?'-rumo':''}${connected?'-ciclo':''}${peers?'-vizinhos':''}${tangent?'-tangente':''}${windows?'-janelas':''}${margin?'-folga':''}${ambientNative?'-nativo':''}${ambientOff?'-off':''}${dense?'-carga':''}.json`),JSON.stringify({seed,cases,errors},null,2)+'\n');
+  await fs.writeFile(path.join(artifacts,`marco9-natural-${seed}-${seconds}s${maps.length===allMaps.length?'':'-'+maps.join('-')}${trace?'-encaixe':''}${legacy?'-legado':''}${startup?'-partida':''}${aligned?'-rumo':''}${connected?'-ciclo':''}${peers?'-vizinhos':''}${tangent?'-tangente':''}${windows?'-janelas':''}${margin?'-folga':''}${ambientNative?'-nativo':''}${ambientOff?'-off':''}${dense?'-carga':''}${cross?'-transversal-'+crossAt:''}.json`),JSON.stringify({seed,cases,errors},null,2)+'\n');
   assert.deepEqual(errors,[]);
   assert.equal(cases.length,maps.length*2);
   for(const c of cases){
@@ -450,7 +528,7 @@ module.exports=async function natural(first,url,artifacts){
     assert(c.weather?c.wet>.05:c.wet===0,JSON.stringify(c));
     if(connected){
       assert.deepEqual(c.circuits.map(v=>v.type),['pickup','fusca']);
-      assert.equal(c.globalFinalCount,c.globalInitialCount+(dense?2:0));
+      assert.equal(c.globalFinalCount,c.globalInitialCount+(dense?2:cross?1:0));
       for(const v of c.circuits){
         assert(v.arcs.length>=3&&v.arcs.every((arc,i)=>arc.to===v.arcs[(i+1)%v.arcs.length].from&&(!arc.oneway||arc.dir===1)));
         assert.equal(v.frames,seconds*60);
@@ -462,8 +540,8 @@ module.exports=async function natural(first,url,artifacts){
       const safe=v=>!v.off&&!v.contacts&&!v.staticHit&&v.wraps>=1;
       assert(c.mapRouteUnchanged&&c.status.returned===1&&!c.off&&!c.contacts&&!c.staticHit&&!c.poseJump);
       assert(c.circuits.every(safe)&&c.circuits[1].proof==='sertao-acude-acesso-v1');
-      assert(c.neighbors.some(v=>v.type==='popular'&&v.proof==='sertao-acude-acesso-v1'&&safe(v)&&v.wraps>=(dense?2:3)));
-      assert(c.circuits[1].wraps>=(dense?2:3));
+      assert(c.neighbors.some(v=>v.type==='popular'&&v.proof==='sertao-acude-acesso-v1'&&safe(v)&&v.wraps>=(dense||cross?2:3)));
+      assert(c.circuits[1].wraps>=(dense||cross?2:3));
     }
     if(dense){
       const d=c.density,wait=Object.values(d.waitBy).filter(w=>w.maxStreak>=30);
@@ -473,6 +551,18 @@ module.exports=async function natural(first,url,artifacts){
         'Faltou evidência de espera com distância e retomada no Acesso');
       assert(d.actors.length===2&&d.allPassedAt>d.released&&d.actors.every(v=>v.frames===seconds*60&&!v.off&&!v.contacts&&!v.staticHit),
         'Os atores adicionais não completaram a circulação com a margem exigida');
+    }
+    if(cross){
+      const k=c.crossing,[actor]=k.actors;
+      assert(k.bothFrames>=15&&k.projectedConflictFrames>=3,
+        'O cenário não produziu aproximação com conflito projetado');
+      assert(k.originalStillHere&&k.handoff?.sameTarget&&k.passes.subject&&k.passes.cross,
+        'Personagens não completaram a disputa e a retomada');
+      assert(k.firstConflict>k.released&&k.crossYield===k.projectedConflictFrames&&k.subjectYield===0&&
+        k.crossMinSpeed<.25&&k.passes.subject<k.passes.cross&&k.passes.cross-k.passes.subject<10,
+        'Preferência observada e ordem de passagem discordam');
+      assert(actor.frames===seconds*60&&!actor.off&&!actor.contacts&&!actor.staticHit,
+        'Envelope do fluxo transversal reprovado');
     }
     if(ambientOff)assert(!c.ambientOffActive&&c.offStart.poses.filter(v=>v[9]&&['pickup','fusca'].includes(v[0])).length>=2);
     if(peers){
