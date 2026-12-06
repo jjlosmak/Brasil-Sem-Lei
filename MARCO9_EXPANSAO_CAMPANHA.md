@@ -1711,3 +1711,51 @@ qualificação, mudança de mapa ou integração. Próximo: repetir com o
 trânsito ambiente intacto e pesquisar uma chegada natural na rota do
 popular, antes de habilitar qualquer prévia. FPS em hardware ainda
 pendente.
+
+### 06/12, 3h (Fortaleza) — Bica com o trânsito ambiente preservado
+
+**Objetivo:** repetir a variante de 30 cm com a população existente e
+separar convivência de um conflito efetivamente observado. O ensaio
+continua dirigido: posiciona apenas o popular em um ponto do itinerário
+anterior à curva, como na sonda isolada. Os demais atores não são
+reposicionados, removidos ou substituídos antes da condução. A checagem
+confirma identidade, posição, rumo, modo, índice e referência de rota
+dos outros veículos antes do primeiro quadro. A sonda também confirma
+presença dos pedestres originais e ausência de sobreposição inicial.
+
+| Clima | Sementes | Tempo até a devolução | Quadros na curva | Invasões / contatos / sólidos |
+| --- | ---: | ---: | ---: | ---: |
+| Seco | 2 | 10,18 s | 168 | 0 / 0 / 0 |
+| Chuva | 2 | 12,50 s | 208 | 0 / 0 / 0 |
+
+Nos quatro casos, a população foi de 57 veículos e 162 pedestres no
+início e no último quadro aferido. A devolução foi na mesma faixa e
+rota, sem salto, com save intacto e mais 150 quadros observados no
+legado. Foram registradas 763/902 amostras de proximidade no
+seco/chuva, incluindo a posição inicial. Nenhum veículo ficou a 12 m
+ou menos do popular nesse intervalo; não houve fila ou disputa. A
+igualdade com o ensaio isolado no tempo e na trajetória não representa
+validação de prioridade sob carga.
+
+```sh
+for seed in 20261203 20261207; do
+  BSL_QA_SEED=$seed BSL_QA_BICA_TRIM=1.5 BSL_QA_BICA_OFFSET=-0.3 \
+    node tests/player-feedback.cjs --marco9-entrega \
+    --marco9-entrega-arredondada --marco9-entrega-bica-sentinela \
+    --marco9-entrega-bica-rastro --marco9-entrega-ambiente \
+    --marco9-entrega-bica-ambiente
+done
+```
+
+Os artefatos `marco9-entrega-*-ambiente-*-rastro-bica-*` incluem
+`trafficAudit`, local e estado da primeira espera ou sobreposição,
+quando ocorram. Sintaxe, `lane-expansion-unit.cjs` e
+`route-clearance.cjs` passaram. Alterações só em
+`tests/marco9-entrega.cjs` e neste relatório.
+
+**Decisão:** passar este ensaio dirigido com população preservada,
+sem ativar o caminho no jogo padrão ou na prévia, sem integrar à main
+e sem alegar FPS. Próximo: rastrear chegada espontânea do mesmo
+perfil/sentido. Se não houver encontro durante o tráfego espontâneo,
+validar conflito explícito com um ator legítimo na faixa e manter
+separadas as duas evidências.

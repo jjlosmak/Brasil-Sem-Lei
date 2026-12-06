@@ -12,11 +12,14 @@ module.exports=async function testHandoff(first,url,artifacts){
   const rounded=process.argv.includes('--marco9-entrega-arredondada');
   const sentinel=process.argv.includes('--marco9-entrega-bica-sentinela');
   const bicaTrace=process.argv.includes('--marco9-entrega-bica-rastro');
-  assert(!bicaTrace||sentinel&&!ambient,'Use o rastro com a contraprova isolada da Bica');
+  const bicaAmbient=process.argv.includes('--marco9-entrega-bica-ambiente');
+  assert(!bicaTrace||sentinel&&ambient===bicaAmbient,'Use o rastro com o modo Bica explícito');
+  assert(!bicaAmbient||bicaTrace&&ambient,'O ensaio Bica com residentes exige ambiente e rastro');
   const bicaTrim=process.env.BSL_QA_BICA_TRIM===undefined?null:Number(process.env.BSL_QA_BICA_TRIM);
   assert(bicaTrim===null||bicaTrace&&[1.5,3,4.5,6,8].includes(bicaTrim),'Recorte alternativo exige rastro e valor da matriz');
   const bicaOffset=process.env.BSL_QA_BICA_OFFSET===undefined?null:Number(process.env.BSL_QA_BICA_OFFSET);
   assert(bicaOffset===null||bicaTrace&&bicaTrim===1.5&&[-.2,-.3,-.35,-.4,-.6].includes(bicaOffset),'Viés da Bica exige rastro e recuo de 1,5 m');
+  assert(!bicaAmbient||bicaOffset===-.3,'Use a variante de 30 cm comprovada na sonda isolada');
   const campaign=process.argv.includes('--marco9-entrega-campanha');
   const withdraw=process.argv.includes('--marco9-entrega-retirada');
   const withdrawBefore=process.argv.includes('--marco9-entrega-retirada-antes');
@@ -67,11 +70,15 @@ module.exports=async function testHandoff(first,url,artifacts){
       await page.waitForFunction(()=>Marco9Campaign.report().wanted,null,{polling:50,timeout:12000});
     }else for(const name of ['lane-expansion','lane-driving','lane-junction','marco9-return'])
       await page.addScriptTag({url:url+'/js/'+name+'.js'});
-    let result=await page.evaluate(async ({map,weather,ambient,rounded,sentinel,bicaTrace,bicaTrim,bicaOffset,qualified,proof,campaign,withdraw,withdrawBefore,withdrawTurn,dispute,trace,downstream,drainage,priorityCase,continuous,transition,reentry,keyboard,sameCar,missionCase})=>{
+    let result=await page.evaluate(async ({map,weather,ambient,rounded,sentinel,bicaTrace,bicaAmbient,bicaTrim,bicaOffset,qualified,proof,campaign,withdraw,withdrawBefore,withdrawTurn,dispute,trace,downstream,drainage,priorityCase,continuous,transition,reentry,keyboard,sameCar,missionCase})=>{
       setMap(map);setWeather(weather,true);TL.t=0;T=0;paused=false;uiMode=null;
       const original=aiRoute,graph=LaneExpansion.live(map,{alignLegacy:true});
       const locals=vehicles.filter(v=>v.ruaLocal&&regionOf(v.pos.x,v.pos.z)===map&&RUAS_LOOP_STEPS.has(v.route));
       const population=vehicles.length;
+      const residents=bicaAmbient?new Map(vehicles.map(o=>[o,{
+        x:o.pos.x,z:o.pos.z,heading:o.heading,speed:o.speed,mode:o.mode,route:o.route,ri:o.ri
+      }])):null;
+      const residentPeds=bicaAmbient?peds.slice():null;
       const records=new Map(proof);
       const world={surfaceAt:({x,z})=>trafficRoad(x,z)?groundY(x,z):null,obstacles:colliders};
       function auditBiasedGuide(v,guide){
@@ -155,6 +162,46 @@ module.exports=async function testHandoff(first,url,artifacts){
       }
       if(!selected)return {map,weather,ambient,population,probes,admitted:false};
       const {v,state,binding,label,model,trim,proofKey}=selected;
+      const trafficAudit=residents?(()=>{
+        const others=[...residents.keys()].filter(o=>o!==v);
+        const present=()=>others.filter(o=>vehicles.includes(o)).length;
+        const nearby=new Set(),moving=new Set();
+        const report={vehiclesBefore:residents.size,vehiclesAtFixture:vehicles.length,walkersBefore:residentPeds.length,
+          walkersAtFixture:peds.length,originalActorsPresent:present()===others.length&&residentPeds.every(p=>peds.includes(p)),
+          othersUnmoved:others.every(o=>{
+            const r=residents.get(o);
+            return r.x===o.pos.x&&r.z===o.pos.z&&r.heading===o.heading&&r.speed===o.speed&&r.mode===o.mode&&r.route===o.route&&r.ri===o.ri;
+          }),frames:0,nearFrames:0,movingNearFrames:0,nearCount:0,movingNearCount:0,closestM:null,
+          firstOverlap:null,holdReasons:{},firstHold:null,longestHoldFrames:0,framesInCurve:0,returnedAt:null};
+        let holdFrames=0;
+        function observe(station,reason,handed){
+          const near=vehicles.filter(o=>o!==v&&Math.hypot(o.pos.x-v.pos.x,o.pos.z-v.pos.z)<=12);
+          const info=o=>({id:others.indexOf(o),type:o.type,mode:o.mode,x:o.pos.x,z:o.pos.z,speed:o.speed,ri:o.ri});
+          const overlaps=near.filter(o=>trafficOverlap(v,v.pos.x,v.pos.z,v.heading,o)>.03);
+          if(overlaps.length)report.firstOverlap??={t:T,station,handed,pilot:{x:v.pos.x,z:v.pos.z,heading:v.heading,speed:v.speed},others:overlaps.map(info)};
+          if(!report.frames)report.initialOverlaps=overlaps.map(info);
+          report.frames++;
+          if(near.length)report.nearFrames++;
+          if(near.some(o=>Math.abs(o.speed)>.65))report.movingNearFrames++;
+          for(const o of near){
+            if(residents.has(o)){nearby.add(o);if(Math.abs(o.speed)>.65)moving.add(o);}
+            const d=Math.hypot(o.pos.x-v.pos.x,o.pos.z-v.pos.z);
+            report.closestM=Math.min(d,report.closestM??Infinity);
+          }
+          report.nearCount=nearby.size;
+          report.movingNearCount=moving.size;
+          if(handed)report.returnedAt??=T;
+          if(!handed&&station>=state.crossing.entry&&station<=state.crossing.exit)report.framesInCurve++;
+          if(!handed&&reason&&reason!=='destino'&&Math.abs(v.speed)<.2){
+            report.holdReasons[reason]=(report.holdReasons[reason]??0)+1;
+            report.longestHoldFrames=Math.max(report.longestHoldFrames,++holdFrames);
+            report.firstHold??={t:T,station,reason,pilot:{x:v.pos.x,z:v.pos.z},near:near.map(info)};
+          }else holdFrames=0;
+          report.vehiclesAtLastSample=vehicles.length;
+          report.walkersAtLastSample=peds.length;
+        }
+        return {observe,report};
+      })():null;
       const gate=qualified||sentinel ? (() => {
         const verify=()=>LaneExpansion.qualify(graph,v,records,world,{enabled:true});
         const before=[v.pos.x,v.pos.z,v.ri,v.route,v.heading,v.speed];
@@ -645,6 +692,7 @@ module.exports=async function testHandoff(first,url,artifacts){
           return x;
         };
       }
+      trafficAudit?.observe(null,null,false);
       try{
         for(let f=0;f<60*(drainage?90:48);f++){
           observedFrame=f;
@@ -745,6 +793,7 @@ module.exports=async function testHandoff(first,url,artifacts){
               handed=true;zeroJump=campaignStats.last.noJump;
             }
           }
+          trafficAudit?.observe(driver.telemetry.station,driver.telemetry.reason,handed);
           if(!owned)break;
           maxStep=Math.max(maxStep,Math.hypot(v.pos.x-before[0],v.pos.z-before[1]));
           if(already&&++afterFrames>(priorityCase?600:150))break;
@@ -780,6 +829,7 @@ module.exports=async function testHandoff(first,url,artifacts){
       return {map,weather,ambient,population,probes,admitted:true,label,type:v.type,trim,proofKey,gate,size:[vLen(v),2*vHalfW(v)],
         handed,zeroJump,owned,wrongHeading,contacts,off,firstOff,staticHit,maxStep,afterFrames,overtake,
         ...(forensic?{forensic:forensic.report}:{}),
+        ...(trafficAudit?{trafficAudit:trafficAudit.report}:{}),
         sameSave:saved===localStorage.getItem('santaesperanca_save_v1'),
         routeKept:v.route===originalRoute,handoff:state.handoff,prior,restarts:tracingPriority?restarts:undefined,
         campaign:campaignStats&&{...campaignStats,owner:!!campaignStats.owner},disabled,atDisable,offTravel,afterOffFrames,earlyWithdraw,
@@ -792,7 +842,7 @@ module.exports=async function testHandoff(first,url,artifacts){
           present:vehicles.includes(obstruction.obstacle)&&vehicles.includes(obstruction.follower),
           followerProgress:Math.hypot(obstruction.follower.pos.x-obstruction.behind.x,obstruction.follower.pos.z-obstruction.behind.z),
         }).filter(([k])=>k!=='obstacle'&&k!=='follower'))};
-    },{map,weather,ambient,rounded,sentinel,bicaTrace,bicaTrim,bicaOffset,qualified,proof,campaign,withdraw,withdrawBefore,withdrawTurn,dispute,trace,downstream,drainage,priorityCase,continuous,transition,reentry,keyboard,sameCar,missionCase});
+    },{map,weather,ambient,rounded,sentinel,bicaTrace,bicaAmbient,bicaTrim,bicaOffset,qualified,proof,campaign,withdraw,withdrawBefore,withdrawTurn,dispute,trace,downstream,drainage,priorityCase,continuous,transition,reentry,keyboard,sameCar,missionCase});
     if(keyboard&&result.admitted){
       await page.keyboard.press('f');
       const entry=await page.evaluate(()=>marco9KeyboardQA.entry());
@@ -924,10 +974,18 @@ module.exports=async function testHandoff(first,url,artifacts){
     if(bicaOffset!==null)for(const c of cases.filter(c=>c.admitted)){
       assert(c.probes.at(-1).alternates.some(a=>a.accepted&&a.audit.samples>0&&a.audit.off===0&&a.audit.solid===0));
     }
+    if(bicaAmbient)for(const c of cases){
+      const a=c.trafficAudit;
+      assert(a?.originalActorsPresent&&a.othersUnmoved&&a.vehiclesBefore===a.vehiclesAtFixture&&
+        a.walkersBefore===a.walkersAtFixture&&a.initialOverlaps.length===0,
+        'Ensaio inválido: população alterada ou fixture inicialmente ocupada');
+      assert(a.vehiclesBefore>1&&a.framesInCurve>0&&a.returnedAt>0,
+        'É necessário completar a curva, não apenas estacionar entre residentes');
+    }
     if(bicaOffset===-.3)for(const c of cases){
       assert(c.admitted&&c.type==='popular'&&c.handed&&c.zeroJump&&c.owned&&c.routeKept&&c.wrongHeading&&
         c.sameSave&&c.overtake===0&&c.off+c.contacts+c.staticHit===0&&c.maxStep<.25&&c.afterFrames>=150,
-        'Regressão na entrega isolada da variante de 30 cm');
+        'Regressão na entrega da variante de 30 cm');
       assert(c.forensic.lanes.entry.direction===1&&c.forensic.lanes.exit.direction===-1);
     }
     if(bicaTrace)for(const c of cases.filter(c=>c.admitted)){
