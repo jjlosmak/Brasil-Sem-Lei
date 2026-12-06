@@ -2141,3 +2141,70 @@ o momento seguro de adoção do trajeto da autorização de mover
 um veículo; repetir chuva/seco e rollback. Controles, missões,
 saves e FPS nativo no snapshot de liberação continuam pendentes.
 Main intacta.
+
+### 06/12, 10h de Fortaleza — pode emendar a rota com o carro já em cena?
+
+**Objetivo.** Distinguir mudar o nascimento dos dois carros de
+mudar com segurança um trajeto em tempo real. A variante de
+São Bento produz os dois circuitos legais na inicialização,
+antes de nascerem os atores. Ligar o piloto no painel acontece
+depois: `init()` já chamou `spawnMapLife()` e o próprio menu
+pode ter feito o trânsito andar. Recolocar os carros no
+nascimento experimental nessa hora seria um teleporte.
+
+**Método.** A sonda lê os circuitos reais do compacto Fusca e da
+picape na URL com `ambient=sertao`, sem ler ou trocar o itinerário
+do jogador, polícia ou aplicativo. Usa os dois nascimentos já
+alinhados como controles positivos. Em páginas independentes
+com campanha sem a variante, segue apenas os dois atores com
+identidade de rota `v.route===MAPS.sertao.route`. São 24 s
+de amostras a 60 Hz depois de Continuar, com 0 ou 4 s de
+movimento no menu, dois climas e duas sementes.
+
+Triagem de emenda reta: trecho dirigido sem curva/parada,
+projeção a até 0,55 m, erro angular a até 0,22 rad e alvo
+adiante entre 0,85 e 4,5 m, também a até 0,55 m de desvio
+lateral. O teste examina pavimento e colisores estáticos
+na pose atual, no caminho curto e no alvo. Não realiza
+a emenda, não remove obstáculos nem usa essa triagem como
+certificação de espaço dinâmico. A opção ambiente fica
+desligada nas páginas legadas e nenhum veículo é deslocado.
+
+```sh
+for seed in 20261203 20261207; do
+  BSL_QA_SEED=$seed node tests/player-feedback.cjs --marco9-ambient-seam
+done
+BSL_QA_SEED=20261207 node tests/player-feedback.cjs --marco9-rollback
+```
+
+**Resultado: nenhuma emenda reta elegível nas oito combinações.**
+Os dois nascimentos já alinhados foram aceitos pela triagem nas
+duas sementes (4/4 controles positivos). Nos 24 s de cada
+ensaio legado, nenhuma pose dos dois atores passou. Com entrada
+imediata, a picape chegou à vizinhança geométrica da faixa por
+23 quadros no seco e 26 na chuva, em cada semente. Ainda assim,
+o menor erro de rumo entre as amostras próximas foi 124,36°
+e 128,03°, respectivamente. O Fusca sequer chegou a 0,55 m
+de um trecho reto concreto do seu circuito de referência.
+Depois de quatro segundos no menu, nem a picape entrou nessa
+vizinhança; na chuva, ela não saiu da pose inicial da medição
+durante os 24 s de jogo. Os dois atores, as rotas originais,
+o save e a população inicial foram preservados.
+
+**Decisão.** Não implementar a troca imediata de rota ao clicar
+no painel. O resultado é limitado às poses, circuitos e cenários
+medidos, mas descarta esse atalho neste bloqueio. Uma abertura
+explicitamente selecionada antes de `init()` permite calcular
+os circuitos e nascer tangente à faixa, sem mover carro em
+jogo. Prototipar essa escolha no início da próxima sessão de
+prévia e a volta ao modo original na abertura de outra sessão;
+não recarregar jogo em andamento ou implicar que o botão de
+controle por si desfaz os circuitos. Manter a URL atual de
+controle para comparação. Verificar chuva/seco, identidade de
+atores, controles, missões, saves e reversão antes de promoção.
+
+**Rollback reexecutado:** 12/12, semente 20261207; artefato
+idêntico ao de `1eca02f` nas seis combinações de cidade/clima.
+Arquivos: `tests/marco9-ambient-seam.cjs`,
+`tests/player-feedback.cjs` e este relatório. Sem mudança
+runtime, integração ou prova de FPS nativo.
