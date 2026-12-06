@@ -1,0 +1,95 @@
+--- a/index.html
++++ b/index.html
+@@ -350,7 +350,7 @@
+ <script src="js/laboratory-telemetry.js?v=4"></script>
+ <script src="js/vehicle-physics-v2.js?v=3"></script>
+ <script src="js/marco9-pedestrian-gap.js?v=2"></script>
+-<script src="js/marco9-ambient.js?v=4"></script>
++<script src="js/marco9-ambient.js?v=5"></script>
+ <script src="js/main.js?v=47"></script>
+ <script src="js/lane-network.js?v=4"></script>
+ <script src="js/lane-network-debug.js?v=1"></script>
+@@ -367,7 +367,7 @@
+ const marco9Campaign=typeof Marco9Ambient!=='undefined'&&Marco9Ambient.campaign;
+ if (!labMode && (marco9Mode==='mercado' || marco9Mode==='piloto' || marco9Campaign)) {
+   const script=document.createElement('script');
+-  script.src=marco9Campaign?'js/marco9-campaign.js?v=3':marco9Mode==='piloto'?'js/marco9-pilot.js?v=5':'js/marco9-shadow.js?v=1';
++  script.src=marco9Campaign?'js/marco9-campaign.js?v=4':marco9Mode==='piloto'?'js/marco9-pilot.js?v=5':'js/marco9-shadow.js?v=1';
+   document.body.append(script);
+ }
+ </script>
+--- a/js/lane-driving.js
++++ b/js/lane-driving.js
+@@ -212,6 +212,11 @@
+           speed = Math.min(speed, limit);
+           if (serviceControl.state === 'dwell' && limit === 0) reason = 'embarque';
+         }
++        if (pilotProfile?.pedestrianLimit) {
++          const limit = pilotProfile.pedestrianLimit(vehicle, speed, points, index);
++          if (limit < speed && !reason && limit < .8) reason = 'pedestre';
++          speed = Math.min(speed, limit);
++        }
+         telemetry.station = at.station;
+         telemetry.remaining = end - at.station;
+         telemetry.reason = reason;
+--- a/js/marco9-ambient.js
++++ b/js/marco9-ambient.js
+@@ -144,11 +144,17 @@
+     const map=RUAS_LOOP_STEPS.get(v.route)?.[0]?.inArc.road.map;
+     return guardedLocalMaps.has(map)&&regionOf(v.pos.x,v.pos.z)===map;
+   }
+-  function pedestrianSpeed(v,target){
++  // A mesma folga lê a rota civil ou a guia efetivamente usada
++  // durante a posse. A guia é finita e nunca muda o itinerário do NPC.
++  function pedestrianSpeed(v,target,guide=null,index=0){
+     if(target<=0||!pedestrianEligible(v))return target;
+     const x=v.pos.x,z=v.pos.z,speed=Math.abs(v.speed);
+-    const brake=5*(1-.35*wet)*Math.min(1.25,v.gripMul||1);
+-    const extent=v.parts.L/2-.9,horizon=Marco9PedestrianGap.horizon;
++    // Na guia, o pedal de freio tem limite .17; driveCar usa ganho 26.
++    const brake=(guide?26*.17:5)*(1-.35*wet)*Math.min(1.25,v.gripMul||1);
++    // A guia frenada pelo pedal limitado analisa uma janela adicional
++    // de parada da velocidade nominal (5 m/s), até no piso molhado.
++    const extent=v.parts.L/2-.9;
++    const horizon=Marco9PedestrianGap.horizon+(guide?5/(26*.17*.65):0);
+     const reach=Math.min(42,Math.max(4,Math.max(speed,target)*horizon+extent+3,
+       speed*speed/(2*brake)+speed*.25+1));
+     const near=(p,extra=0)=>Math.abs(p.x-x)<=reach+extent+1.6+extra&&Math.abs(p.z-z)<=reach+extent+1.6+extra;
+@@ -167,10 +173,13 @@
+     if(!feet.length)return target;
+     const segments=[{x,z,fx:-Math.sin(v.heading),fz:-Math.cos(v.heading),at:0,length:1.25,turn:false,coast:true}];
+     let px=x,pz=z,at=0,time=0;
+-    for(let k=0;k<v.route.length&&at<reach;k++){
+-      const q=v.route[(v.ri+k)%v.route.length],after=v.route[(v.ri+k+1)%v.route.length];
++    const route=guide??v.route;
++    const start=guide?index+1:v.ri,count=guide?route.length-start:route.length;
++    for(let k=0;k<count&&at<reach;k++){
++      const q=route[(start+k)%route.length];
++      const after=guide?route[start+k+1]:route[(start+k+1)%route.length];
+       const dx=q.x-px,dz=q.z-pz,n=Math.hypot(dx,dz);
+-      const turn=!!q.turn||!!after.turn||Math.abs(wrapAng(Math.atan2(-dx,-dz)-Math.atan2(q.x-after.x,q.z-after.z)))>.34;
++      const turn=!!q.turn||!!after&&(!!after.turn||Math.abs(wrapAng(Math.atan2(-dx,-dz)-Math.atan2(q.x-after.x,q.z-after.z)))>.34);
+       if(n>.001){
+         segments.push({x:px,z:pz,fx:dx/n,fz:dz/n,at,length:Math.min(n,reach-at),time,turn});
+         time+=n/Math.max(.001,Math.min(speed,target,turn?2.4:Infinity)*.87);
+--- a/js/marco9-campaign.js
++++ b/js/marco9-campaign.js
+@@ -101,7 +101,8 @@
+       ? axis=>lightState(axis) : null;
+     const control=LaneJunction.create(network,binding.edge.junction,{signalState:signal,
+       footprint:o=>carCircles(o),yieldToTraffic:actor=>giveWay(actor,state,binding.exit)});
+-    const driver=control&&LaneDriving.create(v,network,laneIds,5,true,control,null,{adaptiveWeather:true,queueOnGuide:true});
++    const driver=control&&LaneDriving.create(v,network,laneIds,5,true,control,null,{adaptiveWeather:true,queueOnGuide:true,
++      pedestrianLimit:routesPreview?Marco9Ambient.pedestrianSpeed:null});
+     if(!driver)return;
+     const start=binding.entry.points;
+     let station=0,near=Infinity,walked=0;
+@@ -147,7 +148,7 @@
+     if(ready())return Promise.resolve();
+     return new Promise((resolve,reject)=>{
+       const script=document.createElement('script');
+-      script.src='js/'+name+'.js?v=marco9-campanha-2';
++      script.src='js/'+name+'.js?v=marco9-campanha-3';
+       script.onload=resolve;script.onerror=()=>{script.remove();reject(Error(name));};
+       document.head.append(script);
+     });

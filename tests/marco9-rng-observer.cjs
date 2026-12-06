@@ -16,8 +16,8 @@ function observer({map, rng, measureFootprint}) {
   const capped=new Map();
   let row=null;
   const limit=Marco9Ambient.pedestrianSpeed;
-  if(limit)Marco9Ambient.pedestrianSpeed=function(v,target){
-    const allowed=limit.call(this,v,target);
+  if(limit)Marco9Ambient.pedestrianSpeed=function(v,target,...guide){
+    const allowed=limit.call(this,v,target,...guide);
     if(row&&enrolled(v)){
       const info=capped.get(v)??{id:fixtures.get(v)?.id??initial.indexOf(v),type:v.type,limited:0,stopping:0,released:0,first:null};
       if(allowed+1e-9<target){
@@ -69,7 +69,8 @@ function observer({map, rng, measureFootprint}) {
           Math.abs(Math.cos(v.heading)*forward-args[1])>1e-7||
           Math.abs(3+speed*.15-args[2])>1e-7||
           !carCircles(v).some(c=>Math.hypot(c.x-x,c.z-z)<1.45))return [];
-        return [{...metadata(v,id),x:v.pos.x,z:v.pos.z,
+        const owner=typeof Marco9Campaign==='undefined'?null:Marco9Campaign.report().owner;
+        return [{...metadata(v,id),...(owner?.v===v?{owned:true,station:owner.station}:{}),x:v.pos.x,z:v.pos.z,
           speed,ri:v.ri,heading:v.heading,ped:{role:actor.role,ri:actor.ri,target:actor.tgt}}];
       }):null;
       const result=fn.call(this,actor,...args);

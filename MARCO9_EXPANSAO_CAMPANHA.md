@@ -2780,3 +2780,80 @@ sem alterar runtime, repetiu o impacto e não observou chamadas a
 chuva; no seco houve 82 chamadas nesse intervalo. Isso delimita
 a próxima investigação ao caminho de atualização do ator naquela
 janela, sem justificar ainda uma correção de trajetória.
+
+## O mesmo contrato de travessia durante a posse da guia (06/12, 18h de Fortaleza)
+
+**Diagnóstico confirmado.** Instrumentando o impacto já conhecido,
+o único testemunho foi a picape civil nativa id 51, **dona da
+guia** no quadro 1898, estação 72,341. A observação usa o referencial
+do controlador, não apenas a coincidência de haver alguma tomada
+ativa. `Marco9Campaign.tick` passava pela guia e não chamava
+`aiRoute`; portanto o limitador nativo não era executado para esse
+ator durante a passagem.
+
+**Estratégia.** Injetar um limite opcional de velocidade no
+controlador de faixa, menor ou igual aos limites já calculados
+para fila, preferência e parada, e usar a mesma previsão de
+pedestre e carroceria com a guia finita efetivamente percorrida.
+Ativar só na prévia completa, ainda exigindo a elegibilidade
+civil registrada de São Bento. Não alterar steer, controles do
+jogador, pé de NPC, rotas, colisores, física de impacto ou
+demais perfis de direção. A guia usa a capacidade de frenagem
+do próprio pedal limitado, em vez daquela do motor nativo.
+Nenhuma exceção por ator, rua, semente ou clima.
+
+**Contraprova inicial rejeitada.** Somente ligar a proteção à guia
+no horizonte de 4,2 s elimina o impacto anterior na fila chuvosa
+`20261207`: mínima 2,807, parada antes da travessia e
+duas devoluções aos 36,98/77,53 s. No entanto, a fila chuvosa
+`20261203` mostrou distância 0,420, mesmo com a picape parada.
+Nesse rastro, a primeira frenagem já ocorre no quadro 1803 a
+3,057 m/s; para no 1879, mas no local de futura passagem do
+pedestre, que chega no quadro 2058. Portanto não é suficiente
+só zerar a velocidade no ponto tardio; o carro precisa esperar
+mais cedo, ainda fora da envoltória.
+
+**Segunda contraprova, também rejeitada.** Acrescentar à
+previsão de pedestres o tempo teórico de frenagem de 5 m/s
+na guia (~1,74 s) não antecipa a primeira frenagem no caso
+chuvoso `20261203` (ainda quadro 1803). Sem impacto, mas a
+distância mínima cai a 0,397 e o retorno da segunda tomada
+ainda está pendente aos 85 s. Em `20261207`, fila e
+transversal passam a 85 s no seco e na chuva, com duas
+devoluções sem salto; a fila chuvosa mínima é 2,807, e a
+transversal chuvosa, 2,744. A fila seca `20261203` passa
+com mínima 2,340. Unicamente na versão inicial de 4,2 s,
+Porto 60 s e Vila 105 s (seed 07) passaram, e rollback 12/12
+foi byte a byte igual à referência. Preservamos as falhas
+na documentação e **nenhuma das variantes altera o jogo
+neste checkpoint**.
+
+A variante de janela maior ficou preservada como patch de QA,
+não habilitada. Em cópias isoladas deste checkpoint, execute a
+contraprova original com `BSL_QA_SECONDS=75 BSL_QA_AMBIENT_DENSE=1
+BSL_QA_SEED=20261207`, sem aplicar o patch (falha esperada:
+impacto no quadro 1898). Em outra cópia aplique
+`tests/fixtures/marco9-protecao-guia-experimental.patch`,
+repita com 85 s e compare os JSONs:
+
+```sh
+export BSL_QA_MAPS=sertao BSL_QA_AMBIENT_NATIVE=1 BSL_QA_AMBIENT_COMPLETE=1
+export BSL_QA_OPENING_RNG=1 BSL_QA_AMBIENT_PED=1 BSL_QA_SEED=20261207 BSL_QA_AMBIENT_DENSE=1
+# Cada comando em um checkout separado; não aplicar no branch publicado.
+BSL_QA_SECONDS=75 node tests/player-feedback.cjs --marco9-natural
+git apply tests/fixtures/marco9-protecao-guia-experimental.patch
+BSL_QA_SECONDS=85 node tests/player-feedback.cjs --marco9-natural
+node tests/marco9-guide-ped-regression.cjs <JSON-base-75s> <JSON-experimental-85s>
+# A contraprova que bloqueia a variante, mesmo sem knockPed:
+BSL_QA_SEED=20261203 BSL_QA_SECONDS=85 node tests/player-feedback.cjs --marco9-natural
+```
+
+**Próximo.** Capturar os segmentos e a janela explícita de cada
+pedestre na aproximação em `20261203`: comparar o instante de
+liberação estimado da traseira com a velocidade/pose observada
+na curva, sobretudo o perfil de velocidade da guia, não só
+seu comprimento. Buscar um ponto de espera antes da região
+de conflito com margem para a carroceria, sem reduzir 1,45,
+suprimir passagem de pedestre, mudar a pista ou adiar
+artificialmente a liberação. Mantêm-se pendentes a matriz
+de campanha, readmissão e FPS nativo. Não integrar ainda.
