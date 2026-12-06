@@ -138,16 +138,18 @@ const Marco9Ambient=(()=>{
   // A proteção segue a procedência do circuito, não rua, modelo ou
   // coordenada. Só São Bento foi admitido para esta expansão da prévia.
   const guardedLocalMaps=new Set(['sertao']);
-  function pedestrianEligible(v){
+  function pedestrianEligible(v,guided=false){
     if(!enabled||!v?.ruaLocal||!v.driver||v.mode!=='route'||!v.route?.length||
       v===player.car||v===myCar||v.owned||v.dead||v.police||v.busLine||v.rideCar||v.autopilot)return false;
     const map=RUAS_LOOP_STEPS.get(v.route)?.[0]?.inArc.road.map;
-    return guardedLocalMaps.has(map)&&regionOf(v.pos.x,v.pos.z)===map;
+    // A guia chega só de uma posse aceita pelo catálogo da campanha.
+    // Não habilita a mesma proteção para todo o tráfego nativo local.
+    return !!map&&(guided||guardedLocalMaps.has(map))&&regionOf(v.pos.x,v.pos.z)===map;
   }
   // A mesma folga lê a rota civil ou a guia efetivamente usada
   // durante a posse. A guia é finita e nunca muda o itinerário do NPC.
   function pedestrianSpeed(v,target,guide=null,index=0,station=0){
-    if(target<=0||!pedestrianEligible(v))return target;
+    if(target<=0||!pedestrianEligible(v,!!guide))return target;
     const x=v.pos.x,z=v.pos.z,speed=Math.abs(v.speed);
     // Na guia, o pedal de freio tem limite .17; driveCar usa ganho 26.
     const brake=(guide?26*.17:5)*(1-.35*wet)*Math.min(1.25,v.gripMul||1);

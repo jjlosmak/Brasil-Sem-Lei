@@ -2,7 +2,7 @@
 
 // Executado apenas no browser de QA. Não muda decisões, estado, relógio
 // ou valores sorteados. As funções originais rodam uma vez, na mesma ordem.
-function observer({map, rng, measureFootprint}) {
+function observer({map, rng, measureFootprint, measureGuide}) {
   const markers=[],start=rng.state();
   const initial=vehicles.slice(),calls=[],fixtures=new Map();
   const ambient=new Set(Marco9Ambient.report().map(([vehicle])=>vehicle));
@@ -13,11 +13,25 @@ function observer({map, rng, measureFootprint}) {
       length:v.route?.length??0,legs:legs.map(({inArc:a})=>({map:a.road.map,road:a.road.name,dir:a.dir}))};
   };
   const initialProtected=initial.flatMap((v,i)=>enrolled(v)?[metadata(v,i)]:[]);
-  const capped=new Map();
-  let row=null;
+  const capped=new Map(),guideFrames=new Map();
+  const currentOwner=()=>typeof Marco9Campaign==='undefined'?null:Marco9Campaign.report().owner;
+  let row=null,ownerBefore=null;
+  const vehicleId=v=>fixtures.get(v)?.id??initial.indexOf(v);
+  const guideInfo=v=>{
+    if(!guideFrames.has(v))guideFrames.set(v,{id:vehicleId(v),type:v.type,frames:0,limits:0,first:null,resume:null});
+    return guideFrames.get(v);
+  };
   const limit=Marco9Ambient.pedestrianSpeed;
   if(limit)Marco9Ambient.pedestrianSpeed=function(v,target,...guide){
     const allowed=limit.call(this,v,target,...guide);
+    if(row&&measureGuide&&guide[0]){
+      const info=guideInfo(v);
+      if(allowed+1e-9<target){
+        info.limits++;
+        info.first??={frame:row.frame,target,allowed,x:v.pos.x,z:v.pos.z};
+      }else if(info.first&&!info.resume&&v.speed>2&&Math.hypot(v.pos.x-info.first.x,v.pos.z-info.first.z)>2)
+        info.resume={frame:row.frame,speed:v.speed};
+    }
     if(row&&enrolled(v)){
       const info=capped.get(v)??{id:fixtures.get(v)?.id??initial.indexOf(v),type:v.type,limited:0,stopping:0,released:0,first:null};
       if(allowed+1e-9<target){
@@ -35,12 +49,16 @@ function observer({map, rng, measureFootprint}) {
   };
   function wrap(fn,key){
     return function(...args){
+      if(row&&measureGuide&&key==='vehicles')ownerBefore=currentOwner();
       const before=rng.state()[0],n=calls.length,result=fn.apply(this,args);
       if(row){
         row[key]=[rng.state()[0]-before,...calls.slice(n)];
+        const ownerAfter=measureGuide&&key==='vehicles'?currentOwner():null;
         if(key==='vehicles'&&measureFootprint)for(const v of vehicles){
           const fixture=fixtures.get(v),guarded=enrolled(v);
-          if(!guarded&&!fixture)continue;
+          const guided=measureGuide&&(ownerBefore?.v===v||ownerAfter?.v===v);
+          if(!guarded&&!fixture&&!guided)continue;
+          if(guided)guideInfo(v).frames++;
           if(fixture){
             fixture.frames++;
             if(guarded)fixture.guardedFrames++;
@@ -51,7 +69,11 @@ function observer({map, rng, measureFootprint}) {
             if(p.down>0||p.inside||p.inCar||Math.abs(p.pos.x-v.pos.x)>9||Math.abs(p.pos.z-v.pos.z)>9)continue;
             for(const c of circles)nearest=Math.min(nearest,Math.hypot(c.x-p.pos.x,c.z-p.pos.z));
           }
-          if(nearest<8)(row.footprint??=[]).push({id:fixture?.id??initial.indexOf(v),type:v.type,nearest,speed:Math.abs(v.speed),x:v.pos.x,z:v.pos.z});
+          if(nearest<8){
+            const sample={id:vehicleId(v),type:v.type,nearest,speed:Math.abs(v.speed),x:v.pos.x,z:v.pos.z};
+            if(guarded||fixture)(row.footprint??=[]).push(sample);
+            if(guided)(row.guideFootprint??=[]).push(sample);
+          }
         }
       }
       return result;
@@ -69,8 +91,9 @@ function observer({map, rng, measureFootprint}) {
           Math.abs(Math.cos(v.heading)*forward-args[1])>1e-7||
           Math.abs(3+speed*.15-args[2])>1e-7||
           !carCircles(v).some(c=>Math.hypot(c.x-x,c.z-z)<1.45))return [];
-        const owner=typeof Marco9Campaign==='undefined'?null:Marco9Campaign.report().owner;
-        return [{...metadata(v,id),...(owner?.v===v?{owned:true,station:owner.station}:{}),x:v.pos.x,z:v.pos.z,
+        const active=currentOwner();
+        const owner=active?.v===v?active:measureGuide&&ownerBefore?.v===v?ownerBefore:null;
+        return [{...metadata(v,id),...(owner?{owned:true,station:owner.station}:{}),x:v.pos.x,z:v.pos.z,
           speed,ri:v.ri,heading:v.heading,ped:{role:actor.role,ri:actor.ri,target:actor.tgt}}];
       }):null;
       const result=fn.call(this,actor,...args);
@@ -96,7 +119,7 @@ function observer({map, rng, measureFootprint}) {
       fixtures.set(v,{id,type:v.type,before,after:rng.state(),frames:0,guardedFrames:0});
       return v;
     },
-    fixtures:()=>[...fixtures.values()],capped:()=>[...capped.values()],mark(frame){
+    fixtures:()=>[...fixtures.values()],guide:()=>[...guideFrames.values()],capped:()=>[...capped.values()],mark(frame){
     calls.length=0;row={frame,pre:rng.state()};markers.push(row);
   },finish(){
     row.post=rng.state();
@@ -104,6 +127,7 @@ function observer({map, rng, measureFootprint}) {
     row.localVehicles=hash(vehicles.filter(local),v=>[v.pos.x,v.pos.z,v.heading,v.speed,v.ri,v.wait]);
     row.added=vehicles.length-initial.length;
     row=null;
+    ownerBefore=null;
   }};
 }
 

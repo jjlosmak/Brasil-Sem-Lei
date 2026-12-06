@@ -2940,3 +2940,73 @@ de São Bento fica apenas na prévia da branch de expansão;
 não integrar à main. O patch da seção anterior é histórico,
 para replay a partir de `1a5ffe4`, não para aplicar sobre este
 checkpoint.
+
+## Proteção nas posses qualificadas de Porto e Vila (06/12, 20h de Fortaleza)
+
+A sonda ampliada reproduziu no baseline `8d1e142` o
+impacto do popular do Mercado, seed `20261203`, chuva,
+quadro 3209, estação 43,438. O testemunho é inequívoco:
+a geometria do impacto e o ocupante real da guia coincidem.
+O teste anterior media São Bento e não reprovava esse
+contato de Porto.
+
+A proteção segue a **posse qualificada** em vez de depender
+do mapa onde já autorizamos proteger o tráfego nativo. Os
+critérios de veículo civil, rota registrada, região correta,
+sem jogador ou serviços, continuam iguais. A guia só chega
+do catálogo de conexões da prévia completa. No trânsito
+nativo da cidade nada muda; São Bento mantém sua cobertura
+original. Não há regra especial para a rua do Mercado, para
+uma semente, ou para um ator.
+
+O modo de teste `BSL_QA_GUIDE_PED=1` soma à sonda existente as
+posses pela identidade real dos veículos antes e depois do
+passo (incluindo devoluções). Reprova impactos atribuíveis
+ao controlador, invasão da folga 1,45, saída de pista,
+colisões ou salto nos atores controlados. Não altera a
+simulação nem trata os impactos remanescentes de atores
+legados como se fossem do controlador.
+
+```sh
+export BSL_QA_OPENING_AUDIT=1 BSL_QA_OPENING_RNG=1 BSL_QA_AMBIENT_COMPLETE=1
+export BSL_QA_AMBIENT_PED=1 BSL_QA_GUIDE_PED=1 BSL_QA_MAPS=porto
+# Baseline: 8d1e142 mais somente a sonda de posse (falha esperada).
+BSL_QA_SEED=20261203 BSL_QA_SECONDS=60 node tests/player-feedback.cjs --marco9-natural
+# Correção: mesma preparação de cena, com tempo para confirmar a devolução.
+BSL_QA_SEED=20261203 BSL_QA_SECONDS=75 node tests/player-feedback.cjs --marco9-natural
+node tests/marco9-mercado-ped-regression.cjs <JSON-baseline-60s> <JSON-corrigido-75s>
+```
+
+**Provas.** Na repetição do Mercado chuvoso, o popular
+estava parado fora da passagem no quadro 3213 (53,55 s),
+com distância 3,197. A menor distância foi **2,965**,
+a retomada ocorreu no quadro 3336 (55,60 s), e a
+devolução na mesma rota terminou a segunda passagem aos
+**61,32 s**, sem salto. O teste de 60 s preserva a
+observação de posse pendente na chuva, e a janela de 75 s
+comprova a devolução efetiva. No seco ela comprova duas
+devoluções; uma terceira posse, iniciada aos 68,50 s,
+não conta como devolvida. O comparador exige duas
+passagens completas em ambos os pisos e não admite
+pendência na chuva.
+
+Porto 60 s em duas sementes (quatro casos), Vila 105 s em
+dois climas e fila de São Bento 85 s em dois climas
+passaram com a sonda de posse. Todos os atores controlados
+mantiveram o envelope e não produziram `knockPed`.
+Comparadas com o checkpoint anterior e retiradas apenas as
+novas observações da guia, Vila e São Bento são idênticos.
+Rollback 24/24 byte idêntico; unitários de projeção,
+travessia, expansão e desvios passaram. O trânsito
+legado de Porto no seco da semente `20261207` ainda tem
+impactos já existentes de atores **sem** posse, fora
+desta correção. O escopo aprovado aqui é o controlador
+novo, não toda colisão do jogo.
+
+**Próximo gate.** Readmissão depois de Porto → Vila,
+incluindo o concorrente real que ganha a guia primeiro
+em `20261207`; comprovar posse única, retomada e liberação
+sem forçar a entrada de um veículo. Revalidar comandos do
+jogador, missão e save nos modos simples e completo, e
+medir FPS renderizado no hardware antes de qualquer
+integração definitiva. Main intacta.
