@@ -15,6 +15,8 @@ module.exports=async function testHandoff(first,url,artifacts){
   assert(!bicaTrace||sentinel&&!ambient,'Use o rastro com a contraprova isolada da Bica');
   const bicaTrim=process.env.BSL_QA_BICA_TRIM===undefined?null:Number(process.env.BSL_QA_BICA_TRIM);
   assert(bicaTrim===null||bicaTrace&&[1.5,3,4.5,6,8].includes(bicaTrim),'Recorte alternativo exige rastro e valor da matriz');
+  const bicaOffset=process.env.BSL_QA_BICA_OFFSET===undefined?null:Number(process.env.BSL_QA_BICA_OFFSET);
+  assert(bicaOffset===null||bicaTrace&&bicaTrim===1.5&&[-.2,-.3,-.35,-.4,-.6].includes(bicaOffset),'Viés da Bica exige rastro e recuo de 1,5 m');
   const campaign=process.argv.includes('--marco9-entrega-campanha');
   const withdraw=process.argv.includes('--marco9-entrega-retirada');
   const withdrawBefore=process.argv.includes('--marco9-entrega-retirada-antes');
@@ -65,13 +67,35 @@ module.exports=async function testHandoff(first,url,artifacts){
       await page.waitForFunction(()=>Marco9Campaign.report().wanted,null,{polling:50,timeout:12000});
     }else for(const name of ['lane-expansion','lane-driving','lane-junction','marco9-return'])
       await page.addScriptTag({url:url+'/js/'+name+'.js'});
-    let result=await page.evaluate(async ({map,weather,ambient,rounded,sentinel,bicaTrace,bicaTrim,qualified,proof,campaign,withdraw,withdrawBefore,withdrawTurn,dispute,trace,downstream,drainage,priorityCase,continuous,transition,reentry,keyboard,sameCar,missionCase})=>{
+    let result=await page.evaluate(async ({map,weather,ambient,rounded,sentinel,bicaTrace,bicaTrim,bicaOffset,qualified,proof,campaign,withdraw,withdrawBefore,withdrawTurn,dispute,trace,downstream,drainage,priorityCase,continuous,transition,reentry,keyboard,sameCar,missionCase})=>{
       setMap(map);setWeather(weather,true);TL.t=0;T=0;paused=false;uiMode=null;
       const original=aiRoute,graph=LaneExpansion.live(map,{alignLegacy:true});
       const locals=vehicles.filter(v=>v.ruaLocal&&regionOf(v.pos.x,v.pos.z)===map&&RUAS_LOOP_STEPS.has(v.route));
       const population=vehicles.length;
       const records=new Map(proof);
       const world={surfaceAt:({x,z})=>trafficRoad(x,z)?groundY(x,z):null,obstacles:colliders};
+      function auditBiasedGuide(v,guide){
+        const half=vLen(v)/2,width=vHalfW(v)+.25,out={samples:0,off:0,solid:0,firstOff:null};
+        const {entry,exit}=guide.crossings[0],near=guide.points;
+        for(let i=1;i<near.length;i++){
+          const a=near[i-1],b=near[i];
+          if(b.station<entry-6||a.station>exit+6)continue;
+          const length=b.station-a.station,fx=(b.x-a.x)/length,fz=(b.z-a.z)/length;
+          const heading=Math.atan2(-fx,-fz),n=Math.ceil(length/.2);
+          for(let j=0;j<=n;j++){
+            const x=lerp(a.x,b.x,j/n),z=lerp(a.z,b.z,j/n);
+            out.samples++;
+            let off=false;
+            for(let l=0;l<=12&&!off;l++)for(let m=0;m<=6;m++){
+              const along=half*(l/6-1),side=width*(m/3-1);
+              if(!trafficRoad(x+fx*along-fz*side,z+fz*along+fx*side)){off=true;break;}
+            }
+            if(off){out.off++;out.firstOff??={x,z,heading,station:a.station+length*j/n};}
+            if(carCircles({pos:{x,z},heading,parts:v.parts}).some(p=>colliders.some(c=>circleAABB(p.x,p.z,1.05,c))))out.solid++;
+          }
+        }
+        return out;
+      }
       const probes=[];
       const prepared=new Map();
       let selected=null;
@@ -109,15 +133,17 @@ module.exports=async function testHandoff(first,url,artifacts){
             if(phase&&binding&&(!fit||bicaTrim!==null)){
               const id=binding.edge.id;
               if(!prepared.has(id)){
-                prepared.set(id,(bicaTrim===null?[1.5,3,4.5,6,8]:[bicaTrim]).map(t=>LaneNetwork.roundedConnection(graph,world,binding.edge,t)).filter(Boolean));
+                prepared.set(id,(bicaTrim===null?[1.5,3,4.5,6,8]:[bicaTrim]).map(t=>LaneNetwork.roundedConnection(graph,world,binding.edge,t,bicaOffset??0)).filter(Boolean));
               }
               for(const candidate of prepared.get(id)){
                 const proposal={...binding,entry:candidate.entry,exit:candidate.exit,edge:candidate.edge};
                 const sampled=LaneDriving.create(v,candidate.network,[proposal.entry.id,proposal.exit.id],5,true);
                 const failure={};
                 const fits=sampled&&LaneDriving.routeFits(v,sampled.points,.85,failure);
-                const safe=fits&&Marco9Return.bindExisting(v,sampled,proposal);
-                alternates.push({trim:candidate.trim,fits:!!fits,failure,accepted:!!safe});
+                const audit=bicaOffset!==null&&sampled?auditBiasedGuide(v,sampled):null;
+                const marginOK=!audit||audit.samples>0&&audit.off===0&&audit.solid===0;
+                const safe=fits&&marginOK&&Marco9Return.bindExisting(v,sampled,proposal);
+                alternates.push({trim:candidate.trim,fits:!!fits,failure,...(audit?{audit}:{}),accepted:!!safe});
                 if(safe){state=safe;model=candidate.network;binding=proposal;trim=candidate.trim;break;}
               }
             }
@@ -766,7 +792,7 @@ module.exports=async function testHandoff(first,url,artifacts){
           present:vehicles.includes(obstruction.obstacle)&&vehicles.includes(obstruction.follower),
           followerProgress:Math.hypot(obstruction.follower.pos.x-obstruction.behind.x,obstruction.follower.pos.z-obstruction.behind.z),
         }).filter(([k])=>k!=='obstacle'&&k!=='follower'))};
-    },{map,weather,ambient,rounded,sentinel,bicaTrace,bicaTrim,qualified,proof,campaign,withdraw,withdrawBefore,withdrawTurn,dispute,trace,downstream,drainage,priorityCase,continuous,transition,reentry,keyboard,sameCar,missionCase});
+    },{map,weather,ambient,rounded,sentinel,bicaTrace,bicaTrim,bicaOffset,qualified,proof,campaign,withdraw,withdrawBefore,withdrawTurn,dispute,trace,downstream,drainage,priorityCase,continuous,transition,reentry,keyboard,sameCar,missionCase});
     if(keyboard&&result.admitted){
       await page.keyboard.press('f');
       const entry=await page.evaluate(()=>marco9KeyboardQA.entry());
@@ -819,7 +845,7 @@ module.exports=async function testHandoff(first,url,artifacts){
     else console.log(JSON.stringify({map,weather,ambient,admitted:result.admitted,label:result.label,type:result.type,
       off:result.off,contacts:result.contacts,handed:result.handed,trim:result.trim,probes:result.probes.length,obstruction:result.obstruction,crossingTraffic:result.crossingTraffic}));
   }
-  await fs.writeFile(path.join(artifacts,`marco9-entrega-${seed}-${ambient?'ambiente':'dirigido'}${rounded?'-arredondada':''}${sentinel?'-sentinela':''}${bicaTrace?'-rastro-bica':''}${bicaTrim===null?'':'-recuo-'+bicaTrim}${campaign?withdraw?'-retirada':dispute?'-saida-ocupada':priorityCase?'-preferencia':'-campanha':qualified?'-qualificada':''}${withdrawBefore?'-antes':''}${withdrawTurn?'-curva':''}${missionCase?'-missao-save':''}${keyboard?(sameCar?'-teclado-mesmo-carro':'-teclado-outro-carro'):''}${transition?'-transicao':''}${reentry?'-readmissao':''}${continuous?'-continua':''}${trace?'-rastro':''}${downstream?'-jusante-livre':''}${drainage?'-escoamento':''}.json`),
+  await fs.writeFile(path.join(artifacts,`marco9-entrega-${seed}-${ambient?'ambiente':'dirigido'}${rounded?'-arredondada':''}${sentinel?'-sentinela':''}${bicaTrace?'-rastro-bica':''}${bicaTrim===null?'':'-recuo-'+bicaTrim}${bicaOffset===null?'':'-vies-'+Math.abs(bicaOffset)}${campaign?withdraw?'-retirada':dispute?'-saida-ocupada':priorityCase?'-preferencia':'-campanha':qualified?'-qualificada':''}${withdrawBefore?'-antes':''}${withdrawTurn?'-curva':''}${missionCase?'-missao-save':''}${keyboard?(sameCar?'-teclado-mesmo-carro':'-teclado-outro-carro'):''}${transition?'-transicao':''}${reentry?'-readmissao':''}${continuous?'-continua':''}${trace?'-rastro':''}${downstream?'-jusante-livre':''}${drainage?'-escoamento':''}.json`),
     JSON.stringify({seed,ambient,cases,errors},null,2)+'\n');
   assert.deepEqual(errors,[]);
   if(missionCase){
@@ -895,6 +921,15 @@ module.exports=async function testHandoff(first,url,artifacts){
     if(bicaTrim===null)assert(cases.every(c=>c.admitted&&c.off>0&&c.firstOff&&c.sameSave&&!c.gate.enabled),JSON.stringify(cases));
     else assert(cases.every(c=>!c.admitted||c.trim===bicaTrim&&c.sameSave&&!c.gate.enabled),
       'A comparação forçada não pode habilitar a Bica ou modificar o save');
+    if(bicaOffset!==null)for(const c of cases.filter(c=>c.admitted)){
+      assert(c.probes.at(-1).alternates.some(a=>a.accepted&&a.audit.samples>0&&a.audit.off===0&&a.audit.solid===0));
+    }
+    if(bicaOffset===-.3)for(const c of cases){
+      assert(c.admitted&&c.type==='popular'&&c.handed&&c.zeroJump&&c.owned&&c.routeKept&&c.wrongHeading&&
+        c.sameSave&&c.overtake===0&&c.off+c.contacts+c.staticHit===0&&c.maxStep<.25&&c.afterFrames>=150,
+        'Regressão na entrega isolada da variante de 30 cm');
+      assert(c.forensic.lanes.entry.direction===1&&c.forensic.lanes.exit.direction===-1);
+    }
     if(bicaTrace)for(const c of cases.filter(c=>c.admitted)){
       const f=c.forensic;
       assert(f.staticAudit.samples>0&&f.violations.length===c.off&&f.violations.every(v=>v.outside.length>0),

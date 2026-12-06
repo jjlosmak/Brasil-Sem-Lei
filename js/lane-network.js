@@ -174,7 +174,8 @@ const LaneNetwork = (() => {
   // Gera uma candidata de teste dentro das guias atuais, sem mexer na
   // rua, direção ou regras. O teste estático não habilita o controlador:
   // a carroceria real ainda precisa passar no ensaio em movimento.
-  function roundedConnection(network, world, edge, trim) {
+  function roundedConnection(network, world, edge, trim, lateralOffset = 0) {
+    if(!Number.isFinite(lateralOffset)||Math.abs(lateralOffset)>.6)return null;
     if(!network.connections.includes(edge)||!Number.isFinite(trim)||trim<1||trim>8)return null;
     const from=network.lanes.find(l=>l.id===edge.from),into=network.lanes.find(l=>l.id===edge.to);
     if(!from||!into||from.level!==into.level)return null;
@@ -208,6 +209,21 @@ const LaneNetwork = (() => {
         z:m**3*a.z+3*m*m*t*b.z+3*m*t*t*c.z+t**3*d.z,y:lerp(a.y,d.y,t)};
       return {...p,y:world.surfaceAt(p,edge.level)??p.y};
     });
+    // Viés opcional da guia: sinal positivo aponta para o normal
+    // (-tz,+tx). Preserva os dois segmentos tangentes de ponta.
+    if(lateralOffset){
+      const axis=points.slice(),arc=[0];
+      for(let i=1;i<=n;i++)arc.push(arc[i-1]+distance(axis[i-1],axis[i]));
+      const length=arc[n-1]-arc[1];
+      if(length<.001)return null;
+      for(let i=2;i<n-1;i++){
+        const tangent=unit(axis[i-1],axis[i+1]);
+        if(!tangent)return null;
+        const t=(arc[i]-arc[1])/length,shift=lateralOffset*16*t*t*(1-t)*(1-t);
+        const p={...axis[i],x:axis[i].x-tangent.z*shift,z:axis[i].z+tangent.x*shift};
+        points[i]={...p,y:world.surfaceAt(p,edge.level)??p.y};
+      }
+    }
     const checked=validate({...edge,points},world,[]);
     if(!checked)return null;
     const shorten=(lane,points)=>({...lane,points,length:points.slice(1).reduce((n,p,i)=>n+distance(points[i],p),0)});

@@ -1656,3 +1656,58 @@ real nos dois climas antes de cogitar prova de
 campanha espontânea. Alterações limitadas a
 `tests/marco9-entrega.cjs` e este registro. FPS do
 hardware alvo não medido nesta rodada.
+
+### 06/12, 2h (Fortaleza) — Bica: mais 25 cm de folga, sem alargar a rua
+
+**Resultado:** a variante de 30 cm passa no ensaio dirigido e isolado. A
+Descida da Bica (+1) → Rua principal rumo oeste (-1), em Vila Aurora,
+continua sem autorização no jogo normal. Ambientes com outros veículos
+não foram usados neste recorte.
+
+A curva reutiliza o recuo de 1,5 m. O deslocamento lateral é aplicado aos
+pontos internos pelo comprimento acumulado e pela janela
+`16·t²·(1−t)²`, no lado oposto ao desvio medido. Os dois segmentos
+tangentes de ponta ficam idênticos, sem trocar mão, faixas ou ponto de
+devolução. A validação existente de piso, nível, largura e colisores é
+reaplicada à guia. A auditoria adicional amostra a carroceria completa
+com 25 cm por lado, a cada no máximo 20 cm e nos dois lados de cada
+junção entre cordas, e checa os círculos de colisão contra os sólidos.
+
+| Viés | Poses reprovadas pela margem | Curvatura / dinâmica |
+| --- | ---: | --- |
+| Nenhum | 7/113 na sonda anterior | Sentinela original voltou a registrar 17/9 quadros fora, seco/chuva |
+| 20 cm | 3/200 | Curvatura aceita; não iniciou por não ter a margem |
+| 30 cm | 0/202 | 4/4 ensaios dirigidos aprovados: duas sementes, seco e chuva |
+| 35 cm | 0/203 | Sem invasões em seco/chuva na primeira semente |
+| 40 cm | 0/203 | Recusado por curvatura (primeiro excesso: 0,8562 rad > 0,85) |
+| 60 cm | 0/206 | Recusado por curvatura (primeiro excesso: 0,8607 rad > 0,85) |
+
+Na variante de 30 cm, não houve contato, invasão ou salto. A rota foi
+preservada na devolução, com mais 150 quadros verificados no trânsito
+legado, sem mudar o save sintético. A porta de campanha continua
+recusando a ligação. A variante de 30 cm foi preferida por exigir menos
+deslocamento e passar na mesma margem que a de 35 cm; a comparação dos
+demais deslocamentos é da semente 20261203. Nenhum critério foi relaxado.
+
+Reprodução com `BROWSER_PATH` conforme os ensaios anteriores:
+
+```sh
+for seed in 20261203 20261207; do
+  BSL_QA_SEED=$seed BSL_QA_BICA_TRIM=1.5 BSL_QA_BICA_OFFSET=-0.3 \
+    node tests/player-feedback.cjs --marco9-entrega \
+    --marco9-entrega-arredondada --marco9-entrega-bica-sentinela \
+    --marco9-entrega-bica-rastro
+done
+node tests/lane-expansion-unit.cjs
+node tests/route-clearance.cjs
+```
+
+Saídas em `tests/artifacts/marco9-entrega-*-sentinela-rastro-bica*`.
+Arquivos: `js/lane-network.js` (parâmetro geométrico opcional, zero por
+padrão), `tests/lane-expansion-unit.cjs` (tangentes, sem mutação,
+simetria, padrão e obstáculo), `tests/marco9-entrega.cjs` (matriz e
+asserções) e este relatório. Não houve registro em catálogo de
+qualificação, mudança de mapa ou integração. Próximo: repetir com o
+trânsito ambiente intacto e pesquisar uma chegada natural na rota do
+popular, antes de habilitar qualquer prévia. FPS em hardware ainda
+pendente.

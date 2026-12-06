@@ -58,4 +58,23 @@ assert(fitted.exit.length<turnGraph.lanes[1].length);
 assert.equal(turnAPI.roundedConnection(turnGraph,{...paved,obstacles:[{minX:-7,maxX:1,minZ:1,maxZ:7}]},turn,3),null);
 assert.equal(turnAPI.roundedConnection(turnGraph,paved,{...turn},3),null);
 assert.equal(turnAPI.roundedConnection(turnGraph,paved,turn,12),null);
+const centered=turnAPI.roundedConnection(turnGraph,paved,turn,3,0);
+assert.deepEqual(centered,fitted,'a chamada padrão permanece idêntica');
+const inward=turnAPI.roundedConnection(turnGraph,paved,turn,3,-.4);
+const outward=turnAPI.roundedConnection(turnGraph,paved,turn,3,.4);
+assert(inward&&outward);
+for(const biased of [inward,outward]){
+  assert.deepEqual(biased.entry,fitted.entry);
+  assert.deepEqual(biased.exit,fitted.exit);
+  assert.deepEqual(biased.edge.points.slice(0,2),fitted.edge.points.slice(0,2));
+  assert.deepEqual(biased.edge.points.slice(-2),fitted.edge.points.slice(-2));
+}
+const mid=Math.floor(fitted.edge.points.length/2),p=fitted.edge.points[mid];
+assert(Math.hypot(inward.edge.points[mid].x-p.x,inward.edge.points[mid].z-p.z)>.35);
+for(const k of ['x','z'])assert(Math.abs(inward.edge.points[mid][k]+outward.edge.points[mid][k]-2*p[k])<1e-9);
+assert.equal(turnAPI.roundedConnection(turnGraph,paved,turn,3,-.61),null);
+assert.equal(turnAPI.roundedConnection(turnGraph,paved,turn,3,NaN),null);
+assert.equal(turnAPI.roundedConnection(turnGraph,{...paved,obstacles:[{minX:p.x-.1,maxX:p.x+.1,minZ:p.z-.1,maxZ:p.z+.1}]},turn,3,-.4),null);
+assert.equal(turnGraph.connections[0],turn);
+
 console.log('Marco 7: rotas de três faixas, mão única, nível, bloqueio, pavimento e cidade isolada.');
