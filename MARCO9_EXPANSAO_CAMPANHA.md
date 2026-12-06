@@ -1887,3 +1887,66 @@ uma aprovação por exclusão. Sintaxe e unitários
 `lane-expansion-unit.cjs` e `route-clearance.cjs` passaram.
 Arquivos: `tests/marco9-natural.cjs` e este relatório.
 **Sem habilitar o recorte na prévia ou integrar à main.**
+
+### 06/12, 6h (Fortaleza) — readmissão do mesmo NPC após completar a volta
+
+**Problema:** o piloto retinha indefinidamente a marca do conector
+concluído quando o NPC reaproveitava o mesmo itinerário circular.
+Isso bloqueava uma nova passagem, embora a admissão e o cruzamento
+estivessem livres. Remover a marca imediatamente após a devolução
+também invalidaria a proteção de uma retirada antes da curva.
+
+O piloto agora libera a marca quando observa o índice fora do trecho
+gravado ou quando o NPC tem outro itinerário. Uma retirada no mesmo
+trecho não limpa a proteção; nem uma troca de botão. A tomada segue
+condicionada à mesma geometria, pose real, espaço e sessão única. O
+código não escreve no índice do NPC para permitir readmissão, não
+registra a Bica em produção e não altera mapa, colisores ou saves.
+
+**Contraprova de retirada em Porto.** Reativar o botão logo após
+a retirada antes da curva não readmitiu o popular no mesmo trecho,
+nem uma vez: 92/92 poses elegíveis no seco e 64/64 na chuva ficaram
+bloqueadas durante o ensaio. O ator continuou no legado, sem saltos,
+contatos ou invasões. A aquisição original não se repetiu.
+
+```sh
+BSL_QA_SEED=20261207 node tests/player-feedback.cjs --marco9-entrega \
+  --marco9-entrega-campanha --marco9-entrega-retirada \
+  --marco9-entrega-retirada-antes --marco9-entrega-religar
+```
+
+**Circulação espontânea em Vila, 145 s por caso.** O mesmo popular,
+sem posição ou rota impostas, assumiu somente após voltas distintas
+do circuito. Duas sementes, com os residentes originais intactos:
+
+| Clima | Devoluções na Bica em cada semente | Tempos de devolução |
+| --- | ---: | --- |
+| Seco | 3 | 37,13 s; 79,72 s; 122,27 s |
+| Chuva | 2 | 80,77 s; 125,53 s |
+
+Todas as devoluções do popular foram na mesma faixa, sem salto,
+invasão, contato ou colisão com cenário. Em cada passagem, a sonda
+aferiu 169 quadros na curva no seco e 208 na chuva, além de
+150 quadros pós-devolução. A primeira volta chuvosa ainda passa no
+legado quando a picape ocupa toda a janela, sem retirar o controle
+de quem está em curso. A Baixada completou duas devoluções em todos
+os casos; uma passagem adicional da picape ainda estava em curso
+no corte de três dos quatro casos. Não foi contada como concluída.
+A segurança foi medida inclusive nessa parte observada.
+
+```sh
+for seed in 20261203 20261207; do
+  BSL_QA_MAPS=vila BSL_QA_BICA_NATURAL=1 BSL_QA_BICA_ACTIVE=1 \
+    BSL_QA_BICA_REPEAT=1 BSL_QA_SECONDS=145 BSL_QA_SEED=$seed \
+    node tests/player-feedback.cjs --marco9-natural
+done
+```
+
+Regressões passaram: duas retiradas antes da curva, duas durante a
+curva, quatro transições de região/interior com readmissão e duas
+reativações ainda no mesmo trecho. Sintaxe e unitários passaram.
+Arquivos: `js/marco9-campaign.js`, `tests/marco9-natural.cjs`,
+`tests/marco9-entrega.cjs` e este relatório. **Próximo:** disputa
+na própria junção da Bica com uma presença real na saída, preservando
+os demais atores. Ainda sem habilitar a Bica no catálogo, sem FPS
+nativo atualizado e sem integrar à main.

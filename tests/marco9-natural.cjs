@@ -87,7 +87,8 @@ function alignLegacySpawn(source){
 module.exports=async function natural(first,url,artifacts){
   const seed=Number(process.env.BSL_QA_SEED??20261203),seconds=Number(process.env.BSL_QA_SECONDS??30);
   assert(Number.isInteger(seed)&&seed>=0&&seed<=0xffffffff);
-  assert(Number.isInteger(seconds)&&seconds>=10&&seconds<=120);
+  const bicaRepeat=process.env.BSL_QA_BICA_REPEAT==='1';
+  assert(Number.isInteger(seconds)&&seconds>=10&&seconds<=(bicaRepeat?150:120));
   const allMaps=['porto','vila','sertao'],maps=process.env.BSL_QA_MAPS?.split(',')??allMaps;
   assert(maps.length&&new Set(maps).size===maps.length&&maps.every(m=>allMaps.includes(m)));
   const trace=process.env.BSL_QA_BIND_TRACE==='1';
@@ -119,6 +120,7 @@ module.exports=async function natural(first,url,artifacts){
   assert(!bicaNatural||maps.join(',')==='vila'&&!connected&&!legacy&&!trace&&!ambientOff,'Bica exige Vila e observação sem modificar o cenário');
   const bicaActive=process.env.BSL_QA_BICA_ACTIVE==='1';
   assert(!bicaActive||bicaNatural&&seconds>=50,'Ativação exclusiva de QA exige Bica e pelo menos 50 s');
+  assert(!bicaRepeat||bicaActive&&seconds>=130,'Use ao menos 130 s para observar voltas completas com readmissão');
   const legacySource=legacy&&traceLegacy(await fs.readFile(path.join(__dirname,'../js/traffic.js'),'utf8'));
   const browser=first.context().browser(),cases=[],errors=[];
   for(const map of maps)for(const weather of [0,2]){
@@ -144,7 +146,7 @@ module.exports=async function natural(first,url,artifacts){
       await page.getByRole('button',{name:/CONTINUAR/}).click({timeout:80000});
       await page.getByRole('button',{name:'Ativar piloto de campanha'}).click();
       await page.waitForFunction(()=>Marco9Campaign.report().wanted,null,{polling:50,timeout:12000});
-      const result=await page.evaluate(({map,weather,seconds,save,trace,legacy,startup,connected,peers,tangent,windows,margin,ambientNative,ambientOff,dense,cross,crossAt,bicaNatural,bicaActive})=>{
+      const result=await page.evaluate(({map,weather,seconds,save,trace,legacy,startup,connected,peers,tangent,windows,margin,ambientNative,ambientOff,dense,cross,crossAt,bicaNatural,bicaActive,bicaRepeat})=>{
         if(curMap!==map)throw Error('Continuar não abriu a cidade do save de teste');
         setWeather(weather,true);T=0;TL.t=0;
         const local=v=>regionOf(v.pos.x,v.pos.z)===map;
@@ -224,7 +226,7 @@ module.exports=async function natural(first,url,artifacts){
             const current=c.leases.at(-1);
             if(owned&&!item.owned){
               c.leases.push({acquired:now,initialStation:owner.station,entry:owner.entry,exit:owner.exit,
-                postFrames:0,returned:null,holdReasons:{},maxStation:owner.station});
+                postFrames:0,curveFrames:0,lap:item.lap??0,returned:null,holdReasons:{},maxStation:owner.station});
             }else if(!owned&&item.owned){
               current.returned={...now,outcome:campaign.last};
             }
@@ -233,7 +235,7 @@ module.exports=async function natural(first,url,artifacts){
               if(owned){
                 c.frames++;
                 active.maxStation=Math.max(active.maxStation,owner.station);
-                if(owner.station>=owner.entry&&owner.station<=owner.exit)c.curveFrames++;
+                if(owner.station>=owner.entry&&owner.station<=owner.exit){c.curveFrames++;active.curveFrames++;}
                 if(owner.reason)active.holdReasons[owner.reason]=(active.holdReasons[owner.reason]??0)+1;
               }else if(!item.owned){c.postFrames++;active.postFrames++;}
               const step=Math.hypot(now.x-prior.x,now.z-prior.z);
@@ -265,7 +267,10 @@ module.exports=async function natural(first,url,artifacts){
               if(q.closest===null||d<q.closest.distance)q.closest={distance:d,...pose()};
               if(scope)q.nearFrames++;
               if(scope&&Math.abs(v.speed)<.2)q.stopNearFrames++;
-              if(bicaActive)audit(item,campaign);
+              if(bicaActive){
+                if(item.lastRi>=route.length-4&&v.ri<4)item.lap=(item.lap??0)+1;
+                audit(item,campaign);
+              }
               if(scope&&approach){
                 q.approachFrames++;q.firstApproach??=pose();
                 if(vehicles.some(o=>o!==v&&Math.hypot(o.pos.x-v.pos.x,o.pos.z-v.pos.z)<=12))q.approachWithNeighbor++;
@@ -652,9 +657,10 @@ module.exports=async function natural(first,url,artifacts){
           ...(bica?{bica:bica.summary()}:{}),
           ...(dense?{density:{...density,actors:[...added.values()]}}:{}),
           ...(cross?{crossing:{...crossing,actors:[...added.values()]}}:{}),
-          status:{wanted:r.wanted,acquired:r.acquired,returned:r.returned,released:r.released,withdrawn:r.withdrawn,pending:!!r.owner},
+          status:{wanted:r.wanted,acquired:r.acquired,returned:r.returned,released:r.released,withdrawn:r.withdrawn,pending:!!r.owner,
+            ...(bicaRepeat?{pendingType:r.owner?.v.type??null}:{})},
           ownerFrames,off,contacts,staticHit,poseJump,sameSave:save===localStorage.getItem('santaesperanca_save_v1')};
-      },{map,weather,seconds,save,trace,legacy,startup,connected,peers,tangent,windows,margin,ambientNative,ambientOff,dense,cross,crossAt,bicaNatural,bicaActive});
+      },{map,weather,seconds,save,trace,legacy,startup,connected,peers,tangent,windows,margin,ambientNative,ambientOff,dense,cross,crossAt,bicaNatural,bicaActive,bicaRepeat});
       cases.push(result);
       const {stock,observed,bindSamples,ownedSamples,legacySamples,legacyOrigin,circuits,neighbors,offStart,offEnd,...summary}=result;
       if(bicaNatural)summary.bica={...summary.bica,actors:summary.bica.actors.map(({samples,...a})=>a)};
@@ -663,7 +669,7 @@ module.exports=async function natural(first,url,artifacts){
       console.log(JSON.stringify({...summary,...(connected?{circuits:circuits.map(({samples,...rest})=>rest),neighbors:neighbors.map(({samples,...rest})=>rest)}:{})}));
     }finally{await page.close();}
   }
-  await fs.writeFile(path.join(artifacts,`marco9-natural-${seed}-${seconds}s${maps.length===allMaps.length?'':'-'+maps.join('-')}${trace?'-encaixe':''}${legacy?'-legado':''}${startup?'-partida':''}${aligned?'-rumo':''}${connected?'-ciclo':''}${peers?'-vizinhos':''}${tangent?'-tangente':''}${windows?'-janelas':''}${margin?'-folga':''}${ambientNative?'-nativo':''}${ambientOff?'-off':''}${dense?'-carga':''}${cross?'-transversal-'+crossAt:''}${bicaNatural?'-bica':''}${bicaActive?'-ativa':''}.json`),JSON.stringify({seed,cases,errors},null,2)+'\n');
+  await fs.writeFile(path.join(artifacts,`marco9-natural-${seed}-${seconds}s${maps.length===allMaps.length?'':'-'+maps.join('-')}${trace?'-encaixe':''}${legacy?'-legado':''}${startup?'-partida':''}${aligned?'-rumo':''}${connected?'-ciclo':''}${peers?'-vizinhos':''}${tangent?'-tangente':''}${windows?'-janelas':''}${margin?'-folga':''}${ambientNative?'-nativo':''}${ambientOff?'-off':''}${dense?'-carga':''}${cross?'-transversal-'+crossAt:''}${bicaNatural?'-bica':''}${bicaActive?'-ativa':''}${bicaRepeat?'-voltas':''}.json`),JSON.stringify({seed,cases,errors},null,2)+'\n');
   assert.deepEqual(errors,[]);
   assert.equal(cases.length,maps.length*2);
   for(const c of cases){
@@ -675,15 +681,22 @@ module.exports=async function natural(first,url,artifacts){
       assert(c.bica.actors.every(a=>a.sameRoute&&a.frames===seconds*60));
       if(bicaActive){
         const [a]=c.bica.actors,q=a?.control;
-        assert(c.bica.actors.length===1&&c.bica.qualification&&c.bica.qaReturns>0&&q?.leases.length===1,
-          'Ensaio ativo precisa assumir somente o popular esperado');
-        const [l]=q.leases;
-        assert(q.curveFrames>0&&l.postFrames===150&&l.returned?.outcome?.kind==='returned'&&
+        assert(c.bica.actors.length===1&&c.bica.qualification&&c.bica.qaReturns>0&&
+          (bicaRepeat?q?.leases.length>=2:q?.leases.length>=1),'O popular precisa completar as passagens esperadas');
+        assert(q.leases.every((l,i)=>l.curveFrames>0&&l.postFrames===150&&l.returned?.outcome?.kind==='returned'&&
           l.returned.outcome.noJump&&l.returned.outcome.sameRoute&&l.returned.outcome.to>=a.indices[2]&&
-          q.off+q.staticHit+q.contacts===0&&q.maxStep<.25,'Curva ativa ou devolução reprovada');
-        assert(c.events.filter(e=>e.event==='acquired'&&e.type==='pickup').length===1&&
-          c.status.returned===2&&!c.status.released&&!c.status.pending,
-          'O piloto anterior precisa completar sua volta junto com a Bica');
+          (!i||l.lap>q.leases[i-1].lap&&l.acquired.t>q.leases[i-1].returned.t)),
+          'Devolução sem saída segura ou readmissão antes de completar a volta');
+        assert(q.off+q.staticHit+q.contacts===0&&q.maxStep<.25,'Curva ativa ou devolução reprovada');
+        const pickups=c.events.filter(e=>e.event==='acquired'&&e.type==='pickup').length;
+        // A janela pode terminar com uma passagem EXTRA da picape.
+        // O teste jamais aceita uma Bica incompleta ou falhas na carga já medida.
+        const tail=bicaRepeat&&c.status.pendingType==='pickup'?1:0;
+        assert(pickups-tail>=1&&c.status.acquired===pickups+q.leases.length&&
+          c.status.returned===c.status.acquired-tail&&c.status.pending===Boolean(tail)&&
+          !c.status.released&&!c.status.withdrawn&&c.off+c.contacts+c.staticHit+c.poseJump===0&&
+          c.events.filter(e=>e.event==='returned').every(e=>e.noJump&&e.sameRoute),
+          'O piloto anterior precisa completar uma passagem segura junto com a Bica');
       }
     }
     if(connected){

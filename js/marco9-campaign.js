@@ -91,6 +91,11 @@ const Marco9Campaign = (() => {
   }
   function tick(v,dt){
     if(!started||paused)return session?.v===v?undefined:originalRoute(v,dt);
+    // Suprime uma nova tomada apenas até a saída desta passagem. A
+    // rota do NPC é circular e reutiliza o mesmo objeto a cada volta.
+    const done=completed.get(v);
+    if(done&&(done.route!==v.route||Number.isInteger(v.ri)&&(v.ri<done.step.start||v.ri>=done.step.end)))
+      completed.delete(v);
     // O mundo continua simulando os carros enquanto Lucas viaja ou
     // entra em um interior. A sessão em curso não perde a guia no meio
     // da curva; novas sessões só começam na cidade ativa ao ar livre.
