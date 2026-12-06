@@ -1,13 +1,37 @@
 'use strict';
 
-// Carregado somente em ?marco9=campanha e armado explicitamente no painel.
+// Carregado nas prévias de campanha e armado explicitamente no painel.
 const Marco9Campaign = (() => {
   const originalRoute=aiRoute, originalUpdate=updateVehicles;
+  const routesPreview=Marco9Ambient.enabled;
+  const idleLabel=routesPreview?'Piloto desligado. As rotas da prévia continuam nesta sessão.':'Desligado. Trânsito original ativo.';
+  const title=document.getElementById('title');
+  const launch=document.createElement('section');
+  launch.id='marco9LaunchMode';
+  launch.style.cssText='margin:18px 12px 0;text-align:center;max-width:440px;color:#eef7ff';
+  const launchButton=document.createElement('button'),launchHelp=document.createElement('p');
+  launchButton.type='button';
+  launchButton.textContent=routesPreview?'Voltar à prévia simples':'Abrir prévia completa do trânsito';
+  launchButton.setAttribute('aria-describedby','marco9LaunchHelp');
+  launchButton.style.cssText='padding:9px 14px;border:1px solid #8baec7;border-radius:8px;background:#102336;color:#eef7ff;font:600 15px system-ui;cursor:pointer';
+  launchHelp.id='marco9LaunchHelp';
+  launchHelp.style.cssText='font:14px system-ui;margin:7px 0 0';
+  launchHelp.textContent=routesPreview?
+    'As rotas da prévia já foram preparadas. Voltar abre outra sessão com as rotas originais, sem alterar o save.':
+    'Abre outra sessão para preparar as rotas da prévia antes de jogar. Seu save não muda.';
+  launchButton.addEventListener('click',()=>{
+    if(started||!title||title.classList.contains('hide'))return;
+    const next=new URL(location.href);
+    next.searchParams.set('marco9',routesPreview?'campanha':'campanha-completa');
+    next.searchParams.delete('ambient');
+    location.assign(next.href);
+  });
+  if(title&&!started){launch.append(launchButton,launchHelp);title.append(launch);}
   const panel=document.createElement('section');
   panel.id='marco9Campaign';
   panel.setAttribute('aria-label','Piloto de campanha');
   panel.style.cssText='position:fixed;right:12px;top:118px;z-index:19;background:#102336ef;color:#eef7ff;border:1px solid #65859a;border-radius:10px;padding:12px;width:min(285px,calc(100vw - 48px));font:14px/1.4 system-ui';
-  panel.innerHTML='<strong>Marco 9 · Campanha experimental</strong><div><button type="button">Ativar piloto de campanha</button></div><p role="status">Desligado. Trânsito original ativo.</p>';
+  panel.innerHTML='<strong>Marco 9 · Campanha experimental</strong><div><button type="button">Ativar piloto de campanha</button></div><p role="status"></p>';
   document.body.append(panel);
   const button=panel.querySelector('button'),status=panel.querySelector('p');
   const lastCheck=new WeakMap(), completed=new WeakMap();
@@ -29,7 +53,7 @@ const Marco9Campaign = (() => {
     if(kind!=='released')completed.set(v,{route:v.route,step:session.binding.step});
     stats.last={kind,from:state.index,to:v.ri,pose:pose(v),noJump:before?.every((x,i)=>x===pose(v)[i])??null,sameRoute:v.route===state.plan.route};
     session=null;
-    display(wanted?'Ativo neste recorte.':'Desligado. Trânsito original ativo.');
+    display(wanted?'Ativo neste recorte.':idleLabel);
   }
   function beforeTurn(v,s){
     const {state,driver,binding}=s;
@@ -132,7 +156,7 @@ const Marco9Campaign = (() => {
     if(loading)return;
     if(wanted){
       wanted=false;generation++;
-      display(session?'Desligando assim que houver retomada segura.':'Desligado. Trânsito original ativo.');
+      display(session?'Desligando assim que houver retomada segura.':idleLabel);
       return;
     }
     if(session||!started||indoor){display('Entre na cidade antes de ativar.');return;}
@@ -149,9 +173,10 @@ const Marco9Campaign = (() => {
       records??=new Map(Marco9CampaignProofs);
       if(!hooked){aiRoute=tick;updateVehicles=update;hooked=true;}
       wanted=true;display('Ativo nos recortes qualificados. Os demais continuam no trânsito original.');
-    }catch{display('Piloto indisponível. Trânsito original ativo.');}
+    }catch{display('Piloto indisponível. '+idleLabel);}
     finally{loading=false;button.disabled=false;}
   }
+  display(idleLabel);
   button.addEventListener('click',()=>void toggle());
   return {report:()=>({wanted,loading,...stats,owner:session?{v:session.v,station:session.driver.telemetry.station,
     entry:session.state.crossing.entry,exit:session.state.crossing.exit,reason:session.driver.telemetry.reason}:null})};

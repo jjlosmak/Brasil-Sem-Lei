@@ -3,7 +3,11 @@
 // e não migra atores no meio da partida.
 const Marco9Ambient=(()=>{
   const params=new URLSearchParams(location.search);
-  const enabled=!labMode&&!(typeof line230TrainingMode!=='undefined'&&line230TrainingMode)&&params.get('marco9')==='campanha'&&params.get('ambient')==='sertao';
+  const mode=params.get('marco9');
+  const campaign=!labMode&&!(typeof line230TrainingMode!=='undefined'&&line230TrainingMode)&&
+    (mode==='campanha'||mode==='campanha-completa');
+  // O modo é decidido antes de init(), nunca por troca de rota a quente.
+  const enabled=campaign&&(mode==='campanha-completa'||params.get('ambient')==='sertao');
   const proofs=new Map([
     // Registro da sonda c6dc545, dois climas e duas sementes.
     ['sertao:-138,-6000:-115,-6039:1:27cfcf5c>sertao:-115,-6000:-115,-6039:-1:29406bf2',{id:'sertao-acude-acesso-v1',cuts:[14,17],handles:[.45,.45],bias:.60,margin:.25,minRadius:4}]
@@ -131,5 +135,5 @@ const Marco9Ambient=(()=>{
       dir:arc.dir,oneway:arc.road.oneway})),length:route.length,start:ri,proof:steps.find(s=>s.ambientProof)?.ambientProof??null});
     return true;
   }
-  return {key,enabled,plans,circuit,report:()=>Array.from(actors)};
+  return {key,campaign,enabled,plans,circuit,report:()=>Array.from(actors)};
 })();

@@ -99,6 +99,8 @@ module.exports=async function natural(first,url,artifacts){
   const windows=margin||process.env.BSL_QA_AMBIENT_WINDOWS==='1';
   assert(!(tangent&&windows),'Escolha apenas uma sonda de curva');
   const ambientNative=process.env.BSL_QA_AMBIENT_NATIVE==='1';
+  const ambientComplete=process.env.BSL_QA_AMBIENT_COMPLETE==='1';
+  assert(!ambientComplete||ambientNative,'Modo completo exige aferição nativa das rotas ambiente');
   const ambientOff=process.env.BSL_QA_AMBIENT_OFF==='1';
   const dense=process.env.BSL_QA_AMBIENT_DENSE==='1';
   const cross=process.env.BSL_QA_AMBIENT_CROSS==='1';
@@ -143,7 +145,7 @@ module.exports=async function natural(first,url,artifacts){
       if(connected&&!ambientNative)await require('./marco9-ambient-cycle.cjs').install(page,{tangent,windows,margin});
       if(aligned)await page.route(/\/js\/sertao\.js(?:\?|$)/,r=>
         r.fulfill({body:sertaoSource,contentType:'text/javascript'}));
-      await page.goto(url+'/?marco9=campanha'+(ambientNative?'&ambient=sertao':''),{waitUntil:'domcontentloaded',timeout:80000});
+      await page.goto(url+(ambientComplete?'/?marco9=campanha-completa':'/?marco9=campanha'+(ambientNative?'&ambient=sertao':'')),{waitUntil:'domcontentloaded',timeout:80000});
       await page.evaluate(()=>{requestLock=()=>{};initAudio=()=>{};});
       await page.getByRole('button',{name:/CONTINUAR/}).click({timeout:80000});
       await page.getByRole('button',{name:'Ativar piloto de campanha'}).click();
@@ -723,7 +725,7 @@ module.exports=async function natural(first,url,artifacts){
       console.log(JSON.stringify({...summary,...(connected?{circuits:circuits.map(({samples,...rest})=>rest),neighbors:neighbors.map(({samples,...rest})=>rest)}:{})}));
     }finally{await page.close();}
   }
-  await fs.writeFile(path.join(artifacts,`marco9-natural-${seed}-${seconds}s${maps.length===allMaps.length?'':'-'+maps.join('-')}${trace?'-encaixe':''}${legacy?'-legado':''}${startup?'-partida':''}${aligned?'-rumo':''}${connected?'-ciclo':''}${peers?'-vizinhos':''}${tangent?'-tangente':''}${windows?'-janelas':''}${margin?'-folga':''}${ambientNative?'-nativo':''}${ambientOff?'-off':''}${dense?'-carga':''}${cross?'-transversal-'+crossAt:''}${bicaNatural?'-bica':''}${bicaActive?'-ativa':''}${bicaRepeat?'-voltas':''}${bicaBlocked?'-saida-ocupada':''}.json`),JSON.stringify({seed,cases,errors},null,2)+'\n');
+  await fs.writeFile(path.join(artifacts,`marco9-natural-${seed}-${seconds}s${maps.length===allMaps.length?'':'-'+maps.join('-')}${trace?'-encaixe':''}${legacy?'-legado':''}${startup?'-partida':''}${aligned?'-rumo':''}${connected?'-ciclo':''}${peers?'-vizinhos':''}${tangent?'-tangente':''}${windows?'-janelas':''}${margin?'-folga':''}${ambientNative?'-nativo':''}${ambientComplete?'-completa':''}${ambientOff?'-off':''}${dense?'-carga':''}${cross?'-transversal-'+crossAt:''}${bicaNatural?'-bica':''}${bicaActive?'-ativa':''}${bicaRepeat?'-voltas':''}${bicaBlocked?'-saida-ocupada':''}.json`),JSON.stringify({seed,cases,errors},null,2)+'\n');
   assert.deepEqual(errors,[]);
   assert.equal(cases.length,maps.length*2);
   for(const c of cases){

@@ -63,6 +63,11 @@ const root=path.resolve(__dirname,'..'),artifacts=path.join(__dirname,'artifacts
    finally{await browser.close();server.close();}
    return;
  }
+ if(process.argv.includes('--marco9-launch')){
+   try{await require('./marco9-launch.cjs')(page,url,artifacts);}
+   finally{await browser.close();server.close();}
+   return;
+ }
  if(process.argv.includes('--marco9-ambient-seam')){
    try{await require('./marco9-ambient-seam.cjs')(page,url,artifacts);}
    finally{await browser.close();server.close();}

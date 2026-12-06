@@ -2208,3 +2208,61 @@ idêntico ao de `1eca02f` nas seis combinações de cidade/clima.
 Arquivos: `tests/marco9-ambient-seam.cjs`,
 `tests/player-feedback.cjs` e este relatório. Sem mudança
 runtime, integração ou prova de FPS nativo.
+
+### 06/12, 11h de Fortaleza — prévia completa na abertura
+
+Na branch de teste, o menu de `/?marco9=campanha` oferece
+**Abrir prévia completa do trânsito**. Essa escolha abre
+`/?marco9=campanha-completa` antes de começar a jogar.
+O modo é lido em `marco9-ambient.js` antes de `init()` e
+o nascimento usa o mesmo catálogo e compilador da opção
+`?marco9=campanha&ambient=sertao`, mantida como referência.
+A prévia completa é um modo da campanha, não do laboratório;
+não é ativada pela URL padrão nem por ligar o piloto simples.
+
+A primeira janela de tráfego já nasce no circuito selecionado.
+Os botões de ativar e desativar o piloto continuam independentes:
+desativar devolve controle, não muda trajetos que nasceram com
+a sessão. O texto informa isso. **Voltar à prévia simples**
+fica no menu antes de iniciar e abre outra sessão com o mesmo
+save. Uma ação atrasada no menu depois de iniciar não recarrega
+nem troca atores. Nenhum save ou preferência é escrito pelo
+seletor. A geometria, as verificações físicas e a rota de São
+Bento usada por polícia e aplicativo continuam sem mudanças.
+
+```sh
+for seed in 20261203 20261207; do
+  BSL_QA_SEED=$seed node tests/player-feedback.cjs --marco9-launch
+  BSL_QA_SEED=$seed BSL_QA_MAPS=sertao BSL_QA_SECONDS=60 \
+    BSL_QA_AMBIENT_NATIVE=1 BSL_QA_AMBIENT_COMPLETE=1 \
+    node tests/player-feedback.cjs --marco9-natural
+  BSL_QA_SEED=$seed node tests/player-feedback.cjs --marco9-rollback
+done
+```
+
+**Verificação.** Menu 2/2 (sementes 20261203 e 20261207):
+vai e volta, reproduz exatamente os nascimentos da URL de
+referência, mantém os 57 papéis de veículos e 162 pedestres,
+o save de teste e a rota de serviço. Após Continuar, a ação
+atrasada foi ignorada; armar e desarmar sem avançar quadros
+não recriou o mundo nem reescreveu os trajetos. Jogo padrão,
+prévia simples nunca ativada e prévia simples ligada/desligada:
+24/24 comparações de rollback; os dois artefatos são idênticos
+aos de `1eca02f`.
+
+Em São Bento, **4/4** no seco e na chuva com a nova entrada,
+duas sementes, 60 s. A picape local devolveu ao mesmo trajeto
+aos 30,25 s no seco e aos 32,55 s na chuva; a posse adicional
+em andamento no corte não conta. Picape e Fusca de fundo
+mantiveram os circuitos auditados. Sem invasão, colisão,
+salto ou mudança de save nos quadros medidos. Os artefatos
+dos dois climas são idênticos aos da opção ambiente anterior.
+Isso valida o modo de abertura, não a rota molhada da prévia
+simples nem um ajuste automático no modo padrão.
+
+Arquivos: `index.html`, `js/marco9-{ambient,campaign}.js`,
+`tests/{marco9-launch,marco9-natural,player-feedback}.cjs`
+e este relatório. **Próximo:** campanha completa nas três
+cidades no mesmo snapshot; confirmar controles, missão/save
+e transições sob a nova abertura. Desempenho renderizado na
+máquina-alvo segue pendente. Main intacta.
