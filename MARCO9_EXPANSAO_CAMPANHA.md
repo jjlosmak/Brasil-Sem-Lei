@@ -2266,3 +2266,78 @@ e este relatório. **Próximo:** campanha completa nas três
 cidades no mesmo snapshot; confirmar controles, missão/save
 e transições sob a nova abertura. Desempenho renderizado na
 máquina-alvo segue pendente. Main intacta.
+
+### 06/12, 12h de Fortaleza — comparação de abertura em Porto e Vila
+
+Sonda sem substituição dos scripts do jogo. A seleção de
+`campanha-completa` não exige usar a aferição especial de
+São Bento; essa aferição continua verificando seus próprios
+circuitos, voltas e devoluções. A auditoria de abertura
+compara o modo simples e o completo da **mesma versão** em
+Porto (60 s) e Vila (105 s), no seco e na chuva, duas
+sementes. Em Vila, usa a auditoria da Bica, inclusive os
+150 quadros após cada devolução, sem injetar obstáculos.
+
+A verificação compara papéis e regiões dos veículos, o
+estoque original remanescente, a rota de serviço de São
+Bento, os trajetos e poses dos veículos e posições dos
+pedestres locais no início e a cada 5 s. Também compara os
+eventos e contadores da simulação. Os testes de carroceria,
+contatos e saltos durante a posse continuam por quadro. A
+única diferença **esperada nos dados de abertura comparados**
+é a ativação dos circuitos da picape e do Fusca de fundo em
+São Bento; os trajetos desses dois não são comparados como
+se fossem legados.
+
+```sh
+for seed in 20261203 20261207; do
+  for mode in 0 1; do
+    BSL_QA_SEED=$seed BSL_QA_MAPS=porto BSL_QA_SECONDS=60 \
+      BSL_QA_OPENING_AUDIT=1 BSL_QA_AMBIENT_COMPLETE=$mode \
+      node tests/player-feedback.cjs --marco9-natural
+    BSL_QA_SEED=$seed BSL_QA_MAPS=vila BSL_QA_SECONDS=105 \
+      BSL_QA_OPENING_AUDIT=1 BSL_QA_AMBIENT_COMPLETE=$mode \
+      BSL_QA_BICA_NATURAL=1 BSL_QA_BICA_ACTIVE=1 \
+      node tests/player-feedback.cjs --marco9-natural
+  done
+  BSL_QA_SEED=$seed BSL_QA_MAPS=sertao BSL_QA_SECONDS=60 \
+    BSL_QA_AMBIENT_NATIVE=1 BSL_QA_AMBIENT_COMPLETE=1 \
+    node tests/player-feedback.cjs --marco9-natural
+done
+node tests/marco9-abertura-paridade.cjs
+```
+
+**Resultado de circulação:** 8/8 pares Porto/Vila nos dois
+modos e 4/4 casos em São Bento na prévia completa, sem
+invasão, contato, colisão estática, salto ou mudança de save
+nos quadros medidos do controlador. Porto devolveu duas
+passagens do popular por caso. Vila devolveu duas passagens
+da picape e duas do popular na Bica no seco; na chuva foram
+duas da picape e uma do popular. As duas execuções de São
+Bento repetem os artefatos de `85b6dea` byte a byte
+(retorno aos 30,25/32,55 s); uma posse adicional ainda
+aberta no corte não conta.
+
+**Paridade exata:** início 8/8, amostras da trajetória 6/8.
+A semente 20261207 na chuva divergiu após a partida:
+
+| Cidade | Primeiras amostras diferentes | Diferença operacional |
+| --- | --- | --- |
+| Porto | Pedestres aos 25 s; veículos locais aos 30 s | Segundo retorno aos 56,60 s na simples, 56,50 s na completa; ambos seguros |
+| Vila | Pedestres aos 35 s; veículo adicional aparece na amostra de 50 s | 57 veículos no fim na simples, 58 na completa; mesmos eventos de posse e devolução |
+
+Todos os 57 veículos iniciais permaneceram; a rota de
+serviço também foi idêntica nas amostras. A comparação sai
+com código 1 para as duas divergências, embora os critérios
+físicos medidos passem. Ainda não está provado se a primeira
+diferença é variação do próprio teste ou consequência do
+tráfego distante; não tratar como igualdade nem afrouxar
+a comparação. Próximo: repetir A/A e B/B nos dois casos,
+investigar o primeiro desvio de estado/consumo de RNG local
+ou global, depois validar controles, missão/save e
+transições com a abertura completa. FPS nativo,
+main e encerramento do Marco 9 continuam pendentes.
+
+Arquivos de QA: `tests/marco9-natural.cjs`,
+`tests/marco9-abertura-paridade.cjs` e este relatório.
+Nenhum arquivo servido pelo jogo foi alterado.
