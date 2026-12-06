@@ -734,7 +734,7 @@ module.exports=async function natural(first,url,artifacts){
           boundNativeProfiles:new Set(inventory.flatMap(s=>s.bound.map(b=>b.edge+' / '+b.profile))).size,
           edgeStock:inventory.filter(s=>s.edgeMatches.length>0).map(s=>s.type),qualifiedStock:inventory.filter(s=>s.profileMatches.length>0).map(s=>s.type),
           count,observed:[...observed.values()],listedAttempts:[...detail.values()],events,bindSamples,ownedSamples,legacySamples,legacyOrigin,circuits:[...circuits.values()],neighbors:[...neighbors.values()],fit:tangent?[...(window.qaAmbientTangents?.values()??[])]:windows?[...(window.qaAmbientWindowsReport?.values()??[])].map(v=>v.report):[],
-          ...(rng?{rng:{start:rng.start,markers:rng.markers,capped:rng.capped()}}:{}),
+          ...(rng?{rng:{start:rng.start,markers:rng.markers,initialProtected:rng.initialProtected,capped:rng.capped()}}:{}),
           ...(opening?{opening:{...opening,originalVehicles:roster.every(v=>vehicles.includes(v))}}:{}),
           ...(ambientComplete&&!openingAudit&&!ambientNative?{completeEnabled:Marco9Ambient.enabled}:{}),
           ...(ambientOff?{ambientOffActive:typeof Marco9Ambient!=='undefined'&&Marco9Ambient.enabled,offStart,offEnd:ambientSignature()}:{}),
@@ -767,11 +767,15 @@ module.exports=async function natural(first,url,artifacts){
     if(pedestrianGuard){
       const vehicleContacts=c.rng.markers.flatMap(row=>row.vehicles.slice(1))
         .filter(effect=>effect[0]==='knockPed'&&effect[1]==='sertao');
-      // Não descarta evento não atribuído; a sonda precisa identificá-lo
-      // antes que uma execução com impacto possa ser considerada.
-      assert(vehicleContacts.every(effect=>effect[6]?.length===1&&!effect[6][0].ambient),
+      // Qualquer impacto de São Bento reprova, mesmo não atribuído
+      // ao conjunto da prévia anterior.
+      assert.equal(vehicleContacts.length,0,
         JSON.stringify({map:c.map,weather:c.weather,vehicleContacts}));
-      assert(c.rng.capped.length===2&&c.sameSave,'Veículos do circuito ou save não preservados');
+      const protectedActors=c.rng.initialProtected;
+      assert(c.sameSave&&protectedActors.length===4&&protectedActors.filter(v=>v.ambient).length===2&&
+        protectedActors.every(v=>v.guarded&&v.local&&v.legs.length&&v.legs.every(l=>l.map==='sertao'))&&
+        protectedActors.filter(v=>!v.ambient).every(v=>c.rng.capped.some(a=>a.id===v.id)),
+        'Circuitos originais, rotas nativas ou save não preservados');
       const footprints=c.rng.markers.flatMap(row=>row.footprint??[]);
       const encroached=footprints.filter(row=>row.nearest<1.45);
       assert(!encroached.length,JSON.stringify({map:c.map,weather:c.weather,encroached:encroached.slice(0,5)}));

@@ -135,8 +135,17 @@ const Marco9Ambient=(()=>{
       dir:arc.dir,oneway:arc.road.oneway})),length:route.length,start:ri,proof:steps.find(s=>s.ambientProof)?.ambientProof??null});
     return true;
   }
+  // A proteção segue a procedência do circuito, não rua, modelo ou
+  // coordenada. Só São Bento foi admitido para esta expansão da prévia.
+  const guardedLocalMaps=new Set(['sertao']);
+  function pedestrianEligible(v){
+    if(!enabled||!v?.ruaLocal||!v.driver||v.mode!=='route'||!v.route?.length||
+      v===player.car||v===myCar||v.owned||v.dead||v.police||v.busLine||v.rideCar||v.autopilot)return false;
+    const map=RUAS_LOOP_STEPS.get(v.route)?.[0]?.inArc.road.map;
+    return guardedLocalMaps.has(map)&&regionOf(v.pos.x,v.pos.z)===map;
+  }
   function pedestrianSpeed(v,target){
-    if(!actors.has(v)||v===player.car||!v.driver||!v.route?.length||target<=0)return target;
+    if(target<=0||!pedestrianEligible(v))return target;
     const x=v.pos.x,z=v.pos.z,speed=Math.abs(v.speed);
     const brake=5*(1-.35*wet)*Math.min(1.25,v.gripMul||1);
     const extent=v.parts.L/2-.9,horizon=Marco9PedestrianGap.horizon;
@@ -156,7 +165,7 @@ const Marco9Ambient=(()=>{
       }
     }
     if(!feet.length)return target;
-    const segments=[{x,z,fx:-Math.sin(v.heading),fz:-Math.cos(v.heading),at:0,length:1.25,turn:false}];
+    const segments=[{x,z,fx:-Math.sin(v.heading),fz:-Math.cos(v.heading),at:0,length:1.25,turn:false,coast:true}];
     let px=x,pz=z,at=0,time=0;
     for(let k=0;k<v.route.length&&at<reach;k++){
       const q=v.route[(v.ri+k)%v.route.length],after=v.route[(v.ri+k+1)%v.route.length];
@@ -172,5 +181,5 @@ const Marco9Ambient=(()=>{
     }
     return Marco9PedestrianGap.limit(segments,feet,extent,speed,target,brake);
   }
-  return {key,campaign,enabled,plans,circuit,pedestrianSpeed,report:()=>Array.from(actors)};
+  return {key,campaign,enabled,plans,circuit,pedestrianEligible,pedestrianSpeed,report:()=>Array.from(actors)};
 })();

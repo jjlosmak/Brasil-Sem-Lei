@@ -6,12 +6,19 @@ function observer({map, rng, measureFootprint}) {
   const markers=[],start=rng.state();
   const initial=vehicles.slice(),calls=[];
   const ambient=new Set(Marco9Ambient.report().map(([vehicle])=>vehicle));
+  const enrolled=v=>typeof Marco9Ambient.pedestrianEligible==='function'?Marco9Ambient.pedestrianEligible(v):ambient.has(v);
+  const metadata=(v,id)=>{
+    const legs=RUAS_LOOP_STEPS.get(v.route)??[];
+    return {id,type:v.type,mode:v.mode,ambient:ambient.has(v),guarded:enrolled(v),local:!!v.ruaLocal,
+      length:v.route?.length??0,legs:legs.map(({inArc:a})=>({map:a.road.map,road:a.road.name,dir:a.dir}))};
+  };
+  const initialProtected=initial.flatMap((v,i)=>enrolled(v)?[metadata(v,i)]:[]);
   const capped=new Map();
   let row=null;
   const limit=Marco9Ambient.pedestrianSpeed;
   if(limit)Marco9Ambient.pedestrianSpeed=function(v,target){
     const allowed=limit.call(this,v,target);
-    if(row&&ambient.has(v)){
+    if(row&&enrolled(v)){
       const info=capped.get(v)??{id:initial.indexOf(v),type:v.type,limited:0,stopping:0,released:0,first:null};
       if(allowed+1e-9<target){
         info.limited++;
@@ -31,14 +38,15 @@ function observer({map, rng, measureFootprint}) {
       const before=rng.state()[0],n=calls.length,result=fn.apply(this,args);
       if(row){
         row[key]=[rng.state()[0]-before,...calls.slice(n)];
-        if(key==='vehicles'&&measureFootprint)for(const v of ambient){
+        if(key==='vehicles'&&measureFootprint)for(const v of initial){
+          if(!enrolled(v)||!vehicles.includes(v))continue;
           const circles=carCircles(v);
           let nearest=Infinity;
           for(const p of peds){
             if(p.down>0||p.inside||p.inCar||Math.abs(p.pos.x-v.pos.x)>9||Math.abs(p.pos.z-v.pos.z)>9)continue;
             for(const c of circles)nearest=Math.min(nearest,Math.hypot(c.x-p.pos.x,c.z-p.pos.z));
           }
-          if(nearest<8)(row.footprint??=[]).push({type:v.type,nearest,speed:Math.abs(v.speed),x:v.pos.x,z:v.pos.z});
+          if(nearest<8)(row.footprint??=[]).push({id:initial.indexOf(v),type:v.type,nearest,speed:Math.abs(v.speed),x:v.pos.x,z:v.pos.z});
         }
       }
       return result;
@@ -56,7 +64,7 @@ function observer({map, rng, measureFootprint}) {
           Math.abs(Math.cos(v.heading)*forward-args[1])>1e-7||
           Math.abs(3+speed*.15-args[2])>1e-7||
           !carCircles(v).some(c=>Math.hypot(c.x-x,c.z-z)<1.45))return [];
-        return [{id,type:v.type,mode:v.mode,ambient:ambient.has(v),x:v.pos.x,z:v.pos.z,
+        return [{...metadata(v,id),x:v.pos.x,z:v.pos.z,
           speed,ri:v.ri,heading:v.heading,ped:{role:actor.role,ri:actor.ri,target:actor.tgt}}];
       }):null;
       const result=fn.call(this,actor,...args);
@@ -76,7 +84,7 @@ function observer({map, rng, measureFootprint}) {
     return h>>>0;
   };
   const local=a=>regionOf(a.pos.x,a.pos.z)===map;
-  return {start,markers,capped:()=>[...capped.values()],mark(frame){
+  return {start,markers,initialProtected,capped:()=>[...capped.values()],mark(frame){
     calls.length=0;row={frame,pre:rng.state()};markers.push(row);
   },finish(){
     row.post=rng.state();

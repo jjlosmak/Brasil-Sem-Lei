@@ -2618,3 +2618,83 @@ a diferença tardia em Vila, alongar a prova de espera
 e retomada, revalidar fila/transversal e readmissão
 após viagem, e medir FPS nativo. Nenhuma integração à
 main neste recorte.
+
+### 06/12, 16h de Fortaleza — proteção nas rotas nativas de São Bento
+
+A referência de `ab85af1` na chuva (Vila, 105 s,
+20261207) atribuiu o impacto do quadro 4200 a uma
+picape em circulação nativa: Estrada do Riacho → Rua
+da Matriz → Estrada da Fazenda. Os metadados
+`RUAS_LOOP_STEPS` e `ruaLocal` confirmam a origem;
+não é carro de entrega, jogador, polícia, ônibus ou
+um dos dois atores do circuito ambiente.
+
+A extensão experimenta proteção pela origem da rota:
+laços civis da malha em São Bento dentro da prévia
+completa, com motorista autônomo, sem usar rua, modelo,
+ID ou coordenada como seletor. O mesmo limitador fica
+no `aiRoute` nativo, sem substituir a rota ou o
+controlador de campanha. A ficha física observa os
+quatro atores no início, e **qualquer impacto em São
+Bento** reprova o ensaio estrito, inclusive sem
+atribuição a um ator protegido. O jogo padrão não usa
+esta regra.
+
+**Contraprova importante:** só ampliar a cobertura
+evitou o impacto do quadro 4200, mas em Porto 60 s
+chuvoso, 20261203, parou a picape nativa sobre o
+corredor do pedestre. Folga mínima 0,645, 58 quadros
+fora do limiar, todos com o veículo parado. O
+controle sem a extensão não mostrou esse efeito.
+No quadro 1782 a previsão confundia o rumo atual
+com a trajetória futura: o único conflito veio da
+tangente curta do esterço, extrapolada para um
+pedestre a 3,2 s. A picape já teria mudado de rumo
+muito antes. Corrigido o modelo: a tangente auxilia
+somente durante a reação de até 0,65 s; nos tempos
+posteriores continua valendo a trajetória da malha.
+O unitário distingue a tangente curta da rota e
+mantém o teste de folga física em 1,45.
+
+**Resultado do candidato final:** em Vila chuvosa,
+a segunda picape cedeu antes da passagem (quadro 4163),
+permaneceu fora do corredor no quadro do antigo
+impacto (4200) e retomou no quadro 4291 (71,52 s),
+na mesma rota. Distância mínima da segunda picape:
+2,946. O ensaio pareado compara o carro/rota da
+referência negativa e verifica a retomada depois da
+travessia, não apenas um contador de impacto.
+
+**Matriz:** 12/12 (Porto 60 s, Vila 105 s, São Bento
+60 s; seco/chuva e duas sementes), mais o foco de
+30 s. Nenhum impacto de São Bento, nenhuma intrusão
+em 1,45 pelos atores observados; menor distância 2,433
+no ensaio de Vila chuvosa 20261203. Porto conservou
+duas devoluções por caso; Vila conservou quatro no
+seco e três na chuva, com pós-Bica, e São Bento manteve
+uma devolução e voltas completas dos circuitos. Sem
+alteração dos saves. **Paridade estrita 8/8** com
+simples de referência de `e46d97f`: papéis, posições
+amostradas de pedestres e carros locais, rotas, eventos
+e métricas idênticos em Porto/Vila. Comparação feita
+removendo apenas o diagnóstico extra `rng`. Rollback
+24/24, artefatos idênticos. Unitários de travessia e
+expansão passaram. Os critérios de readmissão após
+viagem, cobertura de espera longa e FPS nativo ainda
+não foram encerrados; main intacta.
+
+Reproduzir o caso longo em dois checkouts (referência
+`ab85af1` com a sonda atual copiada e candidata final).
+Preserve os JSONs, e não troque a referência negativa
+por um ensaio já corrigido.
+
+```sh
+export BSL_QA_AMBIENT_COMPLETE=1 BSL_QA_OPENING_AUDIT=1 BSL_QA_OPENING_RNG=1
+export BSL_QA_SEED=20261207 BSL_QA_MAPS=vila BSL_QA_SECONDS=105
+export BSL_QA_BICA_NATURAL=1 BSL_QA_BICA_ACTIVE=1
+# Referência: observação sem exigir quatro atores protegidos.
+BSL_QA_AMBIENT_PED_AUDIT=1 node tests/player-feedback.cjs --marco9-natural
+# Candidata: reprova qualquer impacto em São Bento.
+BSL_QA_AMBIENT_PED=1 node tests/player-feedback.cjs --marco9-natural
+node tests/marco9-native-ped-regression.cjs <JSON-referencia> <JSON-candidata>
+```

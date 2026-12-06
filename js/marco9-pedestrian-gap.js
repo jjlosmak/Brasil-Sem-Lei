@@ -8,6 +8,10 @@ const Marco9PedestrianGap=(()=>{
     const maxSpeed=Math.max(speed,target,.35);
     let gap=Infinity;
     for(const s of segments){
+      // A tangente instantânea protege a transição do esterço. Não
+      // projeta a carroceria nessa direção até o fim da previsão:
+      // ultrapassada a reação, a rota (incluindo curvas) é o modelo.
+      if(s.coast&&foot.at>.65)continue;
       const dx=foot.x-s.x,dz=foot.z-s.z,lat=dx*s.fz-dz*s.fx;
       if(Math.abs(lat)>=radius)continue;
       const along=dx*s.fx+dz*s.fz,half=extent+Math.sqrt(radius*radius-lat*lat);

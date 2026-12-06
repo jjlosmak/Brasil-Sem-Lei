@@ -16,4 +16,10 @@ assert(check([person(8,0,2.5)],8,8,[{...road,x:6,at:6,time:3,length:19}])<8,
   'o tempo nos segmentos anteriores não desaparece');
 assert(check([person(10,0,1)],4,9)<=4,'não acelera para passar antes');
 assert.equal(check([],0,8),0,'respeita ordem de parar');
+const tangent={...road,length:1.25,coast:true};
+assert.equal(check([person(2,0,.2)],3.4,3.4,[tangent]),0,'tangente ainda protege a reação');
+assert.equal(check([person(4.1,0,3.2)],3.4,3.4,[tangent]),3.4,
+  'não supõe esterço congelado por mais de três segundos');
+assert(check([person(4.1,0,3.2)],3.4,3.4,[{...road,time:2,turn:true}])<3.4,
+  'a rota documentada continua sendo examinada no horizonte longo');
 console.log('Marco 9: travessia antes, junto e depois; traseira, curva e ordem de parada.');
