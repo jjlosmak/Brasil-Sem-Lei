@@ -1456,3 +1456,74 @@ protegendo prioridade, sentido, colisão e retomada.
 Em seguida, reutilizar a qualificação em novos enlaces,
 testar regressões da campanha e medir FPS renderizado
 no hardware alvo. Esta rodada não mede FPS.
+
+### 05/12, 23h de Fortaleza — fila controlada no Acesso
+
+**Objetivo.** Verificar se a prévia de São Bento continua
+segura e consegue retomar depois de uma retenção
+longitudinal no Acesso ao Cruzeiro, com mais veículos
+e sem substituir scripts do jogo no navegador.
+
+**Montagem.** O ensaio deriva as posições dos pontos
+da perna de saída do circuito nativo, no sentido legal.
+Checa distância de nascimento, envelope na pista e
+colisores. Acrescenta dois NPCs: um compacto que aguarda
+na saída até o instante de liberação e um utilitário
+que já circula mais adiante. Apenas a rota individual
+do compacto de QA recebe uma parada temporária. Aos
+16 s ela é removida; veículo, posição, velocidade e
+proteções não são reposicionados ou substituídos.
+O restante do mundo, inclusive os 57 veículos da
+partida, permanece presente.
+
+**Critério.** Exigir espera mensurável de um carro
+original atrás da retenção, com distância positiva,
+e retomada após abrir a saída. Validar o envelope dos
+cinco atores acompanhados, sem colisão, e a circulação
+do oeste e do piloto do leste, no seco e na chuva.
+A configuração não simula, por si só, duas direções
+disputando o cruzamento transversal.
+
+```sh
+for seed in 20261203 20261207; do
+  BSL_QA_SEED=$seed BSL_QA_MAPS=sertao BSL_QA_SECONDS=75 BSL_QA_AMBIENT_NATIVE=1 BSL_QA_AMBIENT_DENSE=1 node tests/player-feedback.cjs --marco9-natural
+done
+node tests/lane-expansion-unit.cjs && node tests/route-clearance.cjs
+```
+
+**Resultado.** As duas sementes tiveram o mesmo
+comportamento no Acesso. Os números de espera são
+do popular atrás do compacto retido, com velocidade
+abaixo de 0,25 m/s. A distância de para-choque é a
+estimativa longitudinal pelo comprimento dos veículos.
+A retomada é medida até o popular cruzar 4 m além
+do ponto original de espera do compacto.
+
+| Piso | Espera direta | Menor distância estimada | Retomada após abrir | Distância Fusca / popular em 75 s |
+| --- | --- | --- | --- | --- |
+| Seco | 548 quadros (9,13 s) | 0,598 m | 3,03 s | 308,64 / 294,76 m |
+| Chuva | 540 quadros (9,00 s) | 0,522 m | 3,32 s | 302,86 / 292,59 m |
+
+O compacto saiu sem reposicionamento; atingiu o mesmo
+marco de 4 m em 1,00 s no seco e 1,18 s na chuva.
+Fusca, popular, compacto e utilitário passaram três
+vezes pelo fim da rota em cada caso, incluindo duas
+voltas completas. Nenhuma violação de envelope,
+contato ou colisor detectado nos 4.500 quadros de
+cada um dos cinco atores acompanhados, em cada caso.
+Os 57 atores existentes foram preservados (59 no
+total), figurando os dois adicionais até o fim.
+A picape piloto do leste devolveu sem salto e com a
+mesma rota em 4/4 casos: 30,25 s no seco, 32,55/32,62 s
+na chuva. Rota-base e saves idênticos. Unitários
+passaram. Artefato `marco9-natural-<seed>-75s-sertao-ciclo-vizinhos-nativo-carga.json`.
+
+**Decisão: aprovar o conflito longitudinal ensaiado,
+não integrar.** Únicas alterações: módulo de QA
+`tests/marco9-natural.cjs` e este registro. Testar
+agora veículo vindo pela Matriz em sentido transversal
+no entroncamento com o Acesso, com passagem real
+e retomada segura nas duas direções de conflito, antes
+de expandir para novos enlaces. Não confundir o caso
+de dois atores extras com toda densidade ou prova de
+prioridade transversal. FPS renderizado pendente.

@@ -98,6 +98,8 @@ module.exports=async function natural(first,url,artifacts){
   assert(!(tangent&&windows),'Escolha apenas uma sonda de curva');
   const ambientNative=process.env.BSL_QA_AMBIENT_NATIVE==='1';
   const ambientOff=process.env.BSL_QA_AMBIENT_OFF==='1';
+  const dense=process.env.BSL_QA_AMBIENT_DENSE==='1';
+  assert(!dense||ambientNative&&seconds>=70,'Carga exige prévia nativa e ao menos 70 s');
   const peers=ambientNative||tangent||windows||process.env.BSL_QA_AMBIENT_PEERS==='1';
   const connected=peers||process.env.BSL_QA_AMBIENT_CYCLE==='1';
   const aligned=process.env.BSL_QA_LEGACY_ALIGN==='1';
@@ -134,7 +136,7 @@ module.exports=async function natural(first,url,artifacts){
       await page.getByRole('button',{name:/CONTINUAR/}).click({timeout:80000});
       await page.getByRole('button',{name:'Ativar piloto de campanha'}).click();
       await page.waitForFunction(()=>Marco9Campaign.report().wanted,null,{polling:50,timeout:12000});
-      const result=await page.evaluate(({map,weather,seconds,save,trace,legacy,startup,connected,peers,tangent,windows,margin,ambientNative,ambientOff})=>{
+      const result=await page.evaluate(({map,weather,seconds,save,trace,legacy,startup,connected,peers,tangent,windows,margin,ambientNative,ambientOff,dense})=>{
         if(curMap!==map)throw Error('Continuar não abriu a cidade do save de teste');
         setWeather(weather,true);T=0;TL.t=0;
         const local=v=>regionOf(v.pos.x,v.pos.z)===map;
@@ -191,7 +193,77 @@ module.exports=async function natural(first,url,artifacts){
             if(common.length)track(neighbors,other,{common,length:other.route.length,start:other.ri,proof:RUAS_LOOP_STEPS.get(other.route).find(s=>s.ambientProof)?.ambientProof??null});
           }
         }
-        const allTracked=[...circuits,...neighbors];
+        const added=new Map();
+        let density=null,releaseDensity=null,updateDensity=null;
+        if(dense){
+          const [leader0]=[...neighbors].filter(([o,m])=>o.type==='popular'&&m.proof==='sertao-acude-acesso-v1');
+          if(!leader0)throw Error('Não há popular nativo no circuito qualificado');
+          const reference=leader0[0].route,steps=RUAS_LOOP_STEPS.get(reference);
+          const turn=steps.find(s=>s.ambientProof===leader0[1].proof),next=steps.find(s=>s.start===turn?.end);
+          if(!next||next.inArc.road!==turn.outArc.road||next.inArc.dir!==turn.outArc.dir)throw Error('Saída não contígua');
+          const start=reference[turn.end-1],end=reference[next.turn-1];
+          const norm=Math.hypot(end.x-start.x,end.z-start.z);
+          const fx=(end.x-start.x)/norm,fz=(end.z-start.z)/norm;
+          const along=p=>(p.x-start.x)*fx+(p.z-start.z)*fz;
+          const lateral=p=>Math.abs((p.x-start.x)*fz-(p.z-start.z)*fx);
+          const heading=Math.atan2(-fx,-fz);
+          function legal(p){
+            if(!freeSpot(p.x,p.z,6))return false;
+            for(let i=0;i<=12;i++)for(let j=0;j<=6;j++){
+              const l=(i-6)*.4,w=(j-3)*.35;
+              if(!trafficRoad(p.x+fx*l-fz*w,p.z+fz*l+fx*w))return false;
+            }
+            return ![-1.5,1.5].some(d=>colliders.some(c=>circleAABB(p.x+d*fx,p.z+d*fz,1.05,c)));
+          }
+          function spawn(id,min,max,hold,type,speed){
+            let k=turn.end;
+            for(;k<next.turn-1;k++){
+              const p=reference[k],d=along(p);
+              if(d>=min&&d<=max&&lateral(p)<.1&&legal(p))break;
+            }
+            if(k>=next.turn-1)throw Error('Sem posição legal para '+id);
+            const p=reference[k],route=reference.slice();
+            if(hold)route[k]={...p,stop:true}; // Só este ator de teste recebe a parada.
+            const actor=spawnVehicle({x:p.x,z:p.z,heading,mode:'route',type,color:0x8430c8});
+            actor.route=route;actor.ri=hold?k:k+1;actor.routeSpeed=speed;actor.ruaLocal=true;
+            track(added,actor,{id,length:route.length,start:actor.ri,birth:{...p,heading,along:along(p)}});
+            return {actor,p,k,route};
+          }
+          const original=vehicles.slice();
+          const lead=spawn('saída retida',2.5,6,true,'compact',7.6);
+          const flowing=spawn('fluxo adicional',10,17,false,'utility',6.3);
+          const west=[...circuits].filter(([,m])=>m.proof===leader0[1].proof).concat([leader0]);
+          const waitBy=Object.fromEntries(west.map(([actor])=>[actor.type,{frames:0,maxStreak:0,streak:0,minGap:null,first:null,resumedAt:null}]));
+          const releaseAt=16;
+          density={releaseAt,released:null,originalStillHere:false,leadPassedAt:null,allPassedAt:null,leadMaxHoldSpeed:0,waitBy};
+          releaseDensity=()=>{
+            if(density.released!==null||T<releaseAt)return;
+            lead.route[lead.k]=lead.p;
+            density.released=T;
+          };
+          updateDensity=()=>{
+            density.originalStillHere=original.every(v=>vehicles.includes(v));
+            if(density.released===null)density.leadMaxHoldSpeed=Math.max(density.leadMaxHoldSpeed,Math.abs(lead.actor.speed));
+            for(const [actor] of west){
+              const w=waitBy[actor.type],sep=along(lead.actor.pos)-along(actor.pos);
+              const gap=sep-(vLen(actor)+vLen(lead.actor))/2;
+              const behind=sep>0&&sep<12&&lateral(actor.pos)<2.6&&
+                -Math.sin(actor.heading)*fx-Math.cos(actor.heading)*fz>.75;
+              if(density.released===null&&behind&&Math.abs(actor.speed)<.25){
+                if(w.first===null)w.first=T;
+                w.frames++;w.streak++;w.maxStreak=Math.max(w.maxStreak,w.streak);
+                w.minGap=w.minGap===null?gap:Math.min(w.minGap,gap);
+              }else w.streak=0;
+              if(density.released!==null&&w.frames>0&&w.resumedAt===null&&along(actor.pos)>along(lead.p)+4&&lateral(actor.pos)<1.1)
+                w.resumedAt=T;
+            }
+            if(density.released!==null&&density.leadPassedAt===null&&along(lead.actor.pos)>along(lead.p)+4&&lateral(lead.actor.pos)<1.1)
+              density.leadPassedAt=T;
+            if(density.allPassedAt===null&&[lead.actor,flowing.actor].every(v=>added.get(v).wraps>0))
+              density.allPassedAt=T;
+          };
+        }
+        const allTracked=[...circuits,...neighbors,...added];
         const measured=new Map();
         if(windows||ambientNative)for(const [actor,c] of allTracked){
           const turn=RUAS_LOOP_STEPS.get(actor.route)?.find(s=>s.inArc.road.oneway&&!s.outArc.road.oneway);
@@ -285,7 +357,7 @@ module.exports=async function natural(first,url,artifacts){
         let lastOwner=null;
         for(let f=0;f<seconds*60;f++){
           const prev=lastOwner?.pos.clone();
-          const dt=1/60;T+=dt;step(dt);
+          const dt=1/60;T+=dt;releaseDensity?.();step(dt);
           const r=Marco9Campaign.report(),v=r.owner?.v;
           if(r.acquired>acquired){
             acquired=r.acquired;
@@ -349,6 +421,7 @@ module.exports=async function natural(first,url,artifacts){
             if(carCircles(actor).some(p=>colliders.some(q=>circleAABB(p.x,p.z,1.05,q))))c.staticHit++;
             if(f%60===0||f===seconds*60-1)c.samples.push({t:T,...state(actor)});
           }
+          updateDensity?.();
           lastOwner=v;
         }
         const r=Marco9Campaign.report();
@@ -359,15 +432,17 @@ module.exports=async function natural(first,url,artifacts){
           count,observed:[...observed.values()],listedAttempts:[...detail.values()],events,bindSamples,ownedSamples,legacySamples,legacyOrigin,circuits:[...circuits.values()],neighbors:[...neighbors.values()],fit:tangent?[...(window.qaAmbientTangents?.values()??[])]:windows?[...(window.qaAmbientWindowsReport?.values()??[])].map(v=>v.report):[],
           ...(ambientOff?{ambientOffActive:typeof Marco9Ambient!=='undefined'&&Marco9Ambient.enabled,offStart,offEnd:ambientSignature()}:{}),
           ...(ambientNative?{mapRouteUnchanged:mapRoute===JSON.stringify(MAPS.sertao.route)}:{}),
+          ...(dense?{density:{...density,actors:[...added.values()]}}:{}),
           status:{wanted:r.wanted,acquired:r.acquired,returned:r.returned,released:r.released,withdrawn:r.withdrawn,pending:!!r.owner},
           ownerFrames,off,contacts,staticHit,poseJump,sameSave:save===localStorage.getItem('santaesperanca_save_v1')};
-      },{map,weather,seconds,save,trace,legacy,startup,connected,peers,tangent,windows,margin,ambientNative,ambientOff});
+      },{map,weather,seconds,save,trace,legacy,startup,connected,peers,tangent,windows,margin,ambientNative,ambientOff,dense});
       cases.push(result);
       const {stock,observed,bindSamples,ownedSamples,legacySamples,legacyOrigin,circuits,neighbors,offStart,offEnd,...summary}=result;
+      if(dense)summary.density={...summary.density,actors:summary.density.actors.map(({samples,...rest})=>rest)};
       console.log(JSON.stringify({...summary,...(connected?{circuits:circuits.map(({samples,...rest})=>rest),neighbors:neighbors.map(({samples,...rest})=>rest)}:{})}));
     }finally{await page.close();}
   }
-  await fs.writeFile(path.join(artifacts,`marco9-natural-${seed}-${seconds}s${maps.length===allMaps.length?'':'-'+maps.join('-')}${trace?'-encaixe':''}${legacy?'-legado':''}${startup?'-partida':''}${aligned?'-rumo':''}${connected?'-ciclo':''}${peers?'-vizinhos':''}${tangent?'-tangente':''}${windows?'-janelas':''}${margin?'-folga':''}${ambientNative?'-nativo':''}${ambientOff?'-off':''}.json`),JSON.stringify({seed,cases,errors},null,2)+'\n');
+  await fs.writeFile(path.join(artifacts,`marco9-natural-${seed}-${seconds}s${maps.length===allMaps.length?'':'-'+maps.join('-')}${trace?'-encaixe':''}${legacy?'-legado':''}${startup?'-partida':''}${aligned?'-rumo':''}${connected?'-ciclo':''}${peers?'-vizinhos':''}${tangent?'-tangente':''}${windows?'-janelas':''}${margin?'-folga':''}${ambientNative?'-nativo':''}${ambientOff?'-off':''}${dense?'-carga':''}.json`),JSON.stringify({seed,cases,errors},null,2)+'\n');
   assert.deepEqual(errors,[]);
   assert.equal(cases.length,maps.length*2);
   for(const c of cases){
@@ -375,7 +450,7 @@ module.exports=async function natural(first,url,artifacts){
     assert(c.weather?c.wet>.05:c.wet===0,JSON.stringify(c));
     if(connected){
       assert.deepEqual(c.circuits.map(v=>v.type),['pickup','fusca']);
-      assert.equal(c.globalInitialCount,c.globalFinalCount);
+      assert.equal(c.globalFinalCount,c.globalInitialCount+(dense?2:0));
       for(const v of c.circuits){
         assert(v.arcs.length>=3&&v.arcs.every((arc,i)=>arc.to===v.arcs[(i+1)%v.arcs.length].from&&(!arc.oneway||arc.dir===1)));
         assert.equal(v.frames,seconds*60);
@@ -387,8 +462,17 @@ module.exports=async function natural(first,url,artifacts){
       const safe=v=>!v.off&&!v.contacts&&!v.staticHit&&v.wraps>=1;
       assert(c.mapRouteUnchanged&&c.status.returned===1&&!c.off&&!c.contacts&&!c.staticHit&&!c.poseJump);
       assert(c.circuits.every(safe)&&c.circuits[1].proof==='sertao-acude-acesso-v1');
-      assert(c.neighbors.some(v=>v.type==='popular'&&v.proof==='sertao-acude-acesso-v1'&&safe(v)&&v.wraps>=3));
-      assert(c.circuits[1].wraps>=3);
+      assert(c.neighbors.some(v=>v.type==='popular'&&v.proof==='sertao-acude-acesso-v1'&&safe(v)&&v.wraps>=(dense?2:3)));
+      assert(c.circuits[1].wraps>=(dense?2:3));
+    }
+    if(dense){
+      const d=c.density,wait=Object.values(d.waitBy).filter(w=>w.maxStreak>=30);
+      assert(d.originalStillHere&&d.leadMaxHoldSpeed<.25&&d.released>=d.releaseAt&&d.leadPassedAt>d.released,
+        'A saída não foi liberada em condução natural');
+      assert(wait.length>0&&wait.every(w=>w.minGap>0&&w.resumedAt>d.released&&w.resumedAt-d.released<15),
+        'Faltou evidência de espera com distância e retomada no Acesso');
+      assert(d.actors.length===2&&d.allPassedAt>d.released&&d.actors.every(v=>v.frames===seconds*60&&!v.off&&!v.contacts&&!v.staticHit),
+        'Os atores adicionais não completaram a circulação com a margem exigida');
     }
     if(ambientOff)assert(!c.ambientOffActive&&c.offStart.poses.filter(v=>v[9]&&['pickup','fusca'].includes(v[0])).length>=2);
     if(peers){
