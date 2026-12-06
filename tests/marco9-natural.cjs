@@ -120,7 +120,7 @@ module.exports=async function natural(first,url,artifacts){
   const bicaNatural=process.env.BSL_QA_BICA_NATURAL==='1';
   assert(!bicaNatural||maps.join(',')==='vila'&&!connected&&!legacy&&!trace&&!ambientOff,'Bica exige Vila e observação sem modificar o cenário');
   const bicaActive=process.env.BSL_QA_BICA_ACTIVE==='1';
-  assert(!bicaActive||bicaNatural&&seconds>=50,'Ativação exclusiva de QA exige Bica e pelo menos 50 s');
+  assert(!bicaActive||bicaNatural&&seconds>=50,'Auditoria da Bica com catálogo exige pelo menos 50 s');
   assert(!bicaBlocked||bicaActive&&!bicaRepeat&&seconds>=100,'Saída ocupada exige Bica ativa e 100 s');
   assert(!bicaRepeat||bicaActive&&seconds>=130,'Use ao menos 130 s para observar voltas completas com readmissão');
   const legacySource=legacy&&traceLegacy(await fs.readFile(path.join(__dirname,'../js/traffic.js'),'utf8'));
@@ -181,8 +181,8 @@ module.exports=async function natural(first,url,artifacts){
           }
           return {type:v.type,bound,edgeMatches,profileMatches,loop:RUAS_LOOP_STEPS.has(v.route)};
         });
-        // Rastreia o NPC já presente e consulta a admissão no recorte
-        // de QA. O modo de controle ativa apenas o recorte assinado abaixo.
+        // Acompanha o NPC já presente. A decisão é sempre do catálogo
+        // da campanha; a sonda não injeta prova nem substitui a guia.
         const bica=bicaNatural?(()=>{
           const board={junction:{x:-124,z:6020},initialWalkers:peds.length,actors:[]};
           const world={surfaceAt:({x,z})=>trafficRoad(x,z)?groundY(x,z):null,obstacles:colliders};
@@ -208,8 +208,8 @@ module.exports=async function natural(first,url,artifacts){
           const roster=vehicles.slice();
           const signature=JSON.stringify(['vila','["vila","Descida da Bica:-174,5938:-124,6020"]/1/0 → ["vila","Rua principal:-148,6020:-124,6020"]/-1/-1.45',
             'popular',3720,2100,'c62a1159','c4c2f72f']);
-          const tempProofs=new Map([[signature,1.5]]);
-          let qaReturns=0,blocker=null,wait=null,lastBlockPose=null;
+          const catalogRecord=proofMap.get(signature);
+          let blocker=null,wait=null,lastBlockPose=null;
           const obstruction=bicaBlocked?{deployAt:62,releaseAt:79,released:null,birth:null,held:0,
             minFrontGap:null,minCenterDistance:null,crossedBeforeRelease:0,continuedAt:null,clearAt:null,
             contacts:0,off:0,staticHit:0,maxStep:0,firstUnsafe:null}:null;
@@ -270,16 +270,6 @@ module.exports=async function natural(first,url,artifacts){
               }
             }
             if(o.released!==null&&o.held>0&&owner.station>=owner.entry)o.enteredAt??=T;
-          }
-          function permit(g,v,b,controllerWorld,options){
-            const item=tracked.find(o=>o.v===v&&o.leg===b?.step&&o.route===v.route);
-            if(!bicaActive||!item||options?.enabled!==true||LaneExpansion.qualificationKey(g,b,v)!==signature)return null;
-            if(!oldQualify(g,v,tempProofs,controllerWorld,options))return null;
-            if(item.cacheGraph!==g){item.cacheGraph=g;item.activeGuide=LaneNetwork.roundedConnection(g,controllerWorld,b.edge,1.5,-.3);}
-            const candidate=item.activeGuide;
-            if(!candidate)return null;
-            qaReturns++;
-            return {network:candidate.network,trim:candidate.trim,binding:{...b,entry:candidate.entry,exit:candidate.exit,edge:candidate.edge}};
           }
           function audit(item,campaign){
             const {v,pose,report:q}=item, owner=campaign.owner;
@@ -379,7 +369,7 @@ module.exports=async function natural(first,url,artifacts){
             }
             auditObstruction(campaign.owner);
           }
-          return {observe,permit,advance,summary:()=>({...board,...(bicaActive?{qaReturns}:{}),allOriginalVehiclesPresent:roster.every(v=>vehicles.includes(v)),
+          return {observe,advance,summary:()=>({...board,catalogRecord,allOriginalVehiclesPresent:roster.every(v=>vehicles.includes(v)),
             finalWalkers:peds.length,...(obstruction?{obstruction:{...obstruction,returned:wait?.returned??null}}:{}),qualification:tracked.some(({report})=>report.campaignOwnerOnTarget)})};
         })():null;
         const count={attempts:0,noBinding:0,unlistedEdge:0,unlistedProfile:0,exactRejected:0,qualified:0,bindRejected:0};
@@ -630,7 +620,7 @@ module.exports=async function natural(first,url,artifacts){
             const arr=detail.get(k).counts;arr[reason]=(arr[reason]??0)+1;
           }
           count[reason]++;
-          return admitted??bica?.permit(g,v,b,rest[1],rest[2])??null;
+          return admitted;
         };
         Marco9Return.bindExisting=function(...args){
           const s=oldBind(...args);
@@ -741,11 +731,14 @@ module.exports=async function natural(first,url,artifacts){
     assert(c.weather?c.wet>.05:c.wet===0,JSON.stringify(c));
     if(bicaNatural){
       // A simulação pode gerar outros atores durante os 120 s.
-      assert(c.bica.allOriginalVehiclesPresent&&(bicaActive||!c.bica.qualification));
+      assert(c.bica.allOriginalVehiclesPresent);
       assert(c.bica.actors.every(a=>a.sameRoute&&a.frames===seconds*60));
       if(bicaActive){
         const [a]=c.bica.actors,q=a?.control;
-        assert(c.bica.actors.length===1&&c.bica.qualification&&c.bica.qaReturns>0&&
+        assert.deepEqual(c.bica.catalogRecord,{trim:1.5,lateralOffset:-.3},'Geometria exata da Bica no catálogo');
+        assert(c.listedAttempts.some(row=>row.profile==='popular'&&row.approach.includes('Descida da Bica')&&row.counts.qualified>0),
+          'Nenhuma admissão pelo catálogo da campanha');
+        assert(c.bica.actors.length===1&&c.bica.qualification&&
           (bicaRepeat?q?.leases.length>=2:q?.leases.length>=1),'O popular precisa completar as passagens esperadas');
         assert(q.leases.every((l,i)=>l.curveFrames>0&&l.postFrames===150&&l.returned?.outcome?.kind==='returned'&&
           l.returned.outcome.noJump&&l.returned.outcome.sameRoute&&l.returned.outcome.to>=a.indices[2]&&

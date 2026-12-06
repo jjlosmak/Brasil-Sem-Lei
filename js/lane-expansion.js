@@ -86,9 +86,17 @@ const LaneExpansion = (() => {
        vehicle.autopilot || vehicle.panic>0 || !Number.isFinite(vehicle.speed) || vehicle.speed<0)return null;
     const original=binding(network,vehicle),key=qualificationKey(network,original,vehicle);
     if(!key || !records.has(key))return null;
-    const trim=records.get(key);
-    if(trim===null)return {network,binding:original,trim};
-    const candidate=LaneNetwork.roundedConnection(network,world,original.edge,trim);
+    const record=records.get(key);
+    if(record===null)return {network,binding:original,trim:null};
+    let trim=record,lateralOffset=0;
+    if(typeof record!=='number'){
+      if(!record||typeof record!=='object'||Array.isArray(record)||Object.keys(record).length!==2||
+         !Object.hasOwn(record,'trim')||!Object.hasOwn(record,'lateralOffset'))return null;
+      ({trim,lateralOffset}=record);
+      if(!Number.isFinite(lateralOffset))return null;
+    }
+    // roundedConnection valida os limites, a malha e o espaço viário.
+    const candidate=LaneNetwork.roundedConnection(network,world,original.edge,trim,lateralOffset);
     if(!candidate)return null;
     const {entry,exit,edge}=candidate;
     return {network:candidate.network,binding:{...original,entry,exit,edge},trim};

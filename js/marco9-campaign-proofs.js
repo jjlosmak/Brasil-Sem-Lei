@@ -11,6 +11,10 @@ const Marco9CampaignProofs=[
     null
   ],
   [
+    "[\"vila\",\"[\\\"vila\\\",\\\"Descida da Bica:-174,5938:-124,6020\\\"]/1/0 → [\\\"vila\\\",\\\"Rua principal:-148,6020:-124,6020\\\"]/-1/-1.45\",\"popular\",3720,2100,\"c62a1159\",\"c4c2f72f\"]",
+    {trim:1.5,lateralOffset:-.3}
+  ],
+  [
     "[\"sertao\",\"[\\\"sertao\\\",\\\"Rua da Matriz:60,-6000:135,-6000\\\"]/-1/-1.45 → [\\\"sertao\\\",\\\"Estrada da Fazenda:60,-6000:60,-6026\\\"]/1/1.45\",\"pickup\",5300,2100,\"f9028307\",\"eaac0fc7\"]",
     3
   ]

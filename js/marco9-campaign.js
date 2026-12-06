@@ -123,7 +123,7 @@ const Marco9Campaign = (() => {
     if(ready())return Promise.resolve();
     return new Promise((resolve,reject)=>{
       const script=document.createElement('script');
-      script.src='js/'+name+'.js?v=marco9-campanha-1';
+      script.src='js/'+name+'.js?v=marco9-campanha-2';
       script.onload=resolve;script.onerror=()=>{script.remove();reject(Error(name));};
       document.head.append(script);
     });

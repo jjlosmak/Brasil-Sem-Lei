@@ -2003,3 +2003,63 @@ admitir o perfil geométrico específico pelo catálogo opt-in, sem
 injeção no teste, sem novos casos especiais no controlador e com
 fallback para os perfis não provados. Validação conjunta de campanha
 e desempenho nativo ainda pendentes; main segue intacta.
+
+### 06/12, 8h de Fortaleza — Bica no catálogo da prévia
+
+O perfil popular (3,72 × 2,10 m) da Descida da Bica para a faixa
+oeste da Rua principal passou da sonda para o catálogo da campanha
+opt-in. O formato novo, `{trim:1.5,lateralOffset:-.3}`, é genérico;
+os registros anteriores, `null` e número, continuam válidos.
+Os limites e a verificação do espaço permanecem em
+`roundedConnection`. Um perfil diferente, geometria fora da
+assinatura, descritor inválido, trecho obstruído ou ausência de
+opt-in não obtêm autorização por aproximação. O ajuste não cria
+exceção no controlador, não altera mapa nem libera o modo padrão.
+
+A sonda natural deixou de poder inserir prova ou substituir a
+guia. Agora exige que a chamada original de `qualify` aceite o
+perfil do catálogo, antes de validar a posse e a devolução reais.
+A versão dos scripts da prévia foi atualizada para que navegador
+com cache antigo não misture o catálogo novo com o leitor antigo.
+
+```sh
+for seed in 20261203 20261207; do
+  BSL_QA_MAPS=vila BSL_QA_BICA_NATURAL=1 BSL_QA_BICA_ACTIVE=1 \
+    BSL_QA_BICA_REPEAT=1 BSL_QA_SECONDS=145 BSL_QA_SEED=$seed \
+    node tests/player-feedback.cjs --marco9-natural
+  BSL_QA_MAPS=vila BSL_QA_BICA_NATURAL=1 BSL_QA_BICA_ACTIVE=1 \
+    BSL_QA_BICA_BLOCKED=1 BSL_QA_SECONDS=105 BSL_QA_SEED=$seed \
+    node tests/player-feedback.cjs --marco9-natural
+done
+node tests/player-feedback.cjs --marco9-campaign-baseline
+npm run test:lane-expansion-unit
+npm run test:lane-order
+npm run test:vehicle-physics-v2
+```
+
+Campanha padrão sem piloto: as 10 verificações da Linha 230 e
+Beira-Mar passaram e o JSON de baseline é idêntico ao de 515da69.
+Unitários incluem os formatos anteriores, candidato deslocado,
+bloqueio por colisor, perfil e largura recusados, piloto desligado,
+jogador ao volante e descritores inválidos.
+
+**Matriz 8/8.** Duas sementes e dois climas por cenário. Sem
+obstáculo artificial, o popular devolveu em três voltas secas
+(37,13; 79,72; 122,27 s) e duas chuvosas (80,77; 125,53 s).
+Com obstáculo, ficou parado por 175 quadros no seco e 168 na
+chuva, antes da zona de cruzamento. Entrou só depois da saída
+do compacto e devolveu aos 86,83 s no seco e 88,18 s na chuva.
+Não houve contato, invasão, salto ou mudança de save na
+medição; os tempos, eventos e rastros de controle auditados
+são idênticos aos das duas provas temporárias que o precederam.
+Os 57 residentes originais e as passagens da Baixada foram
+preservados. A passagem adicional da picape ainda em andamento
+no corte de três casos longos não foi contada como concluída.
+
+Arquivos: `index.html`, `js/lane-expansion.js`,
+`js/marco9-campaign{,-proofs}.js`,
+`tests/{lane-expansion-unit,marco9-natural}.cjs` e este relatório.
+**Próximo:** matriz conjunta de cidades e rollback, separando
+São Bento padrão da prévia de rotas ambiente. Falta cobrir
+campanha, controles, missões, saves e desempenho nativo no
+mesmo snapshot antes da decisão de integração. Main intacta.
