@@ -1594,3 +1594,65 @@ de envelope dinâmico, sem reclassificá-la com base
 na triagem estática. Faltam outros enlaces da campanha,
 outras prioridades no cruzamento e regressões finais
 incluindo desempenho no computador alvo.
+
+### 06/12, 1h de Fortaleza — localizar a invasão na Descida da Bica
+
+**Recorte.** A contraprova é do popular (3,72 × 2,10 m)
+na conexão **Descida da Bica → Rua principal**, nó
+(-124, 6020), sentido da descida e saída da Rua Principal
+para oeste. Não é a Baixada da Feira já admitida e
+não é um teste com tráfego espontâneo.
+
+**Como reproduzir.** A sonda usa a mesma física, geometria,
+colisores, porta de qualificação e transição de controle
+da contraprova histórica. Mede separadamente o envelope
+real e o envelope que seguiria a guia, incluindo uma
+auditoria estática a cada 0,20 m com 0,25 m a mais por lado.
+Registra também desvio lateral, rumo e altura do piso
+no eixo longitudinal nas amostras reprovadas.
+
+```sh
+for seed in 20261203 20261207; do
+  BSL_QA_SEED=$seed node tests/player-feedback.cjs --marco9-entrega --marco9-entrega-arredondada --marco9-entrega-bica-sentinela --marco9-entrega-bica-rastro
+done
+BSL_QA_SEED=20261203 BSL_QA_BICA_TRIM=3 node tests/player-feedback.cjs --marco9-entrega --marco9-entrega-arredondada --marco9-entrega-bica-sentinela --marco9-entrega-bica-rastro
+node tests/lane-expansion-unit.cjs && node tests/route-clearance.cjs
+```
+
+**Resultado com recuo de 1,5 m (igual nas duas sementes).**
+
+| Piso | Quadros fora | Primeira pose real (x, z) | Desvio lateral máximo nas falhas | Maior avanço amostrado além da borda da Bica |
+| --- | --- | --- | --- | --- |
+| Seco | 17 | (-126,07; 6016,59), t=8,15 s | 0,201 m | 0,092 m |
+| Chuva | 9 | (-126,31; 6016,90), t=10,13 s | 0,115 m | 0,058 m |
+
+A primeira falha foi antes de devolver o controle.
+Na janela da manobra, a guia sem folga coube em
+113/113 poses; com folga, falhou em 7/113. O primeiro
+déficit estático com folga ocorre no trecho da curva
+próximo de (-125,90; 6016,72), poucos centímetros
+de progressão ao redor da primeira falha seca.
+O rumo real divergiu até 0,024 rad nesses quadros.
+A inclinação longitudinal do piso ficou próxima de
+-0,4% nos pontos de invasão, embora a descida anterior
+possa influenciar a chegada. O dado local favorece
+margem lateral insuficiente para o desvio registrado;
+não prova, sozinho, a causa do desvio. Zero contatos
+observados, save preservado e qualificação recusada.
+
+**Alternativa de 3 m.** Na semente 20261203, o gerador
+não produziu candidata geométrica para esse recuo,
+com 35 vínculos examinados por clima. Não houve
+condução dinâmica da alternativa. A sonda não tenta
+outra guia silenciosamente nessa comparação.
+
+**Decisão: Bica continua recusada; nada de main.**
+Reaproveitar a folga lateral explícita de São Bento:
+ensaiar uma deformação suave que desloque a guia
+para longe da borda acusada sem romper tangências,
+recuos, limites de faixa ou tolerâncias. Validar
+superfície, colisores, margem estática e trajetória
+real nos dois climas antes de cogitar prova de
+campanha espontânea. Alterações limitadas a
+`tests/marco9-entrega.cjs` e este registro. FPS do
+hardware alvo não medido nesta rodada.
