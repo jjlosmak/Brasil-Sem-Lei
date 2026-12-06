@@ -2063,3 +2063,81 @@ Arquivos: `index.html`, `js/lane-expansion.js`,
 São Bento padrão da prévia de rotas ambiente. Falta cobrir
 campanha, controles, missões, saves e desempenho nativo no
 mesmo snapshot antes da decisão de integração. Main intacta.
+
+### 06/12, 9h de Fortaleza — matriz conjunta e reversão
+
+Os ensaios usam o mesmo código de campanha de `5f07535` e
+duas sementes. Sem mover NPCs para o ponto de interesse:
+Porto e São Bento por 60 s, Vila por 105 s para incluir a
+janela chuvosa da Bica, e São Bento em outro ensaio com
+`ambient=sertao`. Os resultados desta variante **não** valem
+para São Bento sem a variante. A campanha padrão sem piloto,
+a prévia sem armar e a prévia armada e desarmada antes de
+simular são comparadas separadamente no rollback.
+
+O novo verificador lê os artefatos, valida a matriz esperada
+e só atribui cobertura à posse que terminou com devolução
+atômica na mesma rota. Posse em curso no fim do teste é
+identificada, não conta como devolução e não é descartada das
+checagens físicas executadas. Save, colisores, invasão, contato
+e salto continuam verificados. Na Bica, a aferição também
+inclui 150 quadros após cada devolução. O verificador retorna
+código diferente de zero se faltar cobertura em qualquer caso;
+separadamente, registra a variante, a falha e o perfil faltante.
+Não é o gate completo de liberação: não mede FPS nativo,
+jogabilidade completa ou cobertura de toda a malha.
+
+```sh
+for seed in 20261203 20261207; do
+  BSL_QA_SEED=$seed BSL_QA_MAPS=porto,sertao BSL_QA_SECONDS=60 \
+    node tests/player-feedback.cjs --marco9-natural
+  BSL_QA_SEED=$seed BSL_QA_MAPS=vila BSL_QA_SECONDS=105 \
+    BSL_QA_BICA_NATURAL=1 BSL_QA_BICA_ACTIVE=1 \
+    node tests/player-feedback.cjs --marco9-natural
+  BSL_QA_SEED=$seed BSL_QA_MAPS=sertao BSL_QA_SECONDS=60 \
+    BSL_QA_AMBIENT_NATIVE=1 node tests/player-feedback.cjs --marco9-natural
+  BSL_QA_SEED=$seed node tests/player-feedback.cjs --marco9-rollback
+done
+node tests/marco9-conjunto.cjs
+```
+
+**Resultado: 14/16; gate aberto, sem liberação.** A tabela conta
+cobertura em ambas as sementes de cada clima. Os números de
+devoluções são por semente.
+
+| Variante | Cidade | Seco | Chuva |
+| --- | --- | --- | --- |
+| Piloto, sem rota ambiente extra | Porto Dourado | 2/2 cenários; popular 2 devoluções | 2/2; popular 2 |
+| Piloto, sem rota ambiente extra | Vila Aurora | 2/2; picape 2, popular 2 | 2/2; picape 2, popular 1 |
+| Piloto, sem rota ambiente extra | São Bento | 2/2; picape 1 a 30,53 s | 0/2; picape nunca entrou |
+| Piloto + rota ambiente opt-in | São Bento | 2/2; picape 1 a 30,25 s | 2/2; picape 1 a 32,55 s |
+
+Na chuva sem a variante, a geometria e o perfil foram reconhecidos
+333 vezes por semente, e as 333 checagens de encaixe recusaram a
+posse. São tentativas repetidas, não veículos. As outras rotas
+da cidade se moveram, mas não houve cobertura do piloto naquele
+perfil. A variante resolve esse cenário sem reposicionar ator em
+QA, porém não prova o mesmo para a rota padrão. Não houve
+invasão, contato, colisão estática, salto ou alteração de save
+nos quadros aferidos. No fim de seis ensaios de São Bento, havia
+outra posse em curso não creditada. Em Vila, a segunda devolução
+do popular no seco e a aquisição seguinte da picape ocorreram
+no mesmo quadro; o verificador lê primeiro a devolução nesse
+par exato, sem tolerar sobreposição entre quadros.
+
+**Rollback: 24/24 comparações de cenários.** Para cada semente,
+seis cidade/clima, comparando a campanha padrão com duas formas
+desligadas. As impressões de estado tiveram correspondência
+exata e os carros locais se moveram, sem posse ou pedido de
+controle nem mudança de save. Todos os runners de coleta
+terminaram; o agregador saiu com código 1 pelos dois casos
+sem cobertura, como esperado.
+
+Arquivos: `tests/marco9-conjunto.cjs` e este relatório.
+**Próximo:** trazer para a campanha a solução de rota pelo
+mesmo mecanismo reutilizável de encaixe, sem forçar admissão ou
+alterar a campanha desligada para simular aprovação. Separar
+o momento seguro de adoção do trajeto da autorização de mover
+um veículo; repetir chuva/seco e rollback. Controles, missões,
+saves e FPS nativo no snapshot de liberação continuam pendentes.
+Main intacta.
