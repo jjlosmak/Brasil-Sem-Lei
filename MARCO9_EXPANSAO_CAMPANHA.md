@@ -1381,3 +1381,78 @@ conexões; ainda faltam as condições de integração, incluindo
 FPS renderizado no computador alvo. Arquivos: as três
 sondas ambient-window, ambient-cycle e natural em
 `tests/`, além deste relatório. Sem alteração de runtime.
+
+### 05/12, 22h de Fortaleza — prévia controlada de São Bento
+
+**Objetivo.** Levar o resultado de QA do Açude para código
+carregado normalmente pelo jogo, sem substituir os scripts
+no navegador de teste e sem alterar o caminho padrão.
+
+**Escolha.** A URL experimental
+`/?marco9=campanha&ambient=sertao` arma a prévia de rotas
+na inicialização, antes de entrar na partida, sem substituir
+o botão que habilita o controlador de campanha. O parâmetro
+extra não atua fora da campanha experimental. Ele não é
+uma migração de veículos depois de spawn nem altera o
+formato dos saves. Sem o parâmetro extra, são usadas as
+rotas de antes.
+
+A procura entre milhares de curvas fica no QA. No jogo,
+um registro identifica os dois arcos direcionados e a
+assinatura da geometria de suas faixas. O compilador
+reproduz apenas a receita validada (14/17 m, braços
+0,45/0,45, viés 0,60 m, margem 0,25 m por lado) e reutiliza
+o resultado para a mesma junção e cortes opostos. Ele
+verifica raio, folga, colisores e trecho útil; sem registro
+ou sem encaixe, mantém os cortes e a guia anteriores.
+Os dois atores da Matriz obtêm um circuito conectado pela
+malha quando couber; a posição de nascimento precisa
+estar dentro da pista, livre e perto do nascimento antigo.
+A rota de referência de polícia e aplicativo não é substituída.
+
+**Arquivos.** `js/marco9-ambient.js`, `js/ruas.js`,
+`js/sertao.js`, `index.html`, os dois módulos de teste
+`marco9-natural.cjs` e `marco9-ambient-cycle.cjs` e este
+relatório. Sem mudança em missão, mapa, física ou controles.
+Os parâmetros experimentais exigem recarregar para voltar
+ao tráfego original; não há teleporte ou troca a quente.
+
+```sh
+for seed in 20261203 20261207; do
+  BSL_QA_MAPS=sertao BSL_QA_SECONDS=60 BSL_QA_AMBIENT_NATIVE=1 BSL_QA_SEED=$seed node tests/player-feedback.cjs --marco9-natural
+done
+BSL_QA_MAPS=sertao BSL_QA_SECONDS=15 BSL_QA_AMBIENT_OFF=1 BSL_QA_SEED=20261203 node tests/player-feedback.cjs --marco9-natural
+node tests/lane-expansion-unit.cjs && node tests/route-clearance.cjs
+```
+
+**Resultado.** A prévia carregou pelo próprio jogo,
+sem interceptar seus scripts. Em duas sementes (20261203
+e 20261207), 60 s por clima, manteve os trajetos do QA:
+Fusca 285,62 m no seco e 281,31 m na chuva; popular
+281,76 m e 276,75 m. Ambos atravessaram o fim da rota
+três vezes em cada caso, o que representa duas voltas
+completas a partir de um nascimento intermediário.
+Nos 3.600 quadros de cada um dos três atores em cada
+caso, zero saídas de pista, contato ou colisor detectado.
+Piloto do leste devolveu na mesma rota e sem salto
+em 4/4 casos (30,25 s seco, 32,55 s chuva), 57 veículos
+e saves preservados. A sequência de pontos de
+`MAPS.sertao.route` ficou idêntica.
+
+Com a prévia desativada, o artefato de 15 s (semente
+20261203, seco e chuva) foi idêntico byte a byte ao
+gerado no pai `c6dc545` com o mesmo leitor, incluindo
+as poses, alvos, rotas dos 57 veículos, contagens de
+ruas e resultado do piloto. Sintaxe dos quatro modos
+de diagnóstico antigos conferida e unitários passaram.
+Isso testa a equivalência sem a opção extra; não é
+prova de todo caso de recusa da geometria em runtime.
+
+**Decisão: prosseguir na branch, não integrar à main.**
+A ativação exige URL de prévia e ainda não cobre o jogo
+normal nem densidades distintas. Próximo teste: conflito
+real e reproduzível no Acesso com tráfego mais denso,
+protegendo prioridade, sentido, colisão e retomada.
+Em seguida, reutilizar a qualificação em novos enlaces,
+testar regressões da campanha e medir FPS renderizado
+no hardware alvo. Esta rodada não mede FPS.

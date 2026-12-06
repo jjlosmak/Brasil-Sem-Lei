@@ -62,7 +62,9 @@ function buildSertao(){const g=mapGroups.sertao,O=SZ;
   colParts.forEach((l,i)=>{if(l.length){const m=new THREE.Mesh(mergeBoxes(l),[COLMATS[i],LAJE]);m.castShadow=m.receiveShadow=true;g.add(m);solid.push(m);}});
   flushInst(g);}
 function spawnSertaoLife(){const O=SZ,R=MAPS.sertao.route;
-  [['pickup',0],['fusca',3]].forEach(([t,i])=>{const p=R[i];const v=spawnVehicle({x:p.x,z:p.z,heading:i<3?Math.PI/2:-Math.PI/2,mode:'route',type:t});v.route=R;v.ri=(i+1)%R.length;v.routeSpeed=9;});
+  const along=typeof Marco9Ambient!=='undefined'&&Marco9Ambient.enabled;
+  if(along)ruasGraph();
+  [['pickup',0],['fusca',3]].forEach(([t,i])=>{const p=R[i];if(along&&Marco9Ambient.circuit(t,p,R[(i+1)%R.length]))return;const v=spawnVehicle({x:p.x,z:p.z,heading:i<3?Math.PI/2:-Math.PI/2,mode:'route',type:t});v.route=R;v.ri=(i+1)%R.length;v.routeSpeed=9;});
   spawnVehicle({x:108,z:O+14,heading:0,mode:'parked',type:'pickup'});spawnVehicle({x:-112,z:O-46,heading:0,mode:'parked',type:'fusca',color:0x2e86de});
   for(let i=0;i<8;i++){const z=O+(i%2?-6.6:6.6);spawnPed(rr(-90,90),z,{route:[{x:-95,z},{x:95,z}].sort(()=>Math.random()-0.5)});}
   for(let i=0;i<4;i++)spawnPed(rr(-12,12),O-30+rr(-10,10),{route:[{x:-15,z:O-41},{x:15,z:O-41},{x:15,z:O-19},{x:-15,z:O-19}]});

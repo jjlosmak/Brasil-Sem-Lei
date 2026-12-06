@@ -78,10 +78,10 @@ function traceLegacy(source){
 
 // Contraprova de uma variável: conserva circuito, tipos, posições e alvo.
 function alignLegacySpawn(source){
-  const original="const p=R[i];const v=spawnVehicle({x:p.x,z:p.z,heading:i<3?Math.PI/2:-Math.PI/2,mode:'route',type:t});";
+  const original="const v=spawnVehicle({x:p.x,z:p.z,heading:i<3?Math.PI/2:-Math.PI/2,mode:'route',type:t});";
   assert.equal(source.split(original).length,2,'spawnSertaoLife mudou; revise a contraprova');
   return source.replace(original,
-    "const p=R[i],q=R[(i+1)%R.length];const v=spawnVehicle({x:p.x,z:p.z,heading:Math.atan2(p.x-q.x,p.z-q.z),mode:'route',type:t});");
+    "const q=R[(i+1)%R.length];const v=spawnVehicle({x:p.x,z:p.z,heading:Math.atan2(p.x-q.x,p.z-q.z),mode:'route',type:t});");
 }
 
 module.exports=async function natural(first,url,artifacts){
@@ -96,15 +96,19 @@ module.exports=async function natural(first,url,artifacts){
   const margin=process.env.BSL_QA_AMBIENT_MARGIN==='1';
   const windows=margin||process.env.BSL_QA_AMBIENT_WINDOWS==='1';
   assert(!(tangent&&windows),'Escolha apenas uma sonda de curva');
-  const peers=tangent||windows||process.env.BSL_QA_AMBIENT_PEERS==='1';
+  const ambientNative=process.env.BSL_QA_AMBIENT_NATIVE==='1';
+  const ambientOff=process.env.BSL_QA_AMBIENT_OFF==='1';
+  const peers=ambientNative||tangent||windows||process.env.BSL_QA_AMBIENT_PEERS==='1';
   const connected=peers||process.env.BSL_QA_AMBIENT_CYCLE==='1';
   const aligned=process.env.BSL_QA_LEGACY_ALIGN==='1';
   assert(!(connected&&aligned),'Escolha uma variante por rodada');
   assert(!connected||maps.length===1&&maps[0]==='sertao','Use o circuito conectado apenas em São Bento');
   assert(!aligned||maps.length===1&&maps[0]==='sertao','Use a contraprova apenas em São Bento');
-  const startup=connected||aligned||process.env.BSL_QA_LEGACY_STARTUP==='1';
+  const startup=connected&&!ambientNative||aligned||process.env.BSL_QA_LEGACY_STARTUP==='1';
   const sertaoSource=aligned&&alignLegacySpawn(await fs.readFile(path.join(__dirname,'../js/sertao.js'),'utf8'));
   const legacy=startup||process.env.BSL_QA_LEGACY_TRACE==='1';
+  assert(!ambientNative||!legacy&&!trace&&!windows&&!tangent&&!ambientOff,'Teste sem substituir JS do jogo');
+  assert(!ambientOff||!connected&&!legacy&&!trace,'Referência desativada sem substituir JS');
   const legacySource=legacy&&traceLegacy(await fs.readFile(path.join(__dirname,'../js/traffic.js'),'utf8'));
   const browser=first.context().browser(),cases=[],errors=[];
   for(const map of maps)for(const weather of [0,2]){
@@ -122,20 +126,28 @@ module.exports=async function natural(first,url,artifacts){
         r.fulfill({body:served,contentType:'text/javascript'}));
       if(legacy)await page.route(/\/js\/traffic\.js(?:\?|$)/,r=>
         r.fulfill({body:legacySource,contentType:'text/javascript'}));
-      if(connected)await require('./marco9-ambient-cycle.cjs').install(page,{tangent,windows,margin});
+      if(connected&&!ambientNative)await require('./marco9-ambient-cycle.cjs').install(page,{tangent,windows,margin});
       if(aligned)await page.route(/\/js\/sertao\.js(?:\?|$)/,r=>
         r.fulfill({body:sertaoSource,contentType:'text/javascript'}));
-      await page.goto(url+'/?marco9=campanha',{waitUntil:'domcontentloaded',timeout:80000});
+      await page.goto(url+'/?marco9=campanha'+(ambientNative?'&ambient=sertao':''),{waitUntil:'domcontentloaded',timeout:80000});
       await page.evaluate(()=>{requestLock=()=>{};initAudio=()=>{};});
       await page.getByRole('button',{name:/CONTINUAR/}).click({timeout:80000});
       await page.getByRole('button',{name:'Ativar piloto de campanha'}).click();
       await page.waitForFunction(()=>Marco9Campaign.report().wanted,null,{polling:50,timeout:12000});
-      const result=await page.evaluate(({map,weather,seconds,save,trace,legacy,startup,connected,peers,tangent,windows,margin})=>{
+      const result=await page.evaluate(({map,weather,seconds,save,trace,legacy,startup,connected,peers,tangent,windows,margin,ambientNative,ambientOff})=>{
         if(curMap!==map)throw Error('Continuar não abriu a cidade do save de teste');
         setWeather(weather,true);T=0;TL.t=0;
         const local=v=>regionOf(v.pos.x,v.pos.z)===map;
         const initial=vehicles.filter(local),stock=initial.filter(v=>v.ruaLocal&&v.mode==='route'&&v.driver);
         const origin=new Map(initial.map(v=>[v,v.pos.clone()])),initialCount=vehicles.length;
+        const ambientSignature=()=>{
+          const poses=vehicles.map(v=>[v.type,v.mode,v.pos.x,v.pos.z,v.heading,v.ri,v.routeSpeed,v.ruaLocal,
+            !!v.driver,v.route===MAPS.sertao.route,v.route?.map(p=>[p.x,p.z,p.turn??false])]);
+          const roads=Object.entries(RUAS).map(([city,list])=>[city,list.length]);
+          return {poses,roads};
+        };
+        const offStart=ambientOff&&ambientSignature();
+        const mapRoute=JSON.stringify(MAPS.sertao.route);
         const graph=LaneExpansion.live(map,{alignLegacy:true});
         const proofMap=new Map(Marco9CampaignProofs);
         const approvedEdges=new Set([...proofMap.keys()].map(k=>JSON.parse(k)).filter(k=>k[0]===map).map(k=>k[1]));
@@ -168,7 +180,7 @@ module.exports=async function natural(first,url,artifacts){
           map.set(v,{...plan,type:v.type,frames:0,off:0,staticHit:0,contacts:0,
             maxJump:0,distance:0,wraps:0,maxStand:0,stand:0,lastRi:v.ri,x:v.pos.x,z:v.pos.z,samples:[]});
         };
-        if(connected)for(const [v,plan] of window.marco9AmbientActors)track(circuits,v,plan);
+        if(connected)for(const [v,plan] of (ambientNative?Marco9Ambient.report():window.marco9AmbientActors))track(circuits,v,plan);
         if(peers){
           const arcKey=({road,dir})=>JSON.stringify([road.name,dir===1?road.from:road.to,dir===1?road.to:road.from]);
           const turns=v=>new Set((RUAS_LOOP_STEPS.get(v.route)??[]).map(s=>[arcKey(s.inArc),arcKey(s.outArc)].join(' → ')));
@@ -176,12 +188,12 @@ module.exports=async function natural(first,url,artifacts){
           for(const other of stock){
             if(circuits.has(other))continue;
             const common=[...turns(other)].filter(k=>[...derived.values()].some(t=>t.has(k)));
-            if(common.length)track(neighbors,other,{common,length:other.route.length,start:other.ri});
+            if(common.length)track(neighbors,other,{common,length:other.route.length,start:other.ri,proof:RUAS_LOOP_STEPS.get(other.route).find(s=>s.ambientProof)?.ambientProof??null});
           }
         }
         const allTracked=[...circuits,...neighbors];
         const measured=new Map();
-        if(windows)for(const [actor,c] of allTracked){
+        if(windows||ambientNative)for(const [actor,c] of allTracked){
           const turn=RUAS_LOOP_STEPS.get(actor.route)?.find(s=>s.inArc.road.oneway&&!s.outArc.road.oneway);
           if(!turn)continue;
           measured.set(actor,turn);
@@ -307,13 +319,13 @@ module.exports=async function natural(first,url,artifacts){
             const turn=measured.get(actor);
             const onCurve=turn&&actor.ri>=turn.turn&&actor.ri<turn.end;
             let outside=false,west=null;
-            for(let i=0;i<=12&&(!outside||windows);i++)for(let j=0;j<=6;j++){
+            for(let i=0;i<=12&&(!outside||windows||ambientNative);i++)for(let j=0;j<=6;j++){
               const l=-a+i*a/6,s=-b+j*b/3;
               const x=actor.pos.x+fx*l-fz*s,z=actor.pos.z+fz*l+fx*s;
               if(!trafficRoad(x,z)){
                 outside=true;
                 west=west===null?x:Math.min(west,x);
-                if(!windows)break;
+                if(!windows&&!ambientNative)break;
               }
             }
             if(outside)c.off++;
@@ -345,15 +357,17 @@ module.exports=async function natural(first,url,artifacts){
           boundNativeProfiles:new Set(inventory.flatMap(s=>s.bound.map(b=>b.edge+' / '+b.profile))).size,
           edgeStock:inventory.filter(s=>s.edgeMatches.length>0).map(s=>s.type),qualifiedStock:inventory.filter(s=>s.profileMatches.length>0).map(s=>s.type),
           count,observed:[...observed.values()],listedAttempts:[...detail.values()],events,bindSamples,ownedSamples,legacySamples,legacyOrigin,circuits:[...circuits.values()],neighbors:[...neighbors.values()],fit:tangent?[...(window.qaAmbientTangents?.values()??[])]:windows?[...(window.qaAmbientWindowsReport?.values()??[])].map(v=>v.report):[],
+          ...(ambientOff?{ambientOffActive:typeof Marco9Ambient!=='undefined'&&Marco9Ambient.enabled,offStart,offEnd:ambientSignature()}:{}),
+          ...(ambientNative?{mapRouteUnchanged:mapRoute===JSON.stringify(MAPS.sertao.route)}:{}),
           status:{wanted:r.wanted,acquired:r.acquired,returned:r.returned,released:r.released,withdrawn:r.withdrawn,pending:!!r.owner},
           ownerFrames,off,contacts,staticHit,poseJump,sameSave:save===localStorage.getItem('santaesperanca_save_v1')};
-      },{map,weather,seconds,save,trace,legacy,startup,connected,peers,tangent,windows,margin});
+      },{map,weather,seconds,save,trace,legacy,startup,connected,peers,tangent,windows,margin,ambientNative,ambientOff});
       cases.push(result);
-      const {stock,observed,bindSamples,ownedSamples,legacySamples,legacyOrigin,circuits,neighbors,...summary}=result;
+      const {stock,observed,bindSamples,ownedSamples,legacySamples,legacyOrigin,circuits,neighbors,offStart,offEnd,...summary}=result;
       console.log(JSON.stringify({...summary,...(connected?{circuits:circuits.map(({samples,...rest})=>rest),neighbors:neighbors.map(({samples,...rest})=>rest)}:{})}));
     }finally{await page.close();}
   }
-  await fs.writeFile(path.join(artifacts,`marco9-natural-${seed}-${seconds}s${maps.length===allMaps.length?'':'-'+maps.join('-')}${trace?'-encaixe':''}${legacy?'-legado':''}${startup?'-partida':''}${aligned?'-rumo':''}${connected?'-ciclo':''}${peers?'-vizinhos':''}${tangent?'-tangente':''}${windows?'-janelas':''}${margin?'-folga':''}.json`),JSON.stringify({seed,cases,errors},null,2)+'\n');
+  await fs.writeFile(path.join(artifacts,`marco9-natural-${seed}-${seconds}s${maps.length===allMaps.length?'':'-'+maps.join('-')}${trace?'-encaixe':''}${legacy?'-legado':''}${startup?'-partida':''}${aligned?'-rumo':''}${connected?'-ciclo':''}${peers?'-vizinhos':''}${tangent?'-tangente':''}${windows?'-janelas':''}${margin?'-folga':''}${ambientNative?'-nativo':''}${ambientOff?'-off':''}.json`),JSON.stringify({seed,cases,errors},null,2)+'\n');
   assert.deepEqual(errors,[]);
   assert.equal(cases.length,maps.length*2);
   for(const c of cases){
@@ -369,9 +383,17 @@ module.exports=async function natural(first,url,artifacts){
     }
     if(margin)assert(c.fit.every(r=>r.paddedAttempted>0),'Varredura de folga não executada');
     if(tangent||windows)assert(c.fit.length>0&&c.fit.every(t=>t.attempted>0),'A sonda não avaliou a curva');
+    if(ambientNative){
+      const safe=v=>!v.off&&!v.contacts&&!v.staticHit&&v.wraps>=1;
+      assert(c.mapRouteUnchanged&&c.status.returned===1&&!c.off&&!c.contacts&&!c.staticHit&&!c.poseJump);
+      assert(c.circuits.every(safe)&&c.circuits[1].proof==='sertao-acude-acesso-v1');
+      assert(c.neighbors.some(v=>v.type==='popular'&&v.proof==='sertao-acude-acesso-v1'&&safe(v)&&v.wraps>=3));
+      assert(c.circuits[1].wraps>=3);
+    }
+    if(ambientOff)assert(!c.ambientOffActive&&c.offStart.poses.filter(v=>v[9]&&['pickup','fusca'].includes(v[0])).length>=2);
     if(peers){
       assert(c.neighbors.length>0&&c.neighbors.every(v=>v.common.length>0&&v.frames===seconds*60));
-      assert(c.legacyOrigin.filter(v=>v.neighbor).every(v=>c.legacySamples.some(s=>s.id===v.id&&s.afterResolve)));
+      if(legacy)assert(c.legacyOrigin.filter(v=>v.neighbor).every(v=>c.legacySamples.some(s=>s.id===v.id&&s.afterResolve)));
     }
     if(startup&&!connected&&c.map==='sertao'){
       assert(c.legacyOrigin.some(o=>o.type==='pickup'&&o.classic),'Não rastreou a picape do circuito antigo');

@@ -1,0 +1,135 @@
+'use strict';
+// Prévia explícita de inicialização. Não substitui o botão do controlador
+// e não migra atores no meio da partida.
+const Marco9Ambient=(()=>{
+  const params=new URLSearchParams(location.search);
+  const enabled=!labMode&&!(typeof line230TrainingMode!=='undefined'&&line230TrainingMode)&&params.get('marco9')==='campanha'&&params.get('ambient')==='sertao';
+  const proofs=new Map([
+    // Registro da sonda c6dc545, dois climas e duas sementes.
+    ['sertao:-138,-6000:-115,-6039:1:27cfcf5c>sertao:-115,-6000:-115,-6039:-1:29406bf2',{id:'sertao-acude-acesso-v1',cuts:[14,17],handles:[.45,.45],bias:.60,margin:.25,minRadius:4}]
+  ]);
+  const actors=new Map(),cache=new Map();
+  const unit=(x,z)=>{const d=Math.hypot(x,z);return d>1e-7?{x:x/d,z:z/d}:null;};
+  const geometry=({road,dir})=>{
+    const num=n=>Number(n.toFixed(5));
+    const source=JSON.stringify([road.width,road.oneway,road.backbone,road.kind,road.points.map(p=>[num(p.x),num(p.y),num(p.z)])]);
+    let hash=2166136261;
+    for(let i=0;i<source.length;i++)hash=Math.imul(hash^source.charCodeAt(i),16777619);
+    return [road.map,road.from,road.to,dir,(hash>>>0).toString(16)].join(':');
+  };
+  const key=(a,b)=>geometry(a)+'>'+geometry(b);
+  function cut(arc,m,entry){
+    const {road,dir}=arc,last=road.points.length-1,lane=ruaTrafficOffset(road),points=[];
+    for(let k=0;k<=last;k++){
+      const i=dir>0?k:last-k;
+      const point=k===last?ruaSlice(road,i-dir,i,lane)[1]:ruaSlice(road,i,i+dir,lane)[0];
+      const prev=points.at(-1);
+      points.push({i,...point,m:prev?prev.m+Math.hypot(point.x-prev.x,point.z-prev.z):0});
+    }
+    const size=points.at(-1).m,dist=entry?size-m:m;
+    if(dist<.4||dist>size-.4)return null;
+    function at(d){
+      const k=points.findIndex(p=>p.m>=d),a=points[k-1],b=points[k];
+      return lerp(a.i,b.i,(d-a.m)/(b.m-a.m));
+    }
+    const i=at(dist),[a,b]=entry?ruaSlice(road,at(dist-.4),i,lane):ruaSlice(road,i,at(dist+.4),lane);
+    return {i,p:entry?b:a,dir:unit(b.x-a.x,b.z-a.z)};
+  }
+  function fit(x,z,dir,length,width){
+    for(let i=0;i<=12;i++)for(let j=0;j<=6;j++){
+      const l=(i-6)*length/12,w=(j-3)*width/6;
+      if(!trafficRoad(x+l*dir.x-w*dir.z,z+l*dir.z+w*dir.x))return false;
+    }
+    return ![-1.5,1.5].some(l=>colliders.some(c=>circleAABB(x+l*dir.x,z+l*dir.z,1.05,c)));
+  }
+  function compile(a,b,proof,defaultStart,defaultEnd){
+    const s=cut(a,proof.cuts[0],true),t=cut(b,proof.cuts[1],false);
+    const runway= (arc,from,to)=>ruaSlice(arc.road,from,to,ruaTrafficOffset(arc.road))
+      .reduce((sum,p,i,points)=>i?sum+Math.hypot(p.x-points[i-1].x,p.z-points[i-1].z):0,0);
+    if(!s?.dir||!t?.dir||a.dir*(s.i-defaultStart)<=0||b.dir*(defaultEnd-t.i)<=0||
+      runway(a,defaultStart,s.i)<8||runway(b,t.i,defaultEnd)<8)return null;
+    const A=s.p,D=t.p,[f,g]=proof.handles,chord=Math.hypot(A.x-D.x,A.z-D.z);
+    const B={x:A.x+s.dir.x*chord*f,z:A.z+s.dir.z*chord*f};
+    const C={x:D.x-t.dir.x*chord*g,z:D.z-t.dir.z*chord*g};
+    const bx=t.dir.z*proof.bias,bz=-t.dir.x*proof.bias,n=Math.max(48,Math.ceil((chord+2*chord*(f+g))/.25));
+    const samples=[];
+    let length=0,curvature=0;
+    for(let i=0;i<=n;i++){
+      const u=i/n,v=1-u,q=16*u*u*v*v,dq=32*u*v*(1-2*u),ddq=32*(1-6*u+6*u*u);
+      const x=v*v*v*A.x+3*v*v*u*B.x+3*v*u*u*C.x+u*u*u*D.x+bx*q;
+      const z=v*v*v*A.z+3*v*v*u*B.z+3*v*u*u*C.z+u*u*u*D.z+bz*q;
+      const dx=3*(v*v*(B.x-A.x)+2*v*u*(C.x-B.x)+u*u*(D.x-C.x))+bx*dq;
+      const dz=3*(v*v*(B.z-A.z)+2*v*u*(C.z-B.z)+u*u*(D.z-C.z))+bz*dq;
+      const ddx=6*(v*(C.x-2*B.x+A.x)+u*(D.x-2*C.x+B.x))+bx*ddq;
+      const ddz=6*(v*(C.z-2*B.z+A.z)+u*(D.z-2*C.z+B.z))+bz*ddq;
+      const dir=unit(dx,dz);
+      if(!dir||((x-D.x)*t.dir.z-(z-D.z)*t.dir.x)>=ruaTrafficOffset(b.road)||
+        !fit(x,z,dir,4.8,2.1+2*proof.margin))return null;
+      const last=samples.at(-1);
+      if(last)length+=Math.hypot(x-last.x,z-last.z);
+      curvature=Math.max(curvature,Math.abs(dx*ddz-dz*ddx)/Math.hypot(dx,dz)**3);
+      samples.push({x,z,length});
+    }
+    if(curvature>1/proof.minRadius)return null;
+    const size=Math.max(3,Math.ceil(length/1.3)),turn=[];
+    for(let j=1,k=1;j<=size;j++){
+      const m=length*j/size;
+      while(k<samples.length-1&&samples[k].length<m)k++;
+      const p=samples[k-1],q=samples[k],f=(m-p.length)/(q.length-p.length);
+      turn.push({x:lerp(p.x,q.x,f),z:lerp(p.z,q.z,f),turn:true});
+    }
+    return {id:proof.id,start:t.i,end:s.i,turn};
+  }
+  function plans(arcs,defaults){
+    if(!enabled||arcs[0]?.road.map!=='sertao')return null;
+    const starts=[],ends=[],turns=[],ids=[];
+    for(let i=0;i<arcs.length;i++){
+      const j=(i+1)%arcs.length,a=arcs[i],b=arcs[j];
+      if(!a.road.oneway||b.road.oneway)continue;
+      const sig=key(a,b),proof=proofs.get(sig);
+      if(!proof)continue;
+      const from=starts[i]??defaults[i][0],to=ends[j]??defaults[j][1];
+      const scope=sig+'|'+from+'|'+to;
+      if(!cache.has(scope))cache.set(scope,compile(a,b,proof,from,to));
+      const p=cache.get(scope);
+      if(!p)continue;
+      starts[j]=p.start;ends[i]=p.end;turns[i]=p.turn;ids[i]=p.id;
+    }
+    return {starts,ends,turns,ids};
+  }
+  function circuit(type,start,to){
+    if(!enabled)return false;
+    const graph=RUAS_GRAFOS.sertao;
+    const hint={x:(start.x+to.x)/2,z:(start.z+to.z)/2};
+    const road=ruaSnap(hint,RUAS.sertao).road,a=road.points[0],b=road.points.at(-1);
+    const dir=(b.x-a.x)*(to.x-start.x)+(b.z-a.z)*(to.z-start.z)>0?1:-1;
+    const from=dir===1?road.from:road.to,end=dir===1?road.to:road.from;
+    const seed=graph.get(from)?.find(arc=>arc.road===road&&arc.dir===dir);
+    const back=seed&&ruaGraphPath(graph,end,from,road);
+    if(!back?.path.length)return false;
+    const arcs=[seed,...back.path],route=ruaTrafficLoop(arcs);
+    const steps=RUAS_LOOP_STEPS.get(route);
+    if(steps.some(s=>s.inArc.road.oneway&&!s.outArc.road.oneway&&!s.ambientProof))return false;
+    const step=steps[0],positions=[];
+    for(let i=step.start;i<step.turn-1;i++){
+      const p=route[i],q=route[i+1],x=q.x-p.x,z=q.z-p.z,l=x*x+z*z;
+      if(l<.0001)continue;
+      const t=ruaProject(start.x,start.z,p,x,z,l);
+      const pos={x:p.x+t*x,z:p.z+t*z,heading:Math.atan2(-x,-z),ri:i+1};
+      if(Math.hypot(q.x-pos.x,q.z-pos.z)<.9){
+        if(route[i+2]?.turn)continue;
+        pos.ri++;
+      }
+      if(freeSpot(pos.x,pos.z,5)&&fit(pos.x,pos.z,unit(x,z),4.8,2.1))positions.push(pos);
+    }
+    positions.sort((p,q)=>Math.hypot(p.x-start.x,p.z-start.z)-Math.hypot(q.x-start.x,q.z-start.z));
+    const at=positions[0];
+    if(!at||Math.hypot(at.x-start.x,at.z-start.z)>6)return false;
+    const {ri,...pose}=at,actor=spawnVehicle({...pose,mode:'route',type});
+    actor.route=route;actor.ri=ri;actor.routeSpeed=9;actor.ruaLocal=true;
+    actors.set(actor,{arcs:arcs.map(arc=>({name:arc.road.name,from:arc.dir===1?arc.road.from:arc.road.to,to:arc.next,
+      dir:arc.dir,oneway:arc.road.oneway})),length:route.length,start:ri,proof:steps.find(s=>s.ambientProof)?.ambientProof??null});
+    return true;
+  }
+  return {key,enabled,plans,circuit,report:()=>Array.from(actors)};
+})();

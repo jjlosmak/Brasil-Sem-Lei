@@ -513,13 +513,18 @@ routePoints=function(from,to){
 const RUAS_LOOP_STEPS=new WeakMap();
 function ruaTrafficOffset(road){return road.oneway?0:road.backbone&&road.map==='porto'?LANE:1.45;}
 function ruaTrafficLoop(arcs){
-  const legs=arcs.map(({road,dir})=>{
+  const ambientDefaults=typeof Marco9Ambient!=='undefined'&&Marco9Ambient.enabled&&arcs[0]?.road.map==='sertao'&&arcs.map(({road,dir})=>{
+    const n=road.points.length-1,t=Math.min(n/4,5.5*n/road.size);
+    return dir>0?[t,n-t]:[n-t,t];
+  });
+  const ambientPlans=ambientDefaults?Marco9Ambient.plans(arcs,ambientDefaults):null;
+  const legs=arcs.map(({road,dir},i)=>{
     const last=road.points.length-1;
     const trim=Math.min(last/4,5.5*last/road.size);
     const lane=ruaTrafficOffset(road);
     return {
       full:ruaSlice(road,dir>0?0:last,dir>0?last:0,lane),
-      trimmed:ruaSlice(road,dir>0?trim:last-trim,dir>0?last-trim:trim,lane)
+      trimmed:ruaSlice(road,ambientPlans?.starts[i]??(dir>0?trim:last-trim),ambientPlans?.ends[i]??(dir>0?last-trim:trim),lane)
     };
   });
   const steps=[];
@@ -528,8 +533,9 @@ function ruaTrafficLoop(arcs){
     const next=legs[(i+1)%legs.length];
     const a=leg.trimmed.at(-1),b=leg.full.at(-1),c=next.full[0],d=next.trimmed[0];
     // Une as duas faixas na direção de cada via, sem dirigir até o eixo e voltar.
-    const turn=[];
-    for(const t of [.25,.5,.75,1]){
+    const ambientTurn=ambientPlans?.turns[i];
+    const turn=ambientTurn??[];
+    if(!ambientTurn)for(const t of [.25,.5,.75,1]){
       const u=1-t;
       turn.push({
         x:u*u*u*a.x+3*u*u*t*b.x+3*u*t*t*c.x+t*t*t*d.x,
@@ -538,7 +544,8 @@ function ruaTrafficLoop(arcs){
       });
     }
     const run=leg.trimmed.slice(1);
-    steps.push({inArc:arcs[i],outArc:arcs[(i+1)%arcs.length],start:offset,turn:offset+run.length,end:offset+run.length+turn.length});
+    steps.push({inArc:arcs[i],outArc:arcs[(i+1)%arcs.length],start:offset,turn:offset+run.length,end:offset+run.length+turn.length,
+      ...(ambientTurn?{ambientProof:ambientPlans.ids[i]}:{})});
     offset+=run.length+turn.length;
     return run.concat(turn);
   });
@@ -547,7 +554,7 @@ function ruaTrafficLoop(arcs){
 }
 
 function ruasTraffic(){
-  ruasGraph();
+  if(!(typeof Marco9Ambient!=='undefined'&&Marco9Ambient.enabled&&RUAS_GRAFOS.sertao))ruasGraph();
   const names={porto:['Travessa do Mercado','Rua das Oficinas','Travessa das Mangueiras'],
     vila:['Ladeira do Cruzeiro','Baixada da Feira'],sertao:['Rua do Açude','Estrada do Riacho']};
   for(const [map,choices] of Object.entries(names)){

@@ -43,28 +43,23 @@ async function install(page,{tangent=false,windows=false,margin=false}={}){
   const replace=(s,needle,value)=>{
     assert.equal(s.split(needle).length,2,'Ponto de inicialização mudou: '+needle);return s.replace(needle,value);
   };
-  let ruas=replace(await source('ruas'),'function ruasTraffic(){\n  ruasGraph();',
-    'function ruasTraffic(){\n  if(!RUAS_GRAFOS.sertao)ruasGraph();');
+  let ruas=replace(await source('ruas'), "  if(!(typeof Marco9Ambient!=='undefined'&&Marco9Ambient.enabled&&RUAS_GRAFOS.sertao))ruasGraph();",
+    '  if(!RUAS_GRAFOS.sertao)ruasGraph();');
   if(tangent){
     const helper=require('./marco9-ambient-curve.cjs');
-    ruas=replace(ruas,'    const turn=[];\n    for(const t of [.25,.5,.75,1]){',
-      '    const fitted=qaAmbientTangent(leg,next,arcs[i],arcs[(i+1)%arcs.length]);\n    const turn=fitted??[];\n    if(!fitted)for(const t of [.25,.5,.75,1]){')+'\n'+helper.toString();
+    ruas=replace(ruas,'    const ambientTurn=ambientPlans?.turns[i];',
+      '    const ambientTurn=qaAmbientTangent(leg,next,arcs[i],arcs[(i+1)%arcs.length]);')+'\n'+helper.toString();
+    ruas=replace(ruas,'ambientProof:ambientPlans.ids[i]','ambientProof:ambientPlans?.ids?.[i]');
   }
   if(windows){
     const helper=require('./marco9-ambient-window.cjs');
-    ruas=replace(ruas,'  const legs=arcs.map(({road,dir})=>{',`  const defaults=arcs.map(({road,dir})=>{
-    const last=road.points.length-1,trim=Math.min(last/4,5.5*last/road.size);
-    return dir>0?[trim,last-trim]:[last-trim,trim];
-  });
-  const {starts,ends,turns}=qaAmbientWindows(arcs,defaults,${margin});
-  const legs=arcs.map(({road,dir},i)=>{`);
-    ruas=replace(ruas,'    const trim=Math.min(last/4,5.5*last/road.size);\n    const lane=ruaTrafficOffset(road);','    const lane=ruaTrafficOffset(road);');
-    ruas=replace(ruas,'trimmed:ruaSlice(road,dir>0?trim:last-trim,dir>0?last-trim:trim,lane)',
-      'trimmed:ruaSlice(road,starts[i]??defaults[i][0],ends[i]??defaults[i][1],lane)');
-    ruas=replace(ruas,'    const turn=[];\n    for(const t of [.25,.5,.75,1]){',
-      '    const turn=turns[i]??[];\n    if(!turns[i])for(const t of [.25,.5,.75,1]){')+'\n'+helper.toString();
+    ruas=replace(ruas,`  const ambientDefaults=typeof Marco9Ambient!=='undefined'&&Marco9Ambient.enabled&&arcs[0]?.road.map==='sertao'&&arcs.map(({road,dir})=>{`,
+      '  const ambientDefaults=arcs.map(({road,dir})=>{');
+    ruas=replace(ruas,'  const ambientPlans=ambientDefaults?Marco9Ambient.plans(arcs,ambientDefaults):null;',
+      `  const ambientPlans=qaAmbientWindows(arcs,ambientDefaults,${margin});`)+'\n'+helper.toString();
+    ruas=replace(ruas,'ambientProof:ambientPlans.ids[i]','ambientProof:ambientPlans.ids?.[i]');
   }
-  const old="[['pickup',0],['fusca',3]].forEach(([t,i])=>{const p=R[i];const v=spawnVehicle({x:p.x,z:p.z,heading:i<3?Math.PI/2:-Math.PI/2,mode:'route',type:t});v.route=R;v.ri=(i+1)%R.length;v.routeSpeed=9;});";
+  const old="[['pickup',0],['fusca',3]].forEach(([t,i])=>{const p=R[i];if(along&&Marco9Ambient.circuit(t,p,R[(i+1)%R.length]))return;const v=spawnVehicle({x:p.x,z:p.z,heading:i<3?Math.PI/2:-Math.PI/2,mode:'route',type:t});v.route=R;v.ri=(i+1)%R.length;v.routeSpeed=9;});";
   const sertao=replace(await source('sertao'),old,
     "ruasGraph();[['pickup',0],['fusca',3]].forEach(([type,i])=>ambientCircuit('sertao',type,R[i],R[(i+1)%R.length]));");
   await page.route(/\/js\/ruas\.js(?:\?|$)/, r=>r.fulfill({body:ruas,contentType:'text/javascript'}));
