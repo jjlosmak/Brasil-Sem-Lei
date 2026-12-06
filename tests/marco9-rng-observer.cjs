@@ -35,10 +35,10 @@ function observer({map, rng, measureFootprint}) {
           const circles=carCircles(v);
           let nearest=Infinity;
           for(const p of peds){
-            if(p.down>0||p.inside||p.inCar||Math.abs(p.pos.x-v.pos.x)>5||Math.abs(p.pos.z-v.pos.z)>5)continue;
+            if(p.down>0||p.inside||p.inCar||Math.abs(p.pos.x-v.pos.x)>9||Math.abs(p.pos.z-v.pos.z)>9)continue;
             for(const c of circles)nearest=Math.min(nearest,Math.hypot(c.x-p.pos.x,c.z-p.pos.z));
           }
-          if(nearest<2.5)(row.footprint??=[]).push({type:v.type,nearest,speed:Math.abs(v.speed),x:v.pos.x,z:v.pos.z});
+          if(nearest<8)(row.footprint??=[]).push({type:v.type,nearest,speed:Math.abs(v.speed),x:v.pos.x,z:v.pos.z});
         }
       }
       return result;

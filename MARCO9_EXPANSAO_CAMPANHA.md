@@ -2530,3 +2530,91 @@ os artefatos idênticos à referência anterior. Unitário
 proteção física estrita; só QA, relatório e patch não
 aplicado neste checkpoint. Main, FPS nativo e validação da
 readmissão não mudaram.
+
+### 06/12, 15h de Fortaleza — janela temporal de travessia
+
+Os horizontes fixos de 1,05 s e 1,75 s do checkpoint
+anterior tratavam qualquer posição futura da pessoa
+como uma ocupação imediata. A candidata temporal compara
+amostras da caminhada (0,20 s, até 4,20 s) com o intervalo
+em que a frente e a traseira podem ocupar cada trecho
+do caminho. A projeção de liberação acumula o tempo
+dos segmentos, reduz o avanço esperado em curva e
+não presume aumento do alvo de velocidade. A frente
+e a traseira não são recortadas na costura de segmentos.
+Em conflito, a folga de frenagem é reservada **antes**
+da travessia, leva em conta a aderência e só pode
+reduzir velocidade. Nenhuma alteração de pedestres,
+rotas, limite de impacto, RNG ou controles manuais.
+
+Também foi necessário corrigir uma hipótese da primeira
+sonda temporal: `walkPause` ainda não existe antes de
+alguns pedestres atingirem o primeiro waypoint. Ler
+`undefined <= 0` congelava sua previsão apesar de o
+pedestre estar andando. O rastro no quadro 1364 mostrou
+as 15 posições previstas iguais mesmo com movimento
+entre quadros. A variante final usa a condição equivalente
+à da caminhada real (pausa positiva impede previsão).
+
+Na prova de Porto 30 s, chuva, 20261207, a picape começou
+a limitar no quadro 1287 e retomou no 1511; menor
+distância observada **3,832**, contra o raio de teste
+inalterado de **1,45**. A sonda agora coleta também
+vizinhanças de até 8, para registrar passagens seguras
+que não chegam ao raio inicial de observação nem
+vacuamente validar um caso sem pedestre presente.
+A reprovação física a 1,45 vale andando e parado.
+
+```sh
+node tests/marco9-pedestrian-gap.cjs
+node tests/lane-expansion-unit.cjs
+export BSL_QA_AMBIENT_COMPLETE=1 BSL_QA_OPENING_RNG=1 BSL_QA_AMBIENT_PED=1
+BSL_QA_SEED=20261207 BSL_QA_MAPS=porto BSL_QA_SECONDS=30 \
+  BSL_QA_OPENING_AUDIT=1 node tests/player-feedback.cjs --marco9-natural
+for seed in 20261203 20261207; do
+  BSL_QA_SEED=$seed BSL_QA_MAPS=porto BSL_QA_SECONDS=60 \
+    BSL_QA_OPENING_AUDIT=1 node tests/player-feedback.cjs --marco9-natural
+  BSL_QA_SEED=$seed BSL_QA_MAPS=vila BSL_QA_SECONDS=105 \
+    BSL_QA_OPENING_AUDIT=1 BSL_QA_BICA_NATURAL=1 BSL_QA_BICA_ACTIVE=1 \
+    node tests/player-feedback.cjs --marco9-natural
+  BSL_QA_SEED=$seed BSL_QA_MAPS=sertao BSL_QA_SECONDS=60 \
+    BSL_QA_AMBIENT_NATIVE=1 node tests/player-feedback.cjs --marco9-natural
+done
+```
+
+**Matriz final do recorte: 12/12.** Porto 60 s, Vila
+105 s, São Bento 60 s, duas sementes e dois climas,
+sem intrusão no raio medido dos dois atores ambiente,
+sem impacto a eles atribuído e com população inicial
+e saves preservados. Menor folga em toda a matriz:
+**2,689** (Vila seca, semente 20261203, picape de São
+Bento em segundo plano). As passagens em Porto, Vila
+(incluindo os 150 quadros pós-Bica) e São Bento foram
+concluídas. São Bento manteve ao menos uma volta da
+picape e três do Fusca por caso, e devolução da picape
+local aos 30,25/32,55 s. Esse intervalo não prova
+ausência de espera prolongada em uma sessão mais longa.
+
+**Comparação estrita com a prévia simples de referência:**
+8/8 pares seguros; trajetória idêntica em **7/8**.
+Porto chuvoso 20261207 voltou à paridade exata. Em Vila
+chuvosa 20261207 restou diferença nas posições de
+pedestres a partir da amostra de 75 s, sem diferença
+nas rotas/poses locais dos veículos, população, eventos
+de posse ou retornos. O comparador estrito continua
+com código 1; não tratar essa diferença como paridade.
+Para comparar, use os arquivos simples de `e46d97f` e
+os completos deste ensaio, retire apenas o campo de
+diagnóstico `rng` e o sufixo `-rng-ped` dos completos,
+e rode `tests/marco9-abertura-paridade.cjs`.
+
+Unitários de travessia e expansão passaram. Rollback
+da prévia simples: 24/24, artefatos byte a byte iguais
+aos anteriores. O escopo continua a prévia completa;
+o jogo padrão e a geometria não mudaram. O patch
+experimental do recorte anterior é histórico e só se
+aplica sobre sua base `747f20d`. Próximo: investigar
+a diferença tardia em Vila, alongar a prova de espera
+e retomada, revalidar fila/transversal e readmissão
+após viagem, e medir FPS nativo. Nenhuma integração à
+main neste recorte.

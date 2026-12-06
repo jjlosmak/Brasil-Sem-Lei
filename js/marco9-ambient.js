@@ -135,5 +135,42 @@ const Marco9Ambient=(()=>{
       dir:arc.dir,oneway:arc.road.oneway})),length:route.length,start:ri,proof:steps.find(s=>s.ambientProof)?.ambientProof??null});
     return true;
   }
-  return {key,campaign,enabled,plans,circuit,report:()=>Array.from(actors)};
+  function pedestrianSpeed(v,target){
+    if(!actors.has(v)||v===player.car||!v.driver||!v.route?.length||target<=0)return target;
+    const x=v.pos.x,z=v.pos.z,speed=Math.abs(v.speed);
+    const brake=5*(1-.35*wet)*Math.min(1.25,v.gripMul||1);
+    const extent=v.parts.L/2-.9,horizon=Marco9PedestrianGap.horizon;
+    const reach=Math.min(42,Math.max(4,Math.max(speed,target)*horizon+extent+3,
+      speed*speed/(2*brake)+speed*.25+1));
+    const near=(p,extra=0)=>Math.abs(p.x-x)<=reach+extent+1.6+extra&&Math.abs(p.z-z)<=reach+extent+1.6+extra;
+    const feet=[];
+    if(!player.car&&!indoor&&near(player.pos))feet.push({x:player.pos.x,z:player.pos.z,at:0});
+    for(const p of peds){
+      if(p.down>0||p.inside||p.inCar||!near(p.pos,horizon*6.25))continue;
+      const goal=p.state==='walk'&&!(p.walkPause>0)&&!(p.getup>0)?p.tgt:null;
+      const dx=goal?goal.x-p.pos.x:0,dz=goal?goal.z-p.pos.z:0,n=Math.hypot(dx,dz);
+      const footSpeed=n>.1?(p.flee>0?4.8:p.speed*(Wc.rain>.4&&!p.umb?1.8:1)*(p.cross?1.3:1)):0;
+      for(let i=0;i<=Math.round(horizon/.2);i++){
+        const at=i*.2,f=footSpeed?Math.min(1,footSpeed*at/n):0,q={x:p.pos.x+dx*f,z:p.pos.z+dz*f,at};
+        if(near(q))feet.push(q);
+      }
+    }
+    if(!feet.length)return target;
+    const segments=[{x,z,fx:-Math.sin(v.heading),fz:-Math.cos(v.heading),at:0,length:1.25,turn:false}];
+    let px=x,pz=z,at=0,time=0;
+    for(let k=0;k<v.route.length&&at<reach;k++){
+      const q=v.route[(v.ri+k)%v.route.length],after=v.route[(v.ri+k+1)%v.route.length];
+      const dx=q.x-px,dz=q.z-pz,n=Math.hypot(dx,dz);
+      const turn=!!q.turn||!!after.turn||Math.abs(wrapAng(Math.atan2(-dx,-dz)-Math.atan2(q.x-after.x,q.z-after.z)))>.34;
+      if(n>.001){
+        segments.push({x:px,z:pz,fx:dx/n,fz:dz/n,at,length:Math.min(n,reach-at),time,turn});
+        time+=n/Math.max(.001,Math.min(speed,target,turn?2.4:Infinity)*.87);
+        at+=n;
+      }
+      if(q.stop)break;
+      px=q.x;pz=q.z;
+    }
+    return Marco9PedestrianGap.limit(segments,feet,extent,speed,target,brake);
+  }
+  return {key,campaign,enabled,plans,circuit,pedestrianSpeed,report:()=>Array.from(actors)};
 })();
