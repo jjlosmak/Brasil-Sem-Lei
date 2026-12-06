@@ -1759,3 +1759,63 @@ e sem alegar FPS. Próximo: rastrear chegada espontânea do mesmo
 perfil/sentido. Se não houver encontro durante o tráfego espontâneo,
 validar conflito explícito com um ator legítimo na faixa e manter
 separadas as duas evidências.
+
+### 06/12, 4h (Fortaleza) — observação espontânea da Bica, sem assumir o carro
+
+**Pergunta:** o mesmo popular de 3,72 × 2,10 m aparece no fluxo nativo
+pela Descida da Bica (+1), no cruzamento (-124, 6020), e segue para oeste
+pela Rua principal (-1) sem uma posição inicial imposta pelo teste?
+A guia com viés de 30 cm teria janela de admissão nessa aproximação?
+
+O modo de QA observa o roteiro existente e, no trecho de aproximação,
+consulta a ligação, o contorno da guia e `bindExisting` na pose e
+velocidade reais. Nenhuma dessas consultas transfere o controle ou
+registra a curva na prévia. A curva foi percorrida no legado; o piloto
+pré-existente de Vila Aurora não teve seu catálogo alterado. Os
+testes mantêm rota, saves, cenário e atores do jogo e registram a
+primeira passagem pelo índice de saída e pela posição no cruzamento.
+
+```sh
+for seed in 20261203 20261207; do
+  BSL_QA_BICA_NATURAL=1 BSL_QA_MAPS=vila BSL_QA_SECONDS=120 BSL_QA_SEED=$seed \
+    node tests/player-feedback.cjs --marco9-natural
+done
+BSL_QA_MAPS=vila BSL_QA_SECONDS=120 BSL_QA_SEED=20261203 \
+  node tests/player-feedback.cjs --marco9-natural
+```
+
+**Resultado observado, 120 s por caso.** Um popular residente, percurso
+de 94 pontos (aproximação começa no índice 39, curva 81, saída 85).
+Chegou e percorreu a curva nas duas sementes, igual em cada clima.
+Não houve veículo a 12 m ou menos na aproximação medida, fila
+observada ou contato na curva. Na curva legada, o verificador de
+carroceria do jogo não acusou saída da pista.
+
+| Clima | Primeira pose admissível à curva de QA | Primeira saída na rota nativa | Poses admissíveis / aproximadas em 120 s |
+| --- | ---: | ---: | ---: |
+| Seco | 28,12 s, índice 69, 7,30 m/s | 34,78 s, índice 85 | 299 / 954 |
+| Chuva | 28,53 s, índice 69, 7,18 m/s | 35,22 s, índice 85 | 156 / 967 |
+
+As demais poses na aproximação foram recusadas por
+`bindExisting`; a guia e o vínculo geométrico existiam em todas
+as consultas. Não se deduz a razão específica de cada recusa.
+O piloto de Vila já existente completou uma entrega em cada caso,
+em outro trecho, com save intacto. Os 57 veículos iniciais permaneceram;
+no seed 20261203 o próprio jogo acrescentou um veículo ao longo dos
+120 s. A garantia apropriada é verificar a presença dos residentes
+originais, não proibir o surgimento natural de outros atores.
+
+**Decisão:** não habilitar nem integrar. Isto confirma chegada e janela
+de entrada espontâneas, não a trajetória sob o novo controlador.
+O próximo ensaio deve acionar a guia de 30 cm somente em QA, pelo
+mesmo caminho de aquisição e devolução da campanha, sem mover o
+popular nem desativar o outro piloto. Medir corpo completo e colisores
+quadro a quadro e comparar secos/molhados; aferir separadamente a
+disputa real por passagem. Sem mudança de produção ou FPS nativo.
+Alterações só em `tests/marco9-natural.cjs` e este relatório.
+
+Reexecução passou com duas sementes e ambos os climas. Na semente
+20261203, a saída inteira do cenário com a sonda coincide com a do
+controle sem sonda após remover apenas o campo adicional `bica`.
+Sintaxe e os unitários `lane-expansion-unit.cjs` e
+`route-clearance.cjs` passaram.

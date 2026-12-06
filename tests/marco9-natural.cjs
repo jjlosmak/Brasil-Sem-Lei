@@ -115,6 +115,8 @@ module.exports=async function natural(first,url,artifacts){
   const legacy=startup||process.env.BSL_QA_LEGACY_TRACE==='1';
   assert(!ambientNative||!legacy&&!trace&&!windows&&!tangent&&!ambientOff,'Teste sem substituir JS do jogo');
   assert(!ambientOff||!connected&&!legacy&&!trace,'Referência desativada sem substituir JS');
+  const bicaNatural=process.env.BSL_QA_BICA_NATURAL==='1';
+  assert(!bicaNatural||maps.join(',')==='vila'&&!connected&&!legacy&&!trace&&!ambientOff,'Bica exige Vila e observação sem modificar o cenário');
   const legacySource=legacy&&traceLegacy(await fs.readFile(path.join(__dirname,'../js/traffic.js'),'utf8'));
   const browser=first.context().browser(),cases=[],errors=[];
   for(const map of maps)for(const weather of [0,2]){
@@ -140,7 +142,7 @@ module.exports=async function natural(first,url,artifacts){
       await page.getByRole('button',{name:/CONTINUAR/}).click({timeout:80000});
       await page.getByRole('button',{name:'Ativar piloto de campanha'}).click();
       await page.waitForFunction(()=>Marco9Campaign.report().wanted,null,{polling:50,timeout:12000});
-      const result=await page.evaluate(({map,weather,seconds,save,trace,legacy,startup,connected,peers,tangent,windows,margin,ambientNative,ambientOff,dense,cross,crossAt})=>{
+      const result=await page.evaluate(({map,weather,seconds,save,trace,legacy,startup,connected,peers,tangent,windows,margin,ambientNative,ambientOff,dense,cross,crossAt,bicaNatural})=>{
         if(curMap!==map)throw Error('Continuar não abriu a cidade do save de teste');
         setWeather(weather,true);T=0;TL.t=0;
         const local=v=>regionOf(v.pos.x,v.pos.z)===map;
@@ -173,6 +175,76 @@ module.exports=async function natural(first,url,artifacts){
           }
           return {type:v.type,bound,edgeMatches,profileMatches,loop:RUAS_LOOP_STEPS.has(v.route)};
         });
+        // Rastreia o NPC já presente e consulta a admissão no recorte
+        // de QA, mas nunca entrega o controle da direção a essa guia.
+        const bica=bicaNatural?(()=>{
+          const board={junction:{x:-124,z:6020},initialWalkers:peds.length,actors:[]};
+          const world={surfaceAt:({x,z})=>trafficRoad(x,z)?groundY(x,z):null,obstacles:colliders};
+          const tracked=[];
+          for(const v of stock){
+            if(v.type!=='popular')continue;
+            const route=v.route;
+            for(const leg of RUAS_LOOP_STEPS.get(route)??[]){
+              const end=leg.inArc.road.points.at(-1);
+              if(leg.inArc.road.name!=='Descida da Bica'||leg.inArc.dir!==1||
+                leg.outArc.road.name!=='Rua principal'||leg.outArc.dir!==-1||
+                end.x!==board.junction.x||end.z!==board.junction.z)continue;
+              const pose=()=>({t:T,ri:v.ri,x:v.pos.x,z:v.pos.z,speed:v.speed,heading:v.heading,mode:v.mode});
+              const report={id:initial.indexOf(v),size:[vLen(v),2*vHalfW(v)],indices:[leg.start,leg.turn,leg.end],
+                routeLength:route.length,initial:pose(),closest:null,firstApproach:null,firstCurve:null,firstPassed:null,
+                sameRoute:true,frames:0,approachFrames:0,curveFrames:0,nearFrames:0,stopNearFrames:0,
+                approachWithNeighbor:0,legacyCurveOutside:0,legacyCurveContacts:0,qaProbe:{bindingMissing:0,
+                  geometryMissing:0,fitRejected:0,bindRejected:0,ready:0,firstReady:null,lastReject:null},samples:[]};
+              board.actors.push(report);
+              tracked.push({v,pose,leg,route,report,lastRi:v.ri,prepared:undefined});
+            }
+          }
+          const roster=vehicles.slice();
+          function observe(frame,owner){
+            for(const item of tracked){
+              const {v,pose,leg,route,report:q}=item;
+              const d=Math.hypot(v.pos.x-board.junction.x,v.pos.z-board.junction.z);
+              const approach=v.ri>=leg.start&&v.ri<leg.turn,curve=v.ri>=leg.turn&&v.ri<leg.end;
+              const scope=d<=42&&(approach||curve);
+              q.frames++;q.sameRoute&&=v.route===route;
+              if(q.closest===null||d<q.closest.distance)q.closest={distance:d,...pose()};
+              if(scope)q.nearFrames++;
+              if(scope&&Math.abs(v.speed)<.2)q.stopNearFrames++;
+              if(scope&&approach){
+                q.approachFrames++;q.firstApproach??=pose();
+                if(vehicles.some(o=>o!==v&&Math.hypot(o.pos.x-v.pos.x,o.pos.z-v.pos.z)<=12))q.approachWithNeighbor++;
+                const a=q.qaProbe,b=LaneExpansion.binding(graph,v);
+                if(b?.step!==leg)a.bindingMissing++;
+                else{
+                  if(item.prepared===undefined)item.prepared=LaneNetwork.roundedConnection(graph,world,b.edge,1.5,-.3);
+                  const candidate=item.prepared;
+                  if(!candidate)a.geometryMissing++;
+                  else{
+                    const proposal={...b,entry:candidate.entry,exit:candidate.exit,edge:candidate.edge};
+                    const guide=LaneDriving.create(v,candidate.network,[proposal.entry.id,proposal.exit.id],5,true);
+                    const detail={};
+                    if(!guide||!LaneDriving.routeFits(v,guide.points,.85,detail)){
+                      a.fitRejected++;a.lastReject={kind:'guide',detail,...pose()};
+                    }else if(!oldBind(v,guide,proposal)){
+                      a.bindRejected++;a.lastReject={kind:'handoff',...pose()};
+                    }else{a.ready++;a.firstReady??=pose();}
+                  }
+                }
+              }
+              if(scope&&curve){
+                q.curveFrames++;q.firstCurve??=pose();
+                if(trafficOffRoad(v,v.pos.x,v.pos.z,v.heading))q.legacyCurveOutside++;
+                if(vehicles.some(other=>other!==v&&trafficOverlap(v,v.pos.x,v.pos.z,v.heading,other)>.03))q.legacyCurveContacts++;
+              }
+              if(d<20&&item.lastRi===leg.end-1&&v.ri===leg.end)q.firstPassed??=pose();
+              if(scope&&owner===v)q.campaignOwnerOnTarget=true;
+              if(frame%300===0||frame===seconds*60-1)q.samples.push({distance:d,...pose()});
+              item.lastRi=v.ri;
+            }
+          }
+          return {observe,summary:()=>({...board,allOriginalVehiclesPresent:roster.every(v=>vehicles.includes(v)),
+            finalWalkers:peds.length,qualification:tracked.some(({report})=>report.campaignOwnerOnTarget)})};
+        })():null;
         const count={attempts:0,noBinding:0,unlistedEdge:0,unlistedProfile:0,exactRejected:0,qualified:0,bindRejected:0};
         const observed=new Map(),detail=new Map(),events=[];
         const bindSamples=[],ownedSamples=[];
@@ -434,6 +506,7 @@ module.exports=async function natural(first,url,artifacts){
           const prev=lastOwner?.pos.clone();
           const dt=1/60;T+=dt;releaseDensity?.();advanceCross?.();step(dt);
           const r=Marco9Campaign.report(),v=r.owner?.v;
+          bica?.observe(f,v);
           if(r.acquired>acquired){
             acquired=r.acquired;
             events.push({event:'acquired',t:T,type:v?.type,region:v&&regionOf(v.pos.x,v.pos.z)});
@@ -508,24 +581,31 @@ module.exports=async function natural(first,url,artifacts){
           count,observed:[...observed.values()],listedAttempts:[...detail.values()],events,bindSamples,ownedSamples,legacySamples,legacyOrigin,circuits:[...circuits.values()],neighbors:[...neighbors.values()],fit:tangent?[...(window.qaAmbientTangents?.values()??[])]:windows?[...(window.qaAmbientWindowsReport?.values()??[])].map(v=>v.report):[],
           ...(ambientOff?{ambientOffActive:typeof Marco9Ambient!=='undefined'&&Marco9Ambient.enabled,offStart,offEnd:ambientSignature()}:{}),
           ...(ambientNative?{mapRouteUnchanged:mapRoute===JSON.stringify(MAPS.sertao.route)}:{}),
+          ...(bica?{bica:bica.summary()}:{}),
           ...(dense?{density:{...density,actors:[...added.values()]}}:{}),
           ...(cross?{crossing:{...crossing,actors:[...added.values()]}}:{}),
           status:{wanted:r.wanted,acquired:r.acquired,returned:r.returned,released:r.released,withdrawn:r.withdrawn,pending:!!r.owner},
           ownerFrames,off,contacts,staticHit,poseJump,sameSave:save===localStorage.getItem('santaesperanca_save_v1')};
-      },{map,weather,seconds,save,trace,legacy,startup,connected,peers,tangent,windows,margin,ambientNative,ambientOff,dense,cross,crossAt});
+      },{map,weather,seconds,save,trace,legacy,startup,connected,peers,tangent,windows,margin,ambientNative,ambientOff,dense,cross,crossAt,bicaNatural});
       cases.push(result);
       const {stock,observed,bindSamples,ownedSamples,legacySamples,legacyOrigin,circuits,neighbors,offStart,offEnd,...summary}=result;
+      if(bicaNatural)summary.bica={...summary.bica,actors:summary.bica.actors.map(({samples,...a})=>a)};
       if(cross)summary.crossing={...summary.crossing,actors:summary.crossing.actors.map(({samples,...rest})=>rest)};
       if(dense)summary.density={...summary.density,actors:summary.density.actors.map(({samples,...rest})=>rest)};
       console.log(JSON.stringify({...summary,...(connected?{circuits:circuits.map(({samples,...rest})=>rest),neighbors:neighbors.map(({samples,...rest})=>rest)}:{})}));
     }finally{await page.close();}
   }
-  await fs.writeFile(path.join(artifacts,`marco9-natural-${seed}-${seconds}s${maps.length===allMaps.length?'':'-'+maps.join('-')}${trace?'-encaixe':''}${legacy?'-legado':''}${startup?'-partida':''}${aligned?'-rumo':''}${connected?'-ciclo':''}${peers?'-vizinhos':''}${tangent?'-tangente':''}${windows?'-janelas':''}${margin?'-folga':''}${ambientNative?'-nativo':''}${ambientOff?'-off':''}${dense?'-carga':''}${cross?'-transversal-'+crossAt:''}.json`),JSON.stringify({seed,cases,errors},null,2)+'\n');
+  await fs.writeFile(path.join(artifacts,`marco9-natural-${seed}-${seconds}s${maps.length===allMaps.length?'':'-'+maps.join('-')}${trace?'-encaixe':''}${legacy?'-legado':''}${startup?'-partida':''}${aligned?'-rumo':''}${connected?'-ciclo':''}${peers?'-vizinhos':''}${tangent?'-tangente':''}${windows?'-janelas':''}${margin?'-folga':''}${ambientNative?'-nativo':''}${ambientOff?'-off':''}${dense?'-carga':''}${cross?'-transversal-'+crossAt:''}${bicaNatural?'-bica':''}.json`),JSON.stringify({seed,cases,errors},null,2)+'\n');
   assert.deepEqual(errors,[]);
   assert.equal(cases.length,maps.length*2);
   for(const c of cases){
     assert(c.status.wanted&&c.initialTotal>0&&c.localMoved>0&&c.stock.length>0&&c.count.attempts>0&&c.sameSave,JSON.stringify(c));
     assert(c.weather?c.wet>.05:c.wet===0,JSON.stringify(c));
+    if(bicaNatural){
+      // A simulação pode gerar outros atores durante os 120 s.
+      assert(c.bica.allOriginalVehiclesPresent&&!c.bica.qualification);
+      assert(c.bica.actors.every(a=>a.sameRoute&&a.frames===seconds*60));
+    }
     if(connected){
       assert.deepEqual(c.circuits.map(v=>v.type),['pickup','fusca']);
       assert.equal(c.globalFinalCount,c.globalInitialCount+(dense?2:cross?1:0));
