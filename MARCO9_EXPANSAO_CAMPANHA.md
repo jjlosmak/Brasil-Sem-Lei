@@ -1819,3 +1819,71 @@ Reexecução passou com duas sementes e ambos os climas. Na semente
 controle sem sonda após remover apenas o campo adicional `bica`.
 Sintaxe e os unitários `lane-expansion-unit.cjs` e
 `route-clearance.cjs` passaram.
+
+### 06/12, 5h (Fortaleza) — novo controlador na Bica com entrada espontânea
+
+**Ensaio ativo exclusivo de QA.** O piloto da campanha conserva sua
+decisão original para a picape da Baixada e para todos os outros
+perfis. A sonda fornece uma candidatura temporária apenas ao popular
+residente, com o traçado e dimensões já identificados pela assinatura
+da ligação. Mesmo nessa candidatura, a aquisição física, regras de
+trânsito, colisores, direção e devolução são as da campanha. Os
+NPCs não mudam posição, rota, índice ou velocidade por intervenção
+do teste. O catálogo do jogo não muda.
+
+A auditoria mede toda a carroceria amostrada, contatos, colisores e
+saltos tanto sob a posse do controlador quanto na entrega e nos 150
+quadros seguintes. Registra em paralelo as janelas em que o
+popular seria admissível, mas o controlador ainda atende outro
+carro. A prova não cria um segundo controle simultâneo.
+
+**Janela curta de 60 s.** No seco, nas duas sementes, a picape devolveu
+o controle às 28,10 s, o popular assumiu às 28,25 s e devolveu às
+37,13 s, do índice 69 ao 87. Foram 533 quadros sob controle, 169 na
+curva e 150 pós-entrega, sem invasões, contatos, sólidos ou salto.
+Na chuva, a picape devolveu às 30,17 s; o popular não assumiu o
+controlador nesse intervalo, passou às 35,22 s no legado e
+a asserção estrita reprovou o cenário. Isso não é uma colisão nem
+uma invasão causada pelo novo controlador: ele não assumiu a curva
+nessa primeira volta molhada.
+
+**Janela longa de 105 s, duas sementes.** A asserção estrita passou
+em todos os quatro casos. Na primeira volta molhada, a picape
+ocupou todos os 52 quadros admissíveis do popular, de 28,53 a
+29,38 s. O popular voltou na rota original e assumiu na segunda
+volta, sem interromper a picape nem forçar uma admissão tardia.
+
+| Clima | Aquisição → devolução | Quadros sob controle / na curva / após devolver | Saídas / contatos / sólidos |
+| --- | --- | --- | --- |
+| Seco | 28,25 → 37,13 s | 533 / 169 / 150 | 0 / 0 / 0 |
+| Chuva | 70,05 → 80,77 s | 643 / 208 / 150 | 0 / 0 / 0 |
+
+Posição contínua (passo máximo de 12,51 cm no seco, 12,27 cm
+na chuva), mesma rota e faixa rumo oeste, save preservado. A
+Baixada completou a devolução antes da Bica nos quatro casos.
+Os 57 residentes iniciais ficaram intactos. Sem medição nativa
+de FPS ou prova de disputa na mesma junção nesta rodada.
+
+**Limite novo: readmissão no circuito.** No seco, na segunda volta,
+houve 99 quadros livres e admissíveis entre 70,68 e 72,32 s, sem
+aquisição. O registro de trecho concluído em `Marco9Campaign`
+continua associado ao mesmo objeto da rota e ao mesmo conector
+após uma volta. Antes de liberar, verificar a readmissão após
+sair desse trecho, mantendo bloqueada a retomada imediata no
+mesmo segmento durante uma retirada ou devolução. Preservar o
+limite de uma sessão e não resolver a primeira janela molhada
+interrompendo um ator que já está sob controle.
+
+```sh
+for seed in 20261203 20261207; do
+  BSL_QA_MAPS=vila BSL_QA_BICA_NATURAL=1 BSL_QA_BICA_ACTIVE=1 \
+    BSL_QA_SECONDS=105 BSL_QA_SEED=$seed \
+    node tests/player-feedback.cjs --marco9-natural
+done
+```
+
+A janela de 60 s documenta uma recusa da matriz curta, não
+uma aprovação por exclusão. Sintaxe e unitários
+`lane-expansion-unit.cjs` e `route-clearance.cjs` passaram.
+Arquivos: `tests/marco9-natural.cjs` e este relatório.
+**Sem habilitar o recorte na prévia ou integrar à main.**

@@ -117,6 +117,8 @@ module.exports=async function natural(first,url,artifacts){
   assert(!ambientOff||!connected&&!legacy&&!trace,'Referência desativada sem substituir JS');
   const bicaNatural=process.env.BSL_QA_BICA_NATURAL==='1';
   assert(!bicaNatural||maps.join(',')==='vila'&&!connected&&!legacy&&!trace&&!ambientOff,'Bica exige Vila e observação sem modificar o cenário');
+  const bicaActive=process.env.BSL_QA_BICA_ACTIVE==='1';
+  assert(!bicaActive||bicaNatural&&seconds>=50,'Ativação exclusiva de QA exige Bica e pelo menos 50 s');
   const legacySource=legacy&&traceLegacy(await fs.readFile(path.join(__dirname,'../js/traffic.js'),'utf8'));
   const browser=first.context().browser(),cases=[],errors=[];
   for(const map of maps)for(const weather of [0,2]){
@@ -142,7 +144,7 @@ module.exports=async function natural(first,url,artifacts){
       await page.getByRole('button',{name:/CONTINUAR/}).click({timeout:80000});
       await page.getByRole('button',{name:'Ativar piloto de campanha'}).click();
       await page.waitForFunction(()=>Marco9Campaign.report().wanted,null,{polling:50,timeout:12000});
-      const result=await page.evaluate(({map,weather,seconds,save,trace,legacy,startup,connected,peers,tangent,windows,margin,ambientNative,ambientOff,dense,cross,crossAt,bicaNatural})=>{
+      const result=await page.evaluate(({map,weather,seconds,save,trace,legacy,startup,connected,peers,tangent,windows,margin,ambientNative,ambientOff,dense,cross,crossAt,bicaNatural,bicaActive})=>{
         if(curMap!==map)throw Error('Continuar não abriu a cidade do save de teste');
         setWeather(weather,true);T=0;TL.t=0;
         const local=v=>regionOf(v.pos.x,v.pos.z)===map;
@@ -176,7 +178,7 @@ module.exports=async function natural(first,url,artifacts){
           return {type:v.type,bound,edgeMatches,profileMatches,loop:RUAS_LOOP_STEPS.has(v.route)};
         });
         // Rastreia o NPC já presente e consulta a admissão no recorte
-        // de QA, mas nunca entrega o controle da direção a essa guia.
+        // de QA. O modo de controle ativa apenas o recorte assinado abaixo.
         const bica=bicaNatural?(()=>{
           const board={junction:{x:-124,z:6020},initialWalkers:peds.length,actors:[]};
           const world={surfaceAt:({x,z})=>trafficRoad(x,z)?groundY(x,z):null,obstacles:colliders};
@@ -200,7 +202,60 @@ module.exports=async function natural(first,url,artifacts){
             }
           }
           const roster=vehicles.slice();
-          function observe(frame,owner){
+          const signature=JSON.stringify(['vila','["vila","Descida da Bica:-174,5938:-124,6020"]/1/0 → ["vila","Rua principal:-148,6020:-124,6020"]/-1/-1.45',
+            'popular',3720,2100,'c62a1159','c4c2f72f']);
+          const tempProofs=new Map([[signature,1.5]]);
+          let qaReturns=0;
+          function permit(g,v,b,controllerWorld,options){
+            const item=tracked.find(o=>o.v===v&&o.leg===b?.step&&o.route===v.route);
+            if(!bicaActive||!item||options?.enabled!==true||LaneExpansion.qualificationKey(g,b,v)!==signature)return null;
+            if(!oldQualify(g,v,tempProofs,controllerWorld,options))return null;
+            if(item.cacheGraph!==g){item.cacheGraph=g;item.activeGuide=LaneNetwork.roundedConnection(g,controllerWorld,b.edge,1.5,-.3);}
+            const candidate=item.activeGuide;
+            if(!candidate)return null;
+            qaReturns++;
+            return {network:candidate.network,trim:candidate.trim,binding:{...b,entry:candidate.entry,exit:candidate.exit,edge:candidate.edge}};
+          }
+          function audit(item,campaign){
+            const {v,pose,report:q}=item, owner=campaign.owner;
+            q.control??={leases:[],frames:0,curveFrames:0,postFrames:0,off:0,staticHit:0,contacts:0,maxStep:0,firstUnsafe:null};
+            const c=q.control,owned=owner?.v===v;
+            const now=pose(), prior=item.lastPose??q.initial;
+            const current=c.leases.at(-1);
+            if(owned&&!item.owned){
+              c.leases.push({acquired:now,initialStation:owner.station,entry:owner.entry,exit:owner.exit,
+                postFrames:0,returned:null,holdReasons:{},maxStation:owner.station});
+            }else if(!owned&&item.owned){
+              current.returned={...now,outcome:campaign.last};
+            }
+            const active=c.leases.at(-1);
+            if(owned||active?.returned&&active.postFrames<150){
+              if(owned){
+                c.frames++;
+                active.maxStation=Math.max(active.maxStation,owner.station);
+                if(owner.station>=owner.entry&&owner.station<=owner.exit)c.curveFrames++;
+                if(owner.reason)active.holdReasons[owner.reason]=(active.holdReasons[owner.reason]??0)+1;
+              }else if(!item.owned){c.postFrames++;active.postFrames++;}
+              const step=Math.hypot(now.x-prior.x,now.z-prior.z);
+              c.maxStep=Math.max(c.maxStep,step);
+              const a=vLen(v)/2,b=vHalfW(v),fx=-Math.sin(v.heading),fz=-Math.cos(v.heading);
+              let outside=null;
+              for(let i=0;i<=12&&!outside;i++)for(let j=0;j<=6;j++){
+                const l=-a+i*a/6,w=-b+j*b/3,x=v.pos.x+fx*l-fz*w,z=v.pos.z+fz*l+fx*w;
+                if(!trafficRoad(x,z)){outside={x,z};break;}
+              }
+              const fixed=carCircles(v).some(p=>colliders.some(k=>circleAABB(p.x,p.z,1.05,k)));
+              const contact=vehicles.find(o=>o!==v&&trafficOverlap(v,v.pos.x,v.pos.z,v.heading,o)>.03);
+              if(outside)c.off++;
+              if(fixed)c.staticHit++;
+              if(contact)c.contacts++;
+              if(outside||fixed||contact||step>.25)c.firstUnsafe??={...now,owned,station:owned?owner.station:null,
+                reason:owned?owner.reason:null,outside,fixed,contact:contact?.type??null,step};
+            }
+            item.owned=owned;item.lastPose=now;
+          }
+          function observe(frame,campaign){
+            const owner=campaign.owner?.v;
             for(const item of tracked){
               const {v,pose,leg,route,report:q}=item;
               const d=Math.hypot(v.pos.x-board.junction.x,v.pos.z-board.junction.z);
@@ -210,24 +265,37 @@ module.exports=async function natural(first,url,artifacts){
               if(q.closest===null||d<q.closest.distance)q.closest={distance:d,...pose()};
               if(scope)q.nearFrames++;
               if(scope&&Math.abs(v.speed)<.2)q.stopNearFrames++;
+              if(bicaActive)audit(item,campaign);
               if(scope&&approach){
                 q.approachFrames++;q.firstApproach??=pose();
                 if(vehicles.some(o=>o!==v&&Math.hypot(o.pos.x-v.pos.x,o.pos.z-v.pos.z)<=12))q.approachWithNeighbor++;
-                const a=q.qaProbe,b=LaneExpansion.binding(graph,v);
-                if(b?.step!==leg)a.bindingMissing++;
-                else{
-                  if(item.prepared===undefined)item.prepared=LaneNetwork.roundedConnection(graph,world,b.edge,1.5,-.3);
-                  const candidate=item.prepared;
-                  if(!candidate)a.geometryMissing++;
+                if(!bicaActive||owner!==v){
+                  const a=q.qaProbe,b=LaneExpansion.binding(graph,v);
+                  if(b?.step!==leg)a.bindingMissing++;
                   else{
-                    const proposal={...b,entry:candidate.entry,exit:candidate.exit,edge:candidate.edge};
-                    const guide=LaneDriving.create(v,candidate.network,[proposal.entry.id,proposal.exit.id],5,true);
-                    const detail={};
-                    if(!guide||!LaneDriving.routeFits(v,guide.points,.85,detail)){
-                      a.fitRejected++;a.lastReject={kind:'guide',detail,...pose()};
-                    }else if(!oldBind(v,guide,proposal)){
-                      a.bindRejected++;a.lastReject={kind:'handoff',...pose()};
-                    }else{a.ready++;a.firstReady??=pose();}
+                    if(item.prepared===undefined)item.prepared=LaneNetwork.roundedConnection(graph,world,b.edge,1.5,-.3);
+                    const candidate=item.prepared;
+                    if(!candidate)a.geometryMissing++;
+                    else{
+                      const proposal={...b,entry:candidate.entry,exit:candidate.exit,edge:candidate.edge};
+                      const guide=LaneDriving.create(v,candidate.network,[proposal.entry.id,proposal.exit.id],5,true);
+                      const detail={};
+                      if(!guide||!LaneDriving.routeFits(v,guide.points,.85,detail)){
+                        a.fitRejected++;a.lastReject={kind:'guide',detail,...pose()};
+                      }else if(!oldBind(v,guide,proposal)){
+                        a.bindRejected++;a.lastReject={kind:'handoff',...pose()};
+                      }else{
+                        a.ready++;a.firstReady??=pose();
+                        if(bicaActive){
+                          a.windows??=[];
+                          let w=a.windows.at(-1);
+                          if(!w||T-w.end>.5){w={start:T,end:T,busy:0,free:0,owners:[]};a.windows.push(w);}
+                          w.end=T;
+                          if(owner){w.busy++;if(!w.owners.includes(owner.type))w.owners.push(owner.type);}
+                          else w.free++;
+                        }
+                      }
+                    }
                   }
                 }
               }
@@ -242,7 +310,7 @@ module.exports=async function natural(first,url,artifacts){
               item.lastRi=v.ri;
             }
           }
-          return {observe,summary:()=>({...board,allOriginalVehiclesPresent:roster.every(v=>vehicles.includes(v)),
+          return {observe,permit,summary:()=>({...board,...(bicaActive?{qaReturns}:{}),allOriginalVehiclesPresent:roster.every(v=>vehicles.includes(v)),
             finalWalkers:peds.length,qualification:tracked.some(({report})=>report.campaignOwnerOnTarget)})};
         })():null;
         const count={attempts:0,noBinding:0,unlistedEdge:0,unlistedProfile:0,exactRejected:0,qualified:0,bindRejected:0};
@@ -493,7 +561,7 @@ module.exports=async function natural(first,url,artifacts){
             const arr=detail.get(k).counts;arr[reason]=(arr[reason]??0)+1;
           }
           count[reason]++;
-          return admitted;
+          return admitted??bica?.permit(g,v,b,rest[1],rest[2])??null;
         };
         Marco9Return.bindExisting=function(...args){
           const s=oldBind(...args);
@@ -506,7 +574,7 @@ module.exports=async function natural(first,url,artifacts){
           const prev=lastOwner?.pos.clone();
           const dt=1/60;T+=dt;releaseDensity?.();advanceCross?.();step(dt);
           const r=Marco9Campaign.report(),v=r.owner?.v;
-          bica?.observe(f,v);
+          bica?.observe(f,r);
           if(r.acquired>acquired){
             acquired=r.acquired;
             events.push({event:'acquired',t:T,type:v?.type,region:v&&regionOf(v.pos.x,v.pos.z)});
@@ -586,7 +654,7 @@ module.exports=async function natural(first,url,artifacts){
           ...(cross?{crossing:{...crossing,actors:[...added.values()]}}:{}),
           status:{wanted:r.wanted,acquired:r.acquired,returned:r.returned,released:r.released,withdrawn:r.withdrawn,pending:!!r.owner},
           ownerFrames,off,contacts,staticHit,poseJump,sameSave:save===localStorage.getItem('santaesperanca_save_v1')};
-      },{map,weather,seconds,save,trace,legacy,startup,connected,peers,tangent,windows,margin,ambientNative,ambientOff,dense,cross,crossAt,bicaNatural});
+      },{map,weather,seconds,save,trace,legacy,startup,connected,peers,tangent,windows,margin,ambientNative,ambientOff,dense,cross,crossAt,bicaNatural,bicaActive});
       cases.push(result);
       const {stock,observed,bindSamples,ownedSamples,legacySamples,legacyOrigin,circuits,neighbors,offStart,offEnd,...summary}=result;
       if(bicaNatural)summary.bica={...summary.bica,actors:summary.bica.actors.map(({samples,...a})=>a)};
@@ -595,7 +663,7 @@ module.exports=async function natural(first,url,artifacts){
       console.log(JSON.stringify({...summary,...(connected?{circuits:circuits.map(({samples,...rest})=>rest),neighbors:neighbors.map(({samples,...rest})=>rest)}:{})}));
     }finally{await page.close();}
   }
-  await fs.writeFile(path.join(artifacts,`marco9-natural-${seed}-${seconds}s${maps.length===allMaps.length?'':'-'+maps.join('-')}${trace?'-encaixe':''}${legacy?'-legado':''}${startup?'-partida':''}${aligned?'-rumo':''}${connected?'-ciclo':''}${peers?'-vizinhos':''}${tangent?'-tangente':''}${windows?'-janelas':''}${margin?'-folga':''}${ambientNative?'-nativo':''}${ambientOff?'-off':''}${dense?'-carga':''}${cross?'-transversal-'+crossAt:''}${bicaNatural?'-bica':''}.json`),JSON.stringify({seed,cases,errors},null,2)+'\n');
+  await fs.writeFile(path.join(artifacts,`marco9-natural-${seed}-${seconds}s${maps.length===allMaps.length?'':'-'+maps.join('-')}${trace?'-encaixe':''}${legacy?'-legado':''}${startup?'-partida':''}${aligned?'-rumo':''}${connected?'-ciclo':''}${peers?'-vizinhos':''}${tangent?'-tangente':''}${windows?'-janelas':''}${margin?'-folga':''}${ambientNative?'-nativo':''}${ambientOff?'-off':''}${dense?'-carga':''}${cross?'-transversal-'+crossAt:''}${bicaNatural?'-bica':''}${bicaActive?'-ativa':''}.json`),JSON.stringify({seed,cases,errors},null,2)+'\n');
   assert.deepEqual(errors,[]);
   assert.equal(cases.length,maps.length*2);
   for(const c of cases){
@@ -603,8 +671,20 @@ module.exports=async function natural(first,url,artifacts){
     assert(c.weather?c.wet>.05:c.wet===0,JSON.stringify(c));
     if(bicaNatural){
       // A simulação pode gerar outros atores durante os 120 s.
-      assert(c.bica.allOriginalVehiclesPresent&&!c.bica.qualification);
+      assert(c.bica.allOriginalVehiclesPresent&&(bicaActive||!c.bica.qualification));
       assert(c.bica.actors.every(a=>a.sameRoute&&a.frames===seconds*60));
+      if(bicaActive){
+        const [a]=c.bica.actors,q=a?.control;
+        assert(c.bica.actors.length===1&&c.bica.qualification&&c.bica.qaReturns>0&&q?.leases.length===1,
+          'Ensaio ativo precisa assumir somente o popular esperado');
+        const [l]=q.leases;
+        assert(q.curveFrames>0&&l.postFrames===150&&l.returned?.outcome?.kind==='returned'&&
+          l.returned.outcome.noJump&&l.returned.outcome.sameRoute&&l.returned.outcome.to>=a.indices[2]&&
+          q.off+q.staticHit+q.contacts===0&&q.maxStep<.25,'Curva ativa ou devolução reprovada');
+        assert(c.events.filter(e=>e.event==='acquired'&&e.type==='pickup').length===1&&
+          c.status.returned===2&&!c.status.released&&!c.status.pending,
+          'O piloto anterior precisa completar sua volta junto com a Bica');
+      }
     }
     if(connected){
       assert.deepEqual(c.circuits.map(v=>v.type),['pickup','fusca']);
