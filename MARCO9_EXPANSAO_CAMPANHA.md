@@ -1950,3 +1950,56 @@ Arquivos: `js/marco9-campaign.js`, `tests/marco9-natural.cjs`,
 na própria junção da Bica com uma presença real na saída, preservando
 os demais atores. Ainda sem habilitar a Bica no catálogo, sem FPS
 nativo atualizado e sem integrar à main.
+
+### 06/12, 7h de Fortaleza — saída ocupada na Bica (QA)
+
+O popular já circulava na campanha de Vila Aurora. Na segunda volta,
+um compacto extra ocupou a faixa oeste da Rua principal. O teste usa
+um ponto de rota existente em x=-137,333; z=6018,55, a 13,33 m do nó,
+livre no nascimento. A parada só existe na cópia da rota do ator
+adicionado. Aos 79 s ela é retirada: o compacto segue pela própria
+IA, sem teleporte, remoção ou alteração do itinerário dos residentes.
+Não há mudança em controlador, mapa, catálogo, colisores ou limites.
+
+A primeira sondagem a x=-132 reteve o popular em seco e chuva, mas
+detectou o compacto ainda na zona de cruzamento (`occupiedStops`).
+A exigência de isolamento da saída (`exitStops`) reprovou, como
+esperado. Usou-se o ponto permitido mais adiante na mesma faixa
+para testar saída ocupada separadamente, sem mudar o controlador.
+
+Aferição de 105 s por cenário; prova temporária no modo campanha.
+O popular deve parar por `exitStops` antes da entrada, sem cruzar
+durante o bloqueio, e o mesmo lease deve concluir depois. Para
+ambos os veículos, aferem-se o envelope da carroceria, contatos,
+colisores e saltos; para o popular, também 150 quadros após cada
+devolução. Os 57 residentes originais, a rota nativa e o save foram
+mantidos. Este teste é um conflito dirigido e não evidência de que
+esse mesmo bloqueio apareça com frequência na população padrão.
+
+| Semente | Clima | Quadros parados por saída | Frente até a entrada (mín. m) | Compacto andou 8 m (s) | Popular entrou (s) | Devolução (s) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 20261203 | Seco | 175 | 3,47 | 81,33 | 83,42 | 86,83 |
+| 20261203 | Chuva | 168 | 3,48 | 81,40 | 83,98 | 88,18 |
+| 20261207 | Seco | 175 | 3,47 | 81,33 | 83,42 | 86,83 |
+| 20261207 | Chuva | 168 | 3,48 | 81,40 | 83,98 | 88,18 |
+
+Matriz 4/4. Nos quatro cenários, nenhuma das carrocerias saiu da pista,
+tocou outro veículo ou colisor, nem deu salto. O popular entrou só depois de o compacto avançar pelo
+menos 8 m. A picape da Baixada concluiu normalmente nos quatro
+cenários; a primeira volta chuvosa da Bica ainda pode ficar no
+legado quando o outro lease está em uso. Sem erro de página.
+Sintaxe e unitários de expansão e ordem da fila passaram.
+
+```sh
+for seed in 20261203 20261207; do
+  BSL_QA_MAPS=vila BSL_QA_BICA_NATURAL=1 BSL_QA_BICA_ACTIVE=1 \
+    BSL_QA_BICA_BLOCKED=1 BSL_QA_SECONDS=105 BSL_QA_SEED=$seed \
+    node tests/player-feedback.cjs --marco9-natural
+done
+```
+
+Arquivos: `tests/marco9-natural.cjs` e este relatório. Próximo:
+admitir o perfil geométrico específico pelo catálogo opt-in, sem
+injeção no teste, sem novos casos especiais no controlador e com
+fallback para os perfis não provados. Validação conjunta de campanha
+e desempenho nativo ainda pendentes; main segue intacta.
