@@ -2341,3 +2341,94 @@ main e encerramento do Marco 9 continuam pendentes.
 Arquivos de QA: `tests/marco9-natural.cjs`,
 `tests/marco9-abertura-paridade.cjs` e este relatório.
 Nenhum arquivo servido pelo jogo foi alterado.
+
+### 06/12, 13h de Fortaleza — repetição do RNG e regressões da nova abertura
+
+Repetição da semente 20261207 nas mesmas duas cidades e
+climas, conservando os resultados sem instrumentação de
+`e46d97f` separados. `BSL_QA_OPENING_RNG=1` conta as chamadas
+do gerador global sem mudar sua fórmula nem valores; por
+quadro registra os deltas nas fases de veículos, pedestres
+e vida, os efeitos `knockPed`/`knockProp` com região e as
+impressões de poses locais. Nenhuma alteração nos scripts
+servidos. Para reproduzir, execute o bloco Porto/Vila da
+rodada anterior com a semente 20261207,
+`BSL_QA_OPENING_RNG=1` e uma pasta de artefatos nova, e rode:
+
+```sh
+node tests/marco9-rng-paridade.cjs <pasta-artefatos-sem-sonda> <pasta-com-sonda>
+```
+
+As regressões funcionais agora abrem também a prévia
+completa do mesmo build, com a entrada explícita verificada.
+Na missão, o segundo recarregamento ainda faz **Continuar**
+pela URL padrão, sem piloto nem rotas experimentais.
+
+```sh
+export BSL_QA_SEED=20261207 BSL_QA_AMBIENT_COMPLETE=1
+for caso in '--marco9-entrega-missao-save' \
+  '--marco9-entrega-teclado' \
+  '--marco9-entrega-teclado --marco9-entrega-mesmo-carro' \
+  '--marco9-entrega-transicao' \
+  '--marco9-entrega-transicao --marco9-entrega-readmissao'; do
+  node tests/player-feedback.cjs --marco9-entrega --marco9-entrega-campanha $caso
+done
+```
+
+**Repetição A/A e B/B:** 8/8 casos reproduziram exatamente
+seus próprios artefatos sem a sonda (descontado só o campo
+novo `rng`). O seco permaneceu idêntico A/B. O primeiro
+desvio nos dois casos chuvosos ocorreu no quadro **1435
+(23,9167 s)**, ainda com as impressões locais iguais:
+`updateVehicles` chamou `knockPed` para um pedestre de São
+Bento (x ≈ 57,25; z = −6006,6), fora do mapa em que Lucas
+estava. O modo completo consumiu um sorteio a mais nessa
+chamada. O gerador, idêntico até ali, é compartilhado por
+todas as cidades; em Porto o primeiro estado local de
+pedestres divergiu no quadro 1448 e em Vila no 2046. A
+contagem de veículos em Vila divergiu no quadro 2701,
+consistente com o carro adicional visto na amostra de 50 s.
+O contato ocorreu com população de fundo, fora do escopo
+que o teste de carroceria/posse do piloto havia amostrado.
+Não é ruído a ser removido do comparador e impede a
+promoção até proteger essa circulação e revalidar.
+
+**Jogador e progresso:** teclado 4/4 (mesmo carro e outro
+carro, ambos os climas); controles manuais preservados,
+sem salto ou contato nos quadros medidos. Missão e save
+2/2, corrida de táxi paga uma vez (602, saldo 1836),
+carro/progresso reaparecem tanto na prévia completa
+quanto no jogo padrão. Transições básicas 4/4: viagem
+de Porto para Vila e entrada/saída de interior; a posse
+anterior termina na mesma rota sem acionar o legado
+prematuramente. No teste mais estrito de readmissão,
+interior 2/2, mas viagem 0/2: outro NPC adquiriu a posse
+em Vila antes do candidato escolhido pelo teste (550/653
+quadros observados). O teste também retorna 1 no modo
+simples: os dois artefatos são idênticos byte a byte.
+Isso não demonstra novo defeito de abertura; auditar o
+outro candidato, sua elegibilidade e devolução antes de
+concluir que a regra de arbitragem está correta. Não
+enfraquecer a verificação nem suprimir NPCs concorrentes.
+
+Sem mudanças de runtime, FPS nativo ou integração à main.
+
+**Identificação da picape:** na reprodução focal de 30 s
+em Porto (mesma semente, prévia completa), a sonda
+cruzou o vetor de impacto e a distância às circunferências
+do motor de jogo. Uma única candidata no quadro 1435:
+id 41, picape do circuito ambiente de São Bento em
+`route`, índice 76, centro (58,599; −6005,630),
+velocidade interna 3,549 e rumo 3,216 rad. O pedestre
+andava rumo a (95; −6006,6). Controle seco não registrou
+contato nesse ensaio. Use essa prova como primeira
+regressão; preserve o pedestre, a picape e a malha.
+Procure a proteção de faixa lateral/curva e frenagem
+molhada em circulação nativa, e não a supressão do
+sorteio ou da simulação remota para igualar resultados.
+
+```sh
+BSL_QA_SEED=20261207 BSL_QA_MAPS=porto BSL_QA_SECONDS=30 \
+  BSL_QA_OPENING_AUDIT=1 BSL_QA_OPENING_RNG=1 BSL_QA_AMBIENT_COMPLETE=1 \
+  node tests/player-feedback.cjs --marco9-natural
+```

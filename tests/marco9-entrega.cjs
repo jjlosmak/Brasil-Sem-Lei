@@ -21,6 +21,9 @@ module.exports=async function testHandoff(first,url,artifacts){
   assert(bicaOffset===null||bicaTrace&&bicaTrim===1.5&&[-.2,-.3,-.35,-.4,-.6].includes(bicaOffset),'Viés da Bica exige rastro e recuo de 1,5 m');
   assert(!bicaAmbient||bicaOffset===-.3,'Use a variante de 30 cm comprovada na sonda isolada');
   const campaign=process.argv.includes('--marco9-entrega-campanha');
+  const full=process.env.BSL_QA_AMBIENT_COMPLETE==='1';
+  assert(!full||campaign,'Prévia completa exige modo campanha');
+  const launch=full?'/?marco9=campanha-completa':'/?marco9=campanha';
   const withdraw=process.argv.includes('--marco9-entrega-retirada');
   const withdrawBefore=process.argv.includes('--marco9-entrega-retirada-antes');
   const withdrawTurn=process.argv.includes('--marco9-entrega-retirada-curva');
@@ -61,7 +64,9 @@ module.exports=async function testHandoff(first,url,artifacts){
       requestAnimationFrame=()=>0;
       if(!missionCase||localStorage.getItem('santaesperanca_save_v1')===null)localStorage.setItem('santaesperanca_save_v1',save);
     },{save,seed,missionCase});
-    await page.goto(campaign?url+'/?marco9=campanha':url,{waitUntil:'domcontentloaded',timeout:80000});
+    await page.goto(campaign?url+launch:url,{waitUntil:'domcontentloaded',timeout:80000});
+    if(full)assert.deepEqual(await page.evaluate(()=>[Marco9Ambient.enabled,
+      Marco9Ambient.report().map(([v])=>v.type)]),[true,['pickup','fusca']]);
     await page.evaluate(()=>{requestLock=()=>{};initAudio=()=>{};});
     await page.getByRole('button',{name:/CONTINUAR/}).click({timeout:80000});
     if(campaign){
@@ -882,15 +887,16 @@ module.exports=async function testHandoff(first,url,artifacts){
       result={...result,entry,accelerate,steer,coast,brake,neutral,...await page.evaluate(()=>marco9KeyboardQA.finish())};
     }
     if(missionCase&&result.admitted){
-      const state=()=>page.evaluate(()=>{
+      const state=()=>page.evaluate(full=>{
         const raw=localStorage.getItem('santaesperanca_save_v1'),d=JSON.parse(raw);
         const r=typeof Marco9Campaign==='undefined'?null:Marco9Campaign.report();
         return {raw,parsed:{money:d.money,story:d.story,map:d.map,sideDone:d.sideDone,car:d.car,
             missionStored:Object.hasOwn(d,'mission'),progress:d.st},
           actual:{money,story,map:curMap,sideDone,car:myCar&&{type:myCar.type,color:myCar.color,up:{...myCar.up}},
             progress:ST,mission:mission?.def.key??null,started,owned:myCar?.owned,present:vehicles.includes(myCar)},
-          pilot:r&&{wanted:r.wanted,acquired:r.acquired}};
-      });
+          pilot:r&&{wanted:r.wanted,acquired:r.acquired},
+          ...(full?{ambient:Marco9Ambient.enabled,circuits:Marco9Ambient.report().map(([v])=>v.type)}:{})};
+      },full);
       // O evento do navegador usa o manipulador real de pausa. O clique abaixo é no botão visível.
       await page.evaluate(()=>{uiClosedAt=performance.now()-1000;document.dispatchEvent(new Event('pointerlockchange'));});
       await page.getByRole('button',{name:/Salvar jogo/}).click();
@@ -915,7 +921,7 @@ module.exports=async function testHandoff(first,url,artifacts){
     else console.log(JSON.stringify({map,weather,ambient,admitted:result.admitted,label:result.label,type:result.type,
       off:result.off,contacts:result.contacts,handed:result.handed,trim:result.trim,probes:result.probes.length,obstruction:result.obstruction,crossingTraffic:result.crossingTraffic}));
   }
-  await fs.writeFile(path.join(artifacts,`marco9-entrega-${seed}-${ambient?'ambiente':'dirigido'}${rounded?'-arredondada':''}${sentinel?'-sentinela':''}${bicaTrace?'-rastro-bica':''}${bicaTrim===null?'':'-recuo-'+bicaTrim}${bicaOffset===null?'':'-vies-'+Math.abs(bicaOffset)}${campaign?withdraw?'-retirada':dispute?'-saida-ocupada':priorityCase?'-preferencia':'-campanha':qualified?'-qualificada':''}${withdrawBefore?'-antes':''}${withdrawTurn?'-curva':''}${rearmBefore?'-religar':''}${missionCase?'-missao-save':''}${keyboard?(sameCar?'-teclado-mesmo-carro':'-teclado-outro-carro'):''}${transition?'-transicao':''}${reentry?'-readmissao':''}${continuous?'-continua':''}${trace?'-rastro':''}${downstream?'-jusante-livre':''}${drainage?'-escoamento':''}.json`),
+  await fs.writeFile(path.join(artifacts,`marco9-entrega-${seed}-${ambient?'ambiente':'dirigido'}${rounded?'-arredondada':''}${sentinel?'-sentinela':''}${bicaTrace?'-rastro-bica':''}${bicaTrim===null?'':'-recuo-'+bicaTrim}${bicaOffset===null?'':'-vies-'+Math.abs(bicaOffset)}${campaign?withdraw?'-retirada':dispute?'-saida-ocupada':priorityCase?'-preferencia':'-campanha':qualified?'-qualificada':''}${withdrawBefore?'-antes':''}${withdrawTurn?'-curva':''}${rearmBefore?'-religar':''}${full?'-completa':''}${missionCase?'-missao-save':''}${keyboard?(sameCar?'-teclado-mesmo-carro':'-teclado-outro-carro'):''}${transition?'-transicao':''}${reentry?'-readmissao':''}${continuous?'-continua':''}${trace?'-rastro':''}${downstream?'-jusante-livre':''}${drainage?'-escoamento':''}.json`),
     JSON.stringify({seed,ambient,cases,errors},null,2)+'\n');
   assert.deepEqual(errors,[]);
   if(missionCase){
@@ -938,6 +944,10 @@ module.exports=async function testHandoff(first,url,artifacts){
       assert.deepEqual(s.parsed.car,{...JSON.parse(save).car,livery:null});
       assert.deepEqual(s.parsed.progress,s.actual.progress);
       assert.deepEqual(a.pilot,{wanted:false,acquired:0});assert.equal(b.pilot,null);
+      if(full){
+        for(const t of [s,a]){assert.equal(t.ambient,true);assert.deepEqual(t.circuits,['pickup','fusca']);}
+        assert.equal(b.ambient,false);assert.deepEqual(b.circuits,[]);
+      }
       for(const t of [a,b]){
         assert.equal(t.raw,s.raw);assert.equal(t.actual.mission,null);
         assert(t.actual.started&&t.actual.owned&&t.actual.present,JSON.stringify(c));
