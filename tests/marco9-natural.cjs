@@ -422,6 +422,7 @@ module.exports=async function natural(first,url,artifacts){
           }
         }
         const added=new Map();
+        const spawnFixture=(id,options)=>rng?rng.spawnFixture(id,()=>spawnVehicle(options)):spawnVehicle(options);
         let density=null,releaseDensity=null,updateDensity=null;
         if(dense){
           const [leader0]=[...neighbors].filter(([o,m])=>o.type==='popular'&&m.proof==='sertao-acude-acesso-v1');
@@ -452,7 +453,7 @@ module.exports=async function natural(first,url,artifacts){
             if(k>=next.turn-1)throw Error('Sem posição legal para '+id);
             const p=reference[k],route=reference.slice();
             if(hold)route[k]={...p,stop:true}; // Só este ator de teste recebe a parada.
-            const actor=spawnVehicle({x:p.x,z:p.z,heading,mode:'route',type,color:0x8430c8});
+            const actor=spawnFixture(id,{x:p.x,z:p.z,heading,mode:'route',type,color:0x8430c8});
             actor.route=route;actor.ri=hold?k:k+1;actor.routeSpeed=speed;actor.ruaLocal=true;
             track(added,actor,{id,length:route.length,start:actor.ri,birth:{...p,heading,along:along(p)}});
             return {actor,p,k,route};
@@ -515,7 +516,7 @@ module.exports=async function natural(first,url,artifacts){
             if(!trafficRoad(birth.x+(i-6)*.4,birth.z+(j-3)*.35))throw Error('Nascimento na Matriz saiu da pista');
           }
           if([-1.5,1.5].some(l=>colliders.some(c=>circleAABB(birth.x+l,birth.z,1.05,c))))throw Error('Nascimento na Matriz toca colisor');
-          const before=vehicles.slice(),actor=spawnVehicle({x:birth.x,z:birth.z,heading,mode:'route',type:'compact',color:0x8430c8});
+          const before=vehicles.slice(),actor=spawnFixture('Matriz oeste',{x:birth.x,z:birth.z,heading,mode:'route',type:'compact',color:0x8430c8});
           actor.route=[{...birth,stop:true},...prefix.slice(1),...ref.slice(turnEnd)];
           actor.ri=0;actor.routeSpeed=6.3;actor.ruaLocal=true;
           track(added,actor,{id:'Matriz oeste',length:actor.route.length,start:0,birth:{...birth,heading}});
@@ -734,7 +735,7 @@ module.exports=async function natural(first,url,artifacts){
           boundNativeProfiles:new Set(inventory.flatMap(s=>s.bound.map(b=>b.edge+' / '+b.profile))).size,
           edgeStock:inventory.filter(s=>s.edgeMatches.length>0).map(s=>s.type),qualifiedStock:inventory.filter(s=>s.profileMatches.length>0).map(s=>s.type),
           count,observed:[...observed.values()],listedAttempts:[...detail.values()],events,bindSamples,ownedSamples,legacySamples,legacyOrigin,circuits:[...circuits.values()],neighbors:[...neighbors.values()],fit:tangent?[...(window.qaAmbientTangents?.values()??[])]:windows?[...(window.qaAmbientWindowsReport?.values()??[])].map(v=>v.report):[],
-          ...(rng?{rng:{start:rng.start,markers:rng.markers,initialProtected:rng.initialProtected,capped:rng.capped()}}:{}),
+          ...(rng?{rng:{start:rng.start,markers:rng.markers,initialProtected:rng.initialProtected,capped:rng.capped(),...(dense||cross?{fixtures:rng.fixtures()}:{})}}:{}),
           ...(opening?{opening:{...opening,originalVehicles:roster.every(v=>vehicles.includes(v))}}:{}),
           ...(ambientComplete&&!openingAudit&&!ambientNative?{completeEnabled:Marco9Ambient.enabled}:{}),
           ...(ambientOff?{ambientOffActive:typeof Marco9Ambient!=='undefined'&&Marco9Ambient.enabled,offStart,offEnd:ambientSignature()}:{}),
@@ -761,9 +762,22 @@ module.exports=async function natural(first,url,artifacts){
     assert(c.status.wanted&&c.initialTotal>0&&c.localMoved>0&&c.stock.length>0&&c.count.attempts>0&&c.sameSave,JSON.stringify(c));
     assert(c.weather?c.wet>.05:c.wet===0,JSON.stringify(c));
     if(ambientComplete&&!ambientNative&&!openingAudit)assert(c.completeEnabled,'URL completa não ativou prévia');
-    if(rngTrace)assert(c.rng.markers.length===seconds*60&&
-      c.rng.markers[0].pre[0]===c.rng.start[0]&&c.rng.markers.at(-1).post[0]>c.rng.start[0],
-      'Contador não seguiu a simulação');
+    if(rngTrace){
+      const {start,markers,fixtures=[]}=c.rng;
+      let state=start;
+      for(const {before,after} of fixtures){
+        assert.deepEqual(before,state,'Sorteios não atribuídos antes de inserir o ator de QA');
+        assert(after[0]>before[0],'A criação do ator precisa estar nas medições de RNG');
+        state=after;
+      }
+      assert.equal(markers.length,seconds*60);
+      for(const marker of markers){
+        assert.deepEqual(marker.pre,state,'Sorteio fora do passo de simulação');
+        assert(marker.post[0]>=marker.pre[0],'Contador regrediu no mesmo passo');
+        state=marker.post;
+      }
+      assert(state[0]>(fixtures.at(-1)?.after??start)[0],'Contador não seguiu a simulação');
+    }
     if(pedestrianGuard){
       const vehicleContacts=c.rng.markers.flatMap(row=>row.vehicles.slice(1))
         .filter(effect=>effect[0]==='knockPed'&&effect[1]==='sertao');
@@ -776,6 +790,13 @@ module.exports=async function natural(first,url,artifacts){
         protectedActors.every(v=>v.guarded&&v.local&&v.legs.length&&v.legs.every(l=>l.map==='sertao'))&&
         protectedActors.filter(v=>!v.ambient).every(v=>c.rng.capped.some(a=>a.id===v.id)),
         'Circuitos originais, rotas nativas ou save não preservados');
+      if(dense||cross){
+        const fixtures=c.rng.fixtures;
+        assert.deepEqual(fixtures.map(v=>v.id),dense?['saída retida','fluxo adicional']:['Matriz oeste']);
+        assert(fixtures.every(v=>v.frames===seconds*60),'A sonda não acompanhou cada ator adicional');
+        if(cross)assert(fixtures[0].guardedFrames>0&&fixtures[0].guardedFrames<fixtures[0].frames,
+          'O ator transversal não entrou na cobertura da rota nativa após a junção');
+      }
       const footprints=c.rng.markers.flatMap(row=>row.footprint??[]);
       const encroached=footprints.filter(row=>row.nearest<1.45);
       assert(!encroached.length,JSON.stringify({map:c.map,weather:c.weather,encroached:encroached.slice(0,5)}));
@@ -837,7 +858,18 @@ module.exports=async function natural(first,url,artifacts){
     if(tangent||windows)assert(c.fit.length>0&&c.fit.every(t=>t.attempted>0),'A sonda não avaliou a curva');
     if(ambientNative){
       const safe=v=>!v.off&&!v.contacts&&!v.staticHit&&v.wraps>=1;
-      assert(c.mapRouteUnchanged&&c.status.returned===1&&!c.off&&!c.contacts&&!c.staticHit&&!c.poseJump);
+      assert(c.mapRouteUnchanged&&!c.off&&!c.contacts&&!c.staticHit&&!c.poseJump);
+      if((dense||cross)&&seconds>=75){
+        const {acquired,returned,released,withdrawn,pending}=c.status;
+        assert(returned>=2&&acquired===returned&&!released&&!withdrawn&&!pending&&c.events.length===2*acquired,
+          'A janela longa deve completar pelo menos dois ciclos da picape sem deixar controle pendente');
+        for(let i=0;i<c.events.length;i+=2){
+          const [take,give]=c.events.slice(i,i+2);
+          assert(take.event==='acquired'&&take.type==='pickup'&&take.region==='sertao'&&
+            give.event==='returned'&&give.noJump&&give.sameRoute&&give.t>take.t&&(!i||take.t>c.events[i-1].t),
+            'A janela longa observou tomada ou devolução sem continuidade comprovada');
+        }
+      }else assert.equal(c.status.returned,1);
       assert(c.circuits.every(safe)&&c.circuits[1].proof==='sertao-acude-acesso-v1');
       assert(c.neighbors.some(v=>v.type==='popular'&&v.proof==='sertao-acude-acesso-v1'&&safe(v)&&v.wraps>=(dense||cross?2:3)));
       assert(c.circuits[1].wraps>=(dense||cross?2:3));

@@ -2698,3 +2698,85 @@ BSL_QA_AMBIENT_PED_AUDIT=1 node tests/player-feedback.cjs --marco9-natural
 BSL_QA_AMBIENT_PED=1 node tests/player-feedback.cjs --marco9-natural
 node tests/marco9-native-ped-regression.cjs <JSON-referencia> <JSON-candidata>
 ```
+
+## Fila e disputa transversal com auditoria de pedestres (06/12, 17h de Fortaleza)
+
+**Objetivo e diagnóstico.** Repetir as provas do Acesso/Açude e
+da Matriz, na prévia completa de São Bento, com as novas garantias
+de travessia. A combinação das sondas antes reprovava no contador:
+criar um veículo de QA consome sorteios de aparência antes do quadro 1.
+Ignorar essa diferença ou zerar os sorteios esconderia variações
+legítimas na simulação.
+
+**Solução de QA.** `tests/marco9-rng-observer.cjs` registra os
+estados anterior e posterior à criação real de cada veículo de QA,
+sem alterar o valor nem a ordem dos sorteios. `tests/marco9-natural.cjs`
+verifica a cadeia completa de estados até o último quadro e mede o
+envelope dos veículos adicionados mesmo quando sua rota ainda não tem
+a cobertura nativa. Mantém o elenco original de quatro atores,
+o limite de 1,45 de distância aos círculos da carroceria e a
+reprovação por qualquer impacto com pedestre em São Bento. A janela
+de 75 s exige no mínimo duas tomadas e devoluções emparelhadas,
+na mesma rota, sem salto ou controle pendente. O prognóstico de
+passagem dos testes de fila e transversal não foi modificado.
+Nenhum arquivo do jogo foi alterado.
+
+```sh
+export BSL_QA_MAPS=sertao BSL_QA_AMBIENT_NATIVE=1 BSL_QA_AMBIENT_COMPLETE=1
+export BSL_QA_OPENING_RNG=1 BSL_QA_AMBIENT_PED=1 BSL_QA_SECONDS=75
+for seed in 20261203 20261207; do
+  BSL_QA_SEED=$seed BSL_QA_AMBIENT_DENSE=1 node tests/player-feedback.cjs --marco9-natural
+  BSL_QA_SEED=$seed BSL_QA_AMBIENT_CROSS=1 node tests/player-feedback.cjs --marco9-natural
+done
+# Unitários
+node tests/marco9-pedestrian-gap.cjs
+node tests/lane-expansion-unit.cjs
+node tests/route-clearance.cjs
+```
+
+| Cenário | Clima | 20261203 | 20261207 |
+| --- | --- | --- | --- |
+| Fila | Seco | passou · 2,319 | passou · 3,588 |
+| Fila | Chuva | passou · 5,000 | **reprovou · 0,484** |
+| Transversal | Seco | passou · 2,319 | passou · 3,588 |
+| Transversal | Chuva | passou · 5,776 | passou · 3,832 |
+
+Valores: distância mínima observada entre pedestre e círculo de
+veículo acompanhado. Em cada caso foram registrados 4.500 quadros
+por ator adicional. Os dois atores sintéticos da fila circulam em
+cópias não registradas da rota do popular; foram medidos desde o
+nascimento e não chegaram a menos de 8 de um pedestre. No
+transversal, o compacto de QA entrou na cobertura do controlador
+após se unir à rota original (3.726 quadros no seco e 3.710 na chuva).
+O popular esperou 548/540 quadros no seco/na chuva com distância
+positiva e retomou 3,03/3,32 s depois da liberação. No transversal,
+passou antes do compacto (12,12/14,23 s no seco, 12,28/14,55 s na
+chuva). Em todos os rastros, inclusive o reprovado, a prévia
+registrou duas devoluções na mesma rota, sem salto; isso não
+compensa uma falha física.
+
+**Bloqueio reproduzível.** Na fila chuvosa, semente `20261207`,
+a picape civil nativa Riacho → Matriz → Fazenda (id 51 no ensaio,
+não um ator artificial) entra na folga do pedestre antes de
+`knockPed` no quadro 1898 (31,63 s), com velocidade 3,504.
+A menor distância foi 0,484 no quadro 1892. Na mesma janela
+transversal, semente e chuva, não há contato. O menor caso
+aprovado ficou em 2,319. A sonda antiga não registrava reduções
+de velocidade para essa picape nessa rodada de fila, embora
+a identificasse como elegível. O impacto coincide com uma posse
+da guia; antes de ajustar a geometria, confirmar a identidade
+dessa posse quadro a quadro e auditar se (e por qual caminho) o
+limitador de pedestres é chamado na guia em relação a `aiRoute`.
+Não mascarar a falha simplesmente baixando a velocidade de
+impacto ou suprimindo sorteios/veículos. A opção completa ainda
+não pode ser promovida. Readmissão após viagem e FPS nativo
+continuam pendentes.
+
+**Contraprovas.** O ensaio nativo de 60 s sem atores adicionais,
+semente `20261207`, passou nas duas condições e gerou JSON byte
+a byte igual ao checkpoint anterior. A sonda local focal da fila,
+sem alterar runtime, repetiu o impacto e não observou chamadas a
+`pedestrianSpeed` para a picape id 51 nos quadros 1750–1900 na
+chuva; no seco houve 82 chamadas nesse intervalo. Isso delimita
+a próxima investigação ao caminho de atualização do ator naquela
+janela, sem justificar ainda uma correção de trajetória.

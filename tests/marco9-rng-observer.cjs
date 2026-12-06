@@ -4,7 +4,7 @@
 // ou valores sorteados. As funções originais rodam uma vez, na mesma ordem.
 function observer({map, rng, measureFootprint}) {
   const markers=[],start=rng.state();
-  const initial=vehicles.slice(),calls=[];
+  const initial=vehicles.slice(),calls=[],fixtures=new Map();
   const ambient=new Set(Marco9Ambient.report().map(([vehicle])=>vehicle));
   const enrolled=v=>typeof Marco9Ambient.pedestrianEligible==='function'?Marco9Ambient.pedestrianEligible(v):ambient.has(v);
   const metadata=(v,id)=>{
@@ -19,7 +19,7 @@ function observer({map, rng, measureFootprint}) {
   if(limit)Marco9Ambient.pedestrianSpeed=function(v,target){
     const allowed=limit.call(this,v,target);
     if(row&&enrolled(v)){
-      const info=capped.get(v)??{id:initial.indexOf(v),type:v.type,limited:0,stopping:0,released:0,first:null};
+      const info=capped.get(v)??{id:fixtures.get(v)?.id??initial.indexOf(v),type:v.type,limited:0,stopping:0,released:0,first:null};
       if(allowed+1e-9<target){
         info.limited++;
         if(allowed===0)info.stopping++;
@@ -38,15 +38,20 @@ function observer({map, rng, measureFootprint}) {
       const before=rng.state()[0],n=calls.length,result=fn.apply(this,args);
       if(row){
         row[key]=[rng.state()[0]-before,...calls.slice(n)];
-        if(key==='vehicles'&&measureFootprint)for(const v of initial){
-          if(!enrolled(v)||!vehicles.includes(v))continue;
+        if(key==='vehicles'&&measureFootprint)for(const v of vehicles){
+          const fixture=fixtures.get(v),guarded=enrolled(v);
+          if(!guarded&&!fixture)continue;
+          if(fixture){
+            fixture.frames++;
+            if(guarded)fixture.guardedFrames++;
+          }
           const circles=carCircles(v);
           let nearest=Infinity;
           for(const p of peds){
             if(p.down>0||p.inside||p.inCar||Math.abs(p.pos.x-v.pos.x)>9||Math.abs(p.pos.z-v.pos.z)>9)continue;
             for(const c of circles)nearest=Math.min(nearest,Math.hypot(c.x-p.pos.x,c.z-p.pos.z));
           }
-          if(nearest<8)(row.footprint??=[]).push({id:initial.indexOf(v),type:v.type,nearest,speed:Math.abs(v.speed),x:v.pos.x,z:v.pos.z});
+          if(nearest<8)(row.footprint??=[]).push({id:fixture?.id??initial.indexOf(v),type:v.type,nearest,speed:Math.abs(v.speed),x:v.pos.x,z:v.pos.z});
         }
       }
       return result;
@@ -84,7 +89,13 @@ function observer({map, rng, measureFootprint}) {
     return h>>>0;
   };
   const local=a=>regionOf(a.pos.x,a.pos.z)===map;
-  return {start,markers,initialProtected,capped:()=>[...capped.values()],mark(frame){
+  return {start,markers,initialProtected,
+    spawnFixture(id,spawn){
+      const before=rng.state(),v=spawn();
+      fixtures.set(v,{id,type:v.type,before,after:rng.state(),frames:0,guardedFrames:0});
+      return v;
+    },
+    fixtures:()=>[...fixtures.values()],capped:()=>[...capped.values()],mark(frame){
     calls.length=0;row={frame,pre:rng.state()};markers.push(row);
   },finish(){
     row.post=rng.state();
