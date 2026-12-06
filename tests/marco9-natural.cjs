@@ -102,7 +102,10 @@ module.exports=async function natural(first,url,artifacts){
   const ambientComplete=process.env.BSL_QA_AMBIENT_COMPLETE==='1';
   const openingAudit=process.env.BSL_QA_OPENING_AUDIT==='1';
   const rngTrace=process.env.BSL_QA_OPENING_RNG==='1';
-  assert(!rngTrace||openingAudit,'RNG exige auditoria de abertura');
+  const pedestrianGuard=process.env.BSL_QA_AMBIENT_PED==='1';
+  const pedestrianAudit=pedestrianGuard||process.env.BSL_QA_AMBIENT_PED_AUDIT==='1';
+  assert(!rngTrace||openingAudit||ambientNative,'RNG exige auditoria nativa, sem substituição');
+  assert(!pedestrianAudit||rngTrace&&(ambientNative||ambientComplete),'Proteção exige a prévia e registro de efeitos');
   const installRng=rngTrace&&require('./marco9-rng-observer.cjs').toString();
   const ambientOff=process.env.BSL_QA_AMBIENT_OFF==='1';
   const dense=process.env.BSL_QA_AMBIENT_DENSE==='1';
@@ -159,7 +162,7 @@ module.exports=async function natural(first,url,artifacts){
       await page.getByRole('button',{name:/CONTINUAR/}).click({timeout:80000});
       await page.getByRole('button',{name:'Ativar piloto de campanha'}).click();
       await page.waitForFunction(()=>Marco9Campaign.report().wanted,null,{polling:50,timeout:12000});
-      const result=await page.evaluate(({map,weather,seconds,save,trace,legacy,startup,connected,peers,tangent,windows,margin,ambientNative,ambientComplete,openingAudit,installRng,ambientOff,dense,cross,crossAt,bicaNatural,bicaActive,bicaRepeat,bicaBlocked})=>{
+      const result=await page.evaluate(({map,weather,seconds,save,trace,legacy,startup,connected,peers,tangent,windows,margin,ambientNative,ambientComplete,openingAudit,installRng,pedestrianAudit,ambientOff,dense,cross,crossAt,bicaNatural,bicaActive,bicaRepeat,bicaBlocked})=>{
         if(curMap!==map)throw Error('Continuar não abriu a cidade do save de teste');
         setWeather(weather,true);T=0;TL.t=0;
         const local=v=>regionOf(v.pos.x,v.pos.z)===map;
@@ -182,7 +185,7 @@ module.exports=async function natural(first,url,artifacts){
         const opening=openingAudit?{enabled:Marco9Ambient.enabled,
           ambient:Marco9Ambient.report().map(([v])=>[v.type,regionOf(v.pos.x,v.pos.z)]),
           start:localSignature(),frames:[]}:null;
-        const rng=installRng?new Function('return ('+installRng+')')()({map,rng:window.qaMarco9Random}):null;
+        const rng=installRng?new Function('return ('+installRng+')')()({map,rng:window.qaMarco9Random,measureFootprint:pedestrianAudit}):null;
         const mapRoute=JSON.stringify(MAPS.sertao.route);
         const graph=LaneExpansion.live(map,{alignLegacy:true});
         const proofMap=new Map(Marco9CampaignProofs);
@@ -731,7 +734,7 @@ module.exports=async function natural(first,url,artifacts){
           boundNativeProfiles:new Set(inventory.flatMap(s=>s.bound.map(b=>b.edge+' / '+b.profile))).size,
           edgeStock:inventory.filter(s=>s.edgeMatches.length>0).map(s=>s.type),qualifiedStock:inventory.filter(s=>s.profileMatches.length>0).map(s=>s.type),
           count,observed:[...observed.values()],listedAttempts:[...detail.values()],events,bindSamples,ownedSamples,legacySamples,legacyOrigin,circuits:[...circuits.values()],neighbors:[...neighbors.values()],fit:tangent?[...(window.qaAmbientTangents?.values()??[])]:windows?[...(window.qaAmbientWindowsReport?.values()??[])].map(v=>v.report):[],
-          ...(rng?{rng:{start:rng.start,markers:rng.markers}}:{}),
+          ...(rng?{rng:{start:rng.start,markers:rng.markers,capped:rng.capped()}}:{}),
           ...(opening?{opening:{...opening,originalVehicles:roster.every(v=>vehicles.includes(v))}}:{}),
           ...(ambientComplete&&!openingAudit&&!ambientNative?{completeEnabled:Marco9Ambient.enabled}:{}),
           ...(ambientOff?{ambientOffActive:typeof Marco9Ambient!=='undefined'&&Marco9Ambient.enabled,offStart,offEnd:ambientSignature()}:{}),
@@ -742,7 +745,7 @@ module.exports=async function natural(first,url,artifacts){
           status:{wanted:r.wanted,acquired:r.acquired,returned:r.returned,released:r.released,withdrawn:r.withdrawn,pending:!!r.owner,
             ...(bicaRepeat||bicaBlocked?{pendingType:r.owner?.v.type??null}:{})},
           ownerFrames,off,contacts,staticHit,poseJump,sameSave:save===localStorage.getItem('santaesperanca_save_v1')};
-      },{map,weather,seconds,save,trace,legacy,startup,connected,peers,tangent,windows,margin,ambientNative,ambientComplete,openingAudit,installRng,ambientOff,dense,cross,crossAt,bicaNatural,bicaActive,bicaRepeat,bicaBlocked});
+      },{map,weather,seconds,save,trace,legacy,startup,connected,peers,tangent,windows,margin,ambientNative,ambientComplete,openingAudit,installRng,pedestrianAudit,ambientOff,dense,cross,crossAt,bicaNatural,bicaActive,bicaRepeat,bicaBlocked});
       cases.push(result);
       const {stock,observed,bindSamples,ownedSamples,legacySamples,legacyOrigin,circuits,neighbors,offStart,offEnd,opening,rng,...summary}=result;
       if(bicaNatural)summary.bica={...summary.bica,actors:summary.bica.actors.map(({samples,...a})=>a)};
@@ -751,7 +754,7 @@ module.exports=async function natural(first,url,artifacts){
       console.log(JSON.stringify({...summary,...(connected?{circuits:circuits.map(({samples,...rest})=>rest),neighbors:neighbors.map(({samples,...rest})=>rest)}:{})}));
     }finally{await page.close();}
   }
-  await fs.writeFile(path.join(artifacts,`marco9-natural-${seed}-${seconds}s${maps.length===allMaps.length?'':'-'+maps.join('-')}${trace?'-encaixe':''}${legacy?'-legado':''}${startup?'-partida':''}${aligned?'-rumo':''}${connected?'-ciclo':''}${peers?'-vizinhos':''}${tangent?'-tangente':''}${windows?'-janelas':''}${margin?'-folga':''}${ambientNative?'-nativo':''}${ambientComplete?'-completa':''}${openingAudit?'-abertura':''}${rngTrace?'-rng':''}${ambientOff?'-off':''}${dense?'-carga':''}${cross?'-transversal-'+crossAt:''}${bicaNatural?'-bica':''}${bicaActive?'-ativa':''}${bicaRepeat?'-voltas':''}${bicaBlocked?'-saida-ocupada':''}.json`),JSON.stringify({seed,cases,errors},null,2)+'\n');
+  await fs.writeFile(path.join(artifacts,`marco9-natural-${seed}-${seconds}s${maps.length===allMaps.length?'':'-'+maps.join('-')}${trace?'-encaixe':''}${legacy?'-legado':''}${startup?'-partida':''}${aligned?'-rumo':''}${connected?'-ciclo':''}${peers?'-vizinhos':''}${tangent?'-tangente':''}${windows?'-janelas':''}${margin?'-folga':''}${ambientNative?'-nativo':''}${ambientComplete?'-completa':''}${openingAudit?'-abertura':''}${rngTrace?'-rng':''}${pedestrianGuard?'-ped':pedestrianAudit?'-ped-audit':''}${ambientOff?'-off':''}${dense?'-carga':''}${cross?'-transversal-'+crossAt:''}${bicaNatural?'-bica':''}${bicaActive?'-ativa':''}${bicaRepeat?'-voltas':''}${bicaBlocked?'-saida-ocupada':''}.json`),JSON.stringify({seed,cases,errors},null,2)+'\n');
   assert.deepEqual(errors,[]);
   assert.equal(cases.length,maps.length*2);
   for(const c of cases){
@@ -761,6 +764,21 @@ module.exports=async function natural(first,url,artifacts){
     if(rngTrace)assert(c.rng.markers.length===seconds*60&&
       c.rng.markers[0].pre[0]===c.rng.start[0]&&c.rng.markers.at(-1).post[0]>c.rng.start[0],
       'Contador não seguiu a simulação');
+    if(pedestrianGuard){
+      const vehicleContacts=c.rng.markers.flatMap(row=>row.vehicles.slice(1))
+        .filter(effect=>effect[0]==='knockPed'&&effect[1]==='sertao');
+      // Não descarta evento não atribuído; a sonda precisa identificá-lo
+      // antes que uma execução com impacto possa ser considerada.
+      assert(vehicleContacts.every(effect=>effect[6]?.length===1&&!effect[6][0].ambient),
+        JSON.stringify({map:c.map,weather:c.weather,vehicleContacts}));
+      assert(c.rng.capped.length===2&&c.sameSave,'Veículos do circuito ou save não preservados');
+      const footprints=c.rng.markers.flatMap(row=>row.footprint??[]);
+      const encroached=footprints.filter(row=>row.nearest<1.45);
+      assert(!encroached.length,JSON.stringify({map:c.map,weather:c.weather,encroached:encroached.slice(0,5)}));
+      if(seed===20261207&&c.map==='porto'&&c.weather===2&&seconds===30)
+        assert(footprints.some(v=>v.type==='pickup')&&c.rng.capped.some(v=>v.type==='pickup'&&v.limited>0&&v.resume),
+          'Não observou a proteção, a folga física e a retomada no cenário original');
+    }
     if(openingAudit){
       assert.equal(c.opening.enabled,ambientComplete,'Modo de abertura incorreto');
       assert.deepEqual(c.opening.ambient,ambientComplete?[['pickup','sertao'],['fusca','sertao']]:[]);

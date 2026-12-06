@@ -2432,3 +2432,101 @@ BSL_QA_SEED=20261207 BSL_QA_MAPS=porto BSL_QA_SECONDS=30 \
   BSL_QA_OPENING_AUDIT=1 BSL_QA_OPENING_RNG=1 BSL_QA_AMBIENT_COMPLETE=1 \
   node tests/player-feedback.cjs --marco9-natural
 ```
+
+### 06/12, 14h de Fortaleza — antecipação de pedestres no circuito ambiente
+
+A candidata experimental limita a velocidade antes de
+cruzar o espaço de um pedestre. A previsão usa o rumo
+atual e a sequência real dos próximos pontos da rota,
+as duas extremidades da carroceria e uma distância de
+frenagem com aderência molhada. Verifica a posição do
+pedestre e sua caminhada prevista até 1,05 s, sem
+movê-lo. Não muda a colisão do motor, prioridade, malha,
+rota, RNG, teleporte, direção manual ou despachos;
+aplica-se só aos atores registrados na prévia ambiente.
+O padrão continua com a lógica anterior. **Candidata não
+integrada nem ativada nesta branch.**
+
+**Contraprova de segurança:** só usar a posição atual do
+pedestre evitou `knockPed`, mas foi rejeitado. A picape
+ainda cruzava o limiar de 1,45 em movimento (1,440 com
+velocidade 1,808 no quadro 1436) e chegou a 0,682
+parada enquanto o pedestre seguia. A variante preditiva
+começa a limitar no quadro 1364, não no 1429, e a sonda
+agora reprova invasão do mesmo limiar, mesmo sem chamada
+a `knockPed`. Não foi reduzido o choque para mascarar a
+falha.
+
+`BSL_QA_AMBIENT_PED=1` exige identificação dos impactos
+em São Bento e mede a distância às duas circunferências
+do motor imediatamente após a atualização de veículos
+em cada quadro. A porta de liberação não pode tratar
+uma volta como prova suficiente contra impactos. O caso
+focal exige observação da picape junto ao pedestre,
+folga efetiva e retomada, não só ausência de um evento.
+
+Em **cópia isolada**, o patch de reprodução da candidata
+de 1,05 s está em `tests/fixtures/marco9-antecipacao-pedestres.patch`.
+Sem aplicar o patch, `BSL_QA_AMBIENT_PED_AUDIT=1` registra
+o caso de referência sem presumir proteção. Para o
+ensaio comparativo, preserve as pastas de artefatos.
+
+```sh
+git apply --check tests/fixtures/marco9-antecipacao-pedestres.patch
+git apply tests/fixtures/marco9-antecipacao-pedestres.patch
+export BSL_QA_AMBIENT_COMPLETE=1 BSL_QA_OPENING_RNG=1 BSL_QA_AMBIENT_PED=1
+BSL_QA_SEED=20261207 BSL_QA_MAPS=porto BSL_QA_SECONDS=30 \
+  BSL_QA_OPENING_AUDIT=1 node tests/player-feedback.cjs --marco9-natural
+for seed in 20261203 20261207; do
+  BSL_QA_SEED=$seed BSL_QA_MAPS=porto BSL_QA_SECONDS=60 \
+    BSL_QA_OPENING_AUDIT=1 node tests/player-feedback.cjs --marco9-natural
+  BSL_QA_SEED=$seed BSL_QA_MAPS=vila BSL_QA_SECONDS=105 \
+    BSL_QA_OPENING_AUDIT=1 BSL_QA_BICA_NATURAL=1 BSL_QA_BICA_ACTIVE=1 \
+    node tests/player-feedback.cjs --marco9-natural
+  BSL_QA_SEED=$seed BSL_QA_MAPS=sertao BSL_QA_SECONDS=60 \
+    BSL_QA_AMBIENT_NATIVE=1 node tests/player-feedback.cjs --marco9-natural
+done
+```
+
+**Caso focal aprovado:** chuva, semente 20261207, jogador
+em Porto. Menor distância medida da picape ao pedestre:
+**2,189**, acima dos **1,45** do motor, em 1.800 quadros.
+A picape cedeu, parou na própria faixa e retomou até o
+quadro 1512 (25,20 s), velocidade 2,108, sem mudar o
+itinerário ou mover o pedestre por código de direção.
+Nenhum impacto no seco ou na chuva nesse período.
+
+**A candidata ainda reprova a matriz.** Com a janela de
+1,05 s, São Bento passou os quatro casos de 60 s nas duas
+sementes, e Porto/Vila passaram no seco e na chuva em
+20261203. Chuva em Porto (60 s) e Vila (105 s), 20261207,
+também não reproduziu o impacto antigo. Mas nesses dois
+últimos ensaios, **no seco**, a picape parou sobre o
+corredor do pedestre distante: o primeiro quadro abaixo
+de 1,45 foi o 3486, a folga caiu a 0,475 e a picape já
+estava parada o tempo todo nessa aproximação. A ausência
+de `knockPed` não aprova isso. Na referência sem o patch,
+Porto seco 20261207 não apresentou a intrusão (folga
+mínima 1,815); no molhado a referência manteve os impactos
+de São Bento.
+
+**Contraprova de janela, 1,75 s:** subir para 5 amostras
+de 0,35 s e alterar o filtro de 5,5 para 9 corrigiu
+Porto 20261207 (mínimo seco 2,395), mas produziu a mesma
+classe de intrusão no teste local de São Bento em
+20261203 (91 quadros no seco, 49 na chuva; mínimas 0,455
+e 0,177; veículo parado). Não adotar nenhum dos dois
+horizontes como correção. O próximo desenho deve comparar
+a chegada da pessoa e a ocupação da frente **e traseira**
+do veículo no tempo, para escolher a parada antes do
+corredor ou deixar o veículo já liberado desocupá-lo,
+em vez de frear sobre o ponto de passagem. Não ampliar
+indiscriminadamente o horizonte nem suprimir o pedestre,
+a colisão, o sorteio ou as atualizações de outra cidade.
+
+Rollback da candidata de 1,05 s: 24 comparações, ambos
+os artefatos idênticos à referência anterior. Unitário
+`tests/lane-expansion-unit.cjs` passou. Preservada a
+proteção física estrita; só QA, relatório e patch não
+aplicado neste checkpoint. Main, FPS nativo e validação da
+readmissão não mudaram.

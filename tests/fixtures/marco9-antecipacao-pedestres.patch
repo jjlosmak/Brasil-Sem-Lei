@@ -1,0 +1,88 @@
+--- a/index.html
++++ b/index.html
+@@ -327,7 +327,7 @@
+ <script src="js/opening.js?v=40"></script>
+ <script src="js/watch.js?v=36"></script>
+ <script src="js/bigmap.js?v=39"></script>
+-<script src="js/traffic.js?v=45"></script>
++<script src="js/traffic.js?v=46"></script>
+ <script src="js/malha.js?v=44"></script>
+ <script src="js/beiramar.js?v=41"></script>
+ <script src="js/vidabairros.js?v=37"></script>
+@@ -349,7 +349,7 @@
+ <script src="js/laboratory-trials.js?v=1"></script>
+ <script src="js/laboratory-telemetry.js?v=4"></script>
+ <script src="js/vehicle-physics-v2.js?v=3"></script>
+-<script src="js/marco9-ambient.js?v=2"></script>
++<script src="js/marco9-ambient.js?v=3"></script>
+ <script src="js/main.js?v=47"></script>
+ <script src="js/lane-network.js?v=4"></script>
+ <script src="js/lane-network-debug.js?v=1"></script>
+--- a/js/traffic.js
++++ b/js/traffic.js
+@@ -329,6 +329,7 @@
+   else{if(!player.car){const fx=-Math.sin(v.heading),fz=-Math.cos(v.heading),rx=player.pos.x-v.pos.x,rz=player.pos.z-v.pos.z,ah=rx*fx+rz*fz;if(ah>0&&ah<10&&Math.abs(rx*fz-rz*fx)<1.6)ts=0;}}
+   ts=lightStop(v,ts);// ônibus, aplicativo e ronda respeitam o sinal
+   if(typeof b230HillEntrySpeed==='function')ts=b230HillEntrySpeed(v,heading,ts);
++  if(typeof Marco9Ambient!=='undefined'&&Marco9Ambient.enabled)ts=Marco9Ambient.pedestrianSpeed(v,ts);
+   if(!(v.passT>T))unstick(v,dt,ts);
+   ts=Math.min(ts,terrBumpAhead(v));
+   if(v.busLine||v.ruaLocal)v.routeHeading=heading;
+--- a/js/marco9-ambient.js
++++ b/js/marco9-ambient.js
+@@ -135,5 +135,54 @@
+       dir:arc.dir,oneway:arc.road.oneway})),length:route.length,start:ri,proof:steps.find(s=>s.ambientProof)?.ambientProof??null});
+     return true;
+   }
+-  return {key,campaign,enabled,plans,circuit,report:()=>Array.from(actors)};
++  // Circulação autônoma inscrita nesta prévia, não direção manual, missão
++  // ou rota legada. O teste de impacto no motor continua independente.
++  function pedestrianSpeed(v,target){
++    if(!actors.has(v)||v===player.car||!v.driver||!v.route?.length||target<=0)return target;
++    const x=v.pos.x,z=v.pos.z,speed=Math.abs(v.speed);
++    const brake=5*(1-.35*wet)*Math.min(1.25,v.gripMul||1);
++    const reach=Math.max(2.8,speed*speed/(2*brake)+speed*.25+1);
++    const radius=1.6,extent=v.parts.L/2-.9;
++    const near=(p,extra=0)=>Math.abs(p.x-x)<=reach+extent+radius+extra&&Math.abs(p.z-z)<=reach+extent+radius+extra;
++    const feet=[];
++    if(!player.car&&!indoor&&near(player.pos))feet.push(player.pos);
++    for(const p of peds){
++      if(p.down>0||p.inside||p.inCar||!near(p.pos,5.5))continue;
++      if(near(p.pos))feet.push(p.pos);
++      // Observa a intenção de caminhada, sem deslocar o pedestre. Tempo
++      // curto, com redução de aderência já incluída no alcance do carro.
++      if(p.state!=='walk'||p.walkPause>0||p.getup>0||!p.tgt)continue;
++      const dx=p.tgt.x-p.pos.x,dz=p.tgt.z-p.pos.z,n=Math.hypot(dx,dz);
++      if(n<.1)continue;
++      const footSpeed=p.flee>0?4.8:p.speed*(Wc.rain>.4&&!p.umb?1.8:1)*(p.cross?1.3:1);
++      for(const time of [.35,.7,1.05]){
++        const f=Math.min(1,footSpeed*time/n),q={x:p.pos.x+dx*f,z:p.pos.z+dz*f};
++        if(near(q))feet.push(q);
++      }
++    }
++    if(!feet.length)return target;
++    let gap=Infinity;
++    const check=(px,pz,fx,fz,length,at)=>{
++      for(const p of feet){
++        const dx=p.x-px,dz=p.z-pz,lat=dx*fz-dz*fx;
++        if(Math.abs(lat)>=radius)continue;
++        const along=dx*fx+dz*fz,arc=Math.sqrt(radius*radius-lat*lat);
++        // Inclusão do balanço dianteiro/traseiro no início e fim.
++        if(along+extent+arc<0||along-extent-arc>length)continue;
++        gap=Math.min(gap,at+Math.max(0,along-extent-arc));
++      }
++    };
++    // O carro não troca o rumo instantaneamente, sobretudo na chuva.
++    check(x,z,-Math.sin(v.heading),-Math.cos(v.heading),Math.min(reach,1.25),0);
++    let px=x,pz=z,at=0;
++    for(let k=0;k<v.route.length&&at<reach;k++){
++      const q=v.route[(v.ri+k)%v.route.length],dx=q.x-px,dz=q.z-pz,n=Math.hypot(dx,dz);
++      if(n>.001){check(px,pz,dx/n,dz/n,Math.min(n,reach-at),at);at+=n;}
++      if(q.stop)break;
++      px=q.x;pz=q.z;
++    }
++    const available=Math.max(0,gap-.55);
++    return Math.min(target,available*.95,Math.sqrt(2*brake*available));
++  }
++  return {key,campaign,enabled,plans,circuit,pedestrianSpeed,report:()=>Array.from(actors)};
+ })();
