@@ -1,0 +1,10 @@
+'use strict';
+const assert=require('node:assert/strict');
+const [b,a]=process.argv.slice(2).map(p=>require(require('node:path').resolve(p)));
+const strip=(v,u)=>v.filter(x=>!u.some(y=>JSON.stringify(y)===JSON.stringify(x)));
+const old=strip(b.warningPosts,a.warningPosts), next=strip(a.warningPosts,b.warningPosts);
+assert.deepEqual(old,[{city:'sertao',x:41.8,y:1.025,z:-5994.35,road:false}]);
+assert.deepEqual(next,[{city:'sertao',x:35.75,y:1.025,z:-5994.35,road:false}]);
+for(const key of ['bar','bakery','access','footprint','other','bumpPhysics','colliderCount','stored','errors'])assert.deepEqual(a[key],b[key],key);
+assert.deepEqual(a.errors,[]);
+console.log(JSON.stringify({warningPosts:a.warningPosts.length,bumps:a.bumpPhysics.length,colliders:a.colliderCount,old:old[0],next:next[0]},null,2));

@@ -45,9 +45,17 @@ const root=path.resolve(process.argv[2]||path.join(__dirname,'..')), label=proce
     return renderer.domElement.toDataURL('image/png').split(',')[1];
    };
    const footprint=colliders.filter(c=>c.maxX>38&&c.minX<44&&c.minZ<O+7&&c.maxZ>O+5).map(c=>({x:c.minX,x1:c.maxX,z:c.minZ-O,z1:c.maxZ-O}));
+   const warningPosts=[];
+   for(const [city,g] of Object.entries({porto:portoGroup,vila:mapGroups.vila,sertao:group})){
+     g.traverse(o=>{
+       const box=o.geometry?.parameters, w=box?.width, h=box?.height, d=box?.depth;
+       if(o.isInstancedMesh||w!==.075||h!==2.05||d!==.075)return;
+       warningPosts.push({city,x:o.position.x,y:o.position.y,z:o.position.z,road:trafficRoad(o.position.x,o.position.z)});
+     });
+   }
    const other=JSON.stringify(colliders);
    const pictures={bar:render(41,0,2.5,-4),obliqua:render(41,8,4,0),padaria:render(-41,0,2.5,-4)};
-   return {glVersion,bar,bakery,access,pictures,footprint,other,colliderCount:colliders.length,stored:Object.keys(localStorage)};
+   return {glVersion,bar,bakery,access,pictures,footprint,other,warningPosts,bumpPhysics:TERR.bumps.map(({signLead,...f})=>f),colliderCount:colliders.length,stored:Object.keys(localStorage)};
   });
   for(const [kind,data] of Object.entries(result.pictures))fs.writeFileSync(path.join(out,label+'-'+kind+'.png'),Buffer.from(data,'base64'));
   delete result.pictures;

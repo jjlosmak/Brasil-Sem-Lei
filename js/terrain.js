@@ -72,8 +72,9 @@ function terrAlong(x,z,tx,tz,span,dirt,seed){
     TERR.cracks.push({x:x+tx*2,z:z+tz*2,s:2.4,rot:Math.atan2(-tz,tx)});
   }
 }
-function terrAddBump(x,z,tx,tz,half){
+function terrAddBump(x,z,tx,tz,half,signLead){
   const f={t:'bump',x,z,tx,tz,half,w:1.06,h:.16,ext:half+1.2};
+  if(signLead)f.signLead=signLead;
   terrAdd(f);TERR.bumps.push(f);
 }
 function terrPlanLocal(){
@@ -94,7 +95,11 @@ function terrPlanLocal(){
     [SZ,5,true,[-124,-96,-36,7,83,119],[-19,47]]
   ]){
     for(const x of spots)terrAlong(x,z,1,0,half,isDirt,10091+x);
-    for(const x of bumps)terrAddBump(x,z,1,0,half);
+    for(const x of bumps){
+      // Em São Bento, a placa de aproximação sul precisa ficar antes da entrada do bar.
+      const signLead=z===SZ&&x===47?{1:11.25}:undefined;
+      terrAddBump(x,z,1,0,half,signLead);
+    }
   }
   for(const [road,positions] of [[LAD.road,[65,104,210,272]],[LAD.road2,[18,38]]]){
     for(const i of positions){
@@ -190,7 +195,7 @@ function terrBuild(){if(TERR.built||typeof ROADS==='undefined')return;TERR.built
     geo.computeVertexNormals();
     const m=new THREE.Mesh(geo,bumpMat);m.receiveShadow=true;superficiePorto(m);root.add(m);
     for(const side of [-1,1]){
-      let along=-side*(f.ax?9:5.2),across=side*(f.half+.65);
+      let along=-side*(f.signLead?.[side]??(f.ax?9:5.2)),across=side*(f.half+.65);
       const at=(al,ac)=>[f.x+f.tx*al-f.tz*ac,f.z+f.tz*al+f.tx*ac];
       // a placa fica na calçada: se a posição cair no asfalto (da própria rua ou do cruzamento vizinho), afasta para o lado e depois aproxima da lombada
       // folga de 30 cm da borda do asfalto (a placa avança 6,5 cm à frente do poste); na ladeira vale a largura da rua dela

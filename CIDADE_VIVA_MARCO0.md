@@ -41,3 +41,12 @@ Reprodução: com duas cópias isoladas, dependências instaladas (`npm ci`) e C
 **Achado separado para o próximo recorte (CV0-S2, reprodução renderizada; sem correção ainda):** há telhados aparentando flutuar porque algumas paredes do casario, inclusive a da padaria, não aparecem na captura, embora as malhas tenham sido atingidas pelo raio. Hipótese técnica para testar: nas paredes agregadas de Vila/Sertão, o shader global do traçado de Porto decide pela âncora na origem do objeto agregado apesar de seus vértices estarem em outra cidade; telhados instanciados usam âncoras individuais. Reproduzir também em Vila, isolar o efeito e preservar o visual de Porto, colisores e chamadas de desenho. Não confundir o conserto da placa com esse problema.
 
 **Estado:** piloto da placa testado no escopo visual/geométrico local, em revisão, não integrado. O Marco 0 continua em andamento; `main` e candidata de trânsito `3750314` intactas.
+
+
+### CV0-S · Ajuste após revisão da captura
+
+O objeto escuro marcado entre os suportes era o poste da sinalização de uma lombada, não parte da placa do bar. Apenas o conjunto de aviso do lado sul da lombada em x=47 foi afastado da frente do bar, de x=41,8 para x=35,75, na mesma margem da pista (z local 5,65) e preservando o aviso de aproximação. A placa do bar, os dois apoios de madeira e a lombada não foram alterados. O parâmetro opcional de antecedência é visual; outras lombadas mantêm o padrão.
+
+Comparação do piloto `91b8497` com o ajuste no Chromium/Three r128, mesma semente e câmera: 42 postes de aviso, 21 lombadas, 1.993 colisores idênticos, nenhuma alteração nos pontos de acesso amostrados e nenhum erro de página. Entre todos os postes só aquele mudou de posição; no novo ponto continua fora da pista. A foto no mesmo enquadramento confirma que ficou fora dos dois apoios do bar.
+
+A sonda `tests/cidade-estrutura-cv0s.cjs` registra os postes e a física das lombadas. Depois de capturar base e ajuste conforme acima, rode `node tests/cidade-estrutura-cv0s-sinal.cjs tests/artifacts/antes.json tests/artifacts/depois.json` para comparar. `main` e candidata do trânsito não foram modificadas.
