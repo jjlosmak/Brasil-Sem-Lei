@@ -50,3 +50,7 @@ O objeto escuro marcado entre os suportes era o poste da sinalização de uma lo
 Comparação do piloto `91b8497` com o ajuste no Chromium/Three r128, mesma semente e câmera: 42 postes de aviso, 21 lombadas, 1.993 colisores idênticos, nenhuma alteração nos pontos de acesso amostrados e nenhum erro de página. Entre todos os postes só aquele mudou de posição; no novo ponto continua fora da pista. A foto no mesmo enquadramento confirma que ficou fora dos dois apoios do bar.
 
 A sonda `tests/cidade-estrutura-cv0s.cjs` registra os postes e a física das lombadas. Depois de capturar base e ajuste conforme acima, rode `node tests/cidade-estrutura-cv0s-sinal.cjs tests/artifacts/antes.json tests/artifacts/depois.json` para comparar. `main` e candidata do trânsito não foram modificadas.
+
+## Escala humana e ambientes interagíveis
+
+[Baseline de proporções e fila de pilotos CV0-E1/E2/E3](CIDADE_VIVA_ESCALA_INTERIORES.md). Nenhuma rotina de NPC ou geometria nova neste checkpoint.
