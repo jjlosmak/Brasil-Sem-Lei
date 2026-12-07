@@ -2900,7 +2900,7 @@ legítima por pedestres, a segunda volta pode ficar pendente
 aos 75 s. A prova adicional de 85 s exige que as duas
 devoluções realmente ocorram, sem pendência, sem salto,
 sem contato e na mesma rota.
- 
+
 ```sh
 export BSL_QA_MAPS=sertao BSL_QA_AMBIENT_NATIVE=1 BSL_QA_AMBIENT_COMPLETE=1
 export BSL_QA_OPENING_RNG=1 BSL_QA_AMBIENT_PED=1 BSL_QA_SECONDS=85
@@ -3202,3 +3202,86 @@ Regressão `--marco9-launch` também passou, com menu, desarme e
 save preservados. Não se infere impacto real de FPS nem cobertura
 de posse desses 3 s. JJ indisponível, hardware ainda pendente;
 sem alteração em runtime, sem integração à `main`.
+
+### 07/12, 0h (Fortaleza) — ensaio reversível de integração
+
+**Escopo:** pré-checagem local, sem publicar ou ativar código na
+`main`. Comparados os SHAs completos: base
+`b80c7f144f3635853ad35f7e47539a6d91506dd6`, candidato QA
+`461efc5754a2068f3c3c12623847320ac81edf25`.
+
+- A base é ancestral do candidato e permite avanço direto: `0 / 79`
+  commits exclusivos (base/candidato), e `git merge-tree --write-tree`
+  produziu a própria árvore do candidato
+  (`f3da3cfeabd4b62cdedb883421be627ec60600b5`). Preservados
+  238cc3c, bae18f0, 900b3b9, 5c44a00 e a7d7376 na ancestralidade.
+  Comparação: 70 arquivos, 26 em `js/`, 37 em `tests/`, 7 na
+  raiz; sem alteração em `assets/` ou `package-lock.json`.
+  PRs independentes #4 e #11 continuam fora da promoção.
+- Recuperei a árvore exata anterior
+  (`84ea5f2f29d80dcda3f3d210375583a622df6304`) aplicando o diff
+  binário inverso em **um índice descartável**, com
+  `git apply --cached --check` seguido de `git apply --cached`.
+  Reapliquei o diff direto no mesmo índice e recuperei a árvore
+  candidata exata. Não escrevi no checkout normal, nos saves nem
+  em refs remotas. A cópia de QA conferiu byte a byte com todo
+  `js/` e `index.html` da variante examinada.
+  A prova vale para os dois SHAs deste ensaio. Se houver atualização
+  concorrente ou commits posteriores a preservar, recalcule e
+  revise o revert; não usar reset nem sobrescrever a main.
+- O jogo padrão continua acessível sem parâmetro. Para exercer o
+  controlador em campanha, use `/?marco9=campanha-completa` no
+  servidor local do repositório, Continuar, e **Ativar piloto de
+  campanha**. Desligar o botão encerra a posse com segurança mas
+  mantém as rotas da prévia na sessão; voltar para a página sem o
+  parâmetro em nova sessão recupera também as rotas padrão.
+  A prévia não é ativação automática no jogo padrão.
+- Antes de publicar: concluir e revisar o A/B de GPU da campanha;
+  atualizar refs e rever alterações concorrentes; verificar os
+  testes funcionais e o reverso contra os SHAs finais. Só então
+  integrar, verificar a main e abrir a versão jogável com save
+  sintético e os dois modos. Entregar o caminho de acesso sem
+  sobrescrever a cópia do jogador. A auditoria Cidade Viva Marco 0
+  só começa em branch separada depois do encerramento do trânsito.
+
+Para reproduzir a recuperação sem tocar no índice de trabalho,
+em clone descartável, com os dois SHAs já presentes (Bash):
+
+```sh
+base=b80c7f144f3635853ad35f7e47539a6d91506dd6
+candidate=461efc5754a2068f3c3c12623847320ac81edf25
+git merge-base --is-ancestor "$base" "$candidate"
+test "$(git merge-tree --write-tree "$base" "$candidate")" = "$(git rev-parse "$candidate^{tree}")"
+tmp=$(mktemp -d)
+(
+  export GIT_INDEX_FILE="$tmp/index"
+  git read-tree "$candidate" &&
+  git diff --binary "$candidate" "$base" > "$tmp/inverso.patch" &&
+  git apply --cached --check "$tmp/inverso.patch" &&
+  git apply --cached "$tmp/inverso.patch" &&
+  test "$(git write-tree)" = "$(git rev-parse "$base^{tree}")"
+)
+```
+
+**Regressão local:** 24/24 verificações em `--marco9-rollback`
+para `20261203` e `20261207`, fingerprints iguais entre jogo
+padrão, prévia simples não armada e prévia simples desarmada.
+Os dois JSONs são idênticos byte a byte aos de `5c44a00`.
+Testes feitos com o mesmo runtime da branch, não com uma
+reescrita de regras ou nova migração de save.
+
+**Calibração do comparador (nuvem, Porto com chuva,
+`20261203`):** com 95 s de parede e a ordem ON → Base →
+OFF, os três modos passaram a verificação do instrumento.
+O modo ON testemunhou uma tomada e uma devolução, com um
+popular sob guia em 340 quadros amostrados. Os 95 s de parede corresponderam a apenas
+24,22 s de simulação em ON: demonstração do contador de
+atividade sob SwiftShader, **não** medida que possa aprovar
+o desempenho na máquina do jogador. Não houve alteração no
+instrumento nem no produto nesta rodada.
+
+```sh
+BSL_FPS_SMOKE=1 BSL_FPS_SECONDS=95 BSL_FPS_WARMUP=3 \
+BSL_FPS_MAP=porto BSL_FPS_WEATHER=chuva BSL_FPS_ORDER_OFFSET=2 \
+BSL_QA_SEED=20261203 node tests/player-feedback.cjs --marco9-campaign-fps
+```
