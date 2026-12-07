@@ -88,3 +88,17 @@ Reproduzir com Chromium, perfil isolado:
 - `node tests/cidade-viva-bar-compara.cjs tests/artifacts/bar-antes.json tests/artifacts/bar-depois.json`
 
 **Próximo:** revisar o fluxo e a ambientação internos sem prender a passagem; avaliar acabamento nítido em variante com arte antes de integrar qualquer frente; depois alinhar a casa da Dona Marta a partir das dimensões e do interior já existentes.
+
+
+### CV0-E1 · Primeiro recorte interno do Bar do Sertão
+
+Base `711280d`. Salão com banco, mesa e balcão; serviço com cuba, fogão e prateleira; banheiro distinguível pelo piso, pia, espelho e vaso. Sinalização interna discreta. Aproximações nomeadas para assento, balcão, bancada, pia e vaso; são dados de posição/rumo no objeto, **não interações habilitadas** nem rotinas de NPC. Não há compra, consumo, uso de banheiro ou salvamento novo. Agrupamento de malhas continua por material. Optamos por móveis junto às paredes e corredor contínuo em vez de espalhar mesas por todo o salão.
+
+Comparação com Chromium/Three r128 (seed 20261207, luz diurna, perfil isolado): cinco pontos livres para o raio real do jogador de 0,35 u e alcançáveis em malha de 0,10 u a partir da entrada. A primeira medição rejeitou a posição da pia, com apenas 0,345 u da divisória; recuamos o ponto de aproximação, sem mover a parede ou reduzir raio. Com input sintético em `updatePlayer`, Lucas entra, alcança serviço e banheiro (z local 18,095), sai para o passeio (z 5,824), e a frente e lateral continuam sólidos fora dos vãos. Volume externo, pista amostrada, rota, chegada de viagem e acesso à casa do Samuel idênticos. Os 2.006 colisores da base permanecem idênticos e na mesma ordem; só 5 novos, todos dentro do bar. Sem erros de página. Capturas internas reais foram inspecionadas; não representam aprovação artística. Este teste não mede FPS, campanha longa, save real, chuva ou rotinas de NPC.
+
+Reprodução, de duas cópias isoladas com Chromium/dependências:
+- `node tests/cidade-viva-bar-interior.cjs ../base bar-interior-antes`
+- `node tests/cidade-viva-bar-interior.cjs . bar-interior-depois`
+- `node tests/cidade-viva-bar-interior-compara.cjs tests/artifacts/bar-interior-antes.json tests/artifacts/bar-interior-depois.json`
+
+Próximo: **CV0-E2 Casa da Dona Marta**, medir e localizar descompassos externos/internos, alinhar planta e aberturas preservando porta, garagem, spawn da Vila e cenas. A camada de interação e os usos NPC continuam em CV0-E3, não antecipar. Branch de arte e candidata do trânsito intocadas, sem merge à main.

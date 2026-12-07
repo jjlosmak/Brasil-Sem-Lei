@@ -58,11 +58,46 @@ function buildBarSertao(parent,O){
   box(x0+.37,x1-.37,z0+.18,z1-.24,H+.27,H+.52,tile);
   box(xa-.18,x1+.18,z1+.12,z2+.23,A,A+.22,tile);
   box(xa+.35,x1-.35,z1+.32,z2-.14,A+.22,A+.41,tile);
-  // Balcão lateral e bancada de serviço; não são interações nem criam NPCs.
+  // Mobiliário junto às paredes: liberar o eixo das três portas e os espaços de aproximação.
+  const ceramic=M(0xe7ece7,'stone'), metal=M(0x909e9c,'stone'), teal=M(0x527a71,'w_white');
+  // Salão: banco e mesa em alturas coerentes com o rig de 2,07 u.
+  box(36.74,37.20,9.70,12.48,.06,.53,wood,true);
+  box(36.70,36.84,9.70,12.48,.48,1.04,dark);
+  box(37.83,38.02,10.25,11.66,.06,.94,dark);
+  box(37.48,38.55,10.17,11.75,.88,1.01,wood,true);
+  box(37.76,38.18,10.69,11.02,1.01,1.08,ceramic);
   box(42.62,43.72,11.75,14.05,.06,1.07,wood,true);
   box(42.51,43.82,11.64,14.16,1.07,1.17,dark);
-  box(42.62,43.88,16.03,17.04,.06,1.04,slab,true);
-  // Vaso encostado no lado da fachada, fora do corredor da porta.
+  // Serviço: bancada com cuba, torneira, armário e fogão, sem preencher o corredor.
+  box(42.62,43.88,16.03,17.04,.06,1.04,teal,true);
+  box(42.54,43.96,15.95,17.12,1.04,1.12,metal);
+  box(42.74,43.37,16.25,16.89,1.121,1.135,pane);
+  box(43.27,43.38,16.34,16.44,1.12,1.36,ceramic);
+  box(43.45,43.84,16.03,16.93,1.12,1.20,dark);
+  for(const z of [16.19,16.63])box(43.52,43.78,z,z+.19,1.2,1.23,metal);
+  box(43.84,44.08,16.00,17.24,1.48,1.56,wood);
+  box(43.70,44.05,16.11,16.45,1.56,1.81,ceramic);
+  // Banheiro: peças baixas e um espelho, liberando um lado inteiro para chegar e virar.
+  box(xa+.12,x1-.12,17.60,z2-.12,.06,.085,teal);
+  box(43.34,43.98,17.86,18.39,.085,.91,ceramic,true);
+  box(43.27,44.05,17.77,18.48,.88,.99,ceramic);
+  box(43.38,43.86,17.92,18.32,.99,1.006,teal);
+  box(43.88,43.97,18.10,18.19,1.0,1.24,metal);
+  box(44.094,44.117,17.82,18.44,1.36,2.06,teal);
+  box(42.46,42.96,18.66,19.06,.085,.77,ceramic,true);
+  box(42.33,43.09,18.38,18.86,.085,.51,ceramic,true);
+  box(42.46,42.96,18.44,18.75,.51,.54,metal);
+  // Etiquetas locais; saída e futuros usos não alteram interações ou saves nesta fase.
+  signPlane(g,'SERVIÇO',1.16,.18,40.82,2.66,O+z1-.12,Math.PI,'#5b4938','#f7e9c7');
+  signPlane(g,'BANHEIRO',1.22,.18,40.70,2.64,O+17.48-.12,Math.PI,'#355851','#f7e9c7');
+  g.userData.pontosDeUso={
+    assento:{x:37.27,z:O+12.93,ry:Math.PI},
+    balcao:{x:42.12,z:O+12.80,ry:-Math.PI/2},
+    bancada:{x:42.15,z:O+16.53,ry:-Math.PI/2},
+    piaBanheiro:{x:42.88,z:O+17.98,ry:-Math.PI/2},
+    vasoSanitario:{x:41.94,z:O+18.62,ry:-Math.PI/2}
+  };
+  // Vaso de planta encostado no lado da fachada, fora do corredor da porta.
   box(37.02,37.44,6.63,7.05,.055,.48,base,true);
   box(36.93,37.53,6.54,7.14,.42,.71,M(0x57713e,'leaves'));
   // Uma malha por material, sem redesenhar cada pedrinha da soleira.

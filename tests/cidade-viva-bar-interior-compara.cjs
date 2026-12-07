@@ -1,0 +1,18 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const [a,b]=process.argv.slice(2).map(p=>JSON.parse(fs.readFileSync(p,'utf8')));
+const key=x=>JSON.stringify(x),A=new Set(a.colliders.map(key));
+assert.deepEqual(a.errors,[]);assert.deepEqual(b.errors,[]);
+assert.deepEqual(b.access,a.access);
+assert.deepEqual(b.bbox,a.bbox);
+assert.deepEqual(b.samples,a.samples);
+assert.deepEqual(b.stored,a.stored);
+assert.deepEqual(b.colliders.filter(c=>A.has(key(c))),a.colliders);
+const added=b.colliders.filter(c=>!A.has(key(c)));
+assert.equal(added.length,5);
+for(const [left,right,front,back] of added)assert.ok(left>36.5&&right<44.2&&front>9.5&&back<19.2);
+assert.deepEqual(b.anchors.map(x=>x.key),['assento','balcao','bancada','piaBanheiro','vasoSanitario']);
+assert.ok(b.anchors.every(p=>p.clear&&p.reachable));
+assert.ok(b.walked.entrada[1]>8.5&&b.walked.anexo[1]>16&&b.walked.banheiro[1]>17.8&&b.walked.saida[1]<7);
+assert.ok(b.walked.parede[1]<7&&b.walked.lateral[0]<36.05);
+console.log('Cinco pontos de aproximação navegáveis; banheiro, entrada e saída testados. Colisores anteriores preservados.');
