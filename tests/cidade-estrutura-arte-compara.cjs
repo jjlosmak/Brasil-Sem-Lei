@@ -1,0 +1,16 @@
+'use strict';
+const assert=require('node:assert/strict'), fs=require('node:fs');
+const load=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+const [a,b]=process.argv.slice(2).map(load);
+assert.deepEqual(a.errors,[]);
+assert.deepEqual(b.errors,[]);
+for(const k of ['porto','colliders','stored'])assert.deepEqual(b[k],a[k],k);
+assert.deepEqual(b.samples.vila,a.samples.vila);
+const orig=a.samples.sertao, mod=b.samples.sertao;
+for(const k of ['x','z','faceZ','calls','vertices','groups','geomHash','anchorZ'])assert.deepEqual(mod[k],orig[k],k);
+assert.ok(mod.roi>10000);
+assert.deepEqual([orig.atlas.w,orig.atlas.h],[16,12]);
+assert.deepEqual(mod.atlas,{w:64,h:64,mag:1003,min:1005,aniso:1});
+assert.notEqual(mod.frontHash,orig.frontHash);
+assert.notEqual(mod.frontageHash,orig.frontageHash);
+console.log('Arte aplicada à fachada; controles de Vila e Porto, colisor e geometria preservados.');

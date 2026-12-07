@@ -30,8 +30,37 @@ function favMat(rgb,brick){const c=makeCanvas(16,12),g=c.getContext('2d');noiseR
   g.fillStyle='rgba(0,0,0,.13)';g.fillRect(0,10,16,2);return new THREE.MeshLambertMaterial({map:toTex(c)});}
 const FAV_COLS=[[236,120,150],[250,210,90],[120,190,230],[140,210,140],[245,160,80],[240,240,235],[200,150,220],[225,90,80]];
 const FAVMATS=FAV_COLS.map(c=>favMat(c,false)).concat([favMat([200,105,70],true),favMat([190,95,60],true)]);
-function colonialMat(rgb){const c=makeCanvas(16,12),g=c.getContext('2d');noiseRect(g,0,0,16,12,rgb,0.06);g.fillStyle='#f6f2e8';g.fillRect(0,0,16,1);g.fillRect(0,11,16,1);
-  noiseRect(g,5,3,6,7,[40,90,160],0.12);g.fillStyle='#f6f2e8';g.fillRect(4,2,8,1);g.fillRect(4,2,1,8);g.fillRect(11,2,1,8);g.fillRect(8,3,1,7);return new THREE.MeshLambertMaterial({map:toTex(c)});}
+function colonialMat(rgb){
+  // Reusar a granulação e a sequência aleatória da base, sem mudar a geração da cidade.
+  const grain=makeCanvas(16,12),src=grain.getContext('2d');
+  noiseRect(src,0,0,16,12,rgb,.06);
+  const c=makeCanvas(64,64),g=c.getContext('2d');
+  const R=(color,x,y,w,h)=>{g.fillStyle=color;g.fillRect(x,y,w,h);};
+  g.imageSmoothingEnabled=false;
+  g.drawImage(grain,0,0,64,64);
+  noiseRect(src,5,3,6,7,[40,90,160],.12); // preserva os sorteios do vidro anterior
+  // Reboco pintado em camada, barra de pedra e peças de madeira desenhadas em pixels inteiros.
+  R('rgba(110,74,53,.14)',0,50,64,14);
+  R('#dacbb1',0,51,64,2);R('#ac9884',0,54,64,10);
+  R('#8b796b',0,57,64,1);R('#8b796b',0,62,64,1);
+  for(const x of [0,16,32,48]){R('#8b796b',x,54,1,4);R('#8b796b',x+8,58,1,4);}
+  R('#e9d8be',0,5,64,2);R('rgba(87,49,34,.22)',0,7,64,2);
+  R('rgba(76,44,34,.24)',15,16,36,32);
+  R('#f1dfc1',14,14,36,33);R('#b8a28a',14,45,36,2);
+  R('#633829',18,18,28,24);
+  R('#386169',20,20,24,20);
+  for(const y of [23,27,31,35]){R('#28474d',21,y,22,1);R('#51767a',21,y+1,22,1);}
+  R('#dec6a2',31,19,2,22);R('#29474b',32,20,1,20);
+  R('#c9a87b',31,31,1,2);R('#c9a87b',33,31,1,2);
+  R('#efdfc4',12,44,40,2);R('#926747',12,46,40,2);
+  for(const [x,y] of [[5,15],[54,29],[9,39],[55,11],[3,47]]){
+    R('rgba(255,242,210,.35)',x,y,3,1);R('rgba(114,64,42,.20)',x+1,y+1,2,1);
+  }
+  const texture=toTex(c);
+  texture.minFilter=THREE.NearestMipmapLinearFilter;
+  texture.anisotropy=1;
+  return new THREE.MeshLambertMaterial({map:texture});
+}
 const COL_COLS=[[244,214,120],[160,210,200],[240,170,170],[190,200,240],[250,240,220],[200,230,160]];
 const COLMATS=COL_COLS.map(colonialMat);
 const LAJE=new THREE.MeshLambertMaterial({map:TEX.roof});

@@ -1,0 +1,14 @@
+# Ficha visual AR0 · Casario colonial de São Bento
+
+**Estado:** implementado em branch de teste, validado no recorte abaixo; aprovação visual e integração pendentes. Base `269c492` da Cidade Viva. O estúdio mantém o voxel pintado e a identidade brasileira: textura de pixel com material legível, não blur para fingir detalhe. Revisão sequencial de arte, render e QA. Sem dependências pagas ou ativos externos.
+
+**Antes:** mapa de fachada de 16×12 texels com repetição e amostragem linear nos mipmaps. A baixa resolução, reamostragem para potência de dois e filtragem suavizam as bordas de janelas/reboco. **Depois:** mapa original de 64×64 texels com reboco em camadas, barra de pedra, moldura e veneziana desenhada. Borda discreta em pixels inteiros; amostra nearest e mistura entre níveis de detalhe para preservar forma à distância sem desligar mipmaps. Granulação/paleta originais de São Bento como base. O ajuste é só no casario colonial de São Bento, sem aplicar um filtro global. Outras texturas, sombra, geometria, colisão e tráfego não foram trocados.
+
+**Amostra:** Padaria São Bento e casas adjacentes; vistas frontal, oblíqua e da rua renderizadas no jogo, não conceito. Perfil isolado, semente 20261207, Chromium/Three r128, 1000×720, iluminação seca às 13h. Vértices em mundo, grupos da malha, 1.993 colisores e quadro de controle de Porto preservados por hash; amostras de Vila idênticas, desenho 102/149/1644 chamadas nos mesmos quadros, nenhum erro de página. A fachada mudou no quadro frontal e a distância. IDs atlases em JSON; mesmo número de materiais/planos, não é medição de FPS. Faixas de sombra, tamanhos das casas, variedade de plantas e animação ainda fora deste teste. Mipmaps retidos; não declarar ausência de cintilação em movimento sem medir.
+
+**Reprodução:** com Chromium e dependências disponíveis na candidata:
+- `node tests/cidade-estrutura-arte.cjs ../base arte-antes`
+- `node tests/cidade-estrutura-arte.cjs . arte-depois`
+- `node tests/cidade-estrutura-arte-compara.cjs tests/artifacts/arte-antes.json tests/artifacts/arte-depois.json`
+
+**Próximo piloto de ambientação:** escolher pontos que façam sentido no lote, não jogar ornamentos no mapa todo. No bar, testar entrada recuada, volumes distintos para salão e anexo de serviço e telhados correspondentes, visíveis das laterais e dos fundos; soleira de pedrinhas e vaso junto à parede, sem estreitar a passagem, com materiais compartilhados. Nas casas, variar planta e volumes quando ela justificar, sem padronizar todas como caixas nem criar falsa porta. Gato é um candidato em locais críveis, fora da via; se for animado/interagível, tem escopo e testes próprios de navegação e custo. Separar ambientação física da aprovação de textura. Não ativar função nova de jogador/NPC nesta ficha. Nenhuma mudança na main ou na candidata do trânsito.
