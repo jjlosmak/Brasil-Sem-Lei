@@ -24,3 +24,20 @@ Alternativa descartada no Marco 0: reescrever geradores de ruas ou casas antes d
 | [Studio #1](https://github.com/jjlosmak/Brasil-Sem-Lei-Studio/pull/1) · Kanban | Em revisão; armazenamento local, não presumir sincronização | Issues e documentação versionada são a fonte compartilhada até o incremento do Studio. Não duplicar este PR. |
 
 Critérios transversais: preservar lugares, identidade urbana, missões, saves, controles e colisores; se a geometria viária mudar, ensaiar as alterações com a candidata de trânsito numa variante descartável sem alterar a branch do A/B. Comparar fluxo de tráfego, pedestres/acessos e desempenho de acordo com o impacto. Nenhuma aprovação visual ou funcional ampla nesta entrega.
+
+
+## CV0-S · Piloto: placa com suporte em São Bento
+
+Em r128/Chromium com SwiftShader, câmera de inspeção renderizou a cena carregada do jogo. Semente `20261207`, céu seco às 13h, câmera e enquadramentos iguais. Antes: em x=41 o raio a 2,98 m encontrou só a placa em z local 5,97; nenhum módulo montou fachada ou suporte nesse ponto. A Padaria retornou a própria placa e a parede do casario a z local 6, como controle. Depois: placa mantida em 5,97, com painel a 5,99 e dois postes de madeira. Não se inventou fachada, comércio ou interior. Um painel com dois apoios preserva a posição original e mantém o lote aberto, em vez de transferir a placa para uma casa vizinha ou fechar a passagem com uma construção nova.
+
+A diferença de colisores foi exatamente dois apoios de 18 × 18 cm, em x=38,90 e x=43,10, z local 6,04–6,22. O eixo da rua e os pontos amostrados dentro da pista permanecem iguais; a pista-base termina em z local 5. O centro entre os postes não ganhou um colisor. Os 1.991 colisores pré-existentes permaneceram idênticos e na mesma ordem, assim como a chegada, a rota de São Bento, o acesso à casa de Samuel, os dados da padaria e o armazenamento vazio do perfil de teste. Nenhum erro JS percebido em ambas as páginas. Este teste não comprova jogo dirigido, persistência de um save real nem FPS. Nenhuma regra da malha, altura de via ou modelo de campanha foi alterado.
+
+Reprodução: com duas cópias isoladas, dependências instaladas (`npm ci`) e Chromium disponível, execute a partir da candidata:
+- `node tests/cidade-estrutura-cv0s.cjs ../base antes`
+- `node tests/cidade-estrutura-cv0s.cjs . depois`
+
+`BROWSER_PATH` opcional aponta para executável Chromium. JSON e imagens saem em `tests/artifacts/` por padrão. Comparar `bar.hits`, `bakery`, `access`, `footprint`, `other` (JSON de colisores) e `errors`; as imagens são renders do jogo, não conceitos. O ensaio inicial estático segue reproduzível em `node tests/cidade-estrutura-auditoria.cjs`; sua procura por casa da fileira continua corretamente negativa para o bar, pois o piloto instalou um suporte independente.
+
+**Achado separado para o próximo recorte (CV0-S2, reprodução renderizada; sem correção ainda):** há telhados aparentando flutuar porque algumas paredes do casario, inclusive a da padaria, não aparecem na captura, embora as malhas tenham sido atingidas pelo raio. Hipótese técnica para testar: nas paredes agregadas de Vila/Sertão, o shader global do traçado de Porto decide pela âncora na origem do objeto agregado apesar de seus vértices estarem em outra cidade; telhados instanciados usam âncoras individuais. Reproduzir também em Vila, isolar o efeito e preservar o visual de Porto, colisores e chamadas de desenho. Não confundir o conserto da placa com esse problema.
+
+**Estado:** piloto da placa testado no escopo visual/geométrico local, em revisão, não integrado. O Marco 0 continua em andamento; `main` e candidata de trânsito `3750314` intactas.

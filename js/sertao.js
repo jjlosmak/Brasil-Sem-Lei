@@ -20,7 +20,15 @@ function buildSertao(){const g=mapGroups.sertao,O=SZ;
   for(let i=0;i<4;i++){cHouse(-27,O-40.5+i*7,10,6,i%COLMATS.length);cHouse(27,O-40.5+i*7,10,6,(i+2)%COLMATS.length);}
   for(let x=-104;x<=104;x+=9){if(Math.abs(x)<22||Math.abs(x-60)<9)continue;cHouse(x,O-9,7.5,6,Math.abs(Math.round(x/9))%COLMATS.length);}
   for(let x=-104;x<=96;x+=9){if(Math.abs(x+60)<9||Math.abs(x+10)<6||Math.abs(x-40)<5)continue;cHouse(x,O+9,7.5,6,Math.abs(Math.round(x/9)+3)%COLMATS.length);}
-  signPlane(g,'PADARIA SÃO BENTO',6,0.8,-41,3,O+5.97,Math.PI,'#8a4b2a','#ffe8b0');signPlane(g,'BAR DO SERTÃO',5,0.8,41,3,O+5.97,Math.PI,'#c0392b','#ffe600');
+  signPlane(g,'PADARIA SÃO BENTO',6,0.8,-41,3,O+5.97,Math.PI,'#8a4b2a','#ffe8b0');
+  // O lote do bar é aberto. Apoiar a placa existente sem fechar o acesso ou mover o casario.
+  const barX=41,barZ=O+5.97,barWood=M(0x6b4423,'trunk');
+  inst(barWood,barX,3,barZ+0.11,5.12,0.92,0.18);
+  for(const dx of[-2.10,2.10]){
+    inst(barWood,barX+dx,1.5,barZ+0.16,0.18,3,0.18);
+    colliders.push(aabb(barX+dx,barZ+0.16,0.09));
+  }
+  signPlane(g,'BAR DO SERTÃO',5,0.8,barX,3,barZ,Math.PI,'#c0392b','#ffe600');
   // posto de gasolina
   inst(M(0xf4f4f4),112,5.2,O+14,15,0.5,10);inst(M(0xd62828),112,4.8,O+14,15.2,0.3,10.2);
   for(const dx of[-6,6])for(const dz of[-4,4]){inst(M(0xf4f4f4),112+dx,2.5,O+14+dz,0.4,5,0.4);colliders.push(aabb(112+dx,O+14+dz,0.25));}
