@@ -3069,3 +3069,71 @@ e observação de janela física/chegada e retomada do popular
 numa volta posterior. Se a espera for reproduzível com janela
 livre, diagnosticar sem reservar a guia ao NPC da sonda. Ainda
 pendem regressões finais e FPS renderizado no PC. Não promover.
+
+### 06/12, 22h (Fortaleza) — retomada dos residentes após Porto → Vila
+
+**Controle experimental aditivo.** O teste antigo continua disponível
+com os mesmos critérios. A opção `--marco9-entrega-viagem-natural`
+mantém o mesmo ponto dirigido de saída em Porto, mas não move,
+reorienta, altera a velocidade ou o índice dos 13 residentes de
+Vila. O popular da Bica é identificado pela rota já existente.
+O ensaio avança 90 s de simulação depois da devolução da posse de
+Porto e seu intervalo de observação. No tick de cada aproximação
+do popular registra a disponibilidade física e se a guia está livre.
+A validação exige nenhuma posse perdida durante a troca de
+instrumentação, uma única posse por vez, devolução na mesma rota,
+nenhum salto, contato, colisão com sólido ou saída da pista para
+cada veículo com guia, e que o popular realmente entre por uma
+janela física livre. A rota e a presença de todos os residentes
+são conferidas ao fim. O teste não simula FPS real nem é prova
+de trânsito integral com pedestres: o desenho de transição
+dirigido anterior já não conserva os pedestres.
+
+Seed `20261207` (quadros relativos ao início da observação em
+Vila, a 60 passos/s):
+
+| Clima | Picape: primeira posse | Popular da Bica: posse(s) | Total de devoluções em Vila |
+| --- | ---: | ---: | ---: |
+| Seco | 448 → 998 | 1007 → 1540; 3557 → 4095 | 4 |
+| Chuva | 352 → 1005 | 3398 → 4042 | 3 |
+
+No seco, a primeira janela física livre abre aos 1000 e o popular
+assume aos 1007. Na chuva, a primeira janela do popular (909–960)
+coincide com a picape em posse. O popular passa em legado, completa
+a volta sem trocar de rota e toma o controle na próxima janela
+livre (3393–3398). Não era necessário furar a fila ou reservar a
+guia para um modelo. Nos dois climas, nenhuma invasão, contato com
+veículo ou colisor do popular durante os 90 s e nenhuma posse
+duplicada. O carro de Porto conclui na origem e mantém o save
+intocado. Não houve mudança no jogo ou no teste dirigido antigo.
+
+```sh
+BSL_QA_SEED=20261207 BSL_QA_AMBIENT_COMPLETE=1 node tests/player-feedback.cjs \
+  --marco9-entrega --marco9-entrega-campanha \
+  --marco9-entrega-transicao --marco9-entrega-readmissao \
+  --marco9-entrega-viagem-natural
+```
+
+Use `BSL_QA_AMBIENT_COMPLETE=0` para a prévia simples. Preserve
+o JSON separado da prova dirigida. Para revalidar controles,
+use `--marco9-entrega --marco9-entrega-campanha --marco9-entrega-teclado`
+com e sem `--marco9-entrega-mesmo-carro`; para progresso use
+`--marco9-entrega --marco9-entrega-campanha --marco9-entrega-missao-save`.
+
+**Regressões de campanha.** Na prévia completa, teclado 4/4
+(mesmo carro e outro, nos dois climas), missão e save 2/2
+(corrida de táxi paga exatamente uma vez, 602, saldo final
+1836; recarga na prévia e no jogo padrão preserva o progresso).
+O artefato da readmissão dirigida de `20261207` é idêntico
+byte a byte ao checkpoint anterior; a hipótese artificial
+de que o primeiro popular reposicionado deve vencer continua
+negativa (viagem 0/2, interior 2/2). A execução sem
+reposicionamento não depende dessa hipótese. Os resultados
+de posse em Vila foram iguais na prévia simples e na
+completa, e na completa com a seed adicional `20261203`.
+A segunda seed não criou um perfil de tráfego diferente
+neste recorte; não a conte como uma segunda configuração de
+densidade. `main` intacta. Próximo: comparação renderizada
+da campanha no hardware real, com sessão isolada, perfis
+iguais, FPS e p95 de quadro seco/molhado; preservar casos de
+controle/regressão e não confundir passo fixo com FPS.

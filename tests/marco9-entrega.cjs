@@ -40,6 +40,8 @@ module.exports=async function testHandoff(first,url,artifacts){
   const sameCar=process.argv.includes('--marco9-entrega-mesmo-carro');
   const transition=process.argv.includes('--marco9-entrega-transicao');
   const reentry=process.argv.includes('--marco9-entrega-readmissao');
+  const naturalTravel=process.argv.includes('--marco9-entrega-viagem-natural');
+  assert(!naturalTravel||reentry);
   const continuous=process.argv.includes('--marco9-entrega-preferencia-continua');
   const drainage=process.argv.includes('--marco9-entrega-escoamento');
   const qualified=campaign||process.argv.includes('--marco9-entrega-qualificada');
@@ -77,7 +79,7 @@ module.exports=async function testHandoff(first,url,artifacts){
       await page.waitForFunction(()=>Marco9Campaign.report().wanted,null,{polling:50,timeout:12000});
     }else for(const name of ['lane-expansion','lane-driving','lane-junction','marco9-return'])
       await page.addScriptTag({url:url+'/js/'+name+'.js'});
-    let result=await page.evaluate(async ({map,weather,ambient,rounded,sentinel,bicaTrace,bicaAmbient,bicaTrim,bicaOffset,qualified,proof,campaign,withdraw,withdrawBefore,withdrawTurn,rearmBefore,dispute,trace,downstream,drainage,priorityCase,continuous,transition,reentry,keyboard,sameCar,missionCase})=>{
+    let result=await page.evaluate(async ({map,weather,ambient,rounded,sentinel,bicaTrace,bicaAmbient,bicaTrim,bicaOffset,qualified,proof,campaign,withdraw,withdrawBefore,withdrawTurn,rearmBefore,dispute,trace,downstream,drainage,priorityCase,continuous,transition,reentry,naturalTravel,keyboard,sameCar,missionCase})=>{
       setMap(map);setWeather(weather,true);TL.t=0;T=0;paused=false;uiMode=null;
       const original=aiRoute,graph=LaneExpansion.live(map,{alignLegacy:true});
       const locals=vehicles.filter(v=>v.ruaLocal&&regionOf(v.pos.x,v.pos.z)===map&&RUAS_LOOP_STEPS.has(v.route));
@@ -420,6 +422,8 @@ module.exports=async function testHandoff(first,url,artifacts){
         };
         const initial={station:committed.station,entry:committed.entry,exit:committed.exit,pose:snapshot(),routeIndex:v.ri};
         const beforeReport=at();
+        const destinationRoutes=naturalTravel&&to?new Map(vehicles.filter(o=>regionOf(o.pos.x,o.pos.z)===to)
+          .map(o=>[o,{route:o.route}])):null;
         if(to)travelTo(to,false);
         else enterInterior(door.id,door.x,door.z,door.face);
         await wait(()=>!uiMode&&(to?curMap===to:indoor===door.id));
@@ -455,7 +459,14 @@ module.exports=async function testHandoff(first,url,artifacts){
         if(reentry&&oldCompletion){
           const reGraph=LaneExpansion.live(to||map,{alignLegacy:true});
           const qualifies=o=>!!LaneExpansion.qualify(reGraph,o,records,world,{enabled:true});
-          if(to&&after.owner&&regionOf(after.owner.v.pos.x,after.owner.v.pos.z)===to)
+          if(destinationRoutes){
+            // Seleciona pela rota existente, sem teleportar, reorientar,
+            // baixar a velocidade ou escrever no índice de nenhum residente.
+            next=[...destinationRoutes.keys()].find(o=>vehicles.includes(o)&&o.type==='popular'&&
+              RUAS_LOOP_STEPS.get(o.route)?.some(s=>s.inArc.road.name==='Descida da Bica'&&
+                s.outArc.road.name==='Rua principal'))??null;
+          }
+          if(to&&!destinationRoutes&&after.owner&&regionOf(after.owner.v.pos.x,after.owner.v.pos.z)===to)
             next=after.owner.v;
           if(!next&&door){
             // Um segundo carro do mesmo perfil na aproximação comprovada.
@@ -463,7 +474,7 @@ module.exports=async function testHandoff(first,url,artifacts){
             next=spawnVehicle({x:beginning[0],z:beginning[1],heading:beginning[2],type:v.type,mode:'route',fixed:true});
             Object.assign(next,{route:originalRoute,ri:originalIndex,ruaLocal:true,driver:true,routeSpeed:v.routeSpeed});
           }
-          if(!next&&to&&!after.owner){
+          if(!next&&to&&!destinationRoutes&&!after.owner){
             // Mantém um NPC e a rota nativa de Vila; escolhe apenas um
             // ponto legal de partida da aproximação, como no teste inicial.
             for(const o of vehicles){
@@ -520,6 +531,30 @@ module.exports=async function testHandoff(first,url,artifacts){
             const describe=o=>({...info(o),...proofFor(o)});
             const metrics={selected:describe(next),samples:[],leases,unknownEvents:0,overlappingLeases:0,
               expectedActors:vehicles.length,trackedFrames:0};
+            const tracker=destinationRoutes?{
+              initialTarget:info(next),originReturnedAtFrame:oldCompletion.frame+1,
+              afterOrigin:{acquired:before.acquired-beforeReport.acquired,returned:before.returned-beforeReport.returned},
+              residents:destinationRoutes.size,residentRoutesChanged:0,residentsMissing:0,
+              frameLimit:5400,windows:[],wraps:[],reasons:{}
+            }:null;
+            if(tracker)metrics.natural=tracker;
+            let previousIndex=next.ri,lastWindow=null;
+            function observeTarget(a){
+              const {key,registered,qualified,attachable}=proofFor(next);
+              const reason=!registered?'sem prova':!qualified?'qualificação recusada':!attachable?'encaixe recusado':
+                a.owner?.v===next?'próprio':a.owner?'ocupada':'livre';
+              tracker.reasons[reason]=(tracker.reasons[reason]??0)+1;
+              if(next.ri<previousIndex)tracker.wraps.push({frame,from:previousIndex,to:next.ri});
+              previousIndex=next.ri;
+              if(!attachable){lastWindow=null;return;}
+              const holder=a.owner?.v,ownerId=holder?ids.get(holder)??null:null;
+              if(!lastWindow||lastWindow.reason!==reason||lastWindow.ownerId!==ownerId||lastWindow.key!==key){
+                lastWindow={first:frame,last:frame,reason,ownerId,key,at:info(next)};
+                tracker.windows.push(lastWindow);
+              }
+              lastWindow.last=frame;
+              return lastWindow;
+            }
             const touch=(o,origin,f,owns)=>{
               if(live.has(o)){metrics.overlappingLeases++;return;}
               const entry={actor:origin,started:f,initial:owns,steps:0,maxStep:0,off:0,contacts:0,staticHit:0,
@@ -537,8 +572,10 @@ module.exports=async function testHandoff(first,url,artifacts){
             }
             aiRoute=function(o,...args){
               const a=at(),start=a.owner?.v===o?null:info(o);
+              const window=tracker&&o===next?observeTarget(a):null;
               const result=inner.call(this,o,...args);
               const b=at();
+              if(window&&b.acquired>a.acquired&&b.owner?.v===o)window.tookAt=frame;
               if(b.acquired===a.acquired+1&&b.owner?.v===o){
                 // O índice/rota não são escritos na tomada. A assinatura
                 // da ligação lida após tick identifica a mesma prova ativa.
@@ -577,6 +614,10 @@ module.exports=async function testHandoff(first,url,artifacts){
             function close(){
               aiRoute=inner;driveTraffic=legacy;
               metrics.final=describe(next);
+              if(tracker){
+                tracker.residentsMissing=[...destinationRoutes.keys()].filter(o=>!vehicles.includes(o)).length;
+                tracker.residentRoutesChanged=[...destinationRoutes].filter(([o,d])=>o.route!==d.route).length;
+              }
               const now=at();
               metrics.delta={acquired:now.acquired-before.acquired,returned:now.returned-before.returned,
                 withdrawn:now.withdrawn-before.withdrawn,released:now.released-before.released};
@@ -586,7 +627,7 @@ module.exports=async function testHandoff(first,url,artifacts){
           })():null;
           if(before.owner?.v===next)readmission.ownerAt=0;
           try{
-            for(let f=0;f<2100;f++){
+            for(let f=0;f<(destinationRoutes?5400:2100);f++){
               const px=next.pos.x,pz=next.pos.z,prior=at();
               observer?.begin(f+1);
               cycle();
@@ -603,7 +644,7 @@ module.exports=async function testHandoff(first,url,artifacts){
               }
               if(vehicles.some(o=>o!==next&&trafficOverlap(next,next.pos.x,next.pos.z,next.heading,o)>.03))readmission.contacts++;
               if(carCircles(next).some(p=>colliders.some(c=>circleAABB(p.x,p.z,1.05,c))))readmission.staticHit++;
-              if(readmission.finished)break;
+              if(readmission.finished&&!destinationRoutes)break;
             }
           }finally{if(observer)readmission.dispute=observer.close();}
           readmission.sameRoute=route===next.route;
@@ -953,7 +994,7 @@ module.exports=async function testHandoff(first,url,artifacts){
           present:vehicles.includes(obstruction.obstacle)&&vehicles.includes(obstruction.follower),
           followerProgress:Math.hypot(obstruction.follower.pos.x-obstruction.behind.x,obstruction.follower.pos.z-obstruction.behind.z),
         }).filter(([k])=>k!=='obstacle'&&k!=='follower'))};
-    },{map,weather,ambient,rounded,sentinel,bicaTrace,bicaAmbient,bicaTrim,bicaOffset,qualified,proof,campaign,withdraw,withdrawBefore,withdrawTurn,rearmBefore,dispute,trace,downstream,drainage,priorityCase,continuous,transition,reentry,keyboard,sameCar,missionCase});
+    },{map,weather,ambient,rounded,sentinel,bicaTrace,bicaAmbient,bicaTrim,bicaOffset,qualified,proof,campaign,withdraw,withdrawBefore,withdrawTurn,rearmBefore,dispute,trace,downstream,drainage,priorityCase,continuous,transition,reentry,naturalTravel,keyboard,sameCar,missionCase});
     if(keyboard&&result.admitted){
       await page.keyboard.press('f');
       const entry=await page.evaluate(()=>marco9KeyboardQA.entry());
@@ -1007,7 +1048,7 @@ module.exports=async function testHandoff(first,url,artifacts){
     else console.log(JSON.stringify({map,weather,ambient,admitted:result.admitted,label:result.label,type:result.type,
       off:result.off,contacts:result.contacts,handed:result.handed,trim:result.trim,probes:result.probes.length,obstruction:result.obstruction,crossingTraffic:result.crossingTraffic}));
   }
-  await fs.writeFile(path.join(artifacts,`marco9-entrega-${seed}-${ambient?'ambiente':'dirigido'}${rounded?'-arredondada':''}${sentinel?'-sentinela':''}${bicaTrace?'-rastro-bica':''}${bicaTrim===null?'':'-recuo-'+bicaTrim}${bicaOffset===null?'':'-vies-'+Math.abs(bicaOffset)}${campaign?withdraw?'-retirada':dispute?'-saida-ocupada':priorityCase?'-preferencia':'-campanha':qualified?'-qualificada':''}${withdrawBefore?'-antes':''}${withdrawTurn?'-curva':''}${rearmBefore?'-religar':''}${full?'-completa':''}${missionCase?'-missao-save':''}${keyboard?(sameCar?'-teclado-mesmo-carro':'-teclado-outro-carro'):''}${transition?'-transicao':''}${reentry?'-readmissao':''}${continuous?'-continua':''}${trace?'-rastro':''}${downstream?'-jusante-livre':''}${drainage?'-escoamento':''}.json`),
+  await fs.writeFile(path.join(artifacts,`marco9-entrega-${seed}-${ambient?'ambiente':'dirigido'}${rounded?'-arredondada':''}${sentinel?'-sentinela':''}${bicaTrace?'-rastro-bica':''}${bicaTrim===null?'':'-recuo-'+bicaTrim}${bicaOffset===null?'':'-vies-'+Math.abs(bicaOffset)}${campaign?withdraw?'-retirada':dispute?'-saida-ocupada':priorityCase?'-preferencia':'-campanha':qualified?'-qualificada':''}${withdrawBefore?'-antes':''}${withdrawTurn?'-curva':''}${rearmBefore?'-religar':''}${full?'-completa':''}${missionCase?'-missao-save':''}${keyboard?(sameCar?'-teclado-mesmo-carro':'-teclado-outro-carro'):''}${transition?'-transicao':''}${reentry?'-readmissao':''}${naturalTravel?'-viagem-natural':''}${continuous?'-continua':''}${trace?'-rastro':''}${downstream?'-jusante-livre':''}${drainage?'-escoamento':''}.json`),
     JSON.stringify({seed,ambient,cases,errors},null,2)+'\n');
   assert.deepEqual(errors,[]);
   if(missionCase){
@@ -1070,6 +1111,26 @@ module.exports=async function testHandoff(first,url,artifacts){
         !c.remain&&c.foreignDuringInterior===0&&c.off+c.contacts===0&&c.maxStep<.25,JSON.stringify(c));
       if(reentry){
         const q=c.readmission;
+        if(naturalTravel&&c.kind==='viajar'){
+          const d=q?.dispute,n=d?.natural;
+          assert(q?.present&&q.newActor&&q.activeMap&&q.sameRoute&&q.map==='vila'&&n&&
+            q.off+q.contacts+q.staticHit===0&&q.maxStep<.25&&n.residents>0&&
+            n.residentsMissing+n.residentRoutesChanged===0&&d.unknownEvents+d.overlappingLeases===0,
+            'Não foi possível acompanhar o popular e seus vizinhos sem interferência.');
+          assert.deepEqual(n.afterOrigin,{acquired:0,returned:1},'A amostra deve começar antes da primeira posse em Vila.');
+          assert(!q.initialOwner&&d.trackedFrames===n.frameLimit&&d.delta.acquired===d.leases.length&&
+            d.delta.returned===d.leases.length&&d.delta.released+d.delta.withdrawn===0&&d.leases.length>=2);
+          const targetLeases=d.leases.filter(l=>l.actor.id===n.initialTarget.id);
+          assert(targetLeases.length>0&&targetLeases.every(l=>n.windows.some(w=>w.reason==='livre'&&w.tookAt===l.started)),
+            'Toda tomada do popular deve vir de janela física livre e observada.');
+          for(const lease of d.leases)assert(lease.actor.map==='vila'&&lease.actor.registered&&lease.actor.qualified&&
+            lease.off+lease.contacts+lease.staticHit+lease.foreign+lease.routeChanged+lease.legacy===0&&lease.maxStep<.25&&
+            lease.released?.kind==='returned'&&lease.released.noJump&&lease.released.sameRoute,
+            JSON.stringify(lease));
+          assert(q.ownerAt!==null&&q.finished?.noJump&&q.finished.sameRoute,
+            'O popular residente não completou a readmissão natural; consultar disputa/voltas no JSON.');
+          continue;
+        }
         assert(q?.present&&q.newActor&&q.activeMap&&q.map==='vila'&&q.ownerAt!==null&&q.finished?.noJump&&
           q.finished.sameRoute&&q.sameRoute&&q.wrongOwner+q.off+q.contacts+q.staticHit===0&&q.maxStep<.25&&
           q.acquiredDelta===(q.initialOwner?0:1),JSON.stringify(c));
