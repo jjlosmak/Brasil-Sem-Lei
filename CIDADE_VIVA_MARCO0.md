@@ -102,3 +102,18 @@ Reprodução, de duas cópias isoladas com Chromium/dependências:
 - `node tests/cidade-viva-bar-interior-compara.cjs tests/artifacts/bar-interior-antes.json tests/artifacts/bar-interior-depois.json`
 
 Próximo: **CV0-E2 Casa da Dona Marta**, medir e localizar descompassos externos/internos, alinhar planta e aberturas preservando porta, garagem, spawn da Vila e cenas. A camada de interação e os usos NPC continuam em CV0-E3, não antecipar. Branch de arte e candidata do trânsito intocadas, sem merge à main.
+
+
+### 07/12, 20h Fortaleza · CV0-E2 — Casca da Casa da Dona Marta
+**Base:** `5ec539e`, branch `ai/dot/cidade-estrutura-marco-0`. A casa de Vila Aurora tinha corpo 10×10×3,4 u para um interior 14×11×3,8 u. Descartamos comprimir o interior (moveria móveis, falas e câmeras) ou alterar o rig do Lucas. As medidas úteis agora têm uma fonte comum; o exterior passa a 14,4×11,4×4,2 u antes do telhado, cresce para o lado livre e para o fundo, mantém o eixo da porta/garagem, move o padrão de energia 0,20 u em direção à porta para afastá-lo da quina e dá leitura ao quintal com janelas traseiras. Mantivemos o telhado de duas águas com inclinação ligeiramente menor e agrupamos as peças das janelas por material em cada vão. O interior continua em outra cena; não é navegação contínua pela própria casca, não há alinhamento físico de cada janela nem uso novo de NPC.
+
+**Prova em Chromium/Three r128, seed 20261207, seco:** somente 1 dos 2.011 colisores mudou (o próprio volume); vizinhos idênticos, sem sobreposição com os demais nem amostras na área viária. A borda do corpo fica 1,20 u da parede vizinha mais próxima e 2 u da borda da avenida em z. Quatro vistas de inspeção comparadas. Draw calls nos quadros frente/direita/esquerda/fundos 400/618/1.655/736 → 322/570/1.615/632; não é medição de FPS. Porta e garagem acessadas pelo fluxo real; retorno dos dois vãos e respawn idênticos, raio 0,35 u livre. O gatilho automático de entrada da missão 2 prosseguiu após abrir a porta; pontos e roteiro das cenas da casa ficaram iguais, não foi replay completo das cutscenes. Save sintético no perfil descartável restaurou Vila Aurora com mesma chave e dados de esquema. Rota e chegada inalteradas; nenhuma mudança viária, no veículo ou na candidata do trânsito. Sem erro de página. Sem integração à main.
+
+**Reproduzir** com as duas árvores isoladas, Three r128/Playwright instalados (Chromium opcional por `BROWSER_PATH`) e o resultado `tests/artifacts`:
+```sh
+node tests/cidade-viva-marta.cjs ../base marta-antes
+node tests/cidade-viva-marta.cjs . marta-depois
+node tests/cidade-viva-marta-compara.cjs tests/artifacts/marta-antes.json tests/artifacts/marta-depois.json
+```
+
+**Próximo:** CV0-E3, provar uso de um ponto interno pelo jogador e um NPC, começando no Bar do Sertão. Não ampliar a rotina de toda a cidade. Se JJ conectada e ociosa, priorizar o A/B nativo do trânsito. A escala artística final, replay completo de cenas e FPS continuam verificações separadas.

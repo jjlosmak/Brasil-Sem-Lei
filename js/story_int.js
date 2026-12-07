@@ -2,7 +2,8 @@
 // ===================== INTERIORES DA HISTÓRIA =====================
 function buildStoryInteriors(){
   // casa da Dona Marta (Vila Aurora): cozinha com a mesa das contas
-  {const R=makeRoom('marta_house','CASA DA DONA MARTA',230,14,11,3.8,'f_tiles','w_paper');
+  {const {larguraUtil,profundidadeUtil,peDireito}=MARTA_CASA_MEDIDAS;
+    const R=makeRoom('marta_house','CASA DA DONA MARTA',230,larguraUtil,profundidadeUtil,peDireito,'f_tiles','w_paper');
     R.box(2,0.08,1.2,M(0x8a5a32,'trunk'),1.5,0.85,-2,true);R.box(0.08,0.8,0.08,M(0x6b4423),0.6,0.45,-2.5);R.box(0.08,0.8,0.08,M(0x6b4423),2.4,0.45,-1.5);
     for(const [x,z] of[[0.3,-2],[2.7,-2],[1.5,-3.1],[1.5,-0.9]])R.box(0.5,0.5,0.5,M(0x6b4423,'trunk'),x,0.3,z,true);
     for(let i=0;i<4;i++){const tex=canvasTex(128,160,g=>{g.fillStyle='#f5f0df';g.fillRect(0,0,128,160);g.fillStyle='#283949';g.font='bold 15px Arial';g.fillText(['ENERGIA','ÁGUA','COBRANÇA','FARMÁCIA'][i],7,22);g.fillStyle='#555';for(let y=38;y<100;y+=12)g.fillRect(8,y,105,2);g.fillStyle=i===0||i===2?'#aa2929':'#333';g.font='bold 14px Arial';g.fillText(i===0||i===2?'VENCIDO':'TOTAL',8,119);for(let x=9;x<115;x+=4)g.fillRect(x,130,2,18);});const paper=R.box(0.3,0.02,0.4,M(0xffffff),1.0+i*0.35,0.9,-2+(i%2)*0.2);const tile=new THREE.Mesh(new THREE.PlaneGeometry(0.29,0.39),new THREE.MeshLambertMaterial({map:tex}));tile.rotation.x=-Math.PI/2;tile.position.set(R.ox+1.0+i*0.35,0.912,R.oz-2+(i%2)*0.2);scene.add(tile);}
