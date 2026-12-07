@@ -54,3 +54,19 @@ A sonda `tests/cidade-estrutura-cv0s.cjs` registra os postes e a física das lom
 ## Escala humana e ambientes interagíveis
 
 [Baseline de proporções e fila de pilotos CV0-E1/E2/E3](CIDADE_VIVA_ESCALA_INTERIORES.md). Nenhuma rotina de NPC ou geometria nova neste checkpoint.
+
+
+## CV0-S2 · Paredes de Vila Aurora e São Bento restauradas no render
+
+Os prédios amostrados existiam em 3D e atingiam os raios da sonda, mas suas paredes não apareciam na imagem. A malha agregava vértices já em coordenadas mundiais com origem do objeto em (0,0,0); o shader usava essa origem como âncora e tratava as paredes das duas cidades como se fossem de Porto. Telhados instanciados usavam âncoras individuais e continuavam no lugar.
+
+A correção mantém o agrupamento, os materiais existentes e as coordenadas finais dos vértices: só guarda os vértices do casario localmente e coloca a malha na origem da sua cidade (z=±6000). O shader global não mudou. Descartado o primeiro experimento com cópias de materiais: restaurava paredes, mas o quadro de controle de Porto não manteve paridade. A solução local evita criar materiais adicionais.
+
+Validação em Chromium/Three r128, SwiftShader (sem medição de FPS), seed 20261207, comparação com `96888cd`: a visibilidade medida num recorte da fachada saiu de zero para **28.620 pixels em São Bento** e **24.406 em Vila**, com sombras desativadas apenas na medição para não confundir parede com sombra. A fachada atingida por raycast, hash de vértices em coordenadas mundiais e grupos de material foram iguais nas duas amostras. O hash dos 1.993 colisores foi idêntico. Chamadas de desenho no quadro continuaram em 102 (São Bento), 149 (Vila) e 1.644 (Porto); o quadro de controle de Porto foi idêntico por hash. Perfis vazios, sem erros de página. Capturas frontais e oblíquas mostram as paredes reais; materiais e proporções existentes ainda não foram redesenhados.
+
+Reprodução com Chromium e dependências instaladas:
+- `node tests/cidade-estrutura-paredes.cjs ../base paredes-antes`
+- `node tests/cidade-estrutura-paredes.cjs . paredes-depois`
+- `node tests/cidade-estrutura-paredes-compara.cjs tests/artifacts/paredes-antes.json tests/artifacts/paredes-depois.json`
+
+A sonda estática `node tests/cidade-estrutura-auditoria.cjs` voltou a rodar após reconhecer os apoios independentes do bar. Sintaxe dos arquivos JS passou. Nenhum merge. Limites: duas fachadas, um quadro de controle de Porto; não cobre todos os lados de cada edifício, campanha, persistência ou FPS nativo. O **Bar do Sertão ainda não ganhou corpo de edifício**: isso é o piloto CV0-E1 separado, conforme [escala e interiores](CIDADE_VIVA_ESCALA_INTERIORES.md).

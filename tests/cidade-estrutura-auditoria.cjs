@@ -35,13 +35,15 @@ result.vila = {cenario:'casa de exemplo em fileira sul, não posição sorteada'
   ultrapassaParede:close(c[0].minZ-(roof.z-roof.d/2),.15),
   invadePistaBase:roof.z-roof.d/2<6026};
 
-const house = [], signs = [];
+const house = [], signs = [], postColliders = [];
 const sert = slice(read('sertao'), '// casario colonial', '// posto de gasolina');
-run(sert, {O:-6000, g:{}, COLMATS:[1,2,3,4,5,6],
+run(sert, {O:-6000, g:{}, COLMATS:[1,2,3,4,5,6], M:()=>null, inst:()=>{},
+  colliders:postColliders, aabb:(x,z,r)=>({x,z,r}),
   cHouse:(x,z,w,d)=>house.push({x,z,w,d}), signPlane:(g,label,w,h,x,y,z)=>signs.push({label,w,x,z})});
 const row = house.filter(v=>v.z===-5991);
 requireFixture(row.length>0 && signs.length===2, 'casario sul e placas');
 result.sertao = signs.map(s=>({placa:s.label,
   casaEmFrente:row.some(h=>Math.abs(h.x-s.x)<=h.w/2 && close(s.z,h.z-h.d/2-.03)),
   coberturaDaLargura:row.some(h=>Math.abs(h.x-s.x)+s.w/2<=h.w/2 && close(s.z,h.z-h.d/2-.03))}));
+result.suportesIndependentes=postColliders;
 console.log(JSON.stringify(result,null,2));

@@ -245,8 +245,20 @@ function buildVila(){const g=mapGroups.vila,O=VZ;
   TRAVEL.push({map:'vila',x:113,z:O+20,r:5,car:true});MAPS.vila.arriveCar={x:100,z:O+22.2,h:Math.PI/2};
   MAPS.vila.police=[{x:-110,z:O+17.8,h:-Math.PI/2},{x:110,z:O+22.2,h:Math.PI/2}];
   MAPS.vila.route=[{x:100,z:O+22.2},{x:110,z:O+20},{x:100,z:O+17.8},{x:-100,z:O+17.8},{x:-110,z:O+20},{x:-100,z:O+22.2}];
-  favParts.forEach((l,i)=>{if(l.length){const m=new THREE.Mesh(mergeBoxes(l),[FAVMATS[i],LAJE]);m.castShadow=m.receiveShadow=true;g.add(m);solid.push(m);}});
+  addRegionalCasario(g,favParts,FAVMATS,O);
   flushInst(g);}
+// Paredes agregadas precisam de uma âncora na própria cidade: manter os
+// vértices em coordenadas locais e a posição de mundo no objeto.
+function addRegionalCasario(group,parts,facades,regionZ){
+  parts.forEach((boxes,i)=>{
+    if(!boxes.length)return;
+    const geometry=mergeBoxes(boxes).translate(0,0,-regionZ);
+    const mesh=new THREE.Mesh(geometry,[facades[i],LAJE]);
+    mesh.position.z=regionZ;
+    mesh.castShadow=mesh.receiveShadow=true;
+    group.add(mesh);solid.push(mesh);
+  });
+}
 function solidAdd(g,geo,mat,x,y,z){const m=addMesh(geo,mat,x,y,z,true,true,g);solid.push(m);return m;}
 
 // ---------- vida nas cidades novas ----------

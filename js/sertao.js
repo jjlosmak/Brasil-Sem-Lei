@@ -67,7 +67,7 @@ function buildSertao(){const g=mapGroups.sertao,O=SZ;
   TRAVEL.push({map:'sertao',x:144,z:O+2,r:5,car:true});MAPS.sertao.arriveCar={x:130,z:O+2.2,h:Math.PI/2};
   MAPS.sertao.police=[{x:-140,z:O-2.2,h:-Math.PI/2},{x:140,z:O+2.2,h:Math.PI/2}];
   MAPS.sertao.route=[{x:120,z:O+2.2},{x:135,z:O},{x:120,z:O-2.2},{x:-120,z:O-2.2},{x:-135,z:O},{x:-120,z:O+2.2}];
-  colParts.forEach((l,i)=>{if(l.length){const m=new THREE.Mesh(mergeBoxes(l),[COLMATS[i],LAJE]);m.castShadow=m.receiveShadow=true;g.add(m);solid.push(m);}});
+  addRegionalCasario(g,colParts,COLMATS,O);
   flushInst(g);}
 function spawnSertaoLife(){const O=SZ,R=MAPS.sertao.route;
   [['pickup',0],['fusca',3]].forEach(([t,i])=>{const p=R[i];const v=spawnVehicle({x:p.x,z:p.z,heading:i<3?Math.PI/2:-Math.PI/2,mode:'route',type:t});v.route=R;v.ri=(i+1)%R.length;v.routeSpeed=9;});
