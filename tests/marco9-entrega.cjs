@@ -502,24 +502,110 @@ module.exports=async function testHandoff(first,url,artifacts){
           readmission={present:true,newActor:next!==v,map:curMap,initialOwner:before.owner?.v===next,
             stopInterior:interiorWitness,off:0,contacts:0,staticHit:0,maxStep:0,wrongOwner:0,
             ownerAt:null,finished:null,sameRoute:null,firstOff:null,acquiredDelta:null};
+          // Uma disputa no destino não torna o outro NPC um erro por si só.
+          // Mantém o veredito estrito antigo e adiciona a trilha por identidade.
+          const observer=to?(()=>{
+            const graph=LaneExpansion.live(to,{alignLegacy:true});
+            const ids=new Map(vehicles.map((o,i)=>[o,i])),leases=[],live=new Map();
+            const info=o=>({id:ids.get(o)??null,type:o.type,map:regionOf(o.pos.x,o.pos.z),routeIndex:o.ri,
+              x:o.pos.x,z:o.pos.z,speed:o.speed});
+            const proofFor=o=>{
+              const p=LaneExpansion.qualify(graph,o,records,world,{enabled:true});
+              const b=LaneExpansion.binding(graph,o);
+              const key=LaneExpansion.qualificationKey(graph,b,o);
+              const guide=p&&LaneDriving.create(o,p.network,[p.binding.entry.id,p.binding.exit.id],5,true);
+              return {key,registered:records.has(key),qualified:!!p,
+                attachable:!!(guide&&Marco9Return.bindExisting(o,guide,p.binding)),roads:b?[b.step.inArc.road.name,b.step.outArc.road.name]:null};
+            };
+            const describe=o=>({...info(o),...proofFor(o)});
+            const metrics={selected:describe(next),samples:[],leases,unknownEvents:0,overlappingLeases:0,
+              expectedActors:vehicles.length,trackedFrames:0};
+            const touch=(o,origin,f,owns)=>{
+              if(live.has(o)){metrics.overlappingLeases++;return;}
+              const entry={actor:origin,started:f,initial:owns,steps:0,maxStep:0,off:0,contacts:0,staticHit:0,
+                foreign:0,routeChanged:0,legacy:0,released:null};
+              leases.push(entry);live.set(o,{entry,route:o.route});
+            };
+            if(before.owner)touch(before.owner.v,describe(before.owner.v),0,true);
+            const legacy=driveTraffic,inner=aiRoute;
+            let frame=0,positions=new Map(),closed=[];
+            function begin(f){
+              frame=f;closed=[];
+              positions=new Map(vehicles.map(o=>[o,[o.pos.x,o.pos.z]]));
+              if(f===1||f%120===0)metrics.samples.push({frame:f,selected:describe(next),
+                holder:at().owner?info(at().owner.v):null});
+            }
+            aiRoute=function(o,...args){
+              const a=at(),start=a.owner?.v===o?null:info(o);
+              const result=inner.call(this,o,...args);
+              const b=at();
+              if(b.acquired===a.acquired+1&&b.owner?.v===o){
+                // O índice/rota não são escritos na tomada. A assinatura
+                // da ligação lida após tick identifica a mesma prova ativa.
+                touch(o,{...start,...proofFor(o)},frame,false);
+              }else if(b.acquired!==a.acquired)metrics.unknownEvents++;
+              if(b.returned+b.withdrawn+b.released!==a.returned+a.withdrawn+a.released){
+                const state=live.get(o);
+                if(!state||a.owner?.v!==o||b.owner)metrics.unknownEvents++;
+                else{
+                  state.entry.released={frame,...b.last};
+                  closed.push([o,state]);live.delete(o);
+                }
+              }
+              return result;
+            };
+            driveTraffic=function(o,...args){
+              const state=live.get(o);
+              if(state&&at().owner?.v===o)state.entry.legacy++;
+              return legacy.call(this,o,...args);
+            };
+            function end(){
+              metrics.trackedFrames++;
+              if(live.size>1||at().owner&&(!live.has(at().owner.v)||at().owner.v!==[...live.keys()][0]))metrics.overlappingLeases++;
+              for(const [o,{entry,route}] of [...closed,...live]){
+                const p=positions.get(o);
+                entry.steps++;
+                if(!p||!vehicles.includes(o)){entry.foreign++;continue;}
+                entry.maxStep=Math.max(entry.maxStep,Math.hypot(o.pos.x-p[0],o.pos.z-p[1]));
+                if(regionOf(o.pos.x,o.pos.z)!==to||o===v||o===player.car)entry.foreign++;
+                if(o.route!==route)entry.routeChanged++;
+                if(trafficOffRoad(o,o.pos.x,o.pos.z,o.heading))entry.off++;
+                if(vehicles.some(a=>a!==o&&trafficOverlap(o,o.pos.x,o.pos.z,o.heading,a)>.03))entry.contacts++;
+                if(carCircles(o).some(p=>colliders.some(c=>circleAABB(p.x,p.z,1.05,c))))entry.staticHit++;
+              }
+            }
+            function close(){
+              aiRoute=inner;driveTraffic=legacy;
+              metrics.final=describe(next);
+              const now=at();
+              metrics.delta={acquired:now.acquired-before.acquired,returned:now.returned-before.returned,
+                withdrawn:now.withdrawn-before.withdrawn,released:now.released-before.released};
+              return metrics;
+            }
+            return {begin,end,close};
+          })():null;
           if(before.owner?.v===next)readmission.ownerAt=0;
-          for(let f=0;f<2100;f++){
-            const px=next.pos.x,pz=next.pos.z;
-            cycle();
-            const now=at();
-            if(now.owner&&now.owner.v!==next)readmission.wrongOwner++;
-            if(now.owner?.v===next)readmission.ownerAt??=f+1;
-            if(readmission.ownerAt!==null&&now.returned>before.returned&&now.last?.kind==='returned'){
-              readmission.finished={noJump:now.last.noJump,sameRoute:now.last.sameRoute,to:now.last.to};
+          try{
+            for(let f=0;f<2100;f++){
+              const px=next.pos.x,pz=next.pos.z,prior=at();
+              observer?.begin(f+1);
+              cycle();
+              observer?.end();
+              const now=at();
+              if(now.owner&&now.owner.v!==next)readmission.wrongOwner++;
+              if(now.owner?.v===next)readmission.ownerAt??=f+1;
+              if(prior.owner?.v===next&&now.returned===prior.returned+1&&now.last?.kind==='returned'){
+                readmission.finished={noJump:now.last.noJump,sameRoute:now.last.sameRoute,to:now.last.to};
+              }
+              readmission.maxStep=Math.max(readmission.maxStep,Math.hypot(next.pos.x-px,next.pos.z-pz));
+              if(trafficOffRoad(next,next.pos.x,next.pos.z,next.heading)){
+                readmission.off++;readmission.firstOff??={x:next.pos.x,z:next.pos.z,heading:next.heading,frame:f};
+              }
+              if(vehicles.some(o=>o!==next&&trafficOverlap(next,next.pos.x,next.pos.z,next.heading,o)>.03))readmission.contacts++;
+              if(carCircles(next).some(p=>colliders.some(c=>circleAABB(p.x,p.z,1.05,c))))readmission.staticHit++;
+              if(readmission.finished)break;
             }
-            readmission.maxStep=Math.max(readmission.maxStep,Math.hypot(next.pos.x-px,next.pos.z-pz));
-            if(trafficOffRoad(next,next.pos.x,next.pos.z,next.heading)){
-              readmission.off++;readmission.firstOff??={x:next.pos.x,z:next.pos.z,heading:next.heading,frame:f};
-            }
-            if(vehicles.some(o=>o!==next&&trafficOverlap(next,next.pos.x,next.pos.z,next.heading,o)>.03))readmission.contacts++;
-            if(carCircles(next).some(p=>colliders.some(c=>circleAABB(p.x,p.z,1.05,c))))readmission.staticHit++;
-            if(readmission.finished)break;
-          }
+          }finally{if(observer)readmission.dispute=observer.close();}
           readmission.sameRoute=route===next.route;
           readmission.acquiredDelta=at().acquired-before.acquired;
           readmission.present=vehicles.includes(next);

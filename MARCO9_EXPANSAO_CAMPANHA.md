@@ -3010,3 +3010,62 @@ sem forçar a entrada de um veículo. Revalidar comandos do
 jogador, missão e save nos modos simples e completo, e
 medir FPS renderizado no hardware antes de qualquer
 integração definitiva. Main intacta.
+
+### 06/12, 21h (Fortaleza) — identidade da posse após Porto → Vila
+
+**Diagnóstico, sem mudança no jogo.** O critério antigo de readmissão
+permanece: não declara aprovação só porque outro carro recebeu a guia.
+A nova observação em `tests/marco9-entrega.cjs` registra a identidade
+de cada posse, a assinatura de qualificação e a devolução no tick
+do próprio NPC. A auditoria física inclui o quadro da devolução e
+verifica rota preservada, limite da pista, colisores, contato com
+outro veículo, salto, cidade e acionamento indevido do legado.
+
+Na seed `20261207`, nas prévias simples **e** completa, o ator
+observado como concorrente foi a mesma picape nativa da
+**Baixada da Feira → Rua principal**, id de observação 12
+(não é ID do jogo). Depois da finalização do veículo de Porto,
+houve uma aquisição e uma devolução em Vila, sem retirada ou
+liberação por perda de rota, eventos sem dono ou sobreposição de posses:
+
+| Clima | Tomada → devolução (quadros da janela de observação) | Maior deslocamento/quadro | Invasões/contatos/sólidos |
+| --- | ---: | ---: | ---: |
+| Seco | 448 → 998 | 0,1237 m | 0/0/0 |
+| Chuva | 352 → 1005 | 0,1231 m | 0/0/0 |
+
+A picape devolveu para a mesma rota, sem ajuste de pose no instante
+da passagem de controle. O popular id 11 (Bica → Rua principal)
+escolhido pela sonda por **qualificação geométrica** não podia
+receber a guia no ponto de teste inicial: a montagem física
+(`bindExisting`) recusava no quadro 1. No seco o popular estava
+apto no quadro amostrado 720, com a picape ainda na guia. Ao fim
+da janela de 35 s, continuou na rota original, sem a posse, em
+trecho de outra ligação sem prova. Em chuva não houve amostra
+apta de 120 em 120 quadros; essa frequência não elimina a
+possibilidade de uma janela mais curta. Não foi demonstrada
+espera indefinida nem ordem correta para toda futura disputa.
+O teste original continua **viagem 0/2, interior 2/2** em cada
+prévia. A comparação pareada exige que, sem as notas de posse,
+ambos os resultados sejam idênticos ao artefato anterior.
+A porta da casa da Marta continua sem novas posses no interior
+e deixa o segundo carro usar e devolver a guia após a saída.
+
+**Reprodução:** arquivar o JSON de `5c44a00` e rodar o mesmo comando
+nesta revisão, com e sem `BSL_QA_AMBIENT_COMPLETE=1`:
+
+```sh
+BSL_QA_SEED=20261207 node tests/player-feedback.cjs \
+  --marco9-entrega --marco9-entrega-campanha \
+  --marco9-entrega-transicao --marco9-entrega-readmissao
+node tests/marco9-travel-owner-regression.cjs baseline.json simples.json completa.json
+```
+
+O primeiro comando grava JSON antes do assert da readmissão.
+O comparador verifica a contraprova e a não interferência da sonda,
+**não** libera a readmissão. Este recorte não mexe na regra de
+preferência, não tira a picape, não afrouxa limites/asserções.
+Próximo: prova de viagem sem reposicionar o residente de Vila,
+e observação de janela física/chegada e retomada do popular
+numa volta posterior. Se a espera for reproduzível com janela
+livre, diagnosticar sem reservar a guia ao NPC da sonda. Ainda
+pendem regressões finais e FPS renderizado no PC. Não promover.
