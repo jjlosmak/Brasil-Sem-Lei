@@ -1,5 +1,79 @@
 'use strict';
 // ===================== SÃO BENTO DO SERTÃO =====================
+// Piloto de volumetria: lotes vizinhos começam em x=34.75 e 45.25.
+// A montagem concentra paredes reais, vãos e volumes do telhado no mesmo lote.
+function buildBarSertao(parent,O){
+  const g=new THREE.Group();g.name='Bar do Sertão';parent.add(g);
+  const x0=36.45,x1=44.25,z0=7.35,z1=15.55,xa=39.15,z2=19.2,H=3.65,A=3.05;
+  const cream=M(0xe4bd85,'w_white'), base=M(0x895242,'stone'), wood=M(0x795033,'trunk'),
+    jamb=M(0xead6a9,'stone'), tile=M(0xb45637,'telha'), sill=M(0xae8c68,'stone'),
+    pane=M(0x4b756f), slab=M(0xc4aa85,'stone'), dark=M(0x4d352a,'trunk');
+  const parts=new Map();
+  const box=(l,r,a,b,bottom,top,mat,blocks=false)=>{
+    const w=r-l,d=b-a,h=top-bottom;
+    if(!parts.has(mat))parts.set(mat,[]);
+    parts.get(mat).push({geo:worldBox(w,h,d,2),x:(l+r)/2,y:(bottom+top)/2,z:O+(a+b)/2});
+    if(blocks)colliders.push({minX:l,maxX:r,minZ:O+a,maxZ:O+b});
+  };
+  const wall=(axis,at,from,to,h,mat=cream)=>{
+    const q=.105;
+    return axis==='x'?box(from,to,at-q,at+q,0,h,mat,true):box(at-q,at+q,from,to,0,h,mat,true);
+  };
+  const doorway=(axis,at,from,to,l,r,h,clear)=>{
+    wall(axis,at,from,l,h);wall(axis,at,r,to,h);
+    const q=.105;
+    if(axis==='x')box(l,r,at-q,at+q,clear,h,cream);
+    else box(at-q,at+q,l,r,clear,h,cream);
+  };
+  // Pisos e passeio no lote, sem descer até a pista ou criar obstáculo de navegação.
+  box(x0,x1,z0,z1,0,.06,slab);
+  box(xa,x1,z1,z2,0,.06,slab);
+  box(39.28,42.72,5.38,z0,0,.05,slab);
+  for(let i=0;i<6;i++)for(let j=0;j<3;j++)
+    box(39.40+i*.53,39.88+i*.53,5.50+j*.58,6.01+j*.58,.05,.067+j%2*.003,sill);
+  // Salão maior; entrada recuada na calçada e percurso livre até o anexo.
+  doorway('x',z0,x0,x1,39.98,41.72,H,2.58);
+  wall('z',x0,z0,z1,H);wall('z',x1,z0,z1,H);
+  wall('x',z1,x0,xa,H);doorway('x',z1,xa,x1,40.08,41.56,H,2.47);
+  // Anexo mais baixo: circulação para serviço e banheiro separados por divisória.
+  wall('z',xa,z1,z2,A);wall('z',x1,z1,z2,A);wall('x',z2,xa,x1,A);
+  doorway('x',17.48,xa,x1,40.05,41.36,A,2.43);
+  // Janelas de madeira com molduras 3D, platibanda e portas sem colisores invisíveis nos vãos.
+  for(const [l,r] of [[37.04,39.09],[42.43,43.69]]){
+    box(l-.10,r+.10,z0-.14,z0-.095,.98,2.35,jamb);
+    box(l,r,z0-.16,z0-.13,1.12,2.2,pane);
+    box(l-.16,r+.16,z0-.22,z0-.11,.94,1.04,sill);
+    const x=(l+r)/2;
+    box(x-.035,x+.035,z0-.183,z0-.145,1.10,2.21,wood);
+  }
+  for(const y of [1.24,1.57,1.9,2.18]){
+    box(x0-.17,x0-.095,9,12,y,y+.065,jamb);
+    box(x1+.095,x1+.17,9.45,12.4,y,y+.065,jamb);
+  }
+  box(x0-.03,x1+.03,z0-.13,z0-.095,3.45,3.63,base);
+  box(39.78,41.92,z0-.62,z0-.13,2.62,2.77,tile);
+  signPlane(g,'BAR DO SERTÃO',5,0.72,41,3.10,O+z0-.127,Math.PI,'#c0392b','#ffe600');
+  // Beirais com duas alturas evidenciam a planta em L de frente, dos lados e dos fundos.
+  box(x0-.22,x1+.22,z0-.25,z1+.18,H,H+.27,tile);
+  box(x0+.37,x1-.37,z0+.18,z1-.24,H+.27,H+.52,tile);
+  box(xa-.18,x1+.18,z1+.12,z2+.23,A,A+.22,tile);
+  box(xa+.35,x1-.35,z1+.32,z2-.14,A+.22,A+.41,tile);
+  // Balcão lateral e bancada de serviço; não são interações nem criam NPCs.
+  box(42.62,43.72,11.75,14.05,.06,1.07,wood,true);
+  box(42.51,43.82,11.64,14.16,1.07,1.17,dark);
+  box(42.62,43.88,16.03,17.04,.06,1.04,slab,true);
+  // Vaso encostado no lado da fachada, fora do corredor da porta.
+  box(37.02,37.44,6.63,7.05,.055,.48,base,true);
+  box(36.93,37.53,6.54,7.14,.42,.71,M(0x57713e,'leaves'));
+  // Uma malha por material, sem redesenhar cada pedrinha da soleira.
+  // Ancorar na cidade local é essencial porque os vértices foram agregados.
+  for(const [mat,entries] of parts){
+    const geometry=mergeBoxes(entries).translate(0,0,-O);geometry.clearGroups();
+    const m=new THREE.Mesh(geometry,mat);m.position.z=O;m.castShadow=m.receiveShadow=true;
+    g.add(m);solid.push(m);
+  }
+}
+
 function buildSertao(){const g=mapGroups.sertao,O=SZ;
   addMesh(worldBox(330,0.2,210,4),M(0xffffff,'terra'),0,-0.1,O-10,false,true,g);
   const road=M(0xffffff,'terra2');addMesh(worldBox(300,0.04,10,4),road,0,0.02,O,false,true,g);addMesh(worldBox(10,0.04,90,4),road,60,0.021,O-45,false,true,g);
@@ -21,14 +95,7 @@ function buildSertao(){const g=mapGroups.sertao,O=SZ;
   for(let x=-104;x<=104;x+=9){if(Math.abs(x)<22||Math.abs(x-60)<9)continue;cHouse(x,O-9,7.5,6,Math.abs(Math.round(x/9))%COLMATS.length);}
   for(let x=-104;x<=96;x+=9){if(Math.abs(x+60)<9||Math.abs(x+10)<6||Math.abs(x-40)<5)continue;cHouse(x,O+9,7.5,6,Math.abs(Math.round(x/9)+3)%COLMATS.length);}
   signPlane(g,'PADARIA SÃO BENTO',6,0.8,-41,3,O+5.97,Math.PI,'#8a4b2a','#ffe8b0');
-  // O lote do bar é aberto. Apoiar a placa existente sem fechar o acesso ou mover o casario.
-  const barX=41,barZ=O+5.97,barWood=M(0x6b4423,'trunk');
-  inst(barWood,barX,3,barZ+0.11,5.12,0.92,0.18);
-  for(const dx of[-2.10,2.10]){
-    inst(barWood,barX+dx,1.5,barZ+0.16,0.18,3,0.18);
-    colliders.push(aabb(barX+dx,barZ+0.16,0.09));
-  }
-  signPlane(g,'BAR DO SERTÃO',5,0.8,barX,3,barZ,Math.PI,'#c0392b','#ffe600');
+  buildBarSertao(g,O);
   // posto de gasolina
   inst(M(0xf4f4f4),112,5.2,O+14,15,0.5,10);inst(M(0xd62828),112,4.8,O+14,15.2,0.3,10.2);
   for(const dx of[-6,6])for(const dz of[-4,4]){inst(M(0xf4f4f4),112+dx,2.5,O+14+dz,0.4,5,0.4);colliders.push(aabb(112+dx,O+14+dz,0.25));}

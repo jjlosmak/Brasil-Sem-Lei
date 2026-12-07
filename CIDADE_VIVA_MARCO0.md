@@ -70,3 +70,21 @@ Reprodução com Chromium e dependências instaladas:
 - `node tests/cidade-estrutura-paredes-compara.cjs tests/artifacts/paredes-antes.json tests/artifacts/paredes-depois.json`
 
 A sonda estática `node tests/cidade-estrutura-auditoria.cjs` voltou a rodar após reconhecer os apoios independentes do bar. Sintaxe dos arquivos JS passou. Nenhum merge. Limites: duas fachadas, um quadro de controle de Porto; não cobre todos os lados de cada edifício, campanha, persistência ou FPS nativo. O **Bar do Sertão ainda não ganhou corpo de edifício**: isso é o piloto CV0-E1 separado, conforme [escala e interiores](CIDADE_VIVA_ESCALA_INTERIORES.md).
+
+
+## CV0-E1 · Bar do Sertão em volume, configuração piloto
+
+Base `269c492`; sem reconstruir o bairro nem misturar a branch artística. Na sonda inicial, os vizinhos ocupam x=27,25–34,75 e x=45,25–52,75, com beirais até x=35,05 e a partir de x=44,95. Na área amostrada ao sul de z local=5, não há pista. Só os dois apoios antigos da placa estavam no lote entre as casas; o aviso de lombada deslocado continua fora do bar.
+
+Conjunto em L com salão de 7,80 × 8,20 u, entrada útil de 1,74 × 2,58 u, anexo mais baixo de serviço/banheiro, balcão, fachada com molduras, laterais, fundos, dois níveis de cobertura e letreiro reaproveitado na parede. A soleira de pedras e o vaso ficaram no lote. O banheiro tem área definida em planta; não tem louça ou interação. Nenhum cadastro de loja, rotina de NPC, missão, spawn ou câmera alterado. A alternativa de só encostar uma placa num cubo foi descartada; também não se abriu uma nova mecânica para passar no recorte.
+
+AABB máxima do render no recorte: x=36,23–44,47, z local=5,38–19,43, topo=4,17. Navegação real com input sintético: Lucas atravessou o portal e foi a z local 9,209; um trajeto paralelo fora do vão parou em 6,895. Chegou ao anexo em 17,376; a parede lateral limitou x a 35,995. Retirados só os dois apoios do letreiro anterior e adicionados 15 colisores locais de paredes/móveis/vaso. Os 1.991 colisores antigos remanescentes são idênticos na mesma ordem. Rota do Sertão, chegada, casa do Samuel e armazenamento vazio preservados; nenhuma amostra de pista na ocupação em grade de 0,25 u. Capturas do jogo: frente com rig do Lucas, dois lados e fundos, Chromium/Three r128, seed 20261207, sem pageerrors.
+
+Agrupamento por material para não desenhar cada parte separadamente. Chamadas totais face leste/oeste/fundo etc. dependem do enquadramento e das sombras: **frente 118 → 141**, **leste 492 → 519**, **oeste 136 → 159**, **fundos 333 → 352**; variante sem agrupar deu 193/531/255/404 na primeira medição. FPS nativo, chuva com gameplay, interiores completos, NPCs e save existente ainda pendentes. Não houve mudança de rua nem de controladores. Sem merge à main.
+
+Reproduzir com Chromium, perfil isolado:
+- `node tests/cidade-viva-bar.cjs ../base bar-antes`
+- `node tests/cidade-viva-bar.cjs . bar-depois`
+- `node tests/cidade-viva-bar-compara.cjs tests/artifacts/bar-antes.json tests/artifacts/bar-depois.json`
+
+**Próximo:** revisar o fluxo e a ambientação internos sem prender a passagem; avaliar acabamento nítido em variante com arte antes de integrar qualquer frente; depois alinhar a casa da Dona Marta a partir das dimensões e do interior já existentes.

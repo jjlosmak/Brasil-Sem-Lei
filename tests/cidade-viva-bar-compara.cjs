@@ -1,0 +1,17 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const [a,b]=process.argv.slice(2).map(p=>JSON.parse(fs.readFileSync(p,'utf8')));
+const k=x=>JSON.stringify(x), missing=(x,y)=>{const keys=new Set(y.map(k));return x.filter(it=>!keys.has(k(it)));};
+assert.equal(a.bbox,null);
+assert.deepEqual(a.errors,[]);assert.deepEqual(b.errors,[]);
+assert.deepEqual(b.access,a.access);assert.deepEqual(b.stored,a.stored);
+assert.deepEqual(a.samples,[]);assert.deepEqual(b.samples,[]);
+const [x0,x1,z0,z1,y1]=b.bbox;
+assert.ok(x0>35.05&&x1<44.95&&z0>5&&z1>19&&y1>4);
+const del=missing(a.colliders,b.colliders),add=missing(b.colliders,a.colliders);
+assert.equal(del.length,2);assert.equal(add.length,15);
+for(const [l,r,f,n] of del)assert.ok(l>38&&r<44&&f>6&&n<6.3);
+for(const [l,r,f,n] of add)assert.ok(l>36&&r<44.6&&f>5&&n<19.5);
+assert.deepEqual(a.colliders.filter(x=>!del.some(y=>k(x)===k(y))),b.colliders.filter(x=>!add.some(y=>k(x)===k(y))));
+assert.ok(b.walked.entrada[1]>8.5&&b.walked.parede[1]<7&&b.walked.anexo[1]>=17.375&&b.walked.lateral[0]<36.05);
+console.log('Aberturas transitáveis e paredes sólidas; pista, acesso e colisores externos preservados.');
