@@ -5,9 +5,16 @@ const root=path.resolve(__dirname,'..'),artifacts=path.join(__dirname,'artifacts
  const server=http.createServer((req,res)=>{const pathname=decodeURIComponent(req.url.split('?')[0]);const file=path.join(root,pathname==='/'?'index.html':pathname);if(!file.startsWith(root)){res.writeHead(403).end();return;}try{res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.html')?'text/html':'text/plain');res.end(fs.readFileSync(file));}catch(e){res.writeHead(404).end();}}).listen(0,'127.0.0.1');
  await new Promise(r=>server.on('listening',r));
  const nativeTraffic=process.argv.includes('--lane-native');
- const browser=await chromium.launch({...(process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:process.platform==='win32'?{channel:'msedge'}:{}),headless:true,args:nativeTraffic && process.env.TRAFFIC_SOFTWARE!=='1' ? (process.platform==='win32'?['--use-angle=d3d11']:[]) : ['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ const campaignFPS=process.argv.includes('--marco9-campaign-fps');
+ const fpsSmoke=process.env.BSL_FPS_SMOKE==='1';
+ const browser=await chromium.launch({...(process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:process.platform==='win32'?{channel:'msedge'}:{}),headless:!campaignFPS||fpsSmoke,args:(nativeTraffic||campaignFPS&&!fpsSmoke) && process.env.TRAFFIC_SOFTWARE!=='1' ? (process.platform==='win32'?['--use-angle=d3d11']:[]) : ['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const page=await browser.newPage({viewport:{width:1280,height:800}}),errors=[];
  const url='http://127.0.0.1:'+server.address().port;
+ if(campaignFPS){
+   try{await require('./marco9-campaign-fps.cjs')(page,url,artifacts);}
+   finally{await browser.close();server.close();}
+   return;
+ }
  if(nativeTraffic){
    try{await require('./lane-native.cjs')(page,url,artifacts);}
    finally{await browser.close();server.close();}

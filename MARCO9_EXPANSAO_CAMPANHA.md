@@ -3137,3 +3137,68 @@ densidade. `main` intacta. Próximo: comparação renderizada
 da campanha no hardware real, com sessão isolada, perfis
 iguais, FPS e p95 de quadro seco/molhado; preservar casos de
 controle/regressão e não confundir passo fixo com FPS.
+
+### 06/12, 23h (Fortaleza) — bancada de FPS renderizado da campanha
+
+O teste da campanha usa o navegador de verdade, com o loop, físicas,
+chuva, pedestres e renderizador normais. Não chama `tick(n)`, não
+movimenta ou remove veículos, não cria uma rota e não disponibiliza
+novo modo no jogo. Inicia pelo botão Continuar com save sintético
+em contexto separado por amostra, local de reaparecimento normal da
+cidade e câmera do jogador parado, sem som ou captura do mouse.
+Congela apenas a troca para outro
+tipo de clima durante o recorte, sem alterar intensidade ou aderência.
+
+- **Base**: jogo padrão. **Prévia OFF**: rotas da prévia completa
+  carregadas desde o início, sem armar o piloto. **Prévia ON**:
+  mesmo cenário e rotas da prévia, piloto acionado pelo botão.
+  Assim se separam custo das rotas já preparadas e custo do piloto.
+- O comparador verifica cidade, clima, pose inicial, resolução,
+  backend e a assinatura de posições/estados dos atores em OFF/ON.
+  Resolução 1280×800, preset Leve e canvas 960×600 (pixel ratio 0,75).
+  Guarda a GPU reportada pelo WebGL, população, cobertura da posse,
+  tempo de simulação e de parede, FPS médio, p95 de quadro, 1% low,
+  pior quadro e picos acima de 50/100 ms.
+- Por cidade e clima, o padrão é duas ordens invertidas, aquecer
+  8 s e medir 100 s em cada modo. Rejeita janela oculta, quadros sem
+  render, pausa, troca de cidade/clima, mudanças no save, ausência
+  de WebGL de hardware ou ausência de aquisição/devolução na
+  amostra ON. Exporta JSON inclusive se uma amostra falhar. O
+  comparador não declara aceite: avalie variação entre repetições
+  e a diferença ON/Base e ON/OFF, sem misturar cidades ou climas.
+
+Rodar no navegador da JJ isolado e com a máquina ociosa. Em
+PowerShell (do checkout de teste, nunca do perfil pessoal):
+
+```powershell
+$env:BSL_FPS_MAP = 'porto'      # depois vila e sertao
+$env:BSL_FPS_WEATHER = 'seco'  # e chuva para cada cidade
+Remove-Item Env:BSL_FPS_SMOKE,Env:TRAFFIC_SOFTWARE -ErrorAction SilentlyContinue
+node tests/player-feedback.cjs --marco9-campaign-fps
+```
+
+O teste é uma espera no jogo renderizado, leva aproximadamente
+11 minutos por par cidade/clima na configuração padrão.
+`BSL_FPS_ORDER_OFFSET=0,1,2` permite começar por outro perfil
+nos pares seguintes. `BSL_FPS_SMOKE=1` é apenas verificação do
+instrumento: permite GPU de software e duração curta, com JSON
+separado e sem valor de aceite. Não usar seus números para
+decidir promoção. Ainda falta olhar a campanha em movimento
+na JJ se a cena estática não exercitar o controlador ou não
+representar bem o recorte; a medida não substitui prova funcional.
+
+**Prova do instrumento (nuvem, não hardware):** 9/9 amostras
+renderizadas curtas: Base, OFF e ON em Porto seco, Vila com chuva
+e São Bento com chuva. Usaram o mesmo save sintético, 57 carros
+e 162 pedestres no mundo (38/13/6 carros locais), nenhuma janela
+oculta ou callback sem desenho, e GPU identificada como SwiftShader.
+No protótipo que esperava `DOMContentLoaded`, o trânsito da
+tela inicial podia avançar por números diferentes de quadros.
+O comparador rejeitou Porto e Vila por assinaturas OFF/ON
+distintas. O teste agora inicia pelo botão na primeira microtarefa
+após o jogo estar pronto, antes do primeiro quadro, sem interceptar
+o loop. Depois disso as assinaturas OFF/ON bateram nos três pares.
+Regressão `--marco9-launch` também passou, com menu, desarme e
+save preservados. Não se infere impacto real de FPS nem cobertura
+de posse desses 3 s. JJ indisponível, hardware ainda pendente;
+sem alteração em runtime, sem integração à `main`.
