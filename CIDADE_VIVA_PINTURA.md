@@ -39,3 +39,12 @@ O prédio do ponto de partida usa o mesmo construtor de lojas e pontos da cidade
 Reprodução: `node tests/cidade-viva-pintura-ape.cjs /copia/927307c ar3-ape-base`, `node tests/cidade-viva-pintura-ape.cjs . ar3-ape-depois`, `node tests/cidade-viva-pintura-ape-compara.cjs tests/artifacts/ar3-ape-base tests/artifacts/ar3-ape-depois`.
 
 Resultado: atlas do térreo 16×16 → 64×64, 13 lotes vizinhos com as mesmas fichas, 1.993 colisores iguais, 162 pedestres e 57 veículos com os mesmos estados iniciais amostrados. Chamadas idênticas nos três quadros (5069/5117/604), entrada/saída e retorno do save iguais. A placa parcialmente cortada pela marquise e o desfoque do pavimento superior já existiam na base; ficam em fila própria, sem trocar o prédio inteiro para corrigir a pintura.
+
+## AR4 · Casa 7, Vila Aurora: arte herdada e encaixe visual
+
+Base `6c843379af4c0a0beadc719ddcf27b884bf3d09b`, branch `ai/dot/arte-casario-piloto`. Objetivo: verificar a casa da Dona Lúcia sem duplicar o volume nem mexer no gatilho narrativo. Vistoria sem alteração de runtime, geometria, missão ou dados. Nenhum merge.
+
+- No mapa padrão a Casa 7 ocupa envelope 8×12, um pavimento, e usa a fachada rosa compartilhada de 64×64 (filtro nearest). Os 12 raios de amostra atingem esse material logo atrás dos planos da porta (0,03 u) e placa (0,05 u). Cinco pontos da aproximação da porta estão livres com raio 0,35.
+- O render mostra um defeito visual preexistente: a porta cobre parte da janela pintada no atlas. Não é falta de reboco, colisão ou de uma segunda casa. A alternativa de mover somente a porta visual a afastaria do gatilho fixo. Para corrigir, separar a face frontal desse lote ou compor um atlas próprio, preservando o gatilho e as posições de placa/NPC. Não alterar todas as fachadas por causa dessa janela.
+- Chromium/Three: seeds 20261207 e 20261208 na geração padrão, e uma variante sintética com RNG regional 20261208 (lote 6×12, três pisos, mas 12/12 amostras ainda apoiadas). Regra da porta conferida em 5 estados: antes da missão, 12h59 aproximado (12,99), 13h, 19,99 e 20h. Zero gravações de save e erros JS nos ensaios. Isso não testa a missão inteira nem a entrada por teclado ou o FPS.
+- Reproduzir: `BROWSER_PATH=/caminho/chromium BSL_CV_OUT=./artifacts node tests/cidade-viva-vila-lucia.cjs`. A saída inclui JSON e foto real; `BSL_CV_SEED` troca o seed geral, `BSL_CV_VILA_SEED` força só um cenário de diagnóstico em memória.
