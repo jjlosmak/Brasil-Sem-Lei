@@ -117,3 +117,18 @@ node tests/cidade-viva-marta-compara.cjs tests/artifacts/marta-antes.json tests/
 ```
 
 **Próximo:** CV0-E3, provar uso de um ponto interno pelo jogador e um NPC, começando no Bar do Sertão. Não ampliar a rotina de toda a cidade. Se JJ conectada e ociosa, priorizar o A/B nativo do trânsito. A escala artística final, replay completo de cenas e FPS continuam verificações separadas.
+
+
+### 07/12, 21h Fortaleza · CV0-E3a — Aproximação ao banco, sem ligar a interação
+**Base:** `550b22f`, branch `ai/dot/cidade-estrutura-marco-0`. Objetivo: provar que NPC e Lucas chegam ao banco pelo vão e voltam, e verificar se a pose já usada nos bancos externos serve ao móvel. O código legado em `peds.js` aponta diretamente ao banco e fixa a origem em y=0,02 u: não serve diretamente a este interior.
+
+**Ensaio:** `tests/cidade-viva-bar-uso.cjs` usou o caminhar real de `updatePlayer` e `updatePeds`, com um pedestre ambiente já existente da rota do passeio (z local 6,6), reposicionado apenas na largada do ensaio. A ida em linha reta cruza a parede (folga zero); a rota de teste entra pelo vão e contorna a mesa, com folga geométrica mínima de 0,4554 u em amostras de 0,04 u; raio do Lucas 0,35 u. Duas sementes (20261207 e 20261208), NPC chega e volta 2/2, folga observada ≥0,5312 u no passo final de simulação; Lucas entra e volta 2/2, ≥0,5402 u. A rota original do pedestre foi restaurada na sonda; população 162 e colisores 2.011, sem escrita de save e sem erros de página. Não é navegação autônoma de produção: os destinos foram fornecidos pelo teste. Renderizador em nuvem, não mede FPS.
+
+**Pose de referência (30 passos):** aplicar a pose externa diretamente resulta em quadril a 0,80 u para um banco de 0,53 u de altura, com pernas sobrepostas à mesa no teste de caixas do rig. Deslocar a pose para a extremidade livre e ajustar sua origem alinha o quadril e evita sobreposição no mesmo teste. O pé mais baixo fica a 0,0788 u do chão para piso de 0,06 u. A aproximação em pé (z local 12,93) não é o apoio sentado; tentar ficar colado ao banco (x=37,27, z local 11,18) deixa só 0,07 u de folga. Não remover o colisor para disfarçar.
+
+**Decisão:** manter só o teste nesta rodada, sem registrar em `BENCHES`/`POIS`, alterar NPCs ou mudar controles do jogo. Próximo CV0-E3b: ponto único com aproximação/pose/saída distintas e reserva compartilhada; recusar atalho, assento ocupado e saída impedida. Validar passo de sentar/levantar, interrupções (mapa, missão, entrada de controle) e que o NPC retorna à sua rotina. Só habilitar quando a animação real e a segurança do controle forem comprovadas. Runtime, main, arte e candidata do trânsito intocados; JJ ainda indisponível.
+
+```sh
+node tests/cidade-viva-bar-uso.cjs . bar-uso-07
+BSL_CV_SEED=20261208 node tests/cidade-viva-bar-uso.cjs . bar-uso-08
+```
