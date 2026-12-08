@@ -44,7 +44,7 @@ function assignPedPath(p){let bi=0,bj=0;BLOCKC.forEach((c,i)=>{if(Math.abs(c-p.p
   p.bi=bi;p.bj=bj;p.cross=null;p.line=null;let bk=0,bd=1e9;for(let k=0;k<4;k++){const c=cornerPos(bi,bj,k),d=(c.x-p.pos.x)**2+(c.z-p.pos.z)**2;if(d<bd){bd=d;bk=k;}}
   p.k=bk;p.tgt=pedCorner(p,bi,bj,bk);if(p.state!=='static')p.state='walk';}
 function removePed(p){scene.remove(p.group);const i=peds.indexOf(p);if(i>=0)peds.splice(i,1);}
-function knockPed(p,vx,vz,up,byPlayer){if(p.state==='sit'&&p.task&&p.task.poi.bench)p.task.poi.bench.used=null;
+function knockPed(p,vx,vz,up,byPlayer){CVBarSeat.interruptPed(p);if(p.state==='sit'&&p.task&&p.task.poi.bench)p.task.poi.bench.used=null;
   p.down=6+Math.random()*2;p.getup=0;p.hold=false;p.vel.set(vx,up,vz);p.group.rotation.y=Math.atan2(vx,vz);p.task=null;p.inside=false;p.group.visible=true;
   if(byPlayer)p.angry=true;beep(90,0.12,'square',0.15);
   if(p.role==='guard'||p.role==='thug'){p.neutral=true;p.down=1e9;p.angry=false;}}
@@ -101,6 +101,7 @@ function pedAvoid(p,ux,uz){let ax=0,az=0;const chk=(ox,oz,w)=>{const rx=ox-p.pos
 // ---------- atualização ----------
 let chatTimer=1;
 function updatePeds(dt){
+  CVBarSeat.beforePeds();
   const f=focusPos(),cx=camera.position.x,cz=camera.position.z;
   const aimDir=aiming?camera.getWorldDirection(V5):null;
   for(const p of peds){
@@ -122,6 +123,8 @@ function updatePeds(dt){
     // reage a arma apontada
     if(aimDir&&p.role==='civ'&&p.state!=='handsup'&&!p.inside){const dx=p.pos.x-player.pos.x,dz=p.pos.z-player.pos.z,d=Math.hypot(dx,dz);
       if(d<25&&d>1&&(dx*aimDir.x+dz*aimDir.z)/d>0.96){leaveTask(p);p.state='handsup';p.timer=2.5;say(p,mpick(LINES.aim));}}
+    if(CVBarSeat.ped(p,dt,near))continue;
+    if(p.state==='handsup')CVBarSeat.interruptPed(p);
     let sp=0,pose='none';
     if(p.state==='handsup'){p.timer-=dt;pose='handsup';if(p.timer<=0){p.state='walk';p.flee=7;if(!p.line)assignPedPath(p);}}
     else if(p.state==='static'){const h=p.home,dx=h.x-p.pos.x,dz=h.z-p.pos.z,d=Math.hypot(dx,dz);
@@ -156,16 +159,16 @@ function updatePeds(dt){
         else if(p.bumpCD<=0&&ps>1){say(p,mpick(LINES.excuse),1.8);p.bumpCD=5;}}}
     if(near)animPerson(p,dt,{speed:sp,run:sp>4,pose,carry:p.bag.visible,daily:typeof dailyPedActivity==='function'?dailyPedActivity(p,dt,sp,pose):null});}
   // separação entre pedestres próximos
-  for(let i=0;i<peds.length;i++){const a=peds[i];if(a.storyMotion||a.down>0||a.inside||a.inCar||a.state==='sit'||!a.group.visible)continue;
-    for(let j=i+1;j<peds.length;j++){const b=peds[j];if(b.storyMotion||b.down>0||b.inside||b.inCar||b.state==='sit')continue;const dx=a.pos.x-b.pos.x,dz=a.pos.z-b.pos.z;
+  for(let i=0;i<peds.length;i++){const a=peds[i];if(CVBarSeat.ownsPed(a)||a.storyMotion||a.down>0||a.inside||a.inCar||a.state==='sit'||!a.group.visible)continue;
+    for(let j=i+1;j<peds.length;j++){const b=peds[j];if(CVBarSeat.ownsPed(b)||b.storyMotion||b.down>0||b.inside||b.inCar||b.state==='sit')continue;const dx=a.pos.x-b.pos.x,dz=a.pos.z-b.pos.z;
       if(Math.abs(dx)>0.6||Math.abs(dz)>0.6)continue;const d=Math.hypot(dx,dz)||0.01,pen=(0.6-d)*0.5;if(pen>0){a.pos.x+=dx/d*pen;a.pos.z+=dz/d*pen;b.pos.x-=dx/d*pen;b.pos.z-=dz/d*pen;}}}
-  for(const p of peds){if(p.storyMotion||!p.group.visible||p.inside||p.inCar||p.down>0||p.state==='sit')continue;
+  for(const p of peds){if(CVBarSeat.ownsPed(p)||p.storyMotion||!p.group.visible||p.inside||p.inCar||p.down>0||p.state==='sit')continue;
     for(const b of colliders){if(p.pos.x<b.minX-0.4||p.pos.x>b.maxX+0.4||p.pos.z<b.minZ-0.4||p.pos.z>b.maxZ+0.4)continue;
       const h=circleAABB(p.pos.x,p.pos.z,0.28,b);if(h){p.pos.x+=h.nx*h.pen;p.pos.z+=h.nz*h.pen;}}
   }
   // conversas aleatórias
   chatTimer-=dt;if(chatTimer<=0){chatTimer=1.2;const a=mpick(peds);
-    if(a&&a.state==='walk'&&a.role==='civ'&&a.flee<=0&&a.group.visible){const b=peds.find(o=>o!==a&&o.state==='walk'&&o.role==='civ'&&o.flee<=0&&Math.hypot(o.pos.x-a.pos.x,o.pos.z-a.pos.z)<3);
+    if(a&&!CVBarSeat.ownsPed(a)&&a.state==='walk'&&a.role==='civ'&&a.flee<=0&&a.group.visible){const b=peds.find(o=>o!==a&&!CVBarSeat.ownsPed(o)&&o.state==='walk'&&o.role==='civ'&&o.flee<=0&&Math.hypot(o.pos.x-a.pos.x,o.pos.z-a.pos.z)<3);
       if(b){if(typeof startPedChat==='function')startPedChat(a,b);else{const tm=5+Math.random()*3;a.state=b.state='chat';a.chat=b;b.chat=a;a.talkT=b.talkT=tm;say(a,mpick(LINES.chatA));setTimeout(()=>say(b,mpick(LINES.chatB)),1400);}}}
     if(Wc.rain>0.5&&Math.random()<0.1){const r=mpick(peds);if(r&&r.group.visible&&r.role==='civ')say(r,mpick(LINES.rain));}}
   updateBubbles(dt);}

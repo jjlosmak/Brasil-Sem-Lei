@@ -162,3 +162,22 @@ BSL_CV_SLOT=1 node tests/cidade-viva-bar-uso.cjs . bar-slot
 ```
 
 **Próximo:** prototipar um único pedestre existente usando a mesma reserva e passagem, sob a mesma flag. Só retirar o piloto quando houver disputa, retomada da rota, reocupação e segurança testadas na partida, além de revisão de pose/câmera. Não integrar à main. Candidata de trânsito e arte preservadas.
+
+
+### 08/12, 0h Fortaleza · CV0-E3d — Um morador usa o mesmo banco do Lucas
+
+Base `5f5f2d5`, branch `ai/dot/cidade-estrutura-marco-0`. **Escopo:** com `?cv-bar=assento`, um morador que já passa na calçada de São Bento pode entrar no Bar do Sertão, usar o banco e voltar à sua caminhada. Apenas uma visita por sessão nesta prévia; o assento ainda é compartilhado com Lucas. Jogar sem a flag não ativa nenhuma interação nova.
+
+**Diagnóstico e escolha:** a rota ambiente sozinha não dá ao morador um caminho interno; dirigir o alvo direto ao banco cruza parede ou mesa. Não alteramos a rota global, não criamos NPC, nem registramos o assento em `POIS`. `js/cidade-viva-seat.js` intercepta somente um morador no trecho contíguo da calçada, reserva o mesmo assento de Lucas e reutiliza a sequência local porta/salão/banco. Os passos são limitados e rechecados pelo disco de 0,35 u e ocupação próxima; sem espaço, o morador espera. A saída refaz os segmentos em ordem inversa. O alvo e índice originais voltam a valer na calçada, não no interior. `js/peds.js` evita que a separação ou conversas genéricas empurrem para fora do trajeto enquanto o morador está no piloto; a física de queda/levantada continua no motor. `index.html` atualiza as versões dos scripts.
+
+**Provas (Chromium/Three r128, sementes 20261207 e 20261208):** o motor selecionou dois moradores já existentes a partir de suas posições originais, em sentidos opostos, sem injetar ponto inicial no NPC. Chegaram ao banco em 9,52 s e 7,93 s de simulação, com folga amostrada mínima de **0,4554 u** e passo máximo de **0,0225 u**. Confirmamos pose e captura do render em jogo. Ida a Vila Aurora e retorno não mudaram a posição do NPC enquanto o bar estava fora do contexto. Com Lucas à frente do banco, o NPC conservou a reserva e E não a tomou. Com o corredor depois reocupado, esperou no trecho e retomou a saída após desobstrução. A rota/índice/alvo originais voltaram no passeio; andou mais 1,22/1,39 u na direção original em 55 quadros. Depois Lucas usou E para sentar e levantar no mesmo objeto. Os 2.011 colisores e 162 pedestres não mudaram, nenhuma escrita em save nem erro de página. Controle sem a flag compara quatro moradores e o estado do assento com a base após 600 quadros. Passaram também o ensaio anterior do Lucas e a unidade de reserva.
+
+```sh
+BSL_CV_SEED=20261207 node tests/cidade-viva-bar-npc.cjs . bar-npc-07
+BSL_CV_SEED=20261208 node tests/cidade-viva-bar-npc.cjs . bar-npc-08
+BSL_CV_PILOT=off node tests/cidade-viva-bar-npc.cjs . bar-npc-off
+node tests/cidade-viva-bar-lucas.cjs . bar-lucas-regressao
+node tests/cidade-viva-reserva.cjs
+```
+
+**Limites e próximo:** o teste dirige o relógio da simulação num navegador e usa fixtures para ocupar o corredor, não reproduz uma campanha inteira. Moradores que não alcançam o trecho pela rota legada não aparecem por decreto. Não validamos horários, lotação, chuva, perturbações severas, guarda/recarga, animação contínua de sentar/levantar nem FPS nativo. O percurso é um piloto local, não um navegador universal para móveis. Próximo recorte na falta da JJ: testar interrupção causada por missão e ocupações mais longas sem mover ninguém através da parede, antes de ampliar a rotina a outros cômodos ou repetir o piloto residencial. Main, arte e candidata de trânsito intactas. Se a JJ voltar, o A/B nativo do Marco 9 continua prioritário.
