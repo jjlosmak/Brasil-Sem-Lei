@@ -65,7 +65,17 @@ function favMat(rgb,brick,idx){const old=makeCanvas(16,12),src=old.getContext('2
   if(brick)return new THREE.MeshLambertMaterial({map:toTex(old)});
   const c=makeCanvas(64,64),g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(old,0,0,64,64);
   rebocoPintado(g,rgb,ESTADOS_TINTA[idx%3],42+idx,(x,y,w,h)=>x+w<=20||x>=48||y+h<=15||y>=43);
+  // Os riscos curtos da Padaria também entram no reboco das outras casas.
+  // Todos ficam nas duas faixas de parede, sem pintar janela, grade ou rodapé.
+  tracosReboco(g,[[5,15],[54,29],[9,39],[55,11],[3,47]].map(([x,y])=>
+    [idx%2?60-x:x,y+(idx%3)-1]));
   return new THREE.MeshLambertMaterial({map:textureFachada(c)});
+}
+function tracosReboco(g,pontos){
+  for(const [x,y] of pontos){
+    g.fillStyle='rgba(255,242,210,.35)';g.fillRect(x,y,3,1);
+    g.fillStyle='rgba(114,64,42,.20)';g.fillRect(x+1,y+1,2,1);
+  }
 }
 function textureFachada(canvas){
   const tex=toTex(canvas);tex.minFilter=THREE.NearestMipmapLinearFilter;tex.anisotropy=1;return tex;
@@ -96,9 +106,7 @@ function colonialMat(rgb,idx){
   R('#dec6a2',31,19,2,22);R('#29474b',32,20,1,20);
   R('#c9a87b',31,31,1,2);R('#c9a87b',33,31,1,2);
   R('#efdfc4',12,44,40,2);R('#926747',12,46,40,2);
-  for(const [x,y] of [[5,15],[54,29],[9,39],[55,11],[3,47]]){
-    R('rgba(255,242,210,.35)',x,y,3,1);R('rgba(114,64,42,.20)',x+1,y+1,2,1);
-  }
+  tracosReboco(g,[[5,15],[54,29],[9,39],[55,11],[3,47]]);
   return new THREE.MeshLambertMaterial({map:textureFachada(c)});
 }
 const COL_COLS=[[244,214,120],[160,210,200],[240,170,170],[190,200,240],[250,240,220],[200,230,160]];
