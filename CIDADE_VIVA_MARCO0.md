@@ -322,3 +322,8 @@ BSL_CV_NO_PICS=1 node tests/cidade-viva-beira-calcada.cjs /caminho/checkout-isol
 ```
 
 **Decisão:** preservar a Linha 230, as torres e a rua. Para tratar ergonomia depois, escolher uma variante geométrica específica do abrigo (sem apagar proteção física sem mudar a peça) e repetir percurso a pé, espera, fila, embarque, desembarque, envelopes e circulação seca/molhada. Não editar globalmente `busStop` com base neste ponto. Próximo recorte independente: seleção de um lote de baixo risco em Vila Aurora para piloto de casa em escala. Se a JJ estiver ociosa e conectada, priorizar o A/B nativo.
+
+
+### 08/12, 13h Fortaleza · CV0-V2a — Lote residencial em Vila Aurora
+
+Selecionado lote térreo da fileira sul ao redor de x102,867, sem porta ou ponto narrativo registrado no entorno amostrado. Casca, pista, aproximação e planta em escala medidas em dois contextos Chromium; controle regional alternativo descarta o lote em vez de anexar a planta a outro imóvel. [Ficha e reprodução](CIDADE_VIVA_VILA_PILOTO.md). Nenhuma mudança de runtime ou liberação.
