@@ -19,7 +19,7 @@ const root=path.resolve(process.argv[2]||path.join(__dirname,'..')), label=proce
   page.on('pageerror',e=>errors.push(String(e)));
   await page.addInitScript(()=>{let n=20261207;Math.random=()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296); window.requestAnimationFrame=()=>0;});
   await page.route('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',r=>r.fulfill({path:require.resolve('three/build/three.min.js'),contentType:'text/javascript'}));
-  await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'domcontentloaded',timeout:90000});
+  await page.goto('http://127.0.0.1:'+server.address().port+(process.env.BSL_CV_PINTURA?'/?pintura':''),{waitUntil:'domcontentloaded',timeout:90000});
   await page.waitForFunction(()=>window.__game,null,{timeout:90000});
   const result=await page.evaluate(()=>{
    const W=1000,H=720;
@@ -69,6 +69,23 @@ const root=path.resolve(process.argv[2]||path.join(__dirname,'..')), label=proce
    };
    const house=vilaRects.find(([x,z,w])=>x>-108&&x<-75&&z===VZ+28&&w>=6);
    if(!house)throw new Error('Sem amostra residencial em Vila');
+   let ladeira;
+   if(new URLSearchParams(location.search).has('pintura')){
+    setMap('porto');
+    const h=LAD.houses.find(o=>o.floors===1&&o.mat>=.55&&Math.floor((o.mat-.55)/.45*8)%3===2);
+    if(!h)throw new Error('Sem amostra de repintura na Ladeira');
+    const [dx,dz]=[-Math.sin(h.ry),-Math.cos(h.ry)], d=h.d/2+5.5;
+    camera.position.set(h.x+dx*d,h.floorY+2.1,h.z+dz*d);
+    camera.lookAt(h.x,h.floorY+1.6,h.z);
+    sun.position.set(h.x+55,90,h.z-40);sun.target.position.set(h.x,h.floorY,h.z);
+    renderizarMundo(atualizarCameraTraçada());
+    pictures['porto-ladeira']=print();
+    const mat=h.mat<.55?COLMATS[Math.floor(h.mat/.55*COLMATS.length)%COLMATS.length]:FAVMATS[Math.floor((h.mat-.55)/.45*8)%8];
+    const meshes=portoGroup.children.filter(m=>Array.isArray(m.material)&&m.material[0]?.map===mat.map);
+    const r=meshes.map(m=>digest(new Uint8Array(m.geometry.attributes.position.array.buffer)));
+    if(!r.length)throw new Error('Material da casa da Ladeira não encontrado na cena');
+    ladeira={x:h.x,z:h.z,hash:digest(raw()),calls:renderer.info.render.calls,geometria:r,atlas:[mat.map.image.width,mat.map.image.height]};
+   }
    // Porto é controle: mesma câmera de jogo com traçado, sem editar casas.
    setMap('porto');camera.position.set(70,8,-45);camera.lookAt(80,3,-32);
    sun.position.set(125,90,-65);sun.target.position.set(80,0,-32);
@@ -77,7 +94,7 @@ const root=path.resolve(process.argv[2]||path.join(__dirname,'..')), label=proce
    frame('sertao',mapGroups.sertao,-41,SZ+6);
    frame('vila',mapGroups.vila,house[0]+house[2]/2,house[1]);
    const colliderText=JSON.stringify(colliders);
-   return {samples,porto,pictures,colliders:{count:colliders.length,hash:digest(new TextEncoder().encode(colliderText))},stored:Object.keys(localStorage)};
+   return {samples,porto,ladeira,pictures,colliders:{count:colliders.length,hash:digest(new TextEncoder().encode(colliderText))},stored:Object.keys(localStorage)};
   });
   for(const [kind,data] of Object.entries(result.pictures))fs.writeFileSync(path.join(out,label+'-'+kind+'.png'),Buffer.from(data,'base64'));
   delete result.pictures;

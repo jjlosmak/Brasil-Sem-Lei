@@ -24,13 +24,55 @@ TEX.morro=noiseTex(16,[150,140,128],0.2,(g,n)=>{g.fillStyle='rgba(70,110,50,.35)
 TEX.telha=noiseTex(16,[176,82,52],0.12,(g,n)=>{g.fillStyle='rgba(90,30,15,.45)';for(let y=0;y<n;y+=3)g.fillRect(0,y,n,1);for(let x=0;x<n;x+=4)g.fillRect(x,0,1,n);});
 TEX.adobe=noiseTex(16,[176,128,86],0.15,(g,n)=>{g.fillStyle='rgba(110,70,40,.4)';for(let i=0;i<6;i++)g.fillRect(Math.random()*n|0,Math.random()*n|0,3,1);});
 TEX.secoGrama=noiseTex(16,[176,160,90],0.25);
-function favMat(rgb,brick){const c=makeCanvas(16,12),g=c.getContext('2d');noiseRect(g,0,0,16,12,rgb,brick?0.18:0.08);
-  if(brick){g.fillStyle='rgba(90,40,20,.45)';for(let y=0;y<12;y+=3){g.fillRect(0,y,16,1);for(let x=(y%6?0:4);x<16;x+=8)g.fillRect(x,y,1,3);}}
-  noiseRect(g,5,3,6,5,[40,55,75],0.15);g.fillStyle='#e8e8e8';for(let x=5;x<12;x+=2)g.fillRect(x,3,1,5);g.fillRect(5,3,6,1);g.fillRect(5,7,6,1);
-  g.fillStyle='rgba(0,0,0,.13)';g.fillRect(0,10,16,2);return new THREE.MeshLambertMaterial({map:toTex(c)});}
+// A pintura é só um acabamento do material: não cria malhas nem usa o RNG do mapa.
+function rebocoPintado(ctx,rgb,estado,seed,livre=()=>true){
+  let n=seed>>>0;
+  const next=()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)>>>16);
+  const tinta=(delta,alpha)=>'rgba('+rgb.map((v,i)=>Math.max(0,Math.min(255,v+delta[i]))).join(',')+','+alpha+')';
+  const ponto=(cor,x,y,w,h)=>{if(livre(x,y,w,h)){ctx.fillStyle=cor;ctx.fillRect(x,y,w,h);}};
+  const antiga=estado==='antiga', repintada=estado==='repintada';
+  for(let i=0;i<(antiga?210:110);i++){
+    const x=next()%61,y=next()%62,w=1+next()%3;
+    ponto(i%2?tinta([25,23,16],.34):tinta([-22,-23,-27],.33),x,y,w,1);
+  }
+  if(antiga){
+    for(let i=0;i<42;i++){
+      const x=next()%60,y=45+next()%16;
+      ponto(tinta([-31,-24,-18],.38),x,y,2+next()%3,1+next()%2);
+    }
+    for(let i=0;i<5;i++){
+      const x=next()%61;
+      ponto(tinta([20,14,4],.36),x,8,1,5+next()%12);
+    }
+  }
+  if(repintada){
+    // Marca de rolo: a cor de outra lata cobre as marcas; só a emenda fica aparente.
+    for(let y=21;y<38;y++){
+      const x=1+(y%7===0?1:0),w=12+(y%5===0?1:0)-x;
+      ponto(tinta([-16,-28,-34],.67),x,y,w,1);
+    }
+    for(let i=0;i<22;i++){
+      ponto(tinta([12,-10,-14],.48),2+next()%8,22+next()%15,2,1);
+    }
+  }
+}
+const ESTADOS_TINTA=['recente','antiga','repintada'];
+function favMat(rgb,brick,idx){const old=makeCanvas(16,12),src=old.getContext('2d');
+  noiseRect(src,0,0,16,12,rgb,brick?0.18:0.08);
+  if(brick){src.fillStyle='rgba(90,40,20,.45)';for(let y=0;y<12;y+=3){src.fillRect(0,y,16,1);for(let x=(y%6?0:4);x<16;x+=8)src.fillRect(x,y,1,3);}}
+  noiseRect(src,5,3,6,5,[40,55,75],0.15);src.fillStyle='#e8e8e8';for(let x=5;x<12;x+=2)src.fillRect(x,3,1,5);src.fillRect(5,3,6,1);src.fillRect(5,7,6,1);
+  src.fillStyle='rgba(0,0,0,.13)';src.fillRect(0,10,16,2);
+  if(brick)return new THREE.MeshLambertMaterial({map:toTex(old)});
+  const c=makeCanvas(64,64),g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(old,0,0,64,64);
+  rebocoPintado(g,rgb,ESTADOS_TINTA[idx%3],42+idx,(x,y,w,h)=>x+w<=20||x>=48||y+h<=15||y>=43);
+  return new THREE.MeshLambertMaterial({map:textureFachada(c)});
+}
+function textureFachada(canvas){
+  const tex=toTex(canvas);tex.minFilter=THREE.NearestMipmapLinearFilter;tex.anisotropy=1;return tex;
+}
 const FAV_COLS=[[236,120,150],[250,210,90],[120,190,230],[140,210,140],[245,160,80],[240,240,235],[200,150,220],[225,90,80]];
-const FAVMATS=FAV_COLS.map(c=>favMat(c,false)).concat([favMat([200,105,70],true),favMat([190,95,60],true)]);
-function colonialMat(rgb){
+const FAVMATS=FAV_COLS.map((c,i)=>favMat(c,false,i)).concat([favMat([200,105,70],true),favMat([190,95,60],true)]);
+function colonialMat(rgb,idx){
   // Reusar a granulação e a sequência aleatória da base, sem mudar a geração da cidade.
   const grain=makeCanvas(16,12),src=grain.getContext('2d');
   noiseRect(src,0,0,16,12,rgb,.06);
@@ -39,6 +81,7 @@ function colonialMat(rgb){
   g.imageSmoothingEnabled=false;
   g.drawImage(grain,0,0,64,64);
   noiseRect(src,5,3,6,7,[40,90,160],.12); // preserva os sorteios do vidro anterior
+  rebocoPintado(g,rgb,ESTADOS_TINTA[idx%3],84+idx);
   // Reboco pintado em camada, barra de pedra e peças de madeira desenhadas em pixels inteiros.
   R('rgba(110,74,53,.14)',0,50,64,14);
   R('#dacbb1',0,51,64,2);R('#ac9884',0,54,64,10);
@@ -56,10 +99,7 @@ function colonialMat(rgb){
   for(const [x,y] of [[5,15],[54,29],[9,39],[55,11],[3,47]]){
     R('rgba(255,242,210,.35)',x,y,3,1);R('rgba(114,64,42,.20)',x+1,y+1,2,1);
   }
-  const texture=toTex(c);
-  texture.minFilter=THREE.NearestMipmapLinearFilter;
-  texture.anisotropy=1;
-  return new THREE.MeshLambertMaterial({map:texture});
+  return new THREE.MeshLambertMaterial({map:textureFachada(c)});
 }
 const COL_COLS=[[244,214,120],[160,210,200],[240,170,170],[190,200,240],[250,240,220],[200,230,160]];
 const COLMATS=COL_COLS.map(colonialMat);
