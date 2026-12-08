@@ -225,13 +225,24 @@ function shopFront(sp,fx,fz,dx,dz,tx,tz,ry,F){
   // vasos, número e ar-condicionado no andar de cima
   for(const u of[-(F/2-1.25),F/2-1.25]){box(M(0x7a7a7a,'stone'),u,G0+0.4,0.5,0.75,0.8,0.75);box(M(0xffffff,'leaves'),u,G0+1.15,0.5,0.85,0.75,0.85,false);}
   for(const u of[-F/3,F/4])box(M(0xe6e6e6),u,G0+7.2,0.25,0.9,0.6,0.5);}
+let paredeApeLucas=null;
+function aplicarAcabamentoApeLucas(){
+  if(!paredeApeLucas)return;
+  // A troca visual fica após a geração: o ID do novo material não desloca seus sorteios.
+  const m=materialRebocoResidencial([178,132,88],'repintada',5042);
+  const [,,superior,inferior]=paredeApeLucas.material;
+  paredeApeLucas.material=[m,m,superior,inferior,m,m];
+  paredeApeLucas=null;
+}
 function addSpecial(sp,cx,cz){
   const big=SHOP_TYPES.has(sp.type),L=(big?BIG_LAYOUT:SPECIAL_LAYOUT)[sp.side],X=cx-16,Z=cz-16;placeParts(X,Z,L.o);
   const [sx,sz,lw,ld]=L.s,[x0,z0,w,d]=loteLivreDaRuaPorto(X+sx,Z+sz,lw,ld,[sp.side],big?1.1:1.55);
   const bx=x0+w/2,bz=z0+d/2,[dx,dz]=SIDE_DIR[sp.side],ry=SIDE_ROT[sp.side],tx=dz,tz=dx;
   comAncoraPorto(bx,bz,()=>{
   const h=sp.type==='house'?8:sp.type==='mechanic'?7.5:sp.type==='apart'?24.6:sp.type==='ferraz'?62:sp.type==='penthouse'?44:sp.type==='police'?8:sp.type==='club'?8:big?11:9.5,low=M(sp.col,'stone'),up=sp.type==='house'?FACADES[5]:sp.type==='apart'?FACADES[6]:sp.type==='ferraz'?FACADES[2]:sp.type==='penthouse'?FACADES[7]:sp.type==='club'?FACADES[4]:FACADES[3];
-  solid.push(addMesh(worldBox(w,4.6,d,4,4),[low,low,MAT.roof,MAT.roof,low,low],bx,0.15+2.3,bz));
+  const base=addMesh(worldBox(w,4.6,d,4,4),[low,low,MAT.roof,MAT.roof,low,low],bx,0.15+2.3,bz);
+  solid.push(base);
+  if(sp.type==='house')paredeApeLucas=base;
   solid.push(addMesh(worldBox(w,h-4.6,d,32,28),[up,up,MAT.roof,MAT.roof,up,up],bx,0.15+4.6+(h-4.6)/2,bz));
   inst(MAT.cornice,bx,h+0.45,z0+0.15,w,0.6,0.3);inst(MAT.cornice,bx,h+0.45,z0+d-0.15,w,0.6,0.3);inst(MAT.cornice,x0+0.15,h+0.45,bz,0.3,0.6,d);inst(MAT.cornice,x0+w-0.15,h+0.45,bz,0.3,0.6,d);
   const fx=bx+dx*(w/2)+dx*0.03,fz=bz+dz*(d/2)+dz*0.03;
