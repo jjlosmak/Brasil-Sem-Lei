@@ -21,6 +21,7 @@ const root=path.resolve(process.argv[2]||path.join(__dirname,'..')), label=proce
   await page.route('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',r=>r.fulfill({path:require.resolve('three/build/three.min.js'),contentType:'text/javascript'}));
   const assert=require('node:assert/strict');
   const pilot=process.env.BSL_CV_PILOT!=='off';
+  const interrupt=process.env.BSL_CV_INTERRUPT||'';
   await page.goto('http://127.0.0.1:'+server.address().port+'/?probeSeed='+(process.env.BSL_CV_SEED||20261207)+(pilot?'&cv-bar=assento':''),{waitUntil:'domcontentloaded',timeout:90000});
   await page.waitForFunction(()=>window.__game,null,{timeout:90000});
   await page.evaluate(()=>{
@@ -38,6 +39,7 @@ const root=path.resolve(process.argv[2]||path.join(__dirname,'..')), label=proce
             if(this.p!==p)throw Error('ator trocado');
             this.clearance=Math.min(this.clearance,dist(p));
             this.maxStep=Math.max(this.maxStep,previous.get(p).distanceTo(p.pos));}
+          if(test==='indoors'&&this.p&&this.p.pos.z-SZ>9.45)break;
           if(test==='use'&&CVBarSeat.phase==='using'||test==='release'&&this.p&&CVBarSeat.phase==='free')break;
         }
         return this.result();
@@ -51,6 +53,51 @@ const root=path.resolve(process.argv[2]||path.join(__dirname,'..')), label=proce
       }};
   });
   const tick=(n,expect)=>page.evaluate(([n,t])=>probe.tick(n,t),[n,expect]);
+  if(interrupt){
+    const start=()=>page.evaluate(()=>startMission({
+      name:'Sonda CV0',start:m=>{m.timed=true;m.timer=120;},update:()=>{}
+    },'qa'));
+    const end=()=>page.evaluate(()=>missionFail('Fim da sonda'));
+    const room=await tick(1800,interrupt==='seat'?'use':'indoors');
+    assert.equal(room.phase,interrupt==='seat'?'using':'approach',JSON.stringify(room));
+    if(interrupt==='seat'){
+      await page.evaluate(()=>{player.pos.set(37.35,0,SZ+13.71);});
+      await start();
+      const held=await tick(8);assert.equal(held.phase,'waiting-exit');
+      assert.equal(held.z,room.z);
+      await end();
+      await page.evaluate(()=>{player.pos.set(51,0,SZ+10);});
+      const stand=await tick(6);
+      assert.equal(stand.phase,'exiting',JSON.stringify(stand));
+      assert(stand.z>room.z);
+      // Block again in the corridor longer than the approach timeout: no force or release.
+      await page.evaluate(()=>{player.pos.set(39.35,0,SZ+11.1);});
+      const heldAgain=await tick(580);
+      const heldLater=await tick(60);
+      assert.equal(heldAgain.phase,'exiting');
+      assert.equal(heldAgain.z,heldLater.z);assert.equal(heldAgain.x,heldLater.x);
+      await page.evaluate(()=>{player.pos.set(51,0,SZ+10);});
+    }else if(interrupt==='mission'){
+      await start();
+      const retreat=await tick(45);
+      assert.equal(retreat.phase,'approach');assert(retreat.z<room.z-.35,JSON.stringify(retreat));
+    }else if(interrupt==='timeout'){
+      await page.evaluate(()=>{player.pos.set(39.35,0,SZ+10.65);});
+      const early=await tick(220);
+      const wait=await tick(32);
+      assert.equal(wait.phase,'approach');assert.equal(early.z,wait.z);
+      const retreat=await tick(105);
+      assert(retreat.z<wait.z-.35,JSON.stringify(retreat));
+    }else throw Error('cenário desconhecido');
+    const done=await tick(1100,'release');
+    assert.equal(done.phase,'free',JSON.stringify(done));
+    assert(done.sameRoute&&done.samePop&&done.sameBoxes&&done.clearance>=.35&&done.maxStep<.06);
+    assert(Math.abs(done.z-6.60)<.05&&Math.abs(done.x-40.82)<.05);
+    if(interrupt==='mission')await end();
+    assert.deepEqual(done.saves,[]);assert.deepEqual(errors,[]);
+    console.log(JSON.stringify({interrupt,room,done,errors}));
+    return;
+  }
   const use=await tick(pilot?1800:600,'use');
   if(!pilot){assert.equal(use.phase,'free');assert.equal(use.first,undefined);assert.deepEqual(errors,[]);console.log(use);return;}
   assert.equal(use.phase,'using',JSON.stringify(use));

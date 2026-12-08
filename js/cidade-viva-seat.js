@@ -59,7 +59,7 @@ const CVBarSeat=(()=>{
 
   // Local detour, not a destination in the global pedestrian pool. The original
   // route stays attached to the same resident and is resumed from the sidewalk.
-  const entryX=40.82, radius=.35;
+  const entryX=40.82, radius=.35, maxApproachWait=5;
   const active=()=>enabled&&started&&curMap==='sertao'&&!indoor&&!labMode&&!uiMode;
   const ownsPed=p=>visit?.ped===p;
   const path=(x,z)=>({x,z:SZ+z});
@@ -88,7 +88,7 @@ const CVBarSeat=(()=>{
     if(!safe(p,p.pos,way[0])||!safe(p,way[0],way[1]))return false;
     const lease=slot.reserve(p);
     if(!lease)return false;
-    visit={ped:p,lease,way,next:0,stage:'in',time:0,ri:p.ri,tgt:p.tgt,route:p.route};
+    visit={ped:p,lease,way,next:0,stage:'in',time:0,blockedFor:0,ri:p.ri,tgt:p.tgt,route:p.route};
     return true;
   }
   function animate(p,dt,nearby,sp=0,sitting=false){
@@ -103,6 +103,12 @@ const CVBarSeat=(()=>{
     p.body.position.set(0,0,0);p.route=v.route;p.ri=v.ri;p.tgt=v.tgt;
     visit=null;visited=true;
   }
+  function retreat(v){
+    v.stage='out';v.next=Math.max(0,v.next-1);
+  }
+  function waitApproach(v,dt){
+    if(v.stage==='in'&&(v.blockedFor+=dt)>=maxApproachWait)retreat(v);
+  }
   function ped(p,dt,nearby){
     if(!ownsPed(p)&&(!nearby||!begin(p)))return false;
     const v=visit;
@@ -115,25 +121,27 @@ const CVBarSeat=(()=>{
     if(p.state==='handsup'||p.down>0||p.getup>0||p.storyMotion||p.inCar)return false;
     dt=Math.min(dt,.05);
     if(v.stage==='sit'){
-      v.time-=dt;
-      if(!mission&&!p.flee&&v.time>0){animate(p,dt,nearby,0,true);return true;}
+      v.time=mission||p.flee>0?0:v.time-dt;
+      if(v.time>0){animate(p,dt,nearby,0,true);return true;}
       if(slot.requestExit(v.lease)!=='exiting'){animate(p,dt,nearby,0,true);return true;}
       p.body.position.set(0,0,0);v.stage='out';
     }else if(v.stage==='in'&&(mission||p.flee>0)){
-      v.stage='out';v.next=Math.max(0,v.next-1);
+      retreat(v);
     }
     const b=v.way[v.next],dx=b.x-p.pos.x,dz=b.z-p.pos.z,d=Math.hypot(dx,dz);
     const delta=Math.min(d,dt*1.35);
     if(d>1e-5){
       const to={x:p.pos.x+dx*delta/d,z:p.pos.z+dz*delta/d};
-      if(!safe(p,p.pos,to)){animate(p,dt,nearby);return true;}
+      if(!safe(p,p.pos,to)){waitApproach(v,dt);animate(p,dt,nearby);return true;}
       p.pos.set(to.x,groundY(to.x,to.z),to.z);
       p.group.rotation.y+=wrapAng(Math.atan2(-dx,-dz)-p.group.rotation.y)*Math.min(1,dt*8);
     }
+    if(d>delta+1e-5||v.next+1<v.way.length)v.blockedFor=0;
     if(d<=delta+1e-5){
       if(v.stage==='out'){if(v.next===0)resume();else v.next--;}
       else if(v.next+1<v.way.length)v.next++;
       else if(slot.enter(v.lease)){v.stage='sit';v.time=4;v.next--;}
+      else waitApproach(v,dt);
     }
     animate(p,dt,nearby,d>1e-5?1.35:0,v.stage==='sit');
     return true;

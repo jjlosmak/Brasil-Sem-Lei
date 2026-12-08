@@ -181,3 +181,23 @@ node tests/cidade-viva-reserva.cjs
 ```
 
 **Limites e próximo:** o teste dirige o relógio da simulação num navegador e usa fixtures para ocupar o corredor, não reproduz uma campanha inteira. Moradores que não alcançam o trecho pela rota legada não aparecem por decreto. Não validamos horários, lotação, chuva, perturbações severas, guarda/recarga, animação contínua de sentar/levantar nem FPS nativo. O percurso é um piloto local, não um navegador universal para móveis. Próximo recorte na falta da JJ: testar interrupção causada por missão e ocupações mais longas sem mover ninguém através da parede, antes de ampliar a rotina a outros cômodos ou repetir o piloto residencial. Main, arte e candidata de trânsito intactas. Se a JJ voltar, o A/B nativo do Marco 9 continua prioritário.
+
+
+### 08/12, 1h Fortaleza · CV0-E3e — Interrupções e espera no bar
+
+Base `a1522b3`, branch `ai/dot/cidade-estrutura-marco-0`. **Escopo:** piloto `?cv-bar=assento`; interrupções do único morador, sem mudar missões, mobiliário, rotas globais ou a versão padrão.
+
+**Diagnóstico:** na base, bloquear a ida por tempo indefinido prendia a reserva. Iniciar uma missão com o morador sentado tentava liberar a saída, mas se a missão acabasse enquanto ainda restavam segundos da pausa normal, o morador voltava a esperar a pausa antiga mesmo após desobstrução. **Escolha:** depois de 5 s contínuos sem avanço na ida, abandonar a visita e caminhar de volta pelos segmentos já percorridos. Início de missão durante a ida também faz retornar. Já sentado, o pedido de saída não volta atrás, mas saída ocupada continua esperando, sem prazo que permita atravessar alguém ou liberar antes da calçada. Assim o mesmo morador retoma índice/alvo originais sem reaparecer do lado de fora. Mudanças em `js/cidade-viva-seat.js`, versão no `index.html` e sonda `tests/cidade-viva-bar-npc.cjs`; nada alterado no motor de missões.
+
+**Prova no Chromium/Three r128:** três cenários, duas sementes. (1) Abertura de uma missão sintética pelo motor real durante a ida: retorna pela porta mantendo missão em curso. (2) Abertura sentado, fim da missão e liberação antes dos 4 s da pausa: começa a saída assim que pode; um segundo bloqueio no corredor por mais de 5 s conserva a posição e a reserva. (3) Ocupação prolongada à frente na ida: espera antes do limite e recua depois, enquanto o bloqueador permanece. Nos seis cenários, a reserva só sai na calçada, o mesmo pedestre retoma a rota, folga geométrica ≥ 0,4554 u, nenhum passo acima de 0,0225 u (arredondado), nem alteração dos 2.011 colisores, dos 162 pedestres ou do save. Contraprovas na base para os dois defeitos; reexecução do ciclo normal nas duas sementes.
+
+```sh
+for seed in 20261207 20261208; do
+  for scenario in mission seat timeout; do
+    BSL_CV_SEED=$seed BSL_CV_INTERRUPT=$scenario node tests/cidade-viva-bar-npc.cjs . qa-$seed-$scenario
+  done
+  BSL_CV_SEED=$seed node tests/cidade-viva-bar-npc.cjs . qa-$seed-normal
+done
+```
+
+**Limites:** usa `startMission` e `missionFail` reais com definição de teste, não completa uma missão narrativa ou seu save. Tráfego carregado, quedas por choques fortes, novas interações, uso autônomo fora da prévia, revisão artística e FPS nativo não foram validados. Candidata do trânsito, arte e main preservadas. Próximo, com JJ ociosa: A/B de trânsito; sem JJ: voltar ao escopo estrutural do Marco 0 e medir a Casa do Samuel contra sua planta real antes de mexer na casca / no acesso. Não abrir vários móveis, lotes ou sistemas juntos.
