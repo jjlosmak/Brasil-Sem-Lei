@@ -19,7 +19,7 @@ const root=path.resolve(process.argv[2]||path.join(__dirname,'..')), label=proce
   page.on('pageerror',e=>errors.push(String(e)));
   await page.addInitScript(()=>{let n=Number(new URLSearchParams(location.search).get("probeSeed"))||20261207;Math.random=()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296); window.requestAnimationFrame=()=>0;});
   await page.route('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',r=>r.fulfill({path:require.resolve('three/build/three.min.js'),contentType:'text/javascript'}));
-  await page.goto('http://127.0.0.1:'+server.address().port+'/?probeSeed='+(process.env.BSL_CV_SEED||20261207)+(process.env.BSL_CV_NO_PICS?'&noPics':''),{waitUntil:'domcontentloaded',timeout:90000});
+  await page.goto('http://127.0.0.1:'+server.address().port+'/?probeSeed='+(process.env.BSL_CV_SEED||20261207)+(process.env.BSL_CV_NO_PICS?'&noPics':'')+(process.env.BSL_CV_MATERIAL_STUDY?'&study':''),{waitUntil:'domcontentloaded',timeout:90000});
   await page.waitForFunction(()=>window.__game,null,{timeout:90000});
   const result=await page.evaluate(async()=>{
    const W=1000,H=720,O=VZ;
@@ -50,6 +50,32 @@ const root=path.resolve(process.argv[2]||path.join(__dirname,'..')), label=proce
    for(const [key,loc] of Object.entries({porta:doors[1],garagem:doors[0],retornoGaragem:{x:13.95,z:O+26.4},respawn:access.respawn,spawnInterior:R.spawn,exitInterior:R.exit,
       cenaSala:{x:R.ox-2.2,z:R.oz-.6},cenaCozinha:{x:R.ox+3.7,z:R.oz-.35},cenaVisita:{x:R.ox+1.5,z:R.oz+1.2}})){anchors[key]=clear(loc);}
    R.g.visible=true;
+   const materialStudy=(()=>{
+     if(!new URLSearchParams(location.search).has('study'))return null;
+     const mesh=label=>R.g.getObjectByName('Marta: '+label);
+     const [fridge,stove,cabinet,filter,faucet]=['geladeira','fogão','gabinete da pia','filtro de barro','torneira do filtro'].map(mesh);
+     const atlas=(o)=>{
+       if(!o?.material?.map)return null;
+       const t=o.material.map,uv=o.geometry.attributes.uv,n=o.geometry.attributes.normal;
+       const c=t.image,g=c.getContext('2d'),sample=(x,y,w,h)=>{
+         const a=g.getImageData(x,y,w,h).data,unique=new Set();
+         for(let i=0;i<a.length;i+=4)unique.add(a[i]*65536+a[i+1]*256+a[i+2]);
+         return unique.size;
+       };
+       const face=(axis)=>Array.from({length:uv.count},(_,i)=>i).filter(i=>
+         axis==='front'?n.getZ(i)>.99:axis==='top'?n.getY(i)>.99:n.getZ(i)<.99&&n.getY(i)<.99).map(i=>uv.getX(i));
+       return {w:c.width,h:c.height,smooth:c.width===128?sample(105,3,18,58):null,
+         front:c.width===128?sample(2,1,60,62):null,textureColors:sample(0,0,c.width,c.height),
+         frontUV:face('front'),sideUV:face('side'),topUV:face('top')};
+     };
+     const safeProp=(o)=>{
+       if(!o)return false;
+       const b=new THREE.Box3().setFromObject(o), base=new THREE.Box3().setFromObject(cabinet);
+       return b.min.x>base.min.x&&b.max.x<base.max.x&&b.min.z>base.min.z&&b.max.z<base.max.z&&b.min.y>=1.115;
+     };
+     return {fridge:atlas(fridge),stove:atlas(stove),cabinet:atlas(cabinet),
+       filter:atlas(filter),fitted:[safeProp(filter),safeProp(faucet)]};
+   })();
    const pictures={},calls={};
    if(!new URLSearchParams(location.search).has('noPics')) {
      player.group.visible=false;
@@ -58,6 +84,7 @@ const root=path.resolve(process.argv[2]||path.join(__dirname,'..')), label=proce
        ['gabriel',-6.45,2.15,-2.97,-4.65,1.00,-4.17],
        ['banheiro',-2.02,1.95,-2.95,-2.19,1.08,-4.79],
        ['lucas',3.68,2.2,1.16,5.28,1.04,3.54]];
+     if(materialStudy)views.push(['detalhe',5.22,2.27,-2.98,5.27,1.39,-4.74]);
      for(const [key,x,y,z,tx,ty,tz] of views){
        const c=new THREE.PerspectiveCamera(65,W/H,.04,30);c.position.set(R.ox+x,y,R.oz+z);c.lookAt(R.ox+tx,ty,R.oz+tz);
        renderizarMundo(c,false);
@@ -118,7 +145,7 @@ const root=path.resolve(process.argv[2]||path.join(__dirname,'..')), label=proce
    setMap('porto');if(saved)applySave(saved);
    const save={keys:storeKeys,fields:Object.keys(saved||{}),map:curMap,restored:curMap===saved?.map};
    localStorage.clear();
-   return {points,narrative,save,pictures,calls,surfaces,worldState,accessible,walked,scenePoints,interiorBoxes,ceiling,hasWall:!!wall,bound,nearby,overlap,samples,anchors,access,colliders,stored:Object.keys(localStorage)};
+   return {points,narrative,save,pictures,calls,surfaces,worldState,accessible,walked,scenePoints,interiorBoxes,ceiling,hasWall:!!wall,...(materialStudy?{materialStudy}:{}),bound,nearby,overlap,samples,anchors,access,colliders,stored:Object.keys(localStorage)};
   });
   for(const [kind,data] of Object.entries(result.pictures))fs.writeFileSync(path.join(out,label+'-'+kind+'.png'),Buffer.from(data,'base64'));
   delete result.pictures;

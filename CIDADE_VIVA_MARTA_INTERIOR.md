@@ -23,3 +23,27 @@ A pedido do diretor, preservada a divisão entre sala e cozinha, os vãos e as p
 Só a Casa da Dona Marta: troca de materiais depois da geração do mundo, sem texturas globais, malhas novas ou alteração de física. 77 superfícies receberam texturas 64×64 com filtro nearest e mipmaps. A/B em Chromium, sementes 20261207/08: 134 malhas, 2.012 colisores, objetos e população inicial iguais; as cinco vistas (sala, cozinha, quarto do Gabriel, banheiro e quarto do Lucas) mudam no render com as mesmas 150/87/136/79/81 chamadas de desenho no ensaio renderizado. Dez destinos, quatro travessias e três âncoras mantidos; porta, garagem, início da missão 2 e restauração de save passaram. Não é prova de FPS nativo ou funções novas de NPC.
 
 Reprodução: `BROWSER_PATH=/caminho/chromium node tests/cidade-viva-marta-acabamento.cjs <checkout> <rótulo>` para base e candidato; `node tests/cidade-viva-marta-acabamento-compara.cjs <prefixo-base> <prefixo-candidato>`. Use `BSL_CV_SEED=20261208` para a segunda semente. Branch de estrutura, nenhum merge com arte ou main.
+
+## CV0-E5c · Materiais com contraste, sem ruído universal (08/12)
+
+Base `7341c72`, branch `ai/dot/cidade-estrutura-marco-0`. Diagnóstico visual: grão repetido sobre eletrodomésticos, bancada, vidro e alvenaria fazia superfícies distintas parecerem o mesmo papel pintado. O objetivo é reconhecer o material e o objeto tanto na vista geral como de perto, mantendo a identidade brasileira, a planta, os colisores e as cenas.
+
+Referências primárias: [guia de arte do Hytale](https://hytale.com/news/2025/12/an-introduction-to-making-models-for-hytale) prioriza silhuetas legíveis e luz/sombra pintadas, sem PBR complexo; [Minecraft Creator: PBR](https://learn.microsoft.com/en-us/minecraft/creator/documents/vibrantvisuals/pbroverview?view=minecraft-bedrock-stable) separa a cor da resposta à luz. Para o BSL, preferimos aplicar a distinção visual com planos de cor, detalhe por face e iluminação existente. Descartamos material global, texturas importadas e um pipeline PBR novo para esta casa.
+
+- Esmalte da geladeira sem grão; puxadores, junta e ímã pintados apenas na frente; laterais lisas. Fogão com chapa lisa, quatro bocas, comandos e vidro escuro; gabinete com divisões pintadas. Uma textura por objeto, sem mexer nas caixas físicas. Três geometrias locais com UV própria, sem editar cache compartilhado.
+- Reboco e cerâmica com detalhe mais discreto, louças e inox sem granulado; vidro com um reflexo largo em vez de listras e ruído. Madeira e tecido continuam com direção de veio e trama.
+- Filtro de barro decorativo, fosco, com frisos e variação sutil; corpo e torneira em duas malhas, totalmente sobre o móvel existente. Sem interação, transparência real de janela ou mudança de layout.
+- Arquivos: `js/house.js`, `js/story_int.js`, `index.html` (cache), sonda e comparador. Não integra arte/campanha ou altera main.
+
+### Reprodução
+Use Node, dependências da bancada e Chromium em perfil descartável. Configure `BROWSER_PATH` e `BSL_CV_OUT` a um diretório absoluto gravável:
+```sh
+export BSL_CV_MATERIAL_STUDY=1
+node tests/cidade-viva-marta-acabamento.cjs /copia/7341c72 antes07
+node tests/cidade-viva-marta-acabamento.cjs . depois07
+node tests/cidade-viva-marta-materiais-compara.cjs "$BSL_CV_OUT/antes07" "$BSL_CV_OUT/depois07"
+# Repetir com BSL_CV_SEED=20261208 e BSL_CV_NO_PICS=1 em ambas as sondas.
+```
+O comparador histórico de E5b usa a base `7f94958` e o acabamento `7341c72`, não a versão atual que acrescenta o filtro.
+
+A/B de duas sementes: 2.012 colisores, as 134 malhas preexistentes (tipo, dimensões, transformações e contagem de vértices), estado de outros interiores/pedestres/veículos, dez destinos, passagens, garagem, início da missão 2 e save preservados. Referência de textura: uma cor no campo liso da geladeira contra nove na frente e doze no barro, UVs de frente/tampo separadas. Zero erros de página. Em seis vistas de 1000×720, +2 chamadas onde o filtro é desenhado (sala, cozinha, Gabriel e detalhe), +0 nas outras duas. Capturas de cozinha e detalhe feitas no próprio jogo, não conceito; contagem de chamadas não é ensaio de FPS. Inspeção visual e regressão executadas sequencialmente, sem outro agente. Próximo passo estrutural independente: CV0-V2b ou FPS do trânsito se a JJ ficar ociosa.

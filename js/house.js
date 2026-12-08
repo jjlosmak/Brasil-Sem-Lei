@@ -139,9 +139,9 @@ function acabamentoCasaMarta(){
     return new THREE.MeshLambertMaterial({map:tex,emissive:glow});
   };
   const plaster=(base,shadow)=>material((r,grain)=>{
-    r(0,0,64,64,base);grain(350,['#fff8e755','#8a704621','#c4a88349']);
+    r(0,0,64,64,base);grain(150,['#fff8e726','#8a704611','#c4a88320']);
     for(const [x,y] of [[4,12],[31,23],[47,49],[10,56],[20,7]]){
-      r(x,y,3,1,'#fff3d88c');r(x+1,y+1,2,1,shadow);
+      r(x,y,3,1,'#fff3d852');r(x+1,y+1,2,1,shadow);
     }
   });
   const tile=(palette,joint,speck)=>material((r,grain)=>{
@@ -149,9 +149,9 @@ function acabamentoCasaMarta(){
     for(let j=0;j<4;j++)for(let i=0;i<4;i++){
       const x=16*i,y=16*j;
       r(x+1,y+1,15,15,palette[(i+2*j)%palette.length]);
-      r(x+1,y+1,15,1,'#fff9ef50');r(x+1,y+15,15,1,'#5f4b3b3c');
+      r(x+1,y+1,15,1,'#fff9ef35');r(x+1,y+15,15,1,'#5f4b3b25');
     }
-    grain(180,speck);
+    grain(36,speck);
   });
   const wood=(palette)=>material((r,grain,next)=>{
     for(let j=0;j<4;j++){
@@ -170,10 +170,53 @@ function acabamentoCasaMarta(){
     }
     grain(150,['#fff4d52c','#281e1a22']);
   });
-  const enamel=(base,shade)=>material((r,grain)=>{
-    r(0,0,64,64,base);r(1,1,62,1,'#ffffff90');r(62,2,2,62,shade);
-    grain(150,['#ffffff44',shade]);
+  const paintedEdge=(base,light,shade)=>material(r=>{
+    r(0,0,64,64,base);r(1,1,62,1,light);r(62,2,2,62,shade);
   });
+  // Frente pintada à mão, outras faces lisas. Um atlas, uma chamada por caixa.
+  const finishBox=(mesh,kind)=>{
+    if(!mesh||mesh.geometry.type!=='BoxGeometry')return;
+    const c=makeCanvas(128,64),g=c.getContext('2d'),cold=kind==='fridge',stove=kind==='stove';
+    const fill=(x,y,w,h,t)=>{g.fillStyle=t;g.fillRect(x,y,w,h);};
+    const base=cold?'#dedfd7':stove?'#535657':'#bd9b75';
+    fill(0,0,128,64,base);
+    // Separação de portas, puxadores e adesivo, só voltados para o cômodo.
+    if(cold){
+      fill(4,3,55,1,'#f3f2e6');fill(4,23,56,2,'#a3a9a3');fill(4,25,56,1,'#f9f8ed');
+      fill(8,13,4,7,'#848d86');fill(8,30,4,11,'#848d86');fill(9,13,2,7,'#bbc3b9');fill(9,30,2,11,'#bbc3b9');
+      fill(46,10,8,6,'#b84e44');fill(49,11,4,2,'#f1c88d');fill(5,60,54,2,'#adb1a7');
+    }else if(stove){
+      fill(4,4,56,9,'#777c7b');
+      for(let x=10;x<=50;x+=10){fill(x,6,5,5,'#292d30');fill(x+2,6,1,2,'#c4beb0');}
+      fill(6,17,52,39,'#26292c');fill(10,23,44,28,'#393e41');
+      fill(11,24,42,7,'#505759');fill(9,17,46,3,'#b8b8a9');
+      fill(66,1,30,62,'#676c6b');
+      for(const x of[73,88])for(const y of[16,45]){
+        fill(x-4,y-8,9,17,'#373a3a');
+        fill(x-2,y-4,5,9,'#222626');
+        fill(x-5,y,11,2,'#272a2a');fill(x,y-10,1,20,'#272a2a');
+      }
+    }else{
+      fill(2,4,60,51,'#c6a881');fill(2,55,60,7,'#78644e');
+      for(const x of[4,19,34,49]){
+        fill(x,7,12,43,'#cdb18a');fill(x,49,12,1,'#9d7f61');fill(x+7,13,4,3,'#73604e');
+      }
+    }
+    const tex=toTex(c);tex.wrapS=tex.wrapT=THREE.ClampToEdgeWrapping;
+    tex.minFilter=THREE.NearestMipmapLinearFilter;tex.anisotropy=1;
+    // G() recicla caixas em outras construções. Nunca escrever na UV compartilhada.
+    const {width,height,depth,widthSegments,heightSegments,depthSegments}=mesh.geometry.parameters;
+    const geo=new THREE.BoxGeometry(width,height,depth,widthSegments,heightSegments,depthSegments);
+    const uv=geo.attributes.uv,n=geo.attributes.normal;
+    for(let i=0;i<uv.count;i++){
+      const front=n.getZ(i)>.99,hob=stove&&n.getY(i)>.99;
+      uv.setXY(i,(front?2+60*uv.getX(i):hob?67+28*uv.getX(i):112)/128,
+        front||hob?(1+62*uv.getY(i))/64:0.5);
+    }
+    mesh.geometry=geo;
+    mesh.material=new THREE.MeshLambertMaterial({map:tex});
+    mesh.material.name='Marta: '+kind;
+  };
   const mats={
     wall:plaster('#f2e4cc','#b0946f67'),quiet:plaster('#e1dccb','#a79f7d55'),
     tile:tile(['#d7ab79','#dfb689','#cfa076','#e0bc90'],'#aa8768',['#f6e2be44','#9e77422f']),
@@ -183,8 +226,14 @@ function acabamentoCasaMarta(){
     cabinet:wood(['#d6b585','#cfa97b','#dbb88a']),
     sofa:woven('#905a44','#744731'),rug:woven('#b2634a','#673d35'),
     bed:woven('#47718a','#34566b'),linen:woven('#e9debf','#d4c29d'),
-    ceramic:enamel('#e5e2d4','#aaa89c44'),metal:enamel('#adbfc0','#66838744'),
-    counter:enamel('#cfb896','#89765d4a'),steel:enamel('#6d6b61','#38373766'),
+    ceramic:paintedEdge('#e5e2d4','#f8f7ed','#aaa89c44'),
+    metal:paintedEdge('#adbfc0','#e5eeee','#66838744'),
+    counter:paintedEdge('#bca887','#cfb896','#89765d4a'),
+    clay:material((r,grain)=>{
+      r(0,0,64,64,'#a55b40');
+      for(let y=6;y<64;y+=13){r(0,y,64,2,'#ca8261');r(0,y+2,64,1,'#854730');}
+      grain(62,['#c786585a','#81463052']);
+    }),
     leaves:material((r,grain,next)=>{
       r(0,0,64,64,'#547649');
       for(let i=0;i<210;i++){
@@ -194,16 +243,17 @@ function acabamentoCasaMarta(){
       }
       grain(120,['#5e794c66','#223d2462']);
     }),
-    glass:material((r,grain)=>{
-      for(let y=0;y<64;y+=4)r(0,y,64,4,y<32?'#8fb5c7':'#b9c4a6');
-      for(let y=31;y<56;y+=3)r(0,y,64,2,'#6f907955');
-      for(let y=2;y<44;y++)r(42-y*.65,y,3,1,'#f4fbdf8c');
-      r(0,31,64,2,'#a6b9ab');r(0,0,2,64,'#ebf3df91');
-      grain(110,['#ecf4df51','#729aaa43']);
+    glass:material(r=>{
+      r(0,0,64,64,'#94afbb');r(0,36,64,28,'#9eb2ac');
+      for(let y=0;y<49;y++)r(45-y*.68,y,4,1,'#e6eff078');
+      r(0,0,2,64,'#ebf3df6e');
     },0x273039)
   };
   for(const o of room.g.children){
     if(!o.isMesh||!o.material?.isMeshLambertMaterial||o.material.transparent)continue;
+    if(o.name==='Marta: geladeira'){finishBox(o,'fridge');continue;}
+    if(o.name==='Marta: fogão'){finishBox(o,'stove');continue;}
+    if(o.name==='Marta: gabinete da pia'){finishBox(o,'cabinet');continue;}
     const old=o.material,tex=old.map,color=old.color.getHex(),x=o.position.x-room.ox,z=o.position.z-room.oz,y=o.position.y;
     let k;
     if(tex===TEX.w_paper)k=z<-2.5?'quiet':'wall';
@@ -221,9 +271,21 @@ function acabamentoCasaMarta(){
       else if(color===0x3d6b9a)k='bed';
       else if(color===0xf4f4f4&&y<.9)k='linen';
       else if(color===0xf6f6f6||color===0xe8e8e8)k='ceramic';
-      else if(color===0x333333&&x>2.9&&z<-4.8)k='steel';
       else if(color===0xcdd4d0||color===0x5a696e)k='metal';
     }
     if(k)o.material=mats[k];
   }
+  // Filtro de barro de bancada, decorativo; todo o volume fica sobre a caixa já sólida.
+  const prop=(name,mat,boxes)=>{
+    const geo=mergeBoxes(boxes.map(([w,h,d,x,y,z])=>({geo:new THREE.BoxGeometry(w,h,d),x,y,z})));
+    geo.clearGroups();
+    addMesh(geo,mat,room.ox+5.66,1.117,room.oz-4.93,false,true,room.g).name=name;
+  };
+  prop('Marta: filtro de barro',mats.clay,[
+    [.33,.055,.32,0,.0275,0],[.38,.24,.36,0,.17,0],[.42,.04,.40,0,.31,0],
+    [.38,.18,.36,0,.42,0],[.34,.035,.32,0,.5275,0],[.09,.05,.08,0,.568,0]
+  ]);
+  prop('Marta: torneira do filtro',new THREE.MeshLambertMaterial({color:0x3d5550}),[
+    [.065,.055,.085,0,.19,.21],[.047,.065,.052,0,.165,.253],[.092,.023,.035,0,.227,.225]
+  ]);
 }
