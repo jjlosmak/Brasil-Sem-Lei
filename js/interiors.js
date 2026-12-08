@@ -13,21 +13,22 @@ const ART=[0,1,2,3].map(i=>canvasTex(24,18,(g)=>{noiseRect(g,0,0,24,18,[[60,90,1
 const spotMat=new THREE.MeshBasicMaterial({map:GLOW_TEX,color:0xffd000,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:0.7});
 const exitMat=new THREE.MeshBasicMaterial({map:GLOW_TEX,color:0x40ff70,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:0.85});
 const discGeo=new THREE.PlaneGeometry(1.9,1.9).rotateX(-Math.PI/2);
-function makeRoom(id,name,oz,w,d,h,floor,wall){
+function makeRoom(id,name,oz,w,d,h,floor,wall,{thickness=0.4,entry=null}={}){
   const ox=INT_X,g=new THREE.Group();g.visible=false;scene.add(g);
   const R={id,name,g,ox,oz,w,d,h,spots:[],spawn:{x:ox,z:oz+d/2-1.8},exit:{x:ox,z:oz+d/2-0.9},clerk:null};
-  addMesh(worldBox(w,0.15,d,2),M(0xffffff,floor),ox,0.075,oz,false,true,g);
+  addMesh(worldBox(w,0.15,d,2),typeof floor==='string'?M(0xffffff,floor):floor,ox,0.075,oz,false,true,g);
   const ceil=addMesh(worldBox(w,0.2,d,2),M(0xf4f2ee,'w_white'),ox,h+0.1,oz,false,false,g);solid.push(ceil);
-  const wm=M(0xffffff,wall);
-  [[0,-d/2,w+0.4,0.4],[0,d/2,w+0.4,0.4],[-w/2,0,0.4,d],[w/2,0,0.4,d]].forEach(([x,z,ww,dd])=>{const m=addMesh(worldBox(ww,h,dd,2),wm,ox+x,h/2,oz+z,false,true,g);solid.push(m);
+  const wm=typeof wall==='string'?M(0xffffff,wall):wall;
+  [[0,-d/2,w+thickness,thickness],[0,d/2,w+thickness,thickness],[-w/2,0,thickness,d],[w/2,0,thickness,d]].forEach(([x,z,ww,dd])=>{const m=addMesh(worldBox(ww,h,dd,2),wm,ox+x,h/2,oz+z,false,true,g);solid.push(m);
     colliders.push({minX:ox+x-ww/2,maxX:ox+x+ww/2,minZ:oz+z-dd/2,maxZ:oz+z+dd/2});});
   R.box=(bw,bh,bd,mat,x,y,z,collide,cast)=>{const m=addMesh(G(bw,bh,bd),mat,ox+x,y,oz+z,cast!==false,true,g);if(collide){colliders.push({minX:ox+x-bw/2,maxX:ox+x+bw/2,minZ:oz+z-bd/2,maxZ:oz+z+bd/2});COVER_ITEMS.push([ox+x,y,oz+z,bw,bh,bd,0,mat]);}return m;};
   R.plane=(pw,ph,mat,x,y,z,ry)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(pw,ph),mat);m.position.set(ox+x,y,oz+z);m.rotation.y=ry||0;g.add(m);return m;};
   R.spot=(x,z,r,label,fn)=>{R.spots.push({x:ox+x,z:oz+z,r,label,fn});const m=new THREE.Mesh(discGeo,spotMat);m.position.set(ox+x,0.17,oz+z);m.renderOrder=1;g.add(m);};
-  R.plane(2.2,3,M(0x3a2414,'trunk'),0,1.5,d/2-0.21,Math.PI);
-  R.plane(1.6,0.4,new THREE.MeshLambertMaterial({map:textTex('SAÍDA',128,32,'#1e8a3a','#fff'),emissive:0x0a3a14}),0,3.3,d/2-0.21,Math.PI);
+  const [dw,dh,dy,sy]=entry||[2.2,3,1.5,3.3];
+  R.plane(dw,dh,M(0x3a2414,'trunk'),0,dy,d/2-0.21,Math.PI);
+  R.plane(Math.min(1.6,dw),entry ? .26 : .4,new THREE.MeshLambertMaterial({map:textTex('SAÍDA',128,32,'#1e8a3a','#fff'),emissive:0x0a3a14}),0,sy,d/2-0.21,Math.PI);
   const ex=new THREE.Mesh(discGeo,exitMat);ex.position.set(R.exit.x,0.17,R.exit.z);ex.renderOrder=1;g.add(ex);
-  R.plane(Math.min(8,w-2),1,new THREE.MeshLambertMaterial({map:textTex(name,512,64,'#222','#ffd000'),emissive:0x332a00}),0,h-0.8,-d/2+0.21,0);
+  if(!entry)R.plane(Math.min(8,w-2),1,new THREE.MeshLambertMaterial({map:textTex(name,512,64,'#222','#ffd000'),emissive:0x332a00}),0,h-0.8,-d/2+0.21,0);
   INTERIORS[id]=R;return R;}
 function clerkAt(R,x,z,face,look){const p=spawnPed(R.ox+x,R.oz+z,{role:'clerk',home:{x:R.ox+x,z:R.oz+z,face},look:look||undefined});p.interior=R.id;R.clerk=p;return p;}
 function mannequin(R,x,z,face){const L=randomLook();L.skin=0xeeeeee;L.hairStyle='careca';L.hair=0xeeeeee;L.beard=null;const p=makePerson(L);p.group.position.set(R.ox+x,0.45,R.oz+z);p.group.rotation.y=face;

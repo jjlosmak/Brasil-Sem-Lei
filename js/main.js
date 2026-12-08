@@ -99,7 +99,7 @@ function exitCar(){const c=player.car;if(!c)return;if(c.mode==='player')c.mode='
   player.vel.set(c.speed*-Math.sin(c.heading)*0.3,0,c.speed*-Math.cos(c.heading)*0.3);player.group.rotation.set(0,c.heading,0);player.prevYaw=c.heading;camYaw=c.heading;}
 function interact(){if(!started||paused||uiMode||CVBarSeat.seated)return;if(player.car){if(Math.abs(player.car.speed)<12||player.car.burn>0)exitCar();else showMsg('Muito rápido para sair!');return;}
   if(player.down>0||player.getup>0)return;const v=nearestCar(3.8);if(v)enterCar(v);}
-function getInteraction(){if(uiMode||!started)return null;if(indoor)return interiorInteraction();const seat=CVBarSeat.prompt();if(seat)return seat;const tr=travelInteraction();if(tr)return tr;const pi=propInteraction();if(pi)return pi;const food=deliveryInteraction();if(food)return food;const lf=lifeInteraction();if(lf)return lf;const f=focusPos();
+function getInteraction(){if(uiMode||!started)return null;if(indoor)return interiorInteraction();const seat=CVBarSeat.prompt();if(seat)return seat;const tr=travelInteraction();if(tr)return tr;const cv=VilaCasaPiloto.prompt();if(cv)return cv;const pi=propInteraction();if(pi)return pi;const food=deliveryInteraction();if(food)return food;const lf=lifeInteraction();if(lf)return lf;const f=focusPos();
   if(!player.car)for(const id in npcEnt){const n=npcEnt[id];if(n.down>0||n.getup>0)continue;if(Math.hypot(n.pos.x-f.x,n.pos.z-f.z)<2.8)return{label:'E — Falar com '+NPCS[id].name,fn:()=>talkTo(id)};}
   for(const t in SHOPS_AT){const s=SHOPS_AT[t],r=t==='mechanic'?5:2.4;if(Math.hypot(s.x-f.x,s.z-f.z)<r){
     if(t==='mechanic'&&!player.car)return{label:'🔧 Traga um carro para a Oficina Turbo',fn:null};if(t!=='mechanic'&&player.car)continue;
@@ -383,7 +383,7 @@ function init(){
   for(let i=0;i<14;i++)addPickup('cash');
   addPickup('weapon',{x:131,z:14},3);addPickup('weapon',{x:-6,z:46},1);addPickup('weapon',{x:73.6,z:73.6},5);addPickup('weapon',{x:-73.6,z:-17.6},2);
   addPickup('health',{x:152,z:-60});addPickup('health',{x:-73.6,z:17.6});addPickup('health',{x:17.6,z:73.6});addPickup('health',{x:56,z:-38.4});
-  respawnHome();updateEnv();acabamentoCasaMarta();
+  respawnHome();updateEnv();acabamentoCasaMarta();VilaCasaPiloto.install();
   if(readSave())$('btnCont').style.display='inline-block';
   $('btnNew').onclick=()=>startGame(false);$('btnCont').onclick=()=>startGame(true);$('btnLab').onclick=()=>navigateLaboratory(true);$('btnCityTraffic').onclick=()=>navigateLaboratory(true,'transito');$('loading').style.display='none';$('titleBtns').style.display='flex';}
 function step(dt){updateInteriors(dt);updateMaps(dt);updateTrafficLights(dt);updatePlayer(dt);updateVehicles(dt);updatePeds(dt);updateProps(dt);updateGrenades(dt);updatePickups(dt);updateWanted(dt);if(typeof updateCops==='function')updateCops(dt);if(typeof updatePhone==='function')updatePhone(dt);if(typeof updateDealers==='function')updateDealers(dt);updateMission(dt);updateStory(dt);updatePSub(dt);updateCarsExtra(dt);updateHeavyExtra(dt);updateLife(dt);updateNPCs();updateFX(dt);}
