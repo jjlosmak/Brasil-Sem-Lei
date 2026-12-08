@@ -8,7 +8,7 @@ Executar `node tests/cidade-estrutura-auditoria.cjs`. A sonda usa funções e tr
 
 | ID de recorte (#18) | Local | Evidência | Estado / próximo passo |
 | --- | --- | --- | --- |
-| CV0-P | Porto Dourado, lote à margem da rua | No cenário sintético, há recuo de 1 m quando ele resolve a interferência. Sem solução no intervalo permitido, a função devolve o lote original mesmo com a sonda marcando invasão. | Confirmado no algoritmo; não é prova de invasão na cidade. Enumerar os lotes reais que chegam ao retorno sem solução e conferir no espaço desenhado e no físico. Não alterar o traçado nem disputar o [PR #4](https://github.com/jjlosmak/Brasil-Sem-Lei/pull/4). |
+| CV0-P | Porto Dourado, lote à margem da rua | No cenário sintético, há recuo de 1 m quando ele resolve a interferência. Sem solução no intervalo permitido, a função devolve o lote original mesmo com a sonda marcando invasão. | CV0-P1: 40 lotes regulares/especiais medidos em runtime, 13 recuados e nenhum retorno sem encaixe. Falta Beira-Mar e lotes fora desse construtor. Não alterar o traçado nem disputar o [PR #4](https://github.com/jjlosmak/Brasil-Sem-Lei/pull/4). |
 | CV0-V | Vila Aurora, fileira sul de casas | Na casa amostral, parede/colisor começa em z=6028, cornija em 6027,85 e pista-base termina em 6026. A diferença de 0,15 m é visual e não invade a pista-base nesse exemplo. | Confirmado apenas no exemplo. Auditar calçada/acessos e casa sorteada sob sementes; não aumentar colisor por causa de um beiral suspenso. |
 | CV0-S | São Bento, casario colonial ao sul | A placa da padaria está dentro da face prevista do casario. Para a placa do Bar do Sertão, o gerador exclui o lote próximo de x=40; nenhuma casa dessa fileira sustenta toda a largura da placa em x=41. | Primeiro candidato a piloto: procurar fachada criada por outro módulo e verificar em jogo antes de corrigir. Se confirmada placa solta, corrigir suporte ou fixação, sem inventar outro comércio nem mudar o endereço sem revisão. |
 
@@ -247,3 +247,19 @@ BSL_CV_EXPECT_ENVELOPE=1 BSL_CV_SEED=20261208 BSL_CV_NO_PICS=1 node tests/cidade
 ```
 
 **Limites:** a folga de 0,525 u entre parede posterior e cerca não é corredor de pedestres. A entrada continua pela frente, na soleira original. A faixa de terra visual antiga sob parte do lote permanece. Não houve acabamento artístico, revisão de fenestração, percurso completo das missões ou medição de FPS. Duas malhas de cobertura substituem as instâncias antigas só nesse lote. Não fundir na main. Se JJ offline, avançar para o próximo imóvel com descompasso já identificado no inventário; acabamento do Samuel em recorte separado. Com JJ conectada/ociosa, priorizar o A/B nativo do trânsito.
+
+
+### 08/12, 4h Fortaleza · CV0-P1 — Lotes centrais de Porto Dourado
+
+Base `ea7958a`, branch estrutural. O primeiro ensaio previsto havia provado, numa rua sintética, que o construtor pode manter o lote original quando não cabe. Agora interceptei as chamadas e a decisão de retorno do construtor real exclusivamente na página de teste, sem mudar suas saídas. A sonda distingue a caixa de colisão lógica da projeção do prédio pelo traçado, invertida para consultar `trafficRoad` na mesma base. Mede o retângulo inteiro, com passo de até 0,5 u, e confirma que cada retângulo resultante tem o colisor correspondente. A projeção usa a transformação de âncora do jogo em CPU, não uma leitura de pixel.
+
+- **40 chamadas**: 28 volumes comuns e 12 de locais nomeados. **27** livres sem recuo, **13** recuados, **0** voltas ao lote original por falta de encaixe. **0** amostras em via nas 44.266 amostras por espaço, tanto lógico quanto projetado, em cada execução. Dois navegadores com sementes de `Math.random` distintas produziram a mesma implantação; não são dois mapas diferentes.
+- Controle: voltando ao retângulo original apenas para medir, ocorreram interferências em **4** lotes recuados. Maior amostra: x=40, z=−128, 32 × 16 u antes do recuo, 49 pontos. Após recuo de 3,75 u nas bordas, ficam 24,5 × 8,5 u e zero pontos de via. Entre os locais nomeados, a Barbearia Navalha teria 6 pontos no envelope original e não teve nenhum após o recuo. A captura mostra o prédio após o recuo, não uma intervenção ou reconstrução renderizada da alternativa.
+- Não rodei tráfego novo, FPS ou missões. Não foram auditados toldos, fachadas suspensas, acessos, somente projeção do volume térreo e sua caixa de colisão. Torres específicas da **Beira-Mar**, rodoviária, mansão e outros volumes construídos por caminhos diferentes não entram na contagem. Não é evidência de que todos os prédios da cidade estejam fora das ruas.
+
+```sh
+BSL_CV_SEED=20261207 node tests/cidade-viva-porto-lotes.cjs
+BSL_CV_SEED=20261208 BSL_CV_NO_PICS=1 node tests/cidade-viva-porto-lotes.cjs
+```
+
+**Decisão:** não mudar a rotina de recuo nem envolver o PR #4 com base no retorno sintético. Sonda, relatório e PNG de inspeção local, sem alterações de runtime. Próximo se JJ offline: vistoriar a fileira de torres da Beira-Mar criada em `js/beiramar.js`, que não chama `loteLivreDaRuaPorto`. Medir calçada e carroceria depois, separando geometria visual do limite físico. Na JJ conectada e ociosa, priorizar o A/B nativo do trânsito no SHA congelado.
