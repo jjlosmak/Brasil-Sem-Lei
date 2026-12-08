@@ -50,3 +50,18 @@ Base `260bb75`; lote de dois andares x−80,480820, fachada z6028, caixa 8 × 10
 - **Prova:** com o controlador de Lucas, a reta vinda de leste parou em x−79,45. Junto à parede, em z6027,49, Lucas passou até x−80,62. Pelo oeste, chegou a x−81,564; no eixo deslocado 1 u para oeste, W aproximou até z6027,4316. Zero quadros na pista ou dentro de obstáculos nas passadas válidas. Nove posições por faixa: no centro deslocado para z6027,49, .35 e .45 passam; .55 não passa ali (limite da parede). Não garante circulação para todos os raios ou no restante da fileira.
 - **Decisão:** se este lote for promovido a visitável, preferir estudar a entrada deslocada 1 u para oeste e provar o acesso contínuo, em vez de copiar a ancoragem central do piloto ou mover o poste. Não criar porta/interior aqui nesta rodada. Sonda e matriz apenas.
 - **Controles:** duas sementes gerais iguais; a implantação alternativa não tem este lote exato. Sem erro/armazenamento. `node tests/cidade-viva-vila-acesso-oeste.cjs`; `BSL_CV_SEED=20261208` e `BSL_CV_VILA_SEED=20261208` para as contraprovas. Nenhuma alteração de runtime, main ou candidata.
+
+## CV0-V5 · comparação de acesso sob o mesmo critério
+
+Base `8186309`. Objetivo: escolher uma regra de implantação reutilizável sem mover obstáculos nem duplicar um interior. Apliquei a mesma janela de 8 × 1,95 u, passo 0,025, conectividade ortogonal e 16 amostras de borda contra a pista aos lotes de CV0-V3 e CV0-V4. Colisores comparados no mundo renderizado: cada janela contém só a própria fachada e um poste com a mesma seção XZ 0,4 × 0,4. Nos dois casos, a face do poste termina em z6027, e a parede começa em z6028. A diferença é longitudinal: poste x112 fica 2,113 u do centro leste; poste x−80 fica 0,481 u do centro oeste.
+
+| Raio da sonda | Amostras comunicantes no eixo do poste, em cada lote |
+| --- | --- |
+| .35 | 12, z6027,350–6027,625 |
+| .45 | 3, z6027,475–6027,525 |
+| .50 | 1, z6027,500; contato no limite, sem margem útil |
+| .55 | 0, a travessia pelo lado leste não conecta |
+
+Critério de projeto: primeiro medir se entrada/saída está livre fora da pista; depois verificar a ligação ao passeio nos dois sentidos e uma amostra com margem antes de promover o acesso. Mesmo desvio perto da fachada nos dois casos, mas o eixo central só é válido no leste. No oeste, o teste parte do eixo 1 u deslocado a oeste. Uma amostra em .50 não aprova alargamento nem serve como requisito de acessibilidade. Os passos reais com Lucas continuam sendo os de V3/V4, não uma aprovação de NPCs, tráfego, chuva ou entrada instalada.
+
+Reprodução: `node tests/cidade-viva-vila-acesso-comparacao.cjs` no Chromium; duas sementes gerais (20261207/20261208) retornam as mesmas caixas e passagens, e `BSL_CV_VILA_SEED=20261208` retorna ambos os lotes exatos ausentes. Zero erros de página ou chaves de saves. Apenas sonda e matriz: sem alterar ruas, colisores, portas, NPCs, main ou candidata. Próximo recorte de Vila deve usar um obstáculo diferente; evitar nova repetição destes dois postes sem mudança de geometria.
