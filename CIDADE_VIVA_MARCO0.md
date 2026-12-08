@@ -263,3 +263,26 @@ BSL_CV_SEED=20261208 BSL_CV_NO_PICS=1 node tests/cidade-viva-porto-lotes.cjs
 ```
 
 **Decisão:** não mudar a rotina de recuo nem envolver o PR #4 com base no retorno sintético. Sonda, relatório e PNG de inspeção local, sem alterações de runtime. Próximo se JJ offline: vistoriar a fileira de torres da Beira-Mar criada em `js/beiramar.js`, que não chama `loteLivreDaRuaPorto`. Medir calçada e carroceria depois, separando geometria visual do limite físico. Na JJ conectada e ociosa, priorizar o A/B nativo do trânsito no SHA congelado.
+
+
+### 08/12, 5h Fortaleza · CV0-P2 — Sete torres e calçada da Beira-Mar
+
+Base `207093d`, branch estrutural. A fileira de `avBuild` é independente do recuo dos lotes centrais. Registrei as sete construções no construtor real, confirmei a caixa de colisão de cada uma e medi a face baixa, o volume superior e a cornija com a mesma âncora de projeção que o render usa. Na calçada oeste (x lógico 124,5…128,5), a medição é transversal em coordenadas lógicas, não distância euclidiana em pixels. Nas duas aberturas do Chromium, sementes de `Math.random` diferentes reproduziram a mesma geometria.
+
+| Parte | Pontos em pista | Projeções na faixa de calçada | Menor folga até a borda oeste da pista |
+| --- | ---: | ---: | ---: |
+| Colisor lógico | 0 / 69.675 | 0 | 4,000 u |
+| Face baixa projetada | 0 / 69.675 | 628 | 2,786 u |
+| Torre superior projetada | 0 / 61.407 | 0 | 4,384 u |
+| Cornija projetada | 0 / 72.050 | 875 | 2,561 u |
+
+Logo, a frente **parece avançar sobre parte da calçada**, mas nem a face, nem a cornija, nem o colisor entraram na pista amostrada a cada ≤0,25 u. A cornija não é obstáculo ao nível do chão. O controle com uma cornija hipoteticamente estendida para além da calçada marcou 772 pontos de pista; não houve essa alteração no jogo. Capturas locais ao nível da rua e mais acima mostram o trecho real de dia.
+
+**Circulação a pé:** nenhuma das três retas de teste está livre de ponta a ponta. Em z=246,7, a seção com menos folga tem cinco posições candidatas em grade de 0,10 u para disco de raio 0,35 u (isso não significa uma calçada de 0,5 u de largura). No entorno z=246,5, as sondas centrais/laterais são bloqueadas por dois pequenos colisores distintos, não pelo colisor das torres. A busca em grade encontrou percurso contínuo de z=154,5 a 334,5, tanto considerando colisores quanto acrescentando a face visual projetada. É uma aproximação de circulação: não testa NPC em movimento, obstáculos dinâmicos, embarque nem acessibilidade. Sem erros de página ou saves escritos.
+
+```sh
+BSL_CV_SEED=20261207 node tests/cidade-viva-beira-torres.cjs
+BSL_CV_SEED=20261208 BSL_CV_NO_PICS=1 node tests/cidade-viva-beira-torres.cjs
+```
+
+**Decisão:** manter as torres e a rua como estão. Só sonda e relatório. Se JJ offline, investigar a estreiteza pontual sem mover mobiliário ligado ao trânsito ou ao ônibus até confirmar a origem e o efeito do ajuste. Pode avançar em paralelo lógico, mas em outra rodada, para a prova equivalente da fileira sul da Vila Aurora (CV0-V). Na JJ conectada/ociosa, primeiro A/B nativo do trânsito. Nenhuma integração à main.
