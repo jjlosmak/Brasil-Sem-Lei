@@ -9,7 +9,7 @@ Executar `node tests/cidade-estrutura-auditoria.cjs`. A sonda usa funções e tr
 | ID de recorte (#18) | Local | Evidência | Estado / próximo passo |
 | --- | --- | --- | --- |
 | CV0-P | Porto Dourado, lote à margem da rua | No cenário sintético, há recuo de 1 m quando ele resolve a interferência. Sem solução no intervalo permitido, a função devolve o lote original mesmo com a sonda marcando invasão. | CV0-P1: 40 lotes regulares/especiais medidos em runtime, 13 recuados e nenhum retorno sem encaixe. Falta Beira-Mar e lotes fora desse construtor. Não alterar o traçado nem disputar o [PR #4](https://github.com/jjlosmak/Brasil-Sem-Lei/pull/4). |
-| CV0-V | Vila Aurora, fileira sul de casas | Na casa amostral, parede/colisor começa em z=6028, cornija em 6027,85 e pista-base termina em 6026. A diferença de 0,15 m é visual e não invade a pista-base nesse exemplo. | Confirmado apenas no exemplo. Auditar calçada/acessos e casa sorteada sob sementes; não aumentar colisor por causa de um beiral suspenso. |
+| CV0-V | Vila Aurora, fileira sul de casas | Na casa amostral, parede/colisor começa em z=6028, cornija em 6027,85 e pista-base termina em 6026. A diferença de 0,15 m é visual e não invade a pista-base nesse exemplo. | CV0-V1: fileira real medida em duas implantações (13 e 14 lotes), sem amostras de pista na casca ou cornija. Faixa lateral contínua em cada lado da via transversal; portas e acessibilidade não aprovadas pelo ensaio. |
 | CV0-S | São Bento, casario colonial ao sul | A placa da padaria está dentro da face prevista do casario. Para a placa do Bar do Sertão, o gerador exclui o lote próximo de x=40; nenhuma casa dessa fileira sustenta toda a largura da placa em x=41. | Primeiro candidato a piloto: procurar fachada criada por outro módulo e verificar em jogo antes de corrigir. Se confirmada placa solta, corrigir suporte ou fixação, sem inventar outro comércio nem mudar o endereço sem revisão. |
 
 Alternativa descartada no Marco 0: reescrever geradores de ruas ou casas antes de localizar interseções reais. A sonda não distingue ornamentação intencional de invasão de área circulável num cenário real; cada ocorrência precisa de captura, coordenada, fonte e classificação visual/física.
@@ -286,3 +286,22 @@ BSL_CV_SEED=20261208 BSL_CV_NO_PICS=1 node tests/cidade-viva-beira-torres.cjs
 ```
 
 **Decisão:** manter as torres e a rua como estão. Só sonda e relatório. Se JJ offline, investigar a estreiteza pontual sem mover mobiliário ligado ao trânsito ou ao ônibus até confirmar a origem e o efeito do ajuste. Pode avançar em paralelo lógico, mas em outra rodada, para a prova equivalente da fileira sul da Vila Aurora (CV0-V). Na JJ conectada/ociosa, primeiro A/B nativo do trânsito. Nenhuma integração à main.
+
+
+### 08/12, 6h Fortaleza · CV0-V1 — Fileira sul de Vila Aurora
+
+Base `dc487a0`, branch estrutural. A amostra sintética anterior dava 2 u entre parede e pista-base. Agora registrei as chamadas reais de `vHouse` com frente em z local 28, verifiquei a cornija instanciada e o colisor de cada casa e consultei `trafficRoad` para incluir também vias cadastradas, não só o retângulo da avenida. Três raios à altura de 1,50 u por casa encontraram a parede na posição esperada, com a mesma tolerância de 0,003 u. Há capturas reais dos lados oeste e leste na implantação original.
+
+| Cenário | Casas | Amostras de casca / cornija | Amostras de pista | Controle hipotético de parede avançada |
+| --- | ---: | ---: | ---: | ---: |
+| Mapa padrão | 13 | 16.373 / 18.285 | 0 / 0 | 125 pontos de pista |
+| Outra semente procedural dentro de `buildVila` | 14 | 17.238 / 19.286 | 0 / 0 | 145 pontos de pista |
+
+A mudança de semente só ocorre no script servido no teste. Os 0,15 u da cornija avançam em relação à fachada, não à pista-base (z local 26). Em ambos os cenários a busca em grade de 0,10 u para raio 0,35 u conectou os segmentos x −114…−6 e x 6…113 da margem sul, separadamente. Ela não inclui a travessia do cruzamento central ou NPCs/veículos em movimento. Afastamento de 0,45 u da borda da pista-base e proteção contra colisores existentes. Conferência pontual da porta de Dona Marta em x=13,95, z=6026,6: livre nos dois cenários; respawn permaneceu em (17; 6025,5); sem testar diálogos ou entrada novamente. O gerador não atribui entradas jogáveis a cada casa. Esta sonda não as aprova, nem mede acessibilidade ou continuidade fora da fileira. Zero erros de página e zero escrita em save.
+
+```sh
+BSL_CV_SEED=20261207 node tests/cidade-viva-vila-sul.cjs
+BSL_CV_VILA_SEED=20261208 BSL_CV_SEED=20261208 BSL_CV_NO_PICS=1 node tests/cidade-viva-vila-sul.cjs
+```
+
+**Decisão:** manter as casas e o traçado. Qualquer casa modelo com futuro interior precisa de prova própria, em lote selecionado fora da rua e dos lugares narrativos; não transformar toda a fileira. Só teste e relatório, sem integração. Próximo: consolidar critérios e pontos ainda não vistoriados por cidade, ou diagnosticar por fonte o estreitamento pontual da Beira-Mar antes de qualquer mudança. Na JJ disponível e ociosa, prioridade ao A/B congelado.
