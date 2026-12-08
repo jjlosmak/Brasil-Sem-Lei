@@ -1,6 +1,6 @@
 # Cidade Viva · matriz de validação do Marco 0
 
-Atualizada em 08/12/2026 às 16h de Fortaleza. Base do último recorte: `c8899fe`, branch `ai/dot/cidade-estrutura-marco-0`. [Evidências e comandos](CIDADE_VIVA_MARCO0.md) · [Escala e interiores](CIDADE_VIVA_ESCALA_INTERIORES.md) · [Issue #18](https://github.com/jjlosmak/Brasil-Sem-Lei/issues/18).
+Atualizada em 08/12/2026 às 17h de Fortaleza. Base do último recorte: `8ac2364`, branch `ai/dot/cidade-estrutura-marco-0`. [Evidências e comandos](CIDADE_VIVA_MARCO0.md) · [Escala e interiores](CIDADE_VIVA_ESCALA_INTERIORES.md) · [Issue #18](https://github.com/jjlosmak/Brasil-Sem-Lei/issues/18).
 
 **Estado: auditoria em andamento.** “Verificado” vale só para o local e o cenário indicados. Não equivale a aprovação de cidade inteira, de acabamento ou de integração. A prioridade continua sendo o comparativo do trânsito na JJ quando conectada e ociosa.
 
@@ -10,6 +10,7 @@ Atualizada em 08/12/2026 às 16h de Fortaleza. Base do último recorte: `c8899fe
 | Porto Dourado, Beira-Mar | Sete torres; caixa, fachada e cornija fora da pista na amostragem. A face projetada usa parte da calçada; percurso contínuo em grade, com trecho apertado em z≈246,7. | CV0-P3 atribuiu o gargalo ao painel lateral e ao pilar do abrigo da Linha 230. Sem mudança; uma variante futura do abrigo exige ensaio de embarque, fila e circulação. | CV0-P2 · `dc487a0` · [sonda](tests/cidade-viva-beira-torres.cjs) |
 | Vila Aurora, fileira sul | 13 casas originais e 14 em semente alternativa, fachadas nos raios e na captura, sem pontos na pista. Margem contínua em cada lado do cruzamento. | Travessia e acesso individual; uma casa modelo com divisões e entrada real exige lote e teste próprios. Não aplicar recuo genérico às casas existentes. | CV0-V1 · `011f398` · [sonda](tests/cidade-viva-vila-sul.cjs) |
 | Vila Aurora, piloto residencial comum | Lote térreo de 6 × 8 u na fileira sul; prévia opt-in com planta de 5,5 × 7,5 u e oito destinos, tecla E entra e volta ao mesmo ponto fora da pista, save reabre sem flag. Dois ângulos de câmera no quarto deixaram de atravessar a divisória, em duas sementes; HUD de entrada e saída conferido. | Uma casa com passagem por transição; margem lateral não é corredor. Sem validação de órbita completa, arte final, uso por NPC ou desempenho. | CV0-V2a/b/c · [ficha](CIDADE_VIVA_VILA_PILOTO.md) |
+| Vila Aurora, lote vizinho a leste | Lote 7 × 9 u a x109,887/z6028. Lucas se aproxima pelos dois lados sem entrar na pista; de leste a reta trava no poste x112, e o desvio pelo lado da fachada passa. | Folga da passagem junto ao poste é marginal para raios maiores. Sem porta, rampa, interior novo ou autorização para mover o poste; preservar a faixa livre. | CV0-V3 · [sonda](tests/cidade-viva-vila-acesso.cjs) |
 | Vila Aurora, Dona Marta | Casca de 14,4 × 11,4 × 4,2 u comporta planta de 14 × 11 × 3,8 u; um colisor alterado. Porta, garagem, handoff da missão 2 e save sintético foram exercitados. | Interior separado; não promete continuidade física pela casca, alinhamento individual de janelas, NPCs usando a casa ou revisão de campanha completa. | CV0-E2 · `550b22f` · [sonda](tests/cidade-viva-marta.cjs) |
 | Vila Aurora, interior da Dona Marta | Divisória da cozinha e bancada; dez destinos ligados, quatro passagens caminhadas, uma caixa interna nova. Porta, garagem, três coordenadas de cena e save comparados. | Duas sementes em Chromium; não valida o conjunto da missão, FPS ou uso novo dos móveis. Exterior e arte em recortes separados. | CV0-E5 · [ficha](CIDADE_VIVA_MARTA_INTERIOR.md) |
 | São Bento e Vila Aurora, casario agrupado | Paredes invisíveis restauradas nas amostras sem mover vértices de mundo ou colisores. Controle de Porto idêntico no quadro comparado. | Não cobre todas as vistas de todas as construções; inspeção de fachadas ausentes deve distinguir malha ausente de erro de projeção. | CV0-S2 · `269c492` |
@@ -26,5 +27,16 @@ Atualizada em 08/12/2026 às 16h de Fortaleza. Base do último recorte: `c8899fe
 ## Fila operacional
 
 - **JJ ociosa e conectada:** executar A/B nativo no trânsito `3750314`, sem combinar com Cidade Viva. `main` em `b80c7f1` aguarda os gates do Marco 9.
-- **JJ indisponível:** preservar o abrigo da Linha 230 (CV0-P3 diagnosticado). Escolher o próximo acesso individual ainda sem prova na fileira sul de Vila Aurora. Medir passo a passo desde o passeio e comparar com o piloto já testado, sem duplicar a casa, generalizar implantações ou tocar as vias.
+- **JJ indisponível:** preservar o abrigo da Linha 230 (CV0-P3 diagnosticado). No lote leste do piloto, preservar o desvio do poste (CV0-V3). Escolher outro acesso sem prova, preferencialmente um caso diferente na fileira oeste. Não duplicar o interior nem generalizar um recuo.
 - **Arte:** `ai/dot/arte-casario-piloto` (`db35170`) segue separada. Serve de referência de nitidez, não de prova estrutural ou aprovação de aplicação no mapa todo. Não duplicar Kanban; [Studio Control #1](https://github.com/jjlosmak/Brasil-Sem-Lei-Studio/pull/1) ainda é protótipo local.
+
+
+## CV0-V3 · acesso do lote leste do piloto
+
+Base `8ac2364`. **Objetivo:** medir o acesso ao lote seguinte, que tem dois andares e envelope 7 × 9 u, sem repetir o interior do piloto de x102,867. Centro da fachada x109,886901/z6028. O passeio na entrada não oferece interação de casa nova nem a da Dona Marta. Nenhuma geometria, tráfego, save, NPC ou interface em runtime foi alterada.
+
+- **Oeste:** marcha a z6026,95 chega à frente do lote (x109,97). **Leste:** a mesma linha reta a partir de x113,3 para em x112,55, antes do poste. Passando pelo lado da fachada, a z6027,49, chega a x109,90; do eixo central é possível aproximar da face até z6027,43. Zero quadros com cápsula de raio .35 em pista ou sobreposição a obstáculo nas três passadas válidas.
+- **Folga e contraprova:** grade de 0,025 u e 16 pontos na borda da cápsula para a via lógica. No eixo x112, a faixa alcançável pelo raio .35 é z6027,35–6027,625; com .45 tem três amostras, .50 tem **uma** (não é folga robusta), .55 não conecta pelo leste. É uma sonda geométrica, não uma certificação de acessibilidade, multidão ou circulação com clima/tráfego ativo.
+- **Decisão:** não deslocar o poste para resolver uma reta que não precisa ser forçada. Preservar o desvio em qualquer desenho de porta/degrau; medir de novo se mudar o mobiliário urbano. Duas sementes gerais concordam; implantação regional alternativa não tem o lote exato. Sem erros de página ou gravação de save. Somente sonda e matriz, sem merge na main ou na candidata.
+
+Reproduzir: `node tests/cidade-viva-vila-acesso.cjs` com Chromium do projeto; `BSL_CV_SEED=20261208` repete a geração geral e `BSL_CV_VILA_SEED=20261208` testa a ausência do lote escolhido na alternativa regional.
