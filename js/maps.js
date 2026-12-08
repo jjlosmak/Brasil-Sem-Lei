@@ -125,7 +125,32 @@ const favParts=FAVMATS.map(()=>[]),colParts=COLMATS.map(()=>[]);
 const CAIXA=M(0x2a6fd6),CAIXA2=M(0x1e58b0);
 
 // ---------- peças ----------
-function vHouse(x,z,w,d,floors,mi,base){const h=floors*3,y=base||0;favParts[mi].push({geo:worldBox(w,h,d,4,3),x,y:y+h/2,z});
+// Casa 7: fase horizontal só na face da rua. Mantém o atlas e o batch da fileira.
+function ajustarJanelaCasa7(geo,x,w){
+  const right=x+w/2,span=w/4,doorMin=(right+92-.75)/4,doorMax=(right+92+.75)/4;
+  if(doorMin<0||doorMax>span)return;
+  // Janela ocupa os texels 20..47; não cortar janela nas bordas nem junto à porta.
+  for(let step=0;step<=32;step++)for(const dx of step===0?[0]:[step/64,-step/64]){
+    let count=0,ok=true;
+    for(let i=-1;i<4;i++){
+      const a=i+20/64-dx,b=i+48/64-dx;
+      if(b<=0||a>=span)continue;
+      if(a<0||b>span||a<doorMax&&b>doorMin){ok=false;break;}
+      count++;
+    }
+    if(!ok||count===0)continue;
+    const frontVertices=new Set(),uv=geo.attributes.uv,front=geo.groups.find(g=>g.materialIndex===5);
+    for(let i=front.start;i<front.start+front.count;i++){
+      const v=geo.index.getX(i); // os dois triângulos compartilham vértices
+      if(!frontVertices.has(v))frontVertices.add(v);
+    }
+    for(const v of frontVertices)uv.setX(v,uv.getX(v)+dx);
+    return;
+  }
+}
+function vHouse(x,z,w,d,floors,mi,base){const h=floors*3,y=base||0,geo=worldBox(w,h,d,4,3);
+  if(mi<8&&y===0&&z-d/2===VZ+28&&Math.abs(x+92)<w/2)ajustarJanelaCasa7(geo,x,w);
+  favParts[mi].push({geo,x,y:y+h/2,z});
   inst(MAT.cornice,x,y+h+0.1,z,w+0.3,0.2,d+0.3);
   if(rnd()<0.6){const cx=x+(rnd()-0.5)*(w-2),cz=z+(rnd()-0.5)*(d-2);inst(CAIXA,cx,y+h+0.75,cz,1.3,1.1,1.3);inst(CAIXA2,cx,y+h+1.36,cz,1.38,0.12,1.38);}
   if(rnd()<0.25)inst(MAT.post,x+w/2-0.6,y+h+1.2,z-d/2+0.6,0.06,2.2,0.06);
