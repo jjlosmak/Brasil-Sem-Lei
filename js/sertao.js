@@ -136,9 +136,15 @@ function buildSertao(){const g=mapGroups.sertao,O=SZ;
   for(const dx of[-6,6])for(const dz of[-4,4]){inst(M(0xf4f4f4),112+dx,2.5,O+14+dz,0.4,5,0.4);colliders.push(aabb(112+dx,O+14+dz,0.25));}
   for(const dx of[-2.5,2.5]){inst(M(0xd62828),112+dx,0.9,O+14,0.8,1.8,1.4);inst(M(0xffffff),112+dx,1.4,O+14.71,0.6,0.5,0.05);colliders.push(aabb(112+dx,O+14,0.8));}
   solidAdd(g,worldBox(8,4,8,4),M(0xf4f4f4,'stone'),124,2,O+15);colliders.push({minX:120,maxX:128,minZ:O+11,maxZ:O+19});signPlane(g,'POSTO SERTÃO',6,1,124,5.2,O+10.96,Math.PI,'#d62828','#fff');
-  // casa do Samuel
-  solidAdd(g,worldBox(8,3.5,7,4),M(0xffffff,'adobe'),-125,1.75,O-40);inst(M(0xffffff,'telha'),-125,3.75,O-40,9,0.5,8);inst(M(0xffffff,'telha'),-125,4.2,O-40,6,0.4,5);
-  plane(g,1.4,2.4,M(0x5a3418,'trunk'),-120.97,1.2,O-40,Math.PI/2);colliders.push({minX:-129,maxX:-121,minZ:O-43.5,maxZ:O-36.5});
+  // Casa do Samuel: casca 9,4 × 11,4 para a planta de 9 × 11 girada.
+  // Porta no ponto original; beiral rente à parede no lado da curva do Açude.
+  const samuel=solidAdd(g,worldBox(9.4,3.8,11.4,4),M(0xffffff,'adobe'),-125.7,1.9,O-43);
+  samuel.name='samuel-shell';
+  const telhaSamuel=M(0xffffff,'telha');
+  addMesh(worldBox(9.9,0.5,11.75,4),telhaSamuel,-125.7,4.05,O-43.175,false,true,g).name='samuel-eave';
+  addMesh(worldBox(5,0.4,8,4),telhaSamuel,-125.7,4.5,O-43.175,false,true,g).name='samuel-roof';
+  plane(g,1.4,2.4,M(0x5a3418,'trunk'),-120.97,1.2,O-40,Math.PI/2);
+  colliders.push({minX:-130.4,maxX:-121,minZ:O-48.7,maxZ:O-37.3});
   for(let z=-47;z<=-33;z+=2)inst(M(0x6b4423,'trunk'),-131,0.6,O+z,0.15,1.2,0.15);inst(M(0x6b4423,'trunk'),-131,0.9,O-40,0.08,0.08,14);
   DOORS.push({id:'samuel_house',x:-119.6,z:O-40,face:-Math.PI/2,label:'Casa do Samuel',map:'sertao'});MAPS.sertao.respawn={x:-118.5,z:O-38};
   // fazenda: sede, curral com vacas, cata-vento, caixa d'água

@@ -228,3 +228,22 @@ BSL_CV_SEED=20261208 BSL_CV_NO_PICS=1 node tests/cidade-viva-samuel-auditoria.cj
 ```
 
 **Próximo:** com JJ offline, simular uma casca girada/deslocada com beiral recortado e soleira no mesmo lugar em variante isolada. Conferir margem externa, cerca, passeio, altura e as cenas existentes antes de mudar o jogo; se for preciso tocar a faixa de terra ou a rua, comparar candidato de trânsito em variante separada, sem mexer no ramo congelado. Não fazer reforma se o espaço não fechar; manter o diagnóstico e auditar o próximo imóvel. Com JJ ociosa, testar desempenho nativo do trânsito primeiro.
+
+### 08/12, 3h Fortaleza · CV0-E4b — Casca da Casa do Samuel em escala
+
+Base `8cd4c88`, mesma branch estrutural. Mantive o interior, a posição e o vão da porta. Parti dos envelopes recusados na vistoria, recuei o corpo 0,60 u em direção oposta à curva e removi a projeção do beiral no lado voltado à curva. A casca de **9,4 × 11,4 u** comporta em planta o piso de **9 × 11 u** rotacionado, sem exigir que o interior separado seja reformado. Parede de 3,8 u e cobertura em dois níveis, no máximo 4,70 u. O único colisor modificado coincide com a casca. Cerca, faixa antiga de terra, asfalto, calçada e entorno preservados.
+
+| Malha real (projeção horizontal) | Amostras na rua / pista de trânsito | Menor folga da Rua do Açude |
+| --- | ---: | ---: |
+| Parede nova | 0 / 0 em 43.281 pontos | 0,732 u |
+| Beiral novo | 0 / 0 em 46.964 pontos | 0,515 u |
+| Topo da cobertura | 0 / 0 em 16.261 pontos | 3,575 u |
+
+**Validação:** Chromium/Three, sementes 20261207 e 20261208. O cálculo lê caixas das três malhas efetivamente desenhadas; não só o desenho proposto. Mesmos hashes para malha viária e todos os demais colisores, mesma caminhada de 0,896 u a partir do retorno, mesmos oito pontos livres, entrada/saída e etapas de entrada nas missões 20 e 22. Nenhuma escrita em save e nenhum erro de página. A amostragem não é prova de direção da campanha. A prova exigindo a casca nova rejeitou a cópia-base, como esperado. Paridade dos arquivos viários por ausência de diff, não reexecução da candidata congelada. Capturas locais de frente, dos dois lados, fundos e topo; uma lateral em ângulo baixo tem o telhado vizinho em primeiro plano, sem interseção física detectada.
+
+```sh
+BSL_CV_EXPECT_ENVELOPE=1 BSL_CV_SEED=20261207 node tests/cidade-viva-samuel-auditoria.cjs . samuel-e4b-07
+BSL_CV_EXPECT_ENVELOPE=1 BSL_CV_SEED=20261208 BSL_CV_NO_PICS=1 node tests/cidade-viva-samuel-auditoria.cjs . samuel-e4b-08
+```
+
+**Limites:** a folga de 0,525 u entre parede posterior e cerca não é corredor de pedestres. A entrada continua pela frente, na soleira original. A faixa de terra visual antiga sob parte do lote permanece. Não houve acabamento artístico, revisão de fenestração, percurso completo das missões ou medição de FPS. Duas malhas de cobertura substituem as instâncias antigas só nesse lote. Não fundir na main. Se JJ offline, avançar para o próximo imóvel com descompasso já identificado no inventário; acabamento do Samuel em recorte separado. Com JJ conectada/ociosa, priorizar o A/B nativo do trânsito.
