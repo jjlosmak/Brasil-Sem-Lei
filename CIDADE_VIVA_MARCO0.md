@@ -132,3 +132,17 @@ node tests/cidade-viva-marta-compara.cjs tests/artifacts/marta-antes.json tests/
 node tests/cidade-viva-bar-uso.cjs . bar-uso-07
 BSL_CV_SEED=20261208 node tests/cidade-viva-bar-uso.cjs . bar-uso-08
 ```
+
+
+### 07/12, 22h Fortaleza · CV0-E3b — Reserva de um assento e saída bloqueada
+Base `1405792`, branch `ai/dot/cidade-estrutura-marco-0`. Criamos uma reserva local e reutilizável em `js/interaction-slot.js`, separada do registro global de bancos e dos comandos de câmera. Cada reserva usa seu próprio identificador: uma chamada atrasada não solta o uso de outro ator. Só entra ao chegar à aproximação; cancelar no caminho libera imediatamente. Se a saída estiver ocupada, conserva a reserva e reavalia na tentativa seguinte; terminar exige posição de saída confirmada e passagem livre. A reserva não move personagens, não desliga colisores e não pressupõe que uma animação terminou bem. Remoção/transferência externa só pode soltar após o motor confirmar que o ator saiu de cena.
+
+**Teste de unidade:** concorrência, entrada antes da aproximação, cancelamento, identificador antigo, saída bloqueada/reocupada, término antes de chegar e remoção. **Chromium, 2 sementes:** o módulo entra só pela sonda. Um pedestre já existente reserva; Lucas não consegue tomar o mesmo assento. Com Lucas colocado na saída, o teste verifica que o NPC mantém a reserva. Depois de desobstruir, o motor movimenta o NPC pela trajetória do ensaio e libera no ponto de saída; Lucas repete chegada e saída com teclado sintético. Mesmos 2.011 colisores, população 162, nenhuma escrita em save, sem erros de página. A verificação de ocupação da sonda usa Lucas na saída; ainda não é bloqueio dinâmico de todos os segmentos do jogo.
+
+```sh
+node tests/cidade-viva-reserva.cjs
+BSL_CV_SLOT=1 node tests/cidade-viva-bar-uso.cjs . bar-slot-07
+BSL_CV_SLOT=1 BSL_CV_SEED=20261208 node tests/cidade-viva-bar-uso.cjs . bar-slot-08
+```
+
+**Limite/próximo:** o módulo ainda não é carregado pelo `index.html`, não há prompt de sentar nem NPC usando o banco em jogo. Próximo, ligar uma versão opcional no bar: primeiro controle do Lucas pelo botão real e ajuste visual sobre o centro físico seguro, depois NPC com sua rotina restaurada. Antes de habilitar, validar colisão, saída ocupada por pedestre em movimento, interrupções reais de mapa/missão, pose no assento e retorno do controle. Nenhuma alteração na main, arte ou candidata do trânsito.
