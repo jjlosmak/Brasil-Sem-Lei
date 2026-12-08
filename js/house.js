@@ -72,6 +72,23 @@ function martaHouseInterior(R){
   wallSeg(-3.5,-5.5,-3.5,-2.5);wallSeg(-1.0,-5.5,-1.0,-2.5,wb);
   // frente-direita: quarto do Lucas
   wallSeg(3,0.2,7,0.2);wallWithDoors('z',3,0.2,5.5,[[1.4,2.4]],wm,-1);
+  // Sala e cozinha: uma abertura larga enquadra a mesa sem cortar a passagem.
+  // Reusar a parede do quarto à direita como apoio; viga acima da cabeça do jogador.
+  wallSeg(-1.05,0.2,0.15,0.2,M(0xf1e3cf,'w_paper')).name='Marta: retorno da cozinha';
+  const verga=addMesh(worldBox(2.85,h-2.6,0.15,1.2),wm,ox+1.575,(h+2.6)/2,oz+0.2,false,true,g);
+  verga.name='Marta: verga da cozinha';solid.push(verga);
+  R.box(2.99,0.11,0.22,wood,1.575,2.58,0.2).name='Marta: marco superior';
+  for(const x of[0.17,2.98])R.box(0.055,2.45,0.20,wood,x,1.375,0.2);
+  // A bancada já existia e colidia. Completar acima dela sem mover os móveis da missão.
+  const bancada=M(0xa69379,'f_marble'),inox=M(0x879a9f,'f_concrete'),aco=M(0xcdd4d0);
+  R.box(3.04,0.07,0.74,bancada,4.8,1.082,-4.9).name='Marta: tampo da cozinha';
+  R.box(0.79,0.013,0.43,inox,4.45,1.124,-4.9).name='Marta: pia';
+  R.box(0.64,0.008,0.30,M(0x5a696e),4.45,1.133,-4.9);
+  R.box(0.035,0.21,0.035,aco,4.45,1.232,-5.12);
+  R.box(0.035,0.03,0.16,aco,4.45,1.324,-5.05);
+  R.box(2.72,0.74,0.33,M(0xe9d2ae,'f_wood'),4.69,2.57,-5.09);
+  R.box(2.8,0.055,0.37,wood,4.69,2.23,-5.09);
+  for(const x of[3.43,4.12,4.81,5.5])R.box(0.035,0.57,0.045,wood,x,2.58,-4.90);
   // pisos: madeira na sala/corredor/quartos, cerâmica na cozinha (piso original), azulejo miúdo no banheiro
   const floor=(x0,z0,x1,z1,mat)=>addMesh(worldBox(x1-x0,0.02,z1-z0,1.4),mat,ox+(x0+x1)/2,0.155,oz+(z0+z1)/2,false,true,g);
   const fw=M(0xc79a6a,'f_wood');floor(-7,0.2,7,5.5,fw);floor(-7,-2.5,-1,0.2,fw);floor(-7,-5.5,-3.5,-2.5,M(0xb88a5c,'f_wood'));floor(-3.5,-5.5,-1,-2.5,M(0xcfe0ea,'f_tiles'));

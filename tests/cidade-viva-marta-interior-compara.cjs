@@ -1,0 +1,25 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const [x,y]=process.argv.slice(2),[a,b]=[x,y].map(p=>JSON.parse(fs.readFileSync(p+'.json','utf8')));
+for(const k of ['errors','bound','nearby','samples','anchors','access','overlap','stored','points','narrative','save','scenePoints','accessible'])
+  assert.deepEqual(b[k],a[k],k);
+assert.deepEqual(b.errors,[]);
+assert.equal(a.hasWall,false);
+assert.equal(b.hasWall,true);
+assert.ok(b.ceiling>=2.59&&b.ceiling<=2.61);
+assert.equal(b.colliders.length,a.colliders.length+1);
+const diffs=b.colliders.filter(c=>!a.colliders.some(o=>JSON.stringify(o)===JSON.stringify(c)));
+assert.equal(diffs.length,1);
+const [d]=diffs;
+assert.ok(d.minX>2998.8&&d.maxX<3000.2&&d.minZ>230.1&&d.maxZ<230.3,'somente divisória da cozinha');
+assert.deepEqual(b.colliders.filter(c=>c!==d),a.colliders);
+assert.ok(b.scenePoints.every(p=>p[2]),'teleportes narrativos');
+assert.equal(Object.values(b.accessible).filter(p=>p.clear&&p.reachable).length,10);
+for(const k of ['cozinha','quartoLucas','quartoGabriel','banheiro'])assert.deepEqual(b.walked[k],a.walked[k],k);
+assert.ok(a.walked.retorno[1]<0);assert.ok(b.walked.retorno[1]>=0.60);
+assert.ok(b.walked.cozinha[1]<0&&b.walked.quartoLucas[0]>3.35);
+assert.match(b.points[0],/Casa da Dona Marta/);
+assert.match(b.points[3],/Garagem da Dona Marta/);
+assert.ok(b.narrative.accepted&&b.save.restored);
+for(const k of ['sala','cozinha'])assert.notDeepEqual(fs.readFileSync(x+'-'+k+'.png'),fs.readFileSync(y+'-'+k+'.png'));
+console.log('CV0-E5: 10 destinos ligados, 4 passagens a pé preservadas; nova parede bloqueia, abertura livre; entrada, garagem, história e save passam.');
