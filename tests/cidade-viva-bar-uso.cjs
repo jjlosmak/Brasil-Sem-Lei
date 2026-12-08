@@ -22,7 +22,7 @@ const root=path.resolve(process.argv[2]||path.join(__dirname,'..')), label=proce
   await page.goto('http://127.0.0.1:'+server.address().port+'/?probeSeed='+(process.env.BSL_CV_SEED||20261207),{waitUntil:'domcontentloaded',timeout:90000});
   await page.waitForFunction(()=>window.__game,null,{timeout:90000});
   const reserve=process.env.BSL_CV_SLOT==='1';
-  if(reserve)await page.addScriptTag({path:path.join(root,'js/interaction-slot.js')});
+  if(reserve&&!(await page.evaluate(()=>typeof InteractionSlot!=='undefined')))await page.addScriptTag({path:path.join(root,'js/interaction-slot.js')});
   const result=await page.evaluate((reserve)=>{
     const O=SZ,group=mapGroups.sertao.getObjectByName('Bar do Sertão'),seatApproach=group.userData.pontosDeUso.assento;
     setMap('sertao'); __game.setTime(13); __game.setWeather(0);

@@ -146,3 +146,19 @@ BSL_CV_SLOT=1 BSL_CV_SEED=20261208 node tests/cidade-viva-bar-uso.cjs . bar-slot
 ```
 
 **Limite/próximo:** o módulo ainda não é carregado pelo `index.html`, não há prompt de sentar nem NPC usando o banco em jogo. Próximo, ligar uma versão opcional no bar: primeiro controle do Lucas pelo botão real e ajuste visual sobre o centro físico seguro, depois NPC com sua rotina restaurada. Antes de habilitar, validar colisão, saída ocupada por pedestre em movimento, interrupções reais de mapa/missão, pose no assento e retorno do controle. Nenhuma alteração na main, arte ou candidata do trânsito.
+
+
+### 07/12, 23h Fortaleza · CV0-E3c — Lucas senta e levanta na prévia
+Base `9a3cb65`, branch `ai/dot/cidade-estrutura-marco-0`. Em São Bento do Sertão, abrir a versão da branch com **`?cv-bar=assento`**, entrar no salão e chegar à ponta livre do banco, depois da mesa. O prompt **E — Sentar no banco do bar** só aparece perto da aproximação. **E — Levantar** devolve o controle; pedido de movimento também tenta levantar. Sem o parâmetro não há prompt nem ação. Não registramos no catálogo global de bancos existentes.
+
+**Escolha:** assento visual e posição de colisão separados. Lucas não é teleportado através do móvel: o corpo visual usa o deslocamento verificado em CV0-E3a, e o centro físico permanece do lado livre. Suspende movimento/ataque enquanto sentado, mas permanece no ciclo físico e de cooldown. Se houver outro pedestre na área de levantar, a reserva continua e o comando reavalia. Troca de mapa, missão, içamento por cena e estados incompatíveis desfazem o deslocamento visual sem reposicioná-lo. Não adiciona estados no save nem muda geometria, tráfego, porta ou mobiliário. A transição visual é instantânea neste piloto, não uma animação final de levantar/sentar.
+
+**Chromium/Three r128:** E pelo evento real, quadril na altura 0,53 u com centro físico idêntico, captura do jogo inspecionada, cooldown continua, clique não ataca nem solta o assento, pedestre existente colocado na área impede levantar; depois de liberar, E devolve o controle e W move 0,68 u na amostra. Verificamos cancelamento após troca real de mapa e mudança de estado de missão (fixture, sem replay de guarda completa), flag desligada, regressão da reserva com jogador/NPC pela sonda. Mesmos 2.011 colisores/162 pedestres, sem escrita em save ou erro de página. Ainda não há NPC sentando no jogo normal; nenhuma validação de FPS nativo ou aprovação artística neste recorte.
+
+```sh
+node tests/cidade-viva-bar-lucas.cjs . bar-lucas
+BSL_CV_PILOT=off node tests/cidade-viva-bar-lucas.cjs . bar-desligado
+BSL_CV_SLOT=1 node tests/cidade-viva-bar-uso.cjs . bar-slot
+```
+
+**Próximo:** prototipar um único pedestre existente usando a mesma reserva e passagem, sob a mesma flag. Só retirar o piloto quando houver disputa, retomada da rota, reocupação e segurança testadas na partida, além de revisão de pose/câmera. Não integrar à main. Candidata de trânsito e arte preservadas.

@@ -212,7 +212,7 @@ function updateGrenades(dt){for(let i=grenades.length-1;i>=0;i--){const g=grenad
     const gy=groundY(g.m.position.x,g.m.position.z)+0.12;if(g.m.position.y<gy){g.m.position.y=gy;g.vel.y*=-0.4;g.vel.x*=0.65;g.vel.z*=0.65;}
     for(const b of colliders){if(g.m.position.y>12)break;const h=circleAABB(g.m.position.x,g.m.position.z,0.15,b);if(h){g.m.position.x+=h.nx*h.pen;g.m.position.z+=h.nz*h.pen;const dn=g.vel.x*h.nx+g.vel.z*h.nz;if(dn<0){g.vel.x-=1.6*dn*h.nx;g.vel.z-=1.6*dn*h.nz;}}}
     if(g.t>2.3){explode(g.m.position.x,g.m.position.z,true);scene.remove(g.m);grenades.splice(i,1);}}}
-function attack(){if(!started||paused||uiMode||player.car||player.down>0||player.getup>0||player.fireCD>0||player.reload>0)return;const w=WEAPONS[player.weapon];
+function attack(){if(!started||paused||uiMode||CVBarSeat.seated||player.car||player.down>0||player.getup>0||player.fireCD>0||player.reload>0)return;const w=WEAPONS[player.weapon];
   if(w.melee){let best=null,bd=w.range+1.3;const a=player.group.rotation.y,cx=-Math.sin(a),cz=-Math.cos(a);
     for(const p of peds){if(p.down>0||p.inCar||p.inside)continue;const rx=p.pos.x-player.pos.x,rz=p.pos.z-player.pos.z,d=Math.hypot(rx,rz);if(d<bd&&(rx*cx+rz*cz)/Math.max(d,0.01)>0.2){bd=d;best=p;}}
     if(best)player.group.rotation.y=Math.atan2(-(best.pos.x-player.pos.x),-(best.pos.z-player.pos.z));

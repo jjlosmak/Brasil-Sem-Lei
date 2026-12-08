@@ -97,9 +97,9 @@ function enterCar(v){if(v.isBoss){showMsg('Esse é o carro do Vulto — destrua!
 function exitCar(){const c=player.car;if(!c)return;if(c.mode==='player')c.mode='parked';player.car=null;player.group.visible=true;
   const lx=-Math.cos(c.heading),lz=Math.sin(c.heading);player.pos.set(c.pos.x+lx*2.1,groundY(c.pos.x,c.pos.z),c.pos.z+lz*2.1);
   player.vel.set(c.speed*-Math.sin(c.heading)*0.3,0,c.speed*-Math.cos(c.heading)*0.3);player.group.rotation.set(0,c.heading,0);player.prevYaw=c.heading;camYaw=c.heading;}
-function interact(){if(!started||paused||uiMode)return;if(player.car){if(Math.abs(player.car.speed)<12||player.car.burn>0)exitCar();else showMsg('Muito rápido para sair!');return;}
+function interact(){if(!started||paused||uiMode||CVBarSeat.seated)return;if(player.car){if(Math.abs(player.car.speed)<12||player.car.burn>0)exitCar();else showMsg('Muito rápido para sair!');return;}
   if(player.down>0||player.getup>0)return;const v=nearestCar(3.8);if(v)enterCar(v);}
-function getInteraction(){if(uiMode||!started)return null;if(indoor)return interiorInteraction();const tr=travelInteraction();if(tr)return tr;const pi=propInteraction();if(pi)return pi;const food=deliveryInteraction();if(food)return food;const lf=lifeInteraction();if(lf)return lf;const f=focusPos();
+function getInteraction(){if(uiMode||!started)return null;if(indoor)return interiorInteraction();const seat=CVBarSeat.prompt();if(seat)return seat;const tr=travelInteraction();if(tr)return tr;const pi=propInteraction();if(pi)return pi;const food=deliveryInteraction();if(food)return food;const lf=lifeInteraction();if(lf)return lf;const f=focusPos();
   if(!player.car)for(const id in npcEnt){const n=npcEnt[id];if(n.down>0||n.getup>0)continue;if(Math.hypot(n.pos.x-f.x,n.pos.z-f.z)<2.8)return{label:'E — Falar com '+NPCS[id].name,fn:()=>talkTo(id)};}
   for(const t in SHOPS_AT){const s=SHOPS_AT[t],r=t==='mechanic'?5:2.4;if(Math.hypot(s.x-f.x,s.z-f.z)<r){
     if(t==='mechanic'&&!player.car)return{label:'🔧 Traga um carro para a Oficina Turbo',fn:null};if(t!=='mechanic'&&player.car)continue;
@@ -114,6 +114,7 @@ function getInteraction(){if(uiMode||!started)return null;if(indoor)return inter
 
 // ---------- jogador ----------
 function updatePlayer(dt){
+  const restingInBar=CVBarSeat.update();
   if(player.storyMotion)return;
   const k=c=>keys[c],w=WEAPONS[player.weapon];
   if(player.fireCD>0)player.fireCD-=dt;player.recoil=Math.max(0,player.recoil-dt*8);if(player.flashT>0)player.flashT-=dt;if(knockT>0)knockT-=dt;
@@ -130,7 +131,7 @@ function updatePlayer(dt){
     // A câmera acompanha a mudança de coordenadas sem herdar uma curva da projeção.
     if(cameraCorrection)camYaw+=cameraCorrection;
     player.pos.copy(c.pos);return;}
-  const frozen=!!uiMode;
+  const frozen=!!uiMode||restingInBar;
   aiming=!frozen&&mouseR&&!w.melee&&!w.throw&&player.down<=0&&player.getup<=0;
   player.vel.y-=24*dt;
   if(player.down>0){player.down-=dt;player.group.rotation.x=lerp(player.group.rotation.x,-Math.PI/2,Math.min(1,dt*10));player.vel.x*=0.92;player.vel.z*=0.92;if(player.down<=0)player.getup=0.55;}
@@ -159,16 +160,18 @@ function updatePlayer(dt){
   if(player.hitPending>0){player.hitPending-=dt;if(player.hitPending<=0)meleeHit();}
   let pose='none';
   if(player.talking||player.emo)pose=emoPose(player.emo,player.talking);else if(w.melee)pose=player.weapon===1?'bat':(player.act>0?'punch':'none');else if(w.throw)pose=player.act>0?'throw':'none';
+  if(restingInBar)pose='sit';
   if(player.down<=0&&player.getup<=0)animPerson(player,dt,{speed:player.onGround?hs:0,air:!player.onGround,run:hs>6,pose,act:player.act,aimPitch:(camPitch-0.12)*0.9,recoil:player.recoil});
+  if(restingInBar)CVBarSeat.visual();
   player.hand.rotation.set(0,0,0);
   player.handL.rotation.set(0,0,0);
-  if(player.down<=0&&player.getup<=0&&!player.talking&&!player.emo&&(w.clipSize||w.spray)){
+  if(!restingInBar&&player.down<=0&&player.getup<=0&&!player.talking&&!player.emo&&(w.clipSize||w.spray)){
     posePlayerProp(w,dt,aiming||player.faceT>0);
   }else{
     player.propAim=0;
     player.paintPending=false;
   }
-  if(typeof phoneArm==='function')phoneArm(dt);}
+  if(!restingInBar&&typeof phoneArm==='function')phoneArm(dt);}
 
 // ---------- câmera ----------
 const camRay=new THREE.Raycaster(),tmpV=new THREE.Vector3(),tgtV=new THREE.Vector3(),smF=new THREE.Vector3(),camGoal=new THREE.Vector3(),lookGoal=new THREE.Vector3(),lookCur=new THREE.Vector3();
