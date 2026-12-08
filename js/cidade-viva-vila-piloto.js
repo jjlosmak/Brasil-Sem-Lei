@@ -4,6 +4,7 @@ const VilaCasaPiloto=(()=>{
   const enabled=new URLSearchParams(location.search).get('cv-vila')==='casa-piloto';
   const id='cv_vila_residencia', x=102.86706803087145;
   let access=null;
+  const cameraWalls=[];
   function install(){
     if(!enabled||access||labMode)return;
     const front=VZ+28, same=(a,b)=>Math.abs(a-b)<1e-6;
@@ -35,10 +36,10 @@ const VilaCasaPiloto=(()=>{
       if(collide)colliders.push({minX:room.ox+X(x0),maxX:room.ox+X(x1),minZ:room.oz+Z(z1),maxZ:room.oz+Z(z0)});
       return piece;
     };
-    for(const [a,b] of [[0,1.1],[2.15,3.4],[4.4,width]])box(a,b,4,4.12,.15,h,wall,true);
-    box(3.08,3.2,4.12,depth,.15,h,wall,true);
+    for(const [a,b] of [[0,1.1],[2.15,3.4],[4.4,width]])cameraWalls.push(box(a,b,4,4.12,.15,h,wall,true));
+    cameraWalls.push(box(3.08,3.2,4.12,depth,.15,h,wall,true));
     for(const [a,b] of [[1.1,2.15],[3.4,4.4]]){
-      box(a,b,4,4.12,2.32,h,wall);box(a,b,3.99,4.13,2.28,2.32,wood);
+      cameraWalls.push(box(a,b,4,4.12,2.32,h,wall),box(a,b,3.99,4.13,2.28,2.32,wood));
     }
     box(.18,.97,.9,2.7,.15,.62,M(0xaa795a),true);
     box(.18,.30,.9,2.7,.62,1.16,M(0xaf795c));
@@ -64,5 +65,5 @@ const VilaCasaPiloto=(()=>{
     if(Math.hypot(p.x-access.x,p.z-access.z)>.72||trafficRoad(p.x,p.z))return null;
     return {label:'E — Entrar: Casa piloto (Vila Aurora)',fn:()=>enterInterior(id,access.x,access.z,access.face)};
   }
-  return {install,prompt};
+  return {install,prompt,cameraOccluders:()=>indoor===id?cameraWalls:null};
 })();

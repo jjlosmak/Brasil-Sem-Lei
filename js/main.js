@@ -216,7 +216,12 @@ function updateCamera(dt){
   const dist=inCar?carDistance+Math.min(3,Math.abs(player.car.speed)*0.08):lerp(indoor?3.5:4.3,indoor?2.6:3.1,aimBlend);
   tgtV.set(smF.x,smF.y+(inCar?1.7:1.6),smF.z);if(!inCar){const sh=lerp(0.45,1.05,aimBlend);tgtV.x+=Math.cos(camYaw)*sh;tgtV.z+=-Math.sin(camYaw)*sh;}
   tmpV.set(Math.sin(camYaw)*Math.cos(camPitch),Math.sin(camPitch),Math.cos(camYaw)*Math.cos(camPitch));
-  camRay.set(tgtV,tmpV);camRay.far=dist;const hits=camRay.intersectObjects(solid,false);const d=hits.length?Math.max(0.6,hits[0].distance-0.3):dist;
+  camRay.set(tgtV,tmpV);camRay.far=dist;
+  const hits=camRay.intersectObjects(solid,false);
+  const localWalls=indoor?VilaCasaPiloto.cameraOccluders():null;
+  const localHit=localWalls?camRay.intersectObjects(localWalls,false)[0]?.distance:undefined;
+  const d=localHit!=null&&localHit<(hits[0]?.distance??dist)
+    ?Math.max(0.18,localHit-0.24):hits.length?Math.max(0.6,hits[0].distance-0.3):dist;
   camera.position.copy(tgtV).addScaledVector(tmpV,d);
   const cp=camera.position,localRoad=!indoor&&ruaNear(cp.x,cp.z),westVila=!indoor&&cp.x<-120&&regionOf(cp.x,cp.z)==='vila';
   const cameraFloor=localRoad||westVila?TERR.base(cp.x,cp.z)+.4:.4;

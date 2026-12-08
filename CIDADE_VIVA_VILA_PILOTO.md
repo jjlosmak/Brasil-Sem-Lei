@@ -28,3 +28,15 @@ Base `a4daba4`, mesma branch estrutural. Para abrir, use `/?cv-vila=casa-piloto`
 - **Limite:** uma casa experimental e estrutural, sem arte final, janela utilizável, objetos interativos, animações de NPC, prova de folga com toda roupa/animação ou medição nativa de FPS. Não altera a main nem candidata do trânsito. Teste executado pelo Dot, sem outro agente.
 
 Reproduzir da branch: `BROWSER_PATH=/caminho/chromium BSL_CV_OUT=/caminho/saida node tests/cidade-viva-vila-piloto.cjs . /copia/a4daba4`. Próximo: avaliar a entrada vista do passeio e o enquadramento da câmera numa volta jogada antes de ampliar o piloto; se a JJ estiver ociosa, volta primeiro o A/B nativo do trânsito.
+
+## CV0-V2c · Câmera jogada no piloto (08/12, 16h Fortaleza)
+
+**Base:** `c8899fe`, branch estrutural. A partir do passeio, o roteiro usa W/A/S/D e E reais para entrar, passar pelo vão do quarto e voltar. Em quadros amostrados, usa o loop, câmera e HUD normais, sem câmera de foto substituta. A sonda fixa a posição inicial, o relógio e as rotações de inspeção para reproduzir as vistas; não executa as missões.
+
+- **Reprodução:** no quarto, as vistas diagonal (+0,75 rad) e lateral (+π/2 rad) cruzavam a divisória e escondiam Lucas. Dois ângulos em cada uma das sementes gerais 20261207 e 20261208, com a mesma implantação. O passeio, o HUD de entrada e a tecla E já funcionavam.
+- **Correção:** anexar as próprias malhas das divisórias e das vergas à consulta da câmera apenas no interior piloto. Aproximar a câmera antes do primeiro impacto, sem acrescentar colisores físicos, esconder paredes, mexer na rua ou alterar o enquadramento de outros interiores. Alternativas descartadas: alargar o vão ou aplicar a regra a todo o jogo.
+- **Aceite:** ambos os ângulos reproduzidos ficam desobstruídos nas duas sementes. Nos nove quadros internos amostrados por semente, câmera dentro da planta e tórax no quadro sem malha opaca cortando a linha de visão. Entrada e saída aparecem no HUD no local correto, sem oferta sem flag. A volta por E deixa Lucas no mesmo passeio, fora da via. Com a câmera voltada para dentro ao recuar até a saída, o plano fica próximo ao rosto; a sonda não certifica toda a órbita, poses de mira, animações ou percurso prolongado.
+- **Regressão:** ensaio anterior do piloto passa em duas sementes: 2.012 colisores do mundo preservados, oito destinos, dois vãos e centro bloqueado, persistência sem flag e contraprova do lote ausente. Chromium/Three do jogo em SwiftShader, não é desempenho nativo. Sem mudanças na main, candidata, arte Blender ou circulação.
+- **Arquivos:** `js/cidade-viva-vila-piloto.js`, `js/main.js`, `index.html`, `tests/cidade-viva-vila-camera.cjs` e esta ficha/matriz.
+
+Reproduzir: `BROWSER_PATH=/caminho/chromium BSL_CV_OUT=/caminho/saida node tests/cidade-viva-vila-camera.cjs`. O modo normal acusa o quadro obstruído na versão anterior; `BSL_CV_DIAG=1` guarda os quadros e o JSON sem o assert visual para diagnóstico.
