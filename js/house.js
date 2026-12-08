@@ -4,7 +4,7 @@
 // padrão de energia, vasos e luminária. Interior: sala, cozinha, quarto do Lucas, quarto do Gabriel e banheiro,
 // separados por paredes com portas (batente + folha aberta) e piso diferente em cada cômodo.
 function martaHouseExterior(g,O){
-  const X=17,Z0=O+28,W=10,D=10,H=3.4,wall=M(0xe9c793,'w_white'),band=M(0x9a6440,'w_white'),trim=M(0xf6f2e8,'w_white'),grade=M(0x2b2b2b),wood=M(0x6b4423,'trunk'),telha=M(0xffffff,'telha'),glass=new THREE.MeshLambertMaterial({color:0x2c4a5e,emissive:0x0c1a24});
+  const X=17,Z0=O+28,W=10,D=10,H=3.4,wall=materialRebocoResidencial([216,183,132],'antiga',6147),band=M(0x9a6440,'w_white'),trim=M(0xf6f2e8,'w_white'),grade=M(0x2b2b2b),wood=M(0x6b4423,'trunk'),telha=M(0xffffff,'telha'),glass=new THREE.MeshLambertMaterial({color:0x2c4a5e,emissive:0x0c1a24});
   const B=(w,h,d,m,x,y,z,cast)=>addMesh(G(w,h,d),m,x,y,z,cast!==false,true,g);
   const body=addMesh(worldBox(W,H,D,2),wall,X,H/2,Z0+D/2,true,true,g);solid.push(body);
   B(W+0.05,0.75,D+0.05,band,X,0.375,Z0+D/2,false);// barrado

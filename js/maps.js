@@ -80,6 +80,15 @@ function tracosReboco(g,pontos){
 function textureFachada(canvas){
   const tex=toTex(canvas);tex.minFilter=THREE.NearestMipmapLinearFilter;tex.anisotropy=1;return tex;
 }
+// Parede cega para casas com porta/janela em 3D: o atlas não desenha aberturas falsas.
+function materialRebocoResidencial(rgb,estado,seed){
+  const c=makeCanvas(64,64),g=c.getContext('2d');
+  g.fillStyle='rgb('+rgb.join(',')+')';g.fillRect(0,0,64,64);
+  rebocoPintado(g,rgb,estado,seed);
+  tracosReboco(g,[[6,12],[38,27],[15,45],[55,54],[31,18]]);
+  const mapa=textureFachada(c);mapa.repeat.set(.46,.65);
+  return new THREE.MeshLambertMaterial({map:mapa});
+}
 const FAV_COLS=[[236,120,150],[250,210,90],[120,190,230],[140,210,140],[245,160,80],[240,240,235],[200,150,220],[225,90,80]];
 const FAVMATS=FAV_COLS.map((c,i)=>favMat(c,false,i)).concat([favMat([200,105,70],true),favMat([190,95,60],true)]);
 function colonialMat(rgb,idx){
