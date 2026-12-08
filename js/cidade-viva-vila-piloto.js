@@ -45,7 +45,16 @@ const VilaCasaPiloto=(()=>{
     box(4.9,5.5,.55,3.25,.15,1.04,wood,true);
     box(4.90,5.5,.55,3.25,1.04,1.105,M(0xb5a48f));
     box(.3,1.72,5.05,7.12,.15,.55,wood,true);
-    box(.32,1.70,5.06,7.11,.55,.70,linen);
+    const quilt=box(.32,1.70,5.06,7.11,.55,.70,linen);
+    quilt.name='Vila piloto: colcha';
+    if(new URLSearchParams(location.search).get('cv-arte')==='colcha-blender'){
+      // Mantém a geometria, a colisão e o material anterior se a textura não carregar.
+      new THREE.TextureLoader().load('assets/cidade-viva/vila-colcha.png',tex=>{
+        tex.magFilter=THREE.NearestFilter;tex.minFilter=THREE.NearestMipmapLinearFilter;
+        quilt.material=new THREE.MeshLambertMaterial({map:tex});
+        quilt.material.name='Vila piloto: algodão Blender';
+      },undefined,()=>{});
+    }
     box(.54,1.47,6.67,7.06,.70,.82,M(0xf0e7d0));
     box(4.48,5.2,6.54,7.30,.15,.57,M(0xf1eee4),true);
     box(4.52,5.16,7.12,7.30,.57,.92,M(0xf1eee4));

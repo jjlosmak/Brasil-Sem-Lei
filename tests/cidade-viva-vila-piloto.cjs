@@ -133,7 +133,57 @@ function serve(dir,alternate=false){
     assert.deepEqual(s07.start.state,base07.start.state);assert.deepEqual(off07.start,base07.start);
     const [s08,negative]=await Promise.all([run(url,'/?cv-vila=casa-piloto',20261208,true),
       run(alt,'/?cv-vila=casa-piloto',20261207,false)]);
-    const report={seed07:s07.route,seed08:s08.route,baseOffEqual:true,regionalNegative:!negative.start.room,worldBoxes:s07.start.state.boxes.length};
+    let art=null;
+    if(process.env.BSL_CV_COLCHA==='1'){
+      async function sampleArt(params,block=false,picture=false){
+        const page=await browser.newPage({viewport:{width:1000,height:720}}),errors=[];
+        page.on('pageerror',e=>errors.push(String(e)));
+        try{
+          await page.addInitScript(()=>{window.requestAnimationFrame=()=>0;});
+          await page.route('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',r=>r.fulfill({path:require.resolve('three/build/three.min.js'),contentType:'text/javascript'}));
+          const hits=[];
+          page.on('request',r=>{if(r.url().endsWith('/vila-colcha.png'))hits.push(r.url());});
+          if(block)await page.route('**/vila-colcha.png',r=>r.abort());
+          await page.goto(url+'/?'+params,{waitUntil:'networkidle',timeout:90000});
+          await page.waitForFunction(()=>Boolean(window.__game),null,{timeout:90000,polling:100});
+          if(!block&&params.includes('cv-vila=')&&params.includes('cv-arte='))await page.waitForFunction(()=>
+            INTERIORS.cv_vila_residencia?.g.getObjectByName('Vila piloto: colcha')?.material?.name?.includes('Blender'),
+            null,{timeout:15000,polling:80});
+          const snapshot=await page.evaluate(()=>{
+            const R=INTERIORS.cv_vila_residencia,mesh=R?.g.getObjectByName('Vila piloto: colcha');
+            return {room:!!R,material:mesh?.material?.name||'',size:mesh?.material?.map?.image?.width||0,
+              nearest:mesh?.material?.map?.magFilter===THREE.NearestFilter,
+              geo:mesh?[mesh.geometry.parameters,mesh.position.toArray()]:null,colliders:colliders.length};
+          });
+          if(picture){
+            const png=await page.evaluate(()=>{
+            const R=INTERIORS.cv_vila_residencia;
+            R.g.visible=true;player.group.visible=false;
+            renderer.setPixelRatio(1);renderer.setSize(1000,720,false);__game.setTime(13);__game.setWeather(0);
+            const c=new THREE.PerspectiveCamera(57,1000/720,.04,30);
+            c.position.set(R.ox+.12,2.08,R.oz-.98);c.lookAt(R.ox-1.63,.59,R.oz-2.43);renderizarMundo(c,false);
+            return renderer.domElement.toDataURL('image/png').split(',')[1];
+            });
+            fs.writeFileSync(path.join(out,'vila-colcha-'+(snapshot.size===128?'depois':'antes')+'.png'),Buffer.from(png,'base64'));
+          }
+          assert.deepEqual(errors,[]);
+          return {...snapshot,hits:hits.length};
+        }finally{await page.close();}
+      }
+      const flag='cv-vila=casa-piloto&cv-arte=colcha-blender';
+      // Não medir sob quatro contextos de renderização em disputa.
+      const plain=await sampleArt('cv-vila=casa-piloto',false,true);
+      const styled=await sampleArt(flag,false,true);
+      const fallback=await sampleArt(flag,true);
+      const off=await sampleArt('cv-arte=colcha-blender');
+      assert(styled.size===128&&styled.nearest&&styled.material.includes('Blender'));
+      assert.deepEqual(styled.geo,plain.geo);assert.equal(styled.colliders,plain.colliders);
+      assert.deepEqual(fallback,{...plain,hits:1});assert.equal(styled.hits,1);
+      assert(!off.room&&off.hits===0&&plain.hits===0);
+      assert.notDeepEqual(fs.readFileSync(path.join(out,'vila-colcha-antes.png')),fs.readFileSync(path.join(out,'vila-colcha-depois.png')));
+      art={plain,styled,fallback,off};
+    }
+    const report={seed07:s07.route,seed08:s08.route,baseOffEqual:true,regionalNegative:!negative.start.room,worldBoxes:s07.start.state.boxes.length,art};
     fs.writeFileSync(path.join(out,'cv0-v2b.json'),JSON.stringify(report,null,2)+'\n');
     console.log(JSON.stringify(report));
   }finally{await browser?.close();for(const server of origins.values())server.close();}
