@@ -1,6 +1,6 @@
 # Operação Cidade Viva • Marco 0
 
-Base de auditoria: `b80c7f1` (`main`). Coordenação: [Issue #18](https://github.com/jjlosmak/Brasil-Sem-Lei/issues/18#issuecomment-7491835349). Candidata do trânsito: `3750314`, em branch própria, congelada. Este checkpoint não modifica o jogo. Revisão sequencial pelas perspectivas de urbanismo, colisão/trânsito e QA; sem revisão independente.
+Base de auditoria: `b80c7f1` (`main`). Coordenação: [Issue #18](https://github.com/jjlosmak/Brasil-Sem-Lei/issues/18#issuecomment-7491835349). Candidata do trânsito: `3750314`, em branch própria, congelada. O primeiro checkpoint foi diagnóstico. Para o estado atual dos pilotos e os critérios pendentes, veja a [matriz de validação](CIDADE_VIVA_MATRIZ_VALIDACAO.md). Revisão sequencial pelas perspectivas de urbanismo, colisão/trânsito e QA; sem revisão independente.
 
 ## Primeiro recorte: estruturas e limites
 
