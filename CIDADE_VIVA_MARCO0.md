@@ -305,3 +305,20 @@ BSL_CV_VILA_SEED=20261208 BSL_CV_SEED=20261208 BSL_CV_NO_PICS=1 node tests/cidad
 ```
 
 **Decisão:** manter as casas e o traçado. Qualquer casa modelo com futuro interior precisa de prova própria, em lote selecionado fora da rua e dos lugares narrativos; não transformar toda a fileira. Só teste e relatório, sem integração. Próximo: consolidar critérios e pontos ainda não vistoriados por cidade, ou diagnosticar por fonte o estreitamento pontual da Beira-Mar antes de qualquer mudança. Na JJ disponível e ociosa, prioridade ao A/B congelado.
+
+
+### 08/12, 8h Fortaleza · CV0-P3 — Qual peça estreita a passagem na Beira-Mar
+
+Base `1c851f3`. A sonda observou a criação das caixas no Chromium, mantendo a lista e as funções do jogo intactas. As duas caixas exatas da vistoria anterior vieram de `busStop` em `js/world.js`, chamado por `b230Shelter` em `js/bus230.js`: **A é o vidro lateral do abrigo** (x125,175…126,425) e **B é o pilar avançado** (x127,31…127,45). Ambos no mesmo extremo, z≈246,8. Capturas ao nível do pedestre mostram os elementos existentes; não houve troca de modelo.
+
+Na grade de 0,05 u em z245,55…248,05, dentro da faixa oeste e com margem adicional de 0,10 u, o disco de raio 0,35 u conectou as extremidades, com mínimo de 9 centros livres na secção mais apertada. Raios 0,50 e 0,65 (sondas de espaço maior, não modelos de cadeira nem medidas de acessibilidade) não conectaram. Na contraprova, desconsiderar A ou B **somente no predicado do teste** reabriu a passagem para os raios maiores: os demais colisores, a rota do ônibus e a cena renderizada ficaram intocados. Isso atribui o gargalo à combinação de vidro e pilar, não às torres. Compressão da coluna de centros não mede por si a largura da calçada.
+
+Duas sementes no ramo estrutural repetiram origens e resultados. Repeti também no checkout isolado da candidata `3750314` (blobs de `world.js`, `bus230.js`, `beiramar.js`, `main.js` e `index.html` conferidos): mesmas caixas e resultado. Essa execução de geometria não é playtest com o controlador novo. Nenhum erro de página, escrita de save ou alteração na lista de colisores.
+
+```sh
+BSL_CV_SEED=20261207 node tests/cidade-viva-beira-calcada.cjs
+BSL_CV_SEED=20261208 BSL_CV_NO_PICS=1 node tests/cidade-viva-beira-calcada.cjs
+BSL_CV_NO_PICS=1 node tests/cidade-viva-beira-calcada.cjs /caminho/checkout-isolado-da-candidata beira-calcada-candidata
+```
+
+**Decisão:** preservar a Linha 230, as torres e a rua. Para tratar ergonomia depois, escolher uma variante geométrica específica do abrigo (sem apagar proteção física sem mudar a peça) e repetir percurso a pé, espera, fila, embarque, desembarque, envelopes e circulação seca/molhada. Não editar globalmente `busStop` com base neste ponto. Próximo recorte independente: seleção de um lote de baixo risco em Vila Aurora para piloto de casa em escala. Se a JJ estiver ociosa e conectada, priorizar o A/B nativo.
