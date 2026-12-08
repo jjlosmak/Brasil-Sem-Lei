@@ -383,7 +383,7 @@ function init(){
   for(let i=0;i<14;i++)addPickup('cash');
   addPickup('weapon',{x:131,z:14},3);addPickup('weapon',{x:-6,z:46},1);addPickup('weapon',{x:73.6,z:73.6},5);addPickup('weapon',{x:-73.6,z:-17.6},2);
   addPickup('health',{x:152,z:-60});addPickup('health',{x:-73.6,z:17.6});addPickup('health',{x:17.6,z:73.6});addPickup('health',{x:56,z:-38.4});
-  respawnHome();updateEnv();
+  respawnHome();updateEnv();acabamentoCasaMarta();
   if(readSave())$('btnCont').style.display='inline-block';
   $('btnNew').onclick=()=>startGame(false);$('btnCont').onclick=()=>startGame(true);$('btnLab').onclick=()=>navigateLaboratory(true);$('btnCityTraffic').onclick=()=>navigateLaboratory(true,'transito');$('loading').style.display='none';$('titleBtns').style.display='flex';}
 function step(dt){updateInteriors(dt);updateMaps(dt);updateTrafficLights(dt);updatePlayer(dt);updateVehicles(dt);updatePeds(dt);updateProps(dt);updateGrenades(dt);updatePickups(dt);updateWanted(dt);if(typeof updateCops==='function')updateCops(dt);if(typeof updatePhone==='function')updatePhone(dt);if(typeof updateDealers==='function')updateDealers(dt);updateMission(dt);updateStory(dt);updatePSub(dt);updateCarsExtra(dt);updateHeavyExtra(dt);updateLife(dt);updateNPCs();updateFX(dt);}

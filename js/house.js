@@ -119,3 +119,111 @@ function martaHouseInterior(R){
   for(const [x,z] of[[-4,0.6],[2.5,-2.4],[5,3.1],[-5.2,-4],[-2.25,-4],[0,3.5]])addMesh(G(0.45,0.06,0.45),lampM,ox+x,h-0.04,oz+z,false,false,g);
   // capacho na entrada e tapete na sala
   R.box(1.1,0.02,0.6,M(0x7a5a3a),0,0.18,4.6);R.box(2.4,0.02,1.6,M(0x8e3b2b),-3.5,0.18,-0.2);}
+
+// Superfícies exclusivas da Casa da Dona Marta, instaladas depois da geração do mundo.
+function acabamentoCasaMarta(){
+  const room=INTERIORS.marta_house;if(!room)return;
+  const material=(paint,glow=0)=>{
+    const c=makeCanvas(64,64),g=c.getContext('2d');
+    const rect=(x,y,w,h,t)=>{g.fillStyle=t;g.fillRect(x,y,w,h);};
+    let n=71401;
+    const next=()=>((n=Math.imul(n,1664525)+1013904223>>>0)>>>16);
+    const grain=(count,colors)=>{
+      for(let i=0;i<count;i++){
+        const x=next()%64,y=next()%64,w=1+next()%4;
+        rect(x,y,w,1,colors[i%colors.length]);
+      }
+    };
+    paint(rect,grain,next);
+    const tex=toTex(c);tex.minFilter=THREE.NearestMipmapLinearFilter;tex.anisotropy=1;
+    return new THREE.MeshLambertMaterial({map:tex,emissive:glow});
+  };
+  const plaster=(base,shadow)=>material((r,grain)=>{
+    r(0,0,64,64,base);grain(350,['#fff8e755','#8a704621','#c4a88349']);
+    for(const [x,y] of [[4,12],[31,23],[47,49],[10,56],[20,7]]){
+      r(x,y,3,1,'#fff3d88c');r(x+1,y+1,2,1,shadow);
+    }
+  });
+  const tile=(palette,joint,speck)=>material((r,grain)=>{
+    r(0,0,64,64,joint);
+    for(let j=0;j<4;j++)for(let i=0;i<4;i++){
+      const x=16*i,y=16*j;
+      r(x+1,y+1,15,15,palette[(i+2*j)%palette.length]);
+      r(x+1,y+1,15,1,'#fff9ef50');r(x+1,y+15,15,1,'#5f4b3b3c');
+    }
+    grain(180,speck);
+  });
+  const wood=(palette)=>material((r,grain,next)=>{
+    for(let j=0;j<4;j++){
+      const y=j*16;r(0,y,64,16,palette[j%palette.length]);r(0,y,64,1,'#35231d60');
+      const cut=(j*22+16)%64;r(cut,y,1,16,'#3d291c80');
+      for(let i=0;i<17;i++)r(next()%64,y+2+next()%13,3+next()%9,1,'#f7d8a342');
+    }
+    grain(110,['#542f182a','#f6d6af43']);
+  });
+  const woven=(color,accent)=>material((r,grain)=>{
+    r(0,0,64,64,color);
+    for(let i=0;i<64;i+=4){r(0,i,64,1,'#fff2db31');r(i,0,1,64,'#38292935');}
+    for(let i=0;i<64;i+=16){
+      r(0,i,64,2,accent);
+      for(let x=0;x<64;x+=8)r(x,i+3,2,2,'#f3d8aa75');
+    }
+    grain(150,['#fff4d52c','#281e1a22']);
+  });
+  const enamel=(base,shade)=>material((r,grain)=>{
+    r(0,0,64,64,base);r(1,1,62,1,'#ffffff90');r(62,2,2,62,shade);
+    grain(150,['#ffffff44',shade]);
+  });
+  const mats={
+    wall:plaster('#f2e4cc','#b0946f67'),quiet:plaster('#e1dccb','#a79f7d55'),
+    tile:tile(['#d7ab79','#dfb689','#cfa076','#e0bc90'],'#aa8768',['#f6e2be44','#9e77422f']),
+    bath:tile(['#c9dbda','#dfe6dc','#bdcfca','#cfddd9'],'#9da9a6',['#fcf4e54b','#6f8f8328']),
+    boards:wood(['#aa7451','#b27c54','#986649','#b37e59']),
+    frame:wood(['#774d35','#895b42','#805539']),
+    cabinet:wood(['#d6b585','#cfa97b','#dbb88a']),
+    sofa:woven('#905a44','#744731'),rug:woven('#b2634a','#673d35'),
+    bed:woven('#47718a','#34566b'),linen:woven('#e9debf','#d4c29d'),
+    ceramic:enamel('#e5e2d4','#aaa89c44'),metal:enamel('#adbfc0','#66838744'),
+    counter:enamel('#cfb896','#89765d4a'),steel:enamel('#6d6b61','#38373766'),
+    leaves:material((r,grain,next)=>{
+      r(0,0,64,64,'#547649');
+      for(let i=0;i<210;i++){
+        const x=next()%63,y=next()%63;
+        r(x,y,2+(i%4),2,['#79915c','#305b43','#668b57'][i%3]);
+        r(x+1,y,2,1,'#bad18a65');
+      }
+      grain(120,['#5e794c66','#223d2462']);
+    }),
+    glass:material((r,grain)=>{
+      for(let y=0;y<64;y+=4)r(0,y,64,4,y<32?'#8fb5c7':'#b9c4a6');
+      for(let y=31;y<56;y+=3)r(0,y,64,2,'#6f907955');
+      for(let y=2;y<44;y++)r(42-y*.65,y,3,1,'#f4fbdf8c');
+      r(0,31,64,2,'#a6b9ab');r(0,0,2,64,'#ebf3df91');
+      grain(110,['#ecf4df51','#729aaa43']);
+    },0x273039)
+  };
+  for(const o of room.g.children){
+    if(!o.isMesh||!o.material?.isMeshLambertMaterial||o.material.transparent)continue;
+    const old=o.material,tex=old.map,color=old.color.getHex(),x=o.position.x-room.ox,z=o.position.z-room.oz,y=o.position.y;
+    let k;
+    if(tex===TEX.w_paper)k=z<-2.5?'quiet':'wall';
+    else if(tex===TEX.w_kitchen)k=z<-4&&x>3&&y<1?'ceramic':'bath';
+    else if(tex===TEX.f_tiles)k=y<.2&&x<0?'bath':'tile';
+    else if(tex===TEX.f_wood)k=y<.2?'boards':'cabinet';
+    else if(tex===TEX.f_marble)k='counter';
+    else if(tex===TEX.f_concrete&&color===0x879a9f)k='metal';
+    else if(tex===TEX.trunk)k='frame';
+    else if(tex===TEX.leaves)k='leaves';
+    else if(!tex||tex===TEX.paint){
+      if(color===0xbfe0ff&&o.geometry.type==='PlaneGeometry')k='glass';
+      else if(color===0x7a4a2a)k='sofa';
+      else if(color===0x8e3b2b||color===0x7a5a3a)k='rug';
+      else if(color===0x3d6b9a)k='bed';
+      else if(color===0xf4f4f4&&y<.9)k='linen';
+      else if(color===0xf6f6f6||color===0xe8e8e8)k='ceramic';
+      else if(color===0x333333&&x>2.9&&z<-4.8)k='steel';
+      else if(color===0xcdd4d0||color===0x5a696e)k='metal';
+    }
+    if(k)o.material=mats[k];
+  }
+}
