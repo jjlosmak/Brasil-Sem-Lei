@@ -201,3 +201,30 @@ done
 ```
 
 **Limites:** usa `startMission` e `missionFail` reais com definição de teste, não completa uma missão narrativa ou seu save. Tráfego carregado, quedas por choques fortes, novas interações, uso autônomo fora da prévia, revisão artística e FPS nativo não foram validados. Candidata do trânsito, arte e main preservadas. Próximo, com JJ ociosa: A/B de trânsito; sem JJ: voltar ao escopo estrutural do Marco 0 e medir a Casa do Samuel contra sua planta real antes de mexer na casca / no acesso. Não abrir vários móveis, lotes ou sistemas juntos.
+
+
+### 08/12, 2h Fortaleza · CV0-E4a — Lote da Casa do Samuel e curva da Rua do Açude
+
+Base `b0ad38d`, branch `ai/dot/cidade-estrutura-marco-0`. **Diagnóstico:** a casa tem laterais, fundos e cobertura, mas a casca mede **8 × 7 u**, contra piso interno **11 × 9 u** e pé-direito **3,4 u**. O interior tem cerca de 77% mais área que a casca. O lote tem cerca a oeste (`x=-131`), curva registrada da Rua do Açude ao norte/leste e uma faixa antiga de terra desenhada sob toda a casa (`x=-149,5…−114,5`, `z local=-45…−35`). Não é correto tratar toda a faixa visual como via registrada; na casca atual o motor não aceita nenhuma das amostras como pista. Já a projeção do beiral cruza a faixa reconhecida da Rua do Açude em 70 amostras, sem que o colisor atual da casa entre na pista. A captura aérea localiza a curva, a borda da faixa de terra e a cerca; não mede altura de veículos ou risco real de batida no beiral.
+
+**Alternativas:** sonda no navegador, usando `ruaNear`, `trafficRoad` e colisores reais, passo 0,05 u, duas sementes com os mesmos resultados:
+
+| Envelope no terreno | Amostras de pista no envelope | Folga mínima à margem registrada |
+| --- | ---: | ---: |
+| Casca atual 8 × 7 | 0 | 0,330 u |
+| Beiral atual 9 × 8 (projeção) | 70 | −0,353 u |
+| Crescer para 11,4 × 9,4 mantendo a face da porta | 47 | −0,285 u |
+| Girar no mesmo eixo para 9,4 × 11,4 | 322 | −0,814 u |
+| Girar e deslocar a casca (x −130,4…−121; z −48,1…−36,7) | 0 | 0,431 u |
+| Mesma casca deslocada com beiral uniforme de 0,25 | 0 | 0,089 u |
+
+Expandir reto ainda ultrapassa a cerca; girar sem deslocar também sobrepõe um colisor pequeno. Casca deslocada é promissora, mas o beiral proposto deixa só 0,089 u de margem de planta (meta conservadora desta vistoria: 0,35 u); não demonstramos implantação, passeio contínuo ou aparência final. A curva registrada e a faixa antiga perto da casa têm a mesma definição na candidata congelada `3750314` nos trechos lidos; não é teste de execução dessa candidata. O diálogo chama o lugar de “casa amarela”; tonalidade e leitura do alpendre ficam no trabalho visual posterior.
+
+**Decisão:** sem alteração de runtime. Preservamos a porta `(-119,6; -40)`, o retorno regional `(-118,5; -38)`, o marcador narrativo `(-118; -40)`, cena interna, cerca e vias. No Chromium r131, Lucas andou 0,896 u do retorno até a área de interação, entrou pelo comando do jogo, saiu e voltou à porta. Os oito pontos verificados têm passagem livre para raio 0,35 u; as etapas de entrada dos capítulos 20 e 22 apontaram à porta correta e aceitaram a entrada, sem rodar a cena completa. Nenhuma escrita em save ou erro. A sonda e relatório são o único diff.
+
+```sh
+BSL_CV_SEED=20261207 node tests/cidade-viva-samuel-auditoria.cjs . samuel-07
+BSL_CV_SEED=20261208 BSL_CV_NO_PICS=1 node tests/cidade-viva-samuel-auditoria.cjs . samuel-08
+```
+
+**Próximo:** com JJ offline, simular uma casca girada/deslocada com beiral recortado e soleira no mesmo lugar em variante isolada. Conferir margem externa, cerca, passeio, altura e as cenas existentes antes de mudar o jogo; se for preciso tocar a faixa de terra ou a rua, comparar candidato de trânsito em variante separada, sem mexer no ramo congelado. Não fazer reforma se o espaço não fechar; manter o diagnóstico e auditar o próximo imóvel. Com JJ ociosa, testar desempenho nativo do trânsito primeiro.
