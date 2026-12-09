@@ -147,13 +147,24 @@ function updatePlayer(dt){
     player.moving=moving&&f>=0;
     if(k('Space')&&player.onGround&&!aiming){player.vel.y=7.5;player.onGround=false;}
     if(mouseL&&w.auto&&player.fireCD<=0)attack();}
-  const vy=player.vel.y;player.pos.x+=player.vel.x*dt;player.pos.z+=player.vel.z*dt;player.pos.y+=player.vel.y*dt;
+  const vy=player.vel.y,wasGround=player.onGround,fromY=player.pos.y;
+  const stairActive=curMap==='sertao'&&!indoor&&player.down<=0&&player.getup<=0;
+  const fromTop=stairActive?matrizStairTop(player.pos.x,player.pos.z):null;
+  const nx=player.pos.x+player.vel.x*dt,nz=player.pos.z+player.vel.z*dt;
+  const nextTop=stairActive?matrizStairTop(nx,nz):null;
+  const canStepTo=top=>top===null||top<=fromY+1e-6||
+    (wasGround&&vy<=0&&top-fromY<=MATRIZ_STEP.rise+1e-6);
+  // Não atravessar a lateral de um patamar alto nem levantar o jogador no meio do salto.
+  if(canStepTo(nextTop)){player.pos.x=nx;player.pos.z=nz;}
+  player.pos.y+=vy*dt;
   for(const b of colliders){if(player.pos.x<b.minX-1||player.pos.x>b.maxX+1||player.pos.z<b.minZ-1||player.pos.z>b.maxZ+1)continue;const h=circleAABB(player.pos.x,player.pos.z,0.35,b);if(h){player.pos.x+=h.nx*h.pen;player.pos.z+=h.nz*h.pen;}}
   for(const v of vehicles){if(Math.abs(v.pos.x-player.pos.x)>5||Math.abs(v.pos.z-player.pos.z)>5)continue;for(const c of carCircles(v)){const dx=player.pos.x-c.x,dz=player.pos.z-c.z,d=Math.hypot(dx,dz);if(d<1.4&&d>0.001){player.pos.x+=dx/d*(1.4-d);player.pos.z+=dz/d*(1.4-d);}}}
   for(const pr of props){if(pr.state!=='idle')continue;const dx=player.pos.x-pr.home.x,dz=player.pos.z-pr.home.z;if(Math.abs(dx)>1.2||Math.abs(dz)>1.2)continue;const d=Math.hypot(dx,dz),r=pr.r+0.35;if(d<r&&d>0.001){player.pos.x+=dx/d*(r-d);player.pos.z+=dz/d*(r-d);}}
   if(!indoor){const B=boundFor(player.pos.x,player.pos.z);if(B){player.pos.x=clamp(player.pos.x,B.minX,B.maxX);player.pos.z=clamp(player.pos.z,B.minZ,B.maxZ);}}
-  const gy=groundY(player.pos.x,player.pos.z)+(player.down>0?0.15:0),wasGround=player.onGround;
-  const steppedDown=wasGround&&vy<=0&&player.down<=0&&player.getup<=0&&player.pos.y-gy<=.19;
+  const top=stairActive?matrizStairTop(player.pos.x,player.pos.z):null;
+  const gy=(canStepTo(top)&&top!==null?top:groundY(player.pos.x,player.pos.z))+(player.down>0?0.15:0);
+  const stairDescent=fromTop!==null&&Math.abs(fromY-fromTop)<1e-6&&fromTop-gy<=MATRIZ_STEP.rise+1e-6;
+  const steppedDown=wasGround&&vy<=0&&player.down<=0&&player.getup<=0&&(player.pos.y-gy<=.19||stairDescent);
   if(player.pos.y<=gy||steppedDown){player.pos.y=gy;if(!wasGround&&vy<-5)player.land=Math.min(1,-vy/14);player.vel.y=0;player.onGround=true;}else if(player.pos.y>gy+0.2)player.onGround=false;
   const hs=Math.hypot(player.vel.x,player.vel.z);
   if(player.faceT>0)player.faceT-=dt;if(player.act>0)player.act=Math.max(0,player.act-dt/player.actDur);

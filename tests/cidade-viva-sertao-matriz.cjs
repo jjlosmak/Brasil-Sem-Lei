@@ -48,10 +48,15 @@ const label=process.argv[3]||'sertao-matriz-'+seed;
         });
         return seen.length?+seen[0].point.y.toFixed(4):null;
       };
-      const stairs=[-54.6,-55.2,-55.8,-56.4].map(z=>({z,mesh:surface(z),ground:groundY(0,SZ+z)}));
+      const top=(x,z)=>typeof matrizStairTop==='function'?matrizStairTop(x,z):null;
+      const stairs=[-54.6,-55.2,-55.8,-56.4].map(z=>({z,mesh:surface(z),ground:groundY(0,SZ+z),
+        support:top(0,SZ+z)??groundY(0,SZ+z)}));
       const pts=(x,z)=>[x,SZ+z];
-      function walk(from,to){
-        place(...from);let lane=0,overlap=0,arrived=false,i=0,minY=Infinity,maxY=-Infinity;
+      function walk(from,to,startHeight=null){
+        place(...from);
+        if(startHeight!==null)player.pos.y=startHeight;
+        let lane=0,overlap=0,arrived=false,i=0,minY=Infinity,maxY=-Infinity,unsupported=0;
+        const heights=new Set();
         keys.KeyW=true;
         try{
           for(;i<550;i++){
@@ -60,16 +65,35 @@ const label=process.argv[3]||'sertao-matriz-'+seed;
             camYaw=Math.atan2(-dx,-dz);lastMouse=T;updatePlayer(1/60);
             lane+=Number(road(player.pos.x,player.pos.z));
             overlap+=Number(blocked(player.pos.x,player.pos.z));
+            const expected=top(player.pos.x,player.pos.z)??groundY(player.pos.x,player.pos.z);
+            if(!player.onGround||Math.abs(player.pos.y-expected)>.01)unsupported++;
+            heights.add(+player.pos.y.toFixed(3));
             minY=Math.min(minY,player.pos.y);maxY=Math.max(maxY,player.pos.y);
           }
         }finally{keys.KeyW=false;}
-        return {arrived,lane,overlap,frames:i,minY,maxY,at:[player.pos.x,+(player.pos.z-SZ).toFixed(4)]};
+        return {arrived,lane,overlap,frames:i,minY,maxY,unsupported,heights:[...heights],at:[player.pos.x,+(player.pos.z-SZ).toFixed(4)]};
       }
       const paths={praçaSul:walk(pts(-12,-25),pts(12,-25)),igrejaOeste:walk(pts(-9,-52),pts(0,-52)),
         igrejaLeste:walk(pts(9,-52),pts(0,-52)),escada:walk(pts(0,-52),pts(0,-56.4)),
+        descida:walk(pts(0,-56.4),pts(0,-52),.9),
+        lateralAlta:walk(pts(4,-56.4),pts(2.6,-56.4)),
+        saídaLateral:walk(pts(2.7,-56.4),pts(6,-56.4),.9),
         coretoControle:walk(pts(-12,-30),pts(0,-30)),paredeControle:walk(pts(0,-52),pts(0,-58))};
-      return {stairs,paths,streetControl:road(0,SZ-4),saveKeys:Object.keys(localStorage)};
+      place(0,SZ-55.8);player.pos.y=.6;
+      keys.Space=true;updatePlayer(1/60);keys.Space=false;
+      const jump={left:!player.onGround&&player.pos.y>.6,peak:player.pos.y,landed:false};
+      for(let j=0;j<100;j++){
+        updatePlayer(1/60);jump.peak=Math.max(jump.peak,player.pos.y);
+        if(player.onGround){jump.landed=player.pos.y;break;}
+      }
+      const controls={outside:top(3.01,SZ-56.4),sameXBefore:top(0,SZ-54.59)};
+      const staticState={colliders:colliders.map(b=>[b.minX,b.maxX,b.minZ,b.maxZ]),
+        routes:MAPS.sertao.route,doors:DOORS.filter(d=>d.map==='sertao').map(d=>[d.label,d.x,d.z])};
+      setMap('porto');controls.inactive=top(0,SZ-56.4);
+      return {stairs,paths,jump,controls,staticState,streetControl:road(0,SZ-4),saveKeys:Object.keys(localStorage)};
     });
+    result.staticHash=require('node:crypto').createHash('sha256').update(JSON.stringify(result.staticState)).digest('hex');
+    delete result.staticState;
     fs.writeFileSync(path.join(out,label+'.json'),JSON.stringify({seed,...result},null,2)+'\n');
     console.log(JSON.stringify({seed,...result}));
     assert.deepEqual(errors,[]);assert.deepEqual(result.saveKeys,[]);
@@ -80,12 +104,22 @@ const label=process.argv[3]||'sertao-matriz-'+seed;
     for(const key of ['coretoControle','paredeControle']){
       const p=result.paths[key];assert(!p.arrived&&p.overlap+p.lane===0,JSON.stringify({key,p}));
     }
+    assert(result.stairs.every(s=>s.ground===0),'groundY do Sertão deve continuar intacto');
     assert(result.stairs[0].mesh!==null,'Raycast precisa ver o piso de controle');
     const tops=result.stairs.slice(1).map(s=>s.mesh);
     assert(tops.every((v,i)=>v!==null&&v>(i?tops[i-1]:result.stairs[0].mesh)),'Raycast não encontrou três patamares visuais');
     if(process.env.BSL_CV_EXPECT_MATRIZ_STAIR_SUPPORT==='1'){
-      assert(result.stairs.slice(1).every(s=>Math.abs(s.mesh-s.ground)<.05),'Piso físico diverge dos degraus renderizados');
-      assert(result.paths.escada.maxY>=tops.at(-1)-.1,'Lucas não sobe junto dos degraus');
+      assert(result.stairs.slice(1).every(s=>Math.abs(s.mesh-s.support)<.01),'Apoio a pé diverge dos degraus renderizados');
+      const up=result.paths.escada,down=result.paths.descida,side=result.paths.lateralAlta;
+      assert.deepEqual(up.heights,[0,.3,.6,.9]);assert.equal(up.unsupported,0);
+      assert(down.arrived&&down.overlap+down.lane+down.unsupported===0);
+      assert.deepEqual(down.heights,[.9,.6,.3,0]);
+      assert(!side.arrived&&side.at[0]>=3&&side.maxY===0&&side.overlap+side.lane===0);
+      const off=result.paths.saídaLateral;
+      assert(off.arrived&&off.overlap+off.lane===0&&off.heights.at(-1)===0);
+      assert(off.heights.some(h=>h>0&&h<.9),'Saída lateral precisa cair sem teleporte');
+      assert(result.jump.left&&result.jump.peak>1.1&&Math.abs(result.jump.landed-.6)<.01,JSON.stringify(result.jump));
+      assert.deepEqual(result.controls,{outside:null,sameXBefore:null,inactive:null});
     }
   }finally{await browser?.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

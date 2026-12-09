@@ -109,6 +109,14 @@ function buildBarSertao(parent,O){
   }
 }
 
+// Uma fonte para os patamares desenhados e o apoio local do jogador a pé.
+const MATRIZ_STEP={halfWidth:3,front:-54.9,depth:.6,rise:.3,count:3};
+function matrizStairTop(x,z){
+  if(curMap!=='sertao'||indoor||Math.abs(x)>MATRIZ_STEP.halfWidth)return null;
+  const {front,depth,rise,count}=MATRIZ_STEP,dist=(SZ+front)-z;
+  if(dist<0||dist>=count*depth)return null;
+  return (1+Math.floor(dist/depth))*rise;
+}
 function buildSertao(){const g=mapGroups.sertao,O=SZ;
   addMesh(worldBox(330,0.2,210,4),M(0xffffff,'terra'),0,-0.1,O-10,false,true,g);
   const road=M(0xffffff,'terra2');addMesh(worldBox(300,0.04,10,4),road,0,0.02,O,false,true,g);addMesh(worldBox(10,0.04,90,4),road,60,0.021,O-45,false,true,g);
@@ -124,7 +132,9 @@ function buildSertao(){const g=mapGroups.sertao,O=SZ;
   for(const tx of[-5.5,5.5]){inst(wh,tx,7,O-57.5,3,14,3);inst(yl,tx,14.2,O-57.5,3.2,0.4,3.2);inst(wh,tx,15.2,O-57.5,2,1.6,2);inst(yl,tx,16.3,O-57.5,0.8,0.8,0.8);}
   inst(wh,0,9.8,O-57.3,8,1.6,0.6);inst(wh,0,11,O-57.3,4,1,0.6);inst(M(0xd4af37),0,12.6,O-57.3,0.3,2.2,0.3);inst(M(0xd4af37),0,13.1,O-57.3,1.3,0.3,0.3);
   for(const tx of[-7,7])inst(yl,tx,4.5,O-56.9,0.4,9,0.3);inst(yl,0,0.3,O-56.9,14,0.6,0.3);plane(g,2.6,4,M(0x5a3418,'trunk'),0,2,O-56.96,0);
-  for(let i=0;i<3;i++)inst(MAT.stone,0,0.15+i*0.3,O-55.2-i*0.6,6,0.3,0.6);signPlane(g,'MATRIZ DE SÃO BENTO',6,0.8,0,6.5,O-56.9,0,'#2a4a8a');
+  const {halfWidth,front,depth,rise,count}=MATRIZ_STEP;
+  for(let i=0;i<count;i++)inst(MAT.stone,0,(i+.5)*rise,O+front-(i+.5)*depth,2*halfWidth,rise,depth);
+  signPlane(g,'MATRIZ DE SÃO BENTO',6,0.8,0,6.5,O-56.9,0,'#2a4a8a');
   // casario colonial
   for(let i=0;i<4;i++){cHouse(-27,O-40.5+i*7,10,6,i%COLMATS.length);cHouse(27,O-40.5+i*7,10,6,(i+2)%COLMATS.length);}
   for(let x=-104;x<=104;x+=9){if(Math.abs(x)<22||Math.abs(x-60)<9)continue;cHouse(x,O-9,7.5,6,Math.abs(Math.round(x/9))%COLMATS.length);}
