@@ -71,7 +71,7 @@ function posePlayerProp(w,dt,active){
 const focusPos=()=>player.car?player.car.pos:player.pos;
 function focusDist(x,z){const f=focusPos();return Math.hypot(f.x-x,f.z-z);}
 function spawnPoint(){if(curMap!=='porto'&&MAPS[curMap].respawn)return MAPS[curMap].respawn;const h=SHOPS_AT.house;return{x:h.x+1.2,z:h.z+2.5};}
-function respawnHome(){leaveInteriorNow();const s=spawnPoint();player.pos.set(s.x,0.15,s.z);player.vel.set(0,0,0);player.down=0;player.getup=0;player.hp=100;
+function respawnHome(){leaveInteriorNow();const s=spawnPoint();player.pos.set(s.x,s.snapToFloor?groundY(s.x,s.z):0.15,s.z);player.vel.set(0,0,0);player.down=0;player.getup=0;player.hp=100;
   player.group.rotation.set(0,-Math.PI/2,0);camYaw=-Math.PI/2;camPitch=0.18;camInit=false;}
 function respawnService(type){
   leaveInteriorNow();setMap('porto');respawnHome();const s=SHOPS_AT[type];

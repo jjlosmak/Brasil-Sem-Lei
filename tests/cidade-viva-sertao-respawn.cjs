@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), http = require('node:http');
 const {chromium} = require('playwright');
 const root=path.resolve(process.argv[2]||path.join(__dirname,'..'));
-const expectPilot=process.env.BSL_CV_RESPAWN_EXPECT==='pilot';
+const expectPilot=process.env.BSL_CV_RESPAWN_EXPECT!=='base';
 const seed=+(process.env.BSL_CV_SEED||20261207);
 const out=process.env.BSL_CV_OUT||path.join(__dirname,'artifacts');
 const label=process.argv[3]||'sertao-respawn-'+seed;
