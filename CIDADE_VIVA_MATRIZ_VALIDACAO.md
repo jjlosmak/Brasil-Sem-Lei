@@ -65,3 +65,20 @@ Base `8186309`. Objetivo: escolher uma regra de implantação reutilizável sem 
 Critério de projeto: primeiro medir se entrada/saída está livre fora da pista; depois verificar a ligação ao passeio nos dois sentidos e uma amostra com margem antes de promover o acesso. Mesmo desvio perto da fachada nos dois casos, mas o eixo central só é válido no leste. No oeste, o teste parte do eixo 1 u deslocado a oeste. Uma amostra em .50 não aprova alargamento nem serve como requisito de acessibilidade. Os passos reais com Lucas continuam sendo os de V3/V4, não uma aprovação de NPCs, tráfego, chuva ou entrada instalada.
 
 Reprodução: `node tests/cidade-viva-vila-acesso-comparacao.cjs` no Chromium; duas sementes gerais (20261207/20261208) retornam as mesmas caixas e passagens, e `BSL_CV_VILA_SEED=20261208` retorna ambos os lotes exatos ausentes. Zero erros de página ou chaves de saves. Apenas sonda e matriz: sem alterar ruas, colisores, portas, NPCs, main ou candidata. Próximo recorte de Vila deve usar um obstáculo diferente; evitar nova repetição destes dois postes sem mudança de geometria.
+
+## CV0-P4 · toldos reais de quatro fachadas comerciais de Porto
+
+Base `59431b5`. O recorte CV0-P1 aprovou as caixas de edifícios no cenário amostrado, não as extensões de fachada. A prova nova mede os objetos reais de cobertura e sanefa de quatro lojas comerciais, com a matriz rígida usada na renderização, inversão ao plano em que a pista é consultada, grade de até 0,13 u e altura em relação ao chão. As oito peças somam 24.228 amostras por semente (limites superior/inferior; não equivalem a quantidade de triângulos ou área invadida). A instrumentação vigora só no servidor descartável do teste.
+
+| Loja | Projeção da cobertura/sanefa atinge pista? | Posição padrão: disco de raio .35 e prompt |
+| --- | --- | --- |
+| Arsenal | 0 / 0 | Centro livre e fora da pista; mostra entrada |
+| Barbearia Navalha | 8 / 16 amostras | Centro livre e fora da pista; mostra entrada |
+| Bloco Wear | 0 / 0 | Centro livre e fora da pista; mostra entrada |
+| Mercadinho 24H | 0 / 0 | Centro livre e fora da pista; mostra entrada |
+
+Na Barbearia Navalha, testemunha da sanefa em x10,29873 / z−76,18272; menor altura amostrada das sanefas 2,93319 u. Isso é sobreposição em planta, não colisão comprovada com veículos ou pedestres. Nas quatro lojas, a sondagem posiciona Lucas para consultar o prompt, não percorre o acesso nem abre menu/interior. As duas sementes gerais reproduzem as mesmas caixas, amostras e pontos.
+
+Decisão: preservar volume, entrada e calçada. Em um recorte posterior, comparar variante local da projeção da Barbearia com a atual; o envelope do lote considera 1,1 u no caso comercial, mas a peça listrada tem projeção nominal 1,8 u e sanefa em 1,82 u. Não reduzir globalmente toldos nem empurrar o prédio. Antes de propor ajuste, verificar alinhamento visual, altura, colisor e retorno da entrada; a candidata de trânsito e a main seguem intactas.
+
+Reproduzir: `node tests/cidade-viva-porto-toldos.cjs`; use `BSL_CV_SEED=20261208` para a repetição. Coloque `BSL_CV_EXPECT_NO_ROAD=1` para o critério estrito, que deve reprovar a linha de base até corrigir a projeção. Sonda e matriz apenas; não houve alteração de runtime, save ou medição de FPS.
