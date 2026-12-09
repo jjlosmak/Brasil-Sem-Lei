@@ -26,3 +26,8 @@ Repita com `BSL_CV_SEED=20261208` e um diretório de saída vazio. O teste de FP
 
 ## Primeira validação
 Semente 20261207: cinco vistas mudaram e o bloqueio do GLB reproduziu as capturas originais. Nenhuma requisição antes da entrada ou no modo desligado. Dez destinos, 2.012 colisores idênticos, porta, garagem, início da missão 2 e restauração de save. Render por vista (antes → depois): sala 159 → 163, cozinha 89 → 90, Gabriel 138 → 142, banheiro 79 → 81, Lucas 81 → 82. São 1.224 triângulos no total, GLB de 99.800 bytes. Isto não é resultado de FPS.
+
+## FPS nativo na JJ (09/12)
+Edge sem janela, RTX 5060 via ANGLE/D3D11, 1440×693, referência 0a7b3b2. Dois ensaios de 10 s por estado, ordem A/B/B/A, 3 s de aquecimento e as mesmas cinco posições no mesmo tempo de amostragem. A: 68,98 / 68,29 FPS (média 68,64). B: 67,69 / 69,08 FPS (média 68,39). p95 de 26,6–26,7 ms nos quatro ensaios. Diferença média de 0,25 FPS, menor que a oscilação entre as repetições. Sem perda detectável neste piloto; não é resultado para todo o bairro. A contagem de desenho no último quadro não é uma comparação sincronizada e não foi usada como critério; a sonda visual por vistas acima é o controle para isso. O pacote local da medição embutiu o mesmo Three r128 e ocultou o menu inicial no perfil sintético, sem alterar o runtime do jogo. Main e saves de usuário não foram modificados.
+
+Próximo recorte recomendado: Pão Dourado em Vila Aurora, preservando balcão, horário, compra e caminho do padeiro; fachadas externas leves, sem criar entrada para as residências vizinhas.
