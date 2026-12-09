@@ -111,10 +111,14 @@ function buildInteriors(){
 function fadeThen(fn){if(uiMode)return;uiMode='fade';const f=$('fade');f.style.opacity=1;player.vel.set(0,0,0);beep(300,0.1,'triangle',0.06);
   setTimeout(()=>{fn();camInit=false;setTimeout(()=>{f.style.opacity=0;uiMode=null;},120);},420);}
 function enterInterior(id,fx,fz,face){const R=INTERIORS[id];if(!R||player.car)return;
-  fadeThen(()=>{indoor=id;indoorReturn={x:fx,z:fz,face};R.g.visible=true;player.pos.set(R.spawn.x,0.15,R.spawn.z);player.group.rotation.set(0,0,0);camYaw=0;camPitch=0.22;
+  // A porta continua sendo a referência externa para a câmera, NPCs e missões.
+  const exitPoint=DOORS.find(d=>d.exitPoint&&d.map===curMap&&d.id===id&&d.x===fx&&d.z===fz)?.exitPoint;
+  fadeThen(()=>{indoor=id;indoorReturn={x:fx,z:fz,face,exitPoint};R.g.visible=true;player.pos.set(R.spawn.x,0.15,R.spawn.z);player.group.rotation.set(0,0,0);camYaw=0;camPitch=0.22;
     if(R.clerk)setTimeout(()=>say(R.clerk,mpick(['Bem-vindo!','Olá! Fique à vontade.','Boa tarde!','Pode entrar!']),2.6),500);onEnterInterior(id);});}
 function exitInterior(){if(!indoor)return;const R=INTERIORS[indoor],r=indoorReturn;
-  fadeThen(()=>{R.g.visible=false;indoor=null;player.pos.set(r.x,0.15,r.z);player.group.rotation.set(0,r.face,0);camYaw=r.face;camPitch=0.18;});}
+  fadeThen(()=>{R.g.visible=false;indoor=null;const p=r.exitPoint||r;
+    player.pos.set(p.x,r.exitPoint?groundY(p.x,p.z):0.15,p.z);
+    player.group.rotation.set(0,r.face,0);camYaw=r.face;camPitch=0.18;});}
 function leaveInteriorNow(){if(!indoor)return;INTERIORS[indoor].g.visible=false;indoor=null;}
 function worldFocus(){return indoor&&indoorReturn?{x:indoorReturn.x,y:0.15,z:indoorReturn.z}:focusPos();}
 function interiorInteraction(){const R=INTERIORS[indoor];if(!R)return null;const p=player.pos;

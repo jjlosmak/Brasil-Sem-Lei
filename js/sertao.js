@@ -156,7 +156,7 @@ function buildSertao(){const g=mapGroups.sertao,O=SZ;
   plane(g,1.4,2.4,M(0x5a3418,'trunk'),-120.97,1.2,O-40,Math.PI/2);
   colliders.push({minX:-130.4,maxX:-121,minZ:O-48.7,maxZ:O-37.3});
   for(let z=-47;z<=-33;z+=2)inst(M(0x6b4423,'trunk'),-131,0.6,O+z,0.15,1.2,0.15);inst(M(0x6b4423,'trunk'),-131,0.9,O-40,0.08,0.08,14);
-  DOORS.push({id:'samuel_house',x:-119.6,z:O-40,face:-Math.PI/2,label:'Casa do Samuel',map:'sertao'});MAPS.sertao.respawn={x:-118.5,z:O-38};
+  DOORS.push({id:'samuel_house',x:-119.6,z:O-40,face:-Math.PI/2,exitPoint:{x:-119.8,z:O-41.5},label:'Casa do Samuel',map:'sertao'});MAPS.sertao.respawn={x:-118.5,z:O-38};
   // fazenda: sede, curral com vacas, cata-vento, caixa d'água
   cHouse(110,O-80,12,8,4);const wd=M(0x6b4423,'trunk');
   for(let x=80;x<=100;x+=2){inst(wd,x,0.7,O-75,0.15,1.4,0.15);inst(wd,x,0.7,O-60,0.15,1.4,0.15);}
