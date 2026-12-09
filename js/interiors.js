@@ -114,6 +114,7 @@ function enterInterior(id,fx,fz,face){const R=INTERIORS[id];if(!R||player.car)re
   // A porta continua sendo a referência externa para a câmera, NPCs e missões.
   const exitPoint=DOORS.find(d=>d.exitPoint&&d.map===curMap&&d.id===id&&d.x===fx&&d.z===fz)?.exitPoint;
   fadeThen(()=>{indoor=id;indoorReturn={x:fx,z:fz,face,exitPoint};R.g.visible=true;player.pos.set(R.spawn.x,0.15,R.spawn.z);player.group.rotation.set(0,0,0);camYaw=0;camPitch=0.22;
+    if(id==='marta_house')carregarDetalhesMarta(R);
     if(R.clerk)setTimeout(()=>say(R.clerk,mpick(['Bem-vindo!','Olá! Fique à vontade.','Boa tarde!','Pode entrar!']),2.6),500);onEnterInterior(id);});}
 function exitInterior(){if(!indoor)return;const R=INTERIORS[indoor],r=indoorReturn;
   fadeThen(()=>{R.g.visible=false;indoor=null;const p=r.exitPoint||r;

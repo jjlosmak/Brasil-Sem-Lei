@@ -289,3 +289,32 @@ function acabamentoCasaMarta(){
     [.065,.055,.085,0,.19,.21],[.047,.065,.052,0,.165,.253],[.092,.023,.035,0,.227,.225]
   ]);
 }
+
+// Vitrine de arte opt-in: só pede a malha quando Lucas entra na Casa 12.
+const martaDetalheAtivo=new URLSearchParams(location.search).get('cv-marta')==='detalhe-glb';
+let martaDetalheCarga;
+function carregarDetalhesMarta(room){
+  if(!martaDetalheAtivo||room.id!=='marta_house')return Promise.resolve(false);
+  if(martaDetalheCarga)return martaDetalheCarga;
+  martaDetalheCarga=new Promise(resolve=>{
+    const names=['Sala','Cozinha','Lucas','Gabriel','Banheiro'];
+    const load=()=>new THREE.GLTFLoader().load('assets/cidade-viva/marta-detalhe.glb',({scene:model})=>{
+      const parts=names.map(name=>model.getObjectByName(name));
+      if(parts.some(m=>!m?.isMesh||!m.geometry.hasAttribute('color'))){resolve(false);return;}
+      const material=new THREE.MeshLambertMaterial({vertexColors:true});
+      for(const mesh of parts){mesh.material=material;mesh.receiveShadow=true;mesh.castShadow=false;}
+      model.name='Marta: detalhes Blender';
+      model.position.set(room.ox,0,room.oz);
+      room.g.add(model);
+      resolve(true);
+    },undefined,()=>resolve(false));
+    if(THREE.GLTFLoader)load();
+    else{
+      const script=document.createElement('script');script.src='assets/vendor/three-r128-GLTFLoader.js';
+      script.onload=()=>THREE.GLTFLoader?load():resolve(false);
+      script.onerror=()=>resolve(false);
+      document.head.append(script);
+    }
+  });
+  return martaDetalheCarga;
+}
