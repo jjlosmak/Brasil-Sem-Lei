@@ -1,6 +1,6 @@
 # Cidade Viva · matriz de validação do Marco 0
 
-Atualizada em 09/12/2026 às 4h de Fortaleza. Base do último recorte: `91e167c`, branch `ai/dot/cidade-estrutura-marco-0`. [Evidências e comandos](CIDADE_VIVA_MARCO0.md) · [Escala e interiores](CIDADE_VIVA_ESCALA_INTERIORES.md) · [Issue #18](https://github.com/jjlosmak/Brasil-Sem-Lei/issues/18).
+Atualizada em 09/12/2026 às 5h de Fortaleza. Base desta consolidação: `d450163`, branch `ai/dot/cidade-estrutura-marco-0`. [Evidências e comandos](CIDADE_VIVA_MARCO0.md) · [Escala e interiores](CIDADE_VIVA_ESCALA_INTERIORES.md) · [Issue #18](https://github.com/jjlosmak/Brasil-Sem-Lei/issues/18).
 
 **Estado: auditoria em andamento.** “Verificado” vale só para o local e o cenário indicados. Não equivale a aprovação de cidade inteira, de acabamento ou de integração. A prioridade continua sendo o comparativo do trânsito na JJ quando conectada e ociosa.
 
@@ -8,6 +8,10 @@ Atualizada em 09/12/2026 às 4h de Fortaleza. Base do último recorte: `91e167c`
 | --- | --- | --- | --- |
 | Porto Dourado, lotes centrais | 40 caixas reais; 13 recuos; zero invasões nas amostras de volume projetado e colisor lógico. O controle sem recuo detectou quatro interferências. | Toldos, soleiras e acessos; rodoviária, mansão e demais caminhos de geração não entram nesse total. Não mexer no traçado com base apenas na contraprova. | CV0-P1 · `207093d` · [sonda](tests/cidade-viva-porto-lotes.cjs) |
 | Porto Dourado, Beira-Mar | Sete torres; caixa, fachada e cornija fora da pista na amostragem. A face projetada usa parte da calçada; percurso contínuo em grade, com trecho apertado em z≈246,7. | CV0-P3 atribuiu o gargalo ao painel lateral e ao pilar do abrigo da Linha 230. Sem mudança; uma variante futura do abrigo exige ensaio de embarque, fila e circulação. | CV0-P2 · `dc487a0` · [sonda](tests/cidade-viva-beira-torres.cjs) |
+| Porto Dourado, quatro toldos comerciais | A Navalha foi recuada de 1,80 para 1,45 u; as quatro coberturas e sanefas passaram na amostragem em duas sementes. Prompt, outros toldos e colisores preservados. | Não mede circulação ou colisão dinâmica. Não reproduzir o recuo por padrão nas outras lojas. | CV0-P4/P5 · `fd57305` · [sonda](tests/cidade-viva-porto-toldos.cjs) |
+| Porto Dourado, Rodoviária e parada da orla | Cinco percursos a pé passaram. O recorte do raio da oferta principal (2,60 → 1,80 u) manteve o prompt fora da pista amostrada; a chegada na orla e o outro ponto continuam iguais. | Compra, viagem e circulação dinâmica não testadas; os dois pontos têm papéis distintos. | CV0-P6/P7 · `0f00429` · [sonda](tests/cidade-viva-porto-rodoviaria.cjs) |
+| Porto Dourado, Mansão do Barão | Caminhos, envelope e transições de porta sob condição sintética passaram. Não houve ajuste no imóvel. | Não valida a missão completa nem abre a porta fora da condição prevista. | CV0-P8 · `91e167c` · [sonda](tests/cidade-viva-porto-mansao.cjs) |
+| Porto Dourado, Praça dos Navegantes | Três percursos internos passaram, balizadores responderam, e o grafo de Porto mantém a ligação direta fechada nos dois sentidos. | Ainda não testa travessia vindo da calçada oposta, carros manuais ou controle de tráfego vivo. | CV0-P9 · `d450163` · [sonda](tests/cidade-viva-porto-praca.cjs) |
 | Vila Aurora, fileira sul | 13 casas originais e 14 em semente alternativa, fachadas nos raios e na captura, sem pontos na pista. Margem contínua em cada lado do cruzamento. | Travessia e acesso individual; uma casa modelo com divisões e entrada real exige lote e teste próprios. Não aplicar recuo genérico às casas existentes. | CV0-V1 · `011f398` · [sonda](tests/cidade-viva-vila-sul.cjs) |
 | Vila Aurora, piloto residencial comum | Lote térreo de 6 × 8 u na fileira sul; prévia opt-in com planta de 5,5 × 7,5 u e oito destinos, tecla E entra e volta ao mesmo ponto fora da pista, save reabre sem flag. Dois ângulos de câmera no quarto deixaram de atravessar a divisória, em duas sementes; HUD de entrada e saída conferido. | Uma casa com passagem por transição; margem lateral não é corredor. Sem validação de órbita completa, arte final, uso por NPC ou desempenho. | CV0-V2a/b/c · [ficha](CIDADE_VIVA_VILA_PILOTO.md) |
 | Vila Aurora, lote vizinho a leste | Lote 7 × 9 u a x109,887/z6028. Lucas se aproxima pelos dois lados sem entrar na pista; de leste a reta trava no poste x112, e o desvio pelo lado da fachada passa. | Folga da passagem junto ao poste é marginal para raios maiores. Sem porta, rampa, interior novo ou autorização para mover o poste; preservar a faixa livre. | CV0-V3 · [sonda](tests/cidade-viva-vila-acesso.cjs) |
@@ -27,10 +31,15 @@ Atualizada em 09/12/2026 às 4h de Fortaleza. Base do último recorte: `91e167c`
 
 ## Fila operacional
 
-- **JJ ociosa e conectada:** executar A/B nativo no trânsito `3750314`, sem combinar com Cidade Viva. `main` em `b80c7f1` aguarda os gates do Marco 9.
-- **JJ indisponível:** preservar o abrigo da Linha 230 (CV0-P3 diagnosticado). No lote leste do piloto, preservar o desvio do poste (CV0-V3). Escolher outro acesso sem prova, preferencialmente um caso diferente na fileira oeste. Não duplicar o interior nem generalizar um recuo.
-- **Arte:** `ai/dot/arte-casario-piloto` (`db35170`) segue separada. Serve de referência de nitidez, não de prova estrutural ou aprovação de aplicação no mapa todo. Não duplicar Kanban; [Studio Control #1](https://github.com/jjlosmak/Brasil-Sem-Lei-Studio/pull/1) ainda é protótipo local.
+| Prioridade e condição | Recorte acionável | Aceite e limites |
+| --- | --- | --- |
+| 1 · JJ conectada e ociosa | A/B nativo, Vila Aurora no seco; depois Vila com chuva e São Bento seco/chuva. Porto seco e chuvoso já medidos (2/6). | Candidata `3750314` sem Cidade Viva; GPU real e posse/devolução do controlador verificadas. Main `b80c7f1` continua sujeita aos critérios de liberação do Marco 9. |
+| 2 · JJ indisponível | Auditar a aproximação da padaria em São Bento. A fachada restaurada em CV0-S2 não comprova a circulação pela calçada até ela. | Dois percursos a pé desde posições na calçada, em duas sementes, com controle de pista/obstáculo e sem criar interior, mover rua ou inventar um prompt. Alterar só se houver defeito reproduzível. |
+| Dependente · espaço junto ao abrigo da Linha 230 | Preservar o abrigo atual; o estreitamento está localizado, mas não tem variante aprovada. | Qualquer variante exige preservar embarque, fila e espaço do ônibus e validar na candidata descartável, seco e chuva. Não mexer por conta de uma amostra isolada. |
+| Dependente · novo interior na fileira de Vila | Usar as provas CV0-V3–V5 para escolher a entrada antes de modelar. | O desvio existente fica; não clonar a porta central perto do poste nem tratar a margem lateral como corredor. Não repetir sondas sem alteração. |
+| Em separado · arte e Studio Control | Manter o piloto de materiais como referência, e usar o GitHub como registro compartilhado. | Sem aplicar automaticamente ao mapa, sem misturar com Marco 9 e sem duplicar o [Studio Control #1](https://github.com/jjlosmak/Brasil-Sem-Lei-Studio/pull/1). Aprovação visual não substitui a funcional. |
 
+As evidências abaixo são históricas e retêm base, medidas, contraprova e comandos. Use a tabela inicial para o estado atual de cada recorte. Não repetir um ensaio já documentado sem alteração relevante ou nova pergunta verificável.
 
 ## CV0-V3 · acesso do lote leste do piloto
 
