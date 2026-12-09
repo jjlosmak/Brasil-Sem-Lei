@@ -1,6 +1,7 @@
 'use strict';
-// Sonda o acesso a pé da rodoviária e o retorno do desembarque, sem editar o jogo.
+// Regressão do acesso a pé da rodoviária e do retorno do desembarque.
 const assert = require('node:assert/strict');
+const {createHash}=require('node:crypto');
 const fs = require('node:fs'), path = require('node:path'), http = require('node:http');
 const {chromium} = require('playwright');
 const root=path.resolve(process.argv[2]||path.join(__dirname,'..'));
@@ -76,11 +77,28 @@ const label=process.argv[3]||'porto-rodoviaria-'+seed;
       };
       const roadControls=Array.from({length:9},(_,i)=>sample(travel.x,travel.z-1-i*.25))
         .filter(s=>s.road);
+      // Varre uma janela fixa, que também cobre integralmente o raio anterior (2,6).
+      // A margem extra de 5 cm testa o entorno entre as amostras, além do corpo de 35 cm.
+      const footprint={samples:0,prompt:0,roadPrompt:0,bufferPrompt:0,firstRoad:null};
+      for(let ix=-54;ix<=54;ix++)for(let iz=-54;iz<=54;iz++){
+        const x=travel.x+ix*.05,z=travel.z+iz*.05;
+        place(x,z);footprint.samples++;
+        if(!prompt()?.includes('Comprar passagem de ônibus'))continue;
+        footprint.prompt++;
+        if(road(x,z)){
+          footprint.roadPrompt++;
+          footprint.firstRoad??={x,z};
+        }
+        if(road(x,z,.40))footprint.bufferPrompt++;
+      }
       const spawnGap=+distance(spawn,marker).toFixed(3);
       const atCoastal=sample(coastal.x,coastal.z);
-      return {spawn,marker,travel,coastal,atTravel,atSpawn,atMarker,atCoastal,spawnGap,paths,roadControls,
+      return {spawn,marker,travel,coastal,atTravel,atSpawn,atMarker,atCoastal,spawnGap,paths,roadControls,footprint,
+        staticBaseline:JSON.stringify({colliders,travel:TRAVEL.map(t=>t===travel?{...t,r:null}:t),spawn,marker}),
         preserved:staticState===JSON.stringify({colliders,travel:TRAVEL,spawn,marker}),saveKeys:Object.keys(localStorage)};
     });
+    result.staticSignature=createHash('sha256').update(result.staticBaseline).digest('hex');
+    delete result.staticBaseline;
     assert.deepEqual(errors,[]);assert.deepEqual(result.saveKeys,[]);assert.equal(result.preserved,true);
     const ticket='Comprar passagem de ônibus';
     for(const q of [result.atTravel,result.atMarker]){
@@ -93,7 +111,11 @@ const label=process.argv[3]||'porto-rodoviaria-'+seed;
     const c=result.paths.arrivedToCoastal;assert(c.arrived&&c.lane+c.overlap===0&&c.labels.some(l=>l?.includes(ticket)),JSON.stringify(c));
     fs.writeFileSync(path.join(out,label+'.json'),JSON.stringify({seed,...result},null,2)+'\n');
     console.log(JSON.stringify({seed,...result}));
-    if(process.env.BSL_CV_EXPECT_NO_ROAD_PROMPT==='1')
+    assert(result.footprint.prompt>0,'A varredura precisa encontrar o prompt na calçada');
+    if(process.env.BSL_CV_EXPECT_NO_ROAD_PROMPT!=='0'){
       assert(!result.roadControls.some(q=>q.road&&q.label?.includes(ticket)),'Prompt de passagem alcança a pista');
+      assert.equal(result.footprint.roadPrompt,0,JSON.stringify(result.footprint));
+      assert.equal(result.footprint.bufferPrompt,0,'Folga amostrada de 5 cm até a pista');
+    }
   }finally{await browser?.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

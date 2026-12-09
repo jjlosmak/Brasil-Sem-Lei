@@ -17,7 +17,7 @@ function addRodoviaria(sp,cx,cz){const g=portoGroup;addSurface(worldBox(32,0.1,3
     for(const dz of[-3.8,3.8])inst(M(0x1a1a1a),cx+x,0.45,bz+dz,2.7,0.9,0.9);colliders.push({minX:cx+x-1.3,maxX:cx+x+1.3,minZ:bz-5.5,maxZ:bz+5.5});}
   for(const x of[-10,-3,3,10])bench(cx+x,cz-8,false,0);
   signPlane(g,'RODOVIÁRIA DE PORTO DOURADO',18,1.6,cx,7.4,cz-12.1,Math.PI,'#1a5fd0','#fff');
-  TRAVEL.push({map:'porto',x:cx,z:cz-17.6,r:2.6,car:false});MAPS.porto.arriveFoot={x:cx,z:cz-16,face:0};MAPS.porto.rodov={x:cx,z:cz-16.4};
+  TRAVEL.push({map:'porto',x:cx,z:cz-17.6,r:1.8,car:false});MAPS.porto.arriveFoot={x:cx,z:cz-16,face:0};MAPS.porto.rodov={x:cx,z:cz-16.4};
   shopRects.push([cx-16,cz-16,32,32,0x1a5fd0,'rodoviaria']);});}
 function buildPortoBrasil(){const g=portoGroup;
   // cais com contêineres e guindaste (Distrito Industrial)
