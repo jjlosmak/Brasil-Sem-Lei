@@ -15,7 +15,7 @@ const LANE=2.2,PLANE=6.6;
 const colliders=[],solid=[],buildRects=[],bdRects=[],lampPos=[],props=[],POIS=[],HOTDOGS=[],BENCHES=[],parkRects=[],shopRects=[];
 const PARKS={'2,3':1,'1,1':1};
 const SPECIAL={'0,0':{type:'hospital',side:'S',name:'HOSPITAL MUNICIPAL',col:0x278b87},'4,2':{type:'house',side:'E',name:'APÊ DO LUCAS',col:0xc8925a},'3,2':{type:'clothes',side:'S',name:'BLOCO WEAR',col:0xe84393},
-  '2,1':{type:'barber',side:'N',name:'BARBEARIA NAVALHA',col:0x2e86de},'1,3':{type:'guns',side:'W',name:'ARSENAL',col:0x444448},'0,1':{type:'mechanic',side:'E',name:'OFICINA TURBO',col:0xe67e22},
+  '2,1':{type:'barber',side:'N',name:'BARBEARIA NAVALHA',col:0x2e86de,awningDepth:1.45},'1,3':{type:'guns',side:'W',name:'ARSENAL',col:0x444448},'0,1':{type:'mechanic',side:'E',name:'OFICINA TURBO',col:0xe67e22},
   '3,4':{type:'market',side:'N',name:'MERCADINHO 24H',col:0x27ae60},'0,3':{type:'apart',side:'E',name:'EDIFÍCIO AURORA',col:0x8e7cc3},'4,4':{type:'mansion',side:'N',name:'MANSÃO',col:0xf0ece2},
   '2,0':{type:'ferraz',side:'S',name:'GRUPO FERRAZ',col:0x1a2a4a},'1,0':{type:'police',side:'S',name:'DELEGACIA DE POLÍCIA',col:0x2a4a8a},'3,0':{type:'club',side:'S',name:'NOITE DOURADA',col:0x6a1b9a},
   '4,0':{type:'penthouse',side:'W',name:'EDIFÍCIO MIRANTE',col:0x8a8a90},'0,4':{type:'rodoviaria',side:'N',name:'RODOVIÁRIA',col:0x1a5fd0}};
@@ -211,7 +211,7 @@ function shopFront(sp,fx,fz,dx,dz,tx,tz,ry,F){
   // porta de enrolar recolhida + toldo listrado inclinado com sanefa e braços
   box(metal,0,G0+4.0,0.17,W+0.2,0.42,0.34);
   const cs='#'+col.toString(16).padStart(6,'0'),stripe=canvasTex(32,8,g=>{for(let i=0;i<8;i++){g.fillStyle=i%2?'#f6f2e8':cs;g.fillRect(i*4,0,4,8);}});stripe.wrapS=THREE.RepeatWrapping;stripe.repeat.set(Math.round(W/1.2),1);
-  const awM=new THREE.MeshLambertMaterial({map:stripe}),a=0.3,proj=1.8;{const [x,z]=P(0,proj/2);const m=addMesh(new THREE.BoxGeometry(W-0.2,0.05,proj/Math.cos(a)),awM,x,G0+3.85-proj/2*Math.tan(a),z,true,true);m.rotation.order='YXZ';m.rotation.y=ry;m.rotation.x=a;}
+  const awM=new THREE.MeshLambertMaterial({map:stripe}),a=0.3,proj=sp.awningDepth??1.8;{const [x,z]=P(0,proj/2);const m=addMesh(new THREE.BoxGeometry(W-0.2,0.05,proj/Math.cos(a)),awM,x,G0+3.85-proj/2*Math.tan(a),z,true,true);m.rotation.order='YXZ';m.rotation.y=ry;m.rotation.x=a;}
   {const val=canvasTex(64,16,g=>{for(let i=0;i<16;i++){g.fillStyle=i%2?'#f6f2e8':cs;g.fillRect(i*4,0,4,11);}g.clearRect(0,11,64,5);g.fillStyle=cs;for(let i=0;i<8;i++){g.beginPath();g.arc(i*8+4,11,4,0,Math.PI);g.fill();}});val.wrapS=THREE.RepeatWrapping;val.repeat.set(Math.round(W/2.4),1);
    plane(W-0.2,0.38,new THREE.MeshLambertMaterial({map:val,transparent:true,side:THREE.DoubleSide}),0,G0+3.85-proj*Math.tan(a)-0.17,proj+0.02);}
   for(const u of[-W/2+0.4,W/2-0.4])box(dark,u,G0+3.4,proj/2,0.05,0.05,proj,false);

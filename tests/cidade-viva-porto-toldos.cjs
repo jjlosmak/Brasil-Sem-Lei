@@ -2,6 +2,7 @@
 // Mede projeção e altura dos toldos de loja de Porto sem alterar o mapa.
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), http = require('node:http');
+const {createHash} = require('node:crypto');
 const {chromium} = require('playwright');
 const root=path.resolve(process.argv[2]||path.join(__dirname,'..'));
 const seed=+(process.env.BSL_CV_SEED||20261207);
@@ -41,7 +42,7 @@ function instrument(source){
     await page.route('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',r=>r.fulfill({path:require.resolve('three/build/three.min.js'),contentType:'text/javascript'}));
     await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'domcontentloaded',timeout:90000});
     await page.waitForFunction(()=>window.__game,null,{timeout:90000});
-    const result=await page.evaluate(()=>{
+    const result=await page.evaluate(capture=>{
       setMap('porto');started=true;
       scene.updateMatrixWorld(true);
       const round=v=>+v.toFixed(5), radius=.35;
@@ -53,15 +54,16 @@ function instrument(source){
         mesh.geometry.computeBoundingBox();
         const {min,max}=mesh.geometry.boundingBox;
         const nx=Math.max(1,Math.ceil((max.x-min.x)/.13)),nz=Math.max(1,Math.ceil((max.z-min.z)/.13));
-        let hits=0,samples=0,lowest=Infinity,witness=null;
+        let hits=0,plusNorthHits=0,samples=0,lowest=Infinity,witness=null;
         for(let i=0;i<=nx;i++)for(let j=0;j<=nz;j++)for(const y of [min.y,max.y]){
           const v=new THREE.Vector3(lerp(min.x,max.x,i/nx),y,lerp(min.z,max.z,j/nz)).applyMatrix4(m);
           const q=portoOrigem(v.x,v.z);
           lowest=Math.min(lowest,v.y-groundY(q.x,q.z));
           if(roadAt(q.x,q.z)){hits++;if(!witness)witness={x:round(q.x),z:round(q.z),y:round(v.y)};}
+          if(type==='barber'&&roadAt(q.x,q.z-.1))plusNorthHits++;
           samples++;
         }
-        return {type,name,part,lowest:round(lowest),samples,hits,witness};
+        return {type,name,part,lowest:round(lowest),samples,hits,plusNorthHits,witness};
       });
       const access=[...new Set(parts.map(p=>p.type))].map(type=>{
         const s=SHOPS_AT[type], points=[];
@@ -78,8 +80,24 @@ function instrument(source){
         return {type,name:s.name,at:[round(s.x),round(s.z)],centerOutside:!diskRoad(s.x,s.z),
           centerFree:free(s.x,s.z),samplesFree:points.length,witness:q&&[round(q.x),round(q.z)],prompt};
       });
-      return {parts,access,saveKeys:Object.keys(localStorage)};
-    });
+      const staticState=JSON.stringify({colliders,shopRects,shops:SHOPS_AT,pois:POIS});
+      let png=null;
+      if(capture){
+        renderer.setPixelRatio(1);renderer.setSize(1060,720,false);
+        __game.setTime(13);__game.setWeather(0);
+        const s=SHOPS_AT.barber,p=portoTraçado(s.x+11,s.z-13),t=portoTraçado(s.x,s.z+2);
+        const cam=new THREE.PerspectiveCamera(52,1060/720,.1,180);
+        sun.position.set(t.x+54,70,t.z-47);sun.target.position.set(t.x,0,t.z);
+        cam.position.set(p.x,4.35,p.z);cam.lookAt(t.x,3.65,t.z);
+        renderizarMundo(cam,true);
+        png=renderer.domElement.toDataURL('image/png').split(',')[1];
+      }
+      return {parts,access,staticState,png,saveKeys:Object.keys(localStorage)};
+    },process.env.BSL_CV_PICS==='1');
+    if(result.png)fs.writeFileSync(path.join(out,label+'.png'),Buffer.from(result.png,'base64'));
+    delete result.png;
+    result.staticSha256=createHash('sha256').update(result.staticState).digest('hex');
+    delete result.staticState;
     assert.deepEqual(result.saveKeys,[]);assert.deepEqual(errors,[]);
     assert(result.parts.length>=8&&result.parts.length%2===0);
     assert(result.parts.every(x=>x.samples>20&&Number.isFinite(x.lowest)));
@@ -89,5 +107,8 @@ function instrument(source){
     console.log(JSON.stringify({seed,...result}));
     if(process.env.BSL_CV_EXPECT_NO_ROAD==='1')
       assert(result.parts.every(p=>p.hits===0),'Projeção de toldo na pista; veja as testemunhas no JSON');
+    if(process.env.BSL_CV_EXPECT_NAVALHA_MARGIN==='1')
+      assert(result.parts.filter(p=>p.type==='barber').every(p=>p.plusNorthHits===0),
+        'Margem amostrada de 0,10 u da Barbearia não preservada');
   }finally{await browser?.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
