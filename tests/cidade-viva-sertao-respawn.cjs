@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), http = require('node:http');
 const {chromium} = require('playwright');
 const root=path.resolve(process.argv[2]||path.join(__dirname,'..'));
+const expectPilot=process.env.BSL_CV_RESPAWN_EXPECT==='pilot';
 const seed=+(process.env.BSL_CV_SEED||20261207);
 const out=process.env.BSL_CV_OUT||path.join(__dirname,'artifacts');
 const label=process.argv[3]||'sertao-respawn-'+seed;
@@ -31,6 +32,9 @@ const label=process.argv[3]||'sertao-respawn-'+seed;
     await page.addInitScript(d=>localStorage.setItem('santaesperanca_save_v1',JSON.stringify(d)),save);
     await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'domcontentloaded',timeout:90000});
     await page.waitForFunction(()=>window.__game,null,{timeout:90000});
+    // Keep Playwright's synthetic click from moving the camera after the pointer is locked.
+    // The real menu click and all spawn/transition code still run.
+    await page.evaluate(()=>{Object.defineProperty(HTMLCanvasElement.prototype,'requestPointerLock',{configurable:true,value:()=>Promise.resolve()});});
     await page.locator('#btnCont').click();
     const result=await page.evaluate(async()=>{
       const M=MAPS.sertao,D=DOORS.find(d=>d.id==='samuel_house');
@@ -49,6 +53,8 @@ const label=process.argv[3]||'sertao-respawn-'+seed;
         vehicle:vehiclesNear(x,z,.35),prop:propsNear(x,z,.35),room:indoor,prompt:getInteraction()?.label??null};};
       const savedBefore=localStorage.getItem(SAVE_KEY);
       const continued=state();
+      const continuedMargin=.70;
+      const margin={road:road(continued.x,continued.z,continuedMargin),blocked:blocked(continued.x,continued.z,continuedMargin),vehicle:vehiclesNear(continued.x,continued.z,continuedMargin),prop:propsNear(continued.x,continued.z,continuedMargin)};
       const walk=(x,z)=>{
         let frames=0,roadFrames=0,blockedFrames=0;
         keys.KeyW=true;
@@ -95,7 +101,7 @@ const label=process.argv[3]||'sertao-respawn-'+seed;
       await until(()=>curMap==='sertao'&&uiMode===null,'rodovia');const car=state(),carHeading=c.heading;
       player.car=null;respawnService('hospital');const hospital=state();
       setMap('sertao');respawnService('police');const police=state();
-      return {continued,continuedWalk,doorLabel,anchor,exit,foot,car,carHeading,hospital,police,possible:scan.length,
+      return {continued,continuedWalk,margin,doorLabel,anchor,exit,foot,car,carHeading,hospital,police,possible:scan.length,
         sampled:sample.length,valid,origin:SZ,door:[D.x,D.z],marker:[loc('samuelDoor').x,loc('samuelDoor').z],
         hospitalPoint:[SHOPS_AT.hospital.x,SHOPS_AT.hospital.z],policePoint:[SHOPS_AT.police.x,SHOPS_AT.police.z],
         savedBefore,stored:localStorage.getItem(SAVE_KEY),saveKeys:Object.keys(localStorage)};
@@ -104,10 +110,19 @@ const label=process.argv[3]||'sertao-respawn-'+seed;
     console.log(JSON.stringify({seed,...result}));
     assert.deepEqual(errors,[]);
     const r=result,{origin}=r;
-    assert.deepEqual([r.continued.map,r.continued.x,r.continued.z,r.continued.story,r.continued.money],['sertao',-118.5,origin-38,20,147]);
-    assert(r.continued.centerRoad&&r.continued.road&&!r.continued.blocked);
-    assert.notEqual(r.continued.y,r.continued.ground);
-    assert(r.continuedWalk.arrived&&r.continuedWalk.roadFrames>0);
+    assert.deepEqual([r.continued.map,r.continued.x,r.continued.z,r.continued.story,r.continued.money],['sertao',-118.5,origin-(expectPilot?42:38),20,147]);
+    assert.equal(r.continued.angle,-Math.PI/2);
+    assert(r.continuedWalk.arrived&&!r.continuedWalk.blockedFrames);
+    if(expectPilot){
+      assert.equal(r.continued.y,r.continued.ground);
+      assert.equal(r.continued.room,null);assert.equal(r.continued.prompt,null);
+      assert.deepEqual(r.margin,{road:false,blocked:false,vehicle:false,prop:false});
+      assert.equal(r.continuedWalk.roadFrames,0);
+    }else{
+      assert(r.continued.centerRoad&&r.continued.road&&!r.continued.blocked);
+      assert.notEqual(r.continued.y,r.continued.ground);
+      assert(r.continuedWalk.roadFrames>0);
+    }
     assert(r.possible>=24&&r.sampled===24&&r.valid.length>0);
     const best=r.valid[0];
     assert(Math.hypot(best.x-r.door[0],best.z-r.door[1])>2.25);
