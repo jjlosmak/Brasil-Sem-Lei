@@ -1,6 +1,6 @@
 # Cidade Viva · matriz de validação do Marco 0
 
-Atualizada em 09/12/2026 às 3h de Fortaleza. Base do último recorte: `0f00429`, branch `ai/dot/cidade-estrutura-marco-0`. [Evidências e comandos](CIDADE_VIVA_MARCO0.md) · [Escala e interiores](CIDADE_VIVA_ESCALA_INTERIORES.md) · [Issue #18](https://github.com/jjlosmak/Brasil-Sem-Lei/issues/18).
+Atualizada em 09/12/2026 às 4h de Fortaleza. Base do último recorte: `91e167c`, branch `ai/dot/cidade-estrutura-marco-0`. [Evidências e comandos](CIDADE_VIVA_MARCO0.md) · [Escala e interiores](CIDADE_VIVA_ESCALA_INTERIORES.md) · [Issue #18](https://github.com/jjlosmak/Brasil-Sem-Lei/issues/18).
 
 **Estado: auditoria em andamento.** “Verificado” vale só para o local e o cenário indicados. Não equivale a aprovação de cidade inteira, de acabamento ou de integração. A prioridade continua sendo o comparativo do trânsito na JJ quando conectada e ociosa.
 
@@ -117,3 +117,10 @@ Reprodução: `node tests/cidade-viva-porto-rodoviaria.cjs`, repetir com `BSL_CV
 - **Envelope:** duas sementes (20261207/08), Chromium. Zero interseções amostradas com a pista: 9.251 pontos nos 19 colisores do entorno, incluindo sebes, pórtico, chafariz, casca e outros objetos do lote; 13.076 pontos nas projeções da casca, cornija e pórtico ancorados. Passo máximo 0,25 u. Controle na rua encontrou pista em 153 de 153 pontos.
 - **Acesso:** Lucas alcançou o portão pelos dois lados, caminhou até a porta e voltou, sem cruzar pista ou colisor. A rota de controle pela sebe parou no obstáculo. O alvo de chegada coincide com a porta (112;105,8). Sem missão, o prompt é de portão trancado; com estado sintético habilitando a porta, os callbacks reais entram e saem, retornando à mesma coordenada, sem erro ou chaves de save.
 - **Decisão:** manter a construção e o acesso como estão; não há evidência que justifique abrir a sebe ou deslocar o alvo. Só sonda e matriz. Repetir `node tests/cidade-viva-porto-mansao.cjs` com as duas sementes. Não cobre envelope contínuo, missão completa, tráfego dinâmico, FPS ou outros imóveis.
+
+### CV0-P9 · Praça dos Navegantes: área a pé e ligação viária
+
+- **Base e objetivo:** `91e167c`. Ao contrário dos lotes e acessos privados, a praça ocupa um trecho que já foi configurado como fechado no traçado de Porto. Conferi se o piso da praça fica fora da pista lógica e se a separação ainda funciona no grafo rodoviário de Porto; não alterei o traçado.
+- **Pista e grafo:** 14.896 amostras do corpo (raio 0,35 u) no interior, duas sementes em Chromium, zero classificações como pista por semente. Os controles nas duas ruas de ponta são pista. A ligação direta entre `(-28,28)` e `(-28,84)` está ausente nos dois sentidos; a ligação vizinha oeste na primeira ponta permanece nos dois sentidos.
+- **Percursos:** norte–sul e sul–norte pelo vão x≈−28,675, e percurso transversal dentro da praça, todos com `updatePlayer(1/60)`, sem amostra em pista ou sobreposição com colisor. A reta de controle contra um balizador não passou. Cada fileira existente tem 10 balizadores e 9 vãos internos de 1,19 u. A sonda começa dentro do piso da praça, não no lado oposto da rua.
+- **Decisão:** preservar piso, balizadores e grafo. `node tests/cidade-viva-porto-praca.cjs` com sementes 20261207 e 20261208. Escopo: geometria amostrada, caminhada e conectividade do grafo estático. Não testa travessia desde a calçada oposta, entrada de carros manuais, GPS/lane pilot em movimento, NPCs, FPS ou acessibilidade geral. Só sonda e matriz, sem alterações de runtime.
