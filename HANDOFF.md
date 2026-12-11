@@ -2,6 +2,17 @@
 
 Tarefa/issue; responsável; SHA base; branch; arquivos reservados; objetivo e critérios de aceite; decisões e alternativas; mudanças; testes executados e pendentes; evidências; riscos e conflitos; commit/PR; status de main; próximos passos. Nunca invente resultados. Consulte o estado remoto antes de retomar.
 
+## Dot — CV0 Padaria Pão Dourado, Vila Aurora
+
+- **Coordenação:** [Issue #18](https://github.com/jjlosmak/Brasil-Sem-Lei/issues/18) consultada antes do recorte; nenhum trabalho de outro piloto modificado. Base `b13510c` da Casa da Dona Marta; branch independente `ai/dot/padaria-dourada-piloto`. Main não alterada.
+- **Diagnóstico:** no enquadramento real da rua, a base desenhava placa e toldo, mas não a casca e os objetos agrupados da padaria. Localizamos o mesmo padrão de geometria agregada com origem em zero que afetou o casario regional. Foi possível corrigir neste lote ancorando malhas na origem de Vila Aurora, sem trocar as coordenadas do lote ou seus colisores. Mantivemos o padrão anterior de agrupamento nos demais usos do helper.
+- **Arte:** fachada com letreiro azul-petróleo e toldo de tecido, azulejo pintado no balcão, vitrine, pães com crosta e altura, prateleiras, forno de tijolo e menu. No casario vizinho, apenas molduras, peitoris e frisos nas fachadas existentes. Peças simples agrupadas e texturas procedurais originais: não há necessidade de carregar um GLB novo para este recorte. As casas não ganharam portas interativas; a padaria mantém atendimento externo e serviço interno do Jorge.
+- **Inalterados:** recortes de parede, lista/ordem de colisores, portas, lógica de missões/saves, compra de pão e café, expediente, abrigo e caminho lateral do Jorge. Arquivos: `js/vila6.js`, `js/maps.js`, versões de cache em `index.html`, e `tests/cidade-viva-padaria-dourada.cjs`.
+- **Teste:** Chromium/SwiftShader, base e piloto, sementes 20261210 e 4193. Compara 2012 colisores e 4 portas exatamente, testa 33 amostras no acesso lateral do padeiro, contra-prova a barreira do balcão, valida compra externa ($4, +15 HP, 1 compra) e aviso de fechado. Teste da âncora e capturas reais nas vistas rua e balcão. A regressão da Casa da Dona Marta também passou: GLB com cinco malhas carregado, mais caminhada nos cômodos. As capturas iluminam e enquadram o mesmo ponto de ambas as versões; não encenam bugs no jogo.
+- **Limites:** amostragem geométrica não equivale a rodar toda a agenda do Jorge; execução não usa nem migra o save real. Não houve medição de FPS na RTX 5060 ou aprovação de expansão para todo o bairro. Esses são próximos gates, não um resultado presumido.
+
+Para repetir o ensaio: `BSL_CV_OUT=/pasta/saida node tests/cidade-viva-padaria-dourada.cjs /checkout/base /checkout/piloto`. Instalar as dependências locais e, se necessário, indicar Chromium em `BROWSER_PATH`.
+
 ## Dot em 03/12/2026 — direção e câmera da demonstração urbana
 
 Base `d31a620`, branch `ai/dot/transito-demonstracao-visual`. O mapa do laboratório já vem do mesmo construtor da cidade, mas a física manual deixava esse modo fora da compensação do traçado de Porto Dourado. Em trecho curvo, acelerar sem esterçar desviava 6,22 m no espaço exibido e o rumo visual mudava 20,71°. Não era o planejador dos NPCs tomando o volante. A vista aérea também enquadrava nós no espaço anterior à projeção.
