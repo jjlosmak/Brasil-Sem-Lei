@@ -193,30 +193,25 @@ function buildVila(){const g=mapGroups.vila,O=VZ;
   for(let n=1;n<=6;n++){const north=O-40-10*n,base=2*n;let x=-114;
     while(x<112){const w=ri(5,8),d=ri(4,6);const cx=x+w/2;if(Math.abs(cx)>5+w/2)vHouse(cx,north+d/2+0.3,w,d,ri(1,2),ri(0,9),base);x+=w+rr(0.2,1.5);}}
   // fileira sul (casas na frente da rua) e fundos
-  const padViz=[[],[],[]];
+  const fachadas=[];
   for(const zs of[28,46]){let x=-116;while(x<114){const w=ri(6,9),d=ri(8,12),cx=x+w/2;x+=w+rr(0,1);
     if(Math.abs(cx)<6+w/2)continue;if(zs===28&&cx>-74&&cx<-36)continue;if(zs===28&&cx>9&&cx<25)continue;
-    if(zs===28&&cx+w/2>-35&&cx-w/2<-17)continue;if(zs===28&&cx+w/2>48.5&&cx-w/2<71.5)continue;   /* padaria e terreno da obra (Etapa 6) */ vHouse(cx,O+zs+d/2,w,d,ri(1,3),ri(0,9),0);
-    // Só as fachadas existentes que emolduram a padaria. Sem interiores, RNG ou colisores novos.
-    if(zs===28&&Math.abs(cx+26)<23){
-      const z=O+zs;
-      padViz[0].push([w-.10,.27,.055,cx,.16,z+.008],[w-.1,.14,.058,cx,2.77,z+.01]);
-      for(const dx of[-w*.29,w*.23]){
-        padViz[1].push([1.48,1.33,.065,cx+dx,1.63,z+.004]);
-        padViz[2].push([1.16,1.04,.076,cx+dx,1.63,z+.002],[1.61,.12,.078,cx+dx,1.005,z+.003]);
-      }
-    }}}
-  for(let i=0;i<3;i++){
-    const colors=[0xb6a68e,0x634e42,0x536e64];
-    v6boxes(padViz[i],M(colors[i],i===0?'f_concrete':'paint'),g,false,O);
-  }
+    if(zs===28&&cx+w/2>-35&&cx-w/2<-17)continue;if(zs===28&&cx+w/2>48.5&&cx-w/2<71.5)continue;
+    const floors=ri(1,3),mi=ri(0,9);
+    vHouse(cx,O+zs+d/2,w,d,floors,mi,0);
+    if(zs===28&&cx>-49&&cx<48)fachadas.push({x:cx,z:zs,w,d,floors,face:-1});
+  }}
 
   // casa da Dona Marta
   martaHouseExterior(g,O);plane(g,1.4,2.4,M(0x6b4423,'trunk'),17,1.2,O+27.97,Math.PI);
   DOORS.push({id:'marta_house',x:17,z:O+26.6,face:0,label:'Casa da Dona Marta',map:'vila'});MAPS.vila.respawn={x:17,z:O+25.5};
   // fileira norte
   const skipN=[[-106,-84],[-36,-20],[12,34],[34,46],[46,114]];
-  {let x=-116;while(x<112){const w=ri(6,9),d=ri(8,10),cx=x+w/2;x+=w+rr(0,1);if(skipN.some(([a,b])=>cx+w/2>a&&cx-w/2<b)||Math.abs(cx)<6+w/2)continue;vHouse(cx,O+12-d/2,w,d,ri(1,3),ri(0,9),0);}}
+  {let x=-116;while(x<112){const w=ri(6,9),d=ri(8,10),cx=x+w/2;x+=w+rr(0,1);if(skipN.some(([a,b])=>cx+w/2>a&&cx-w/2<b)||Math.abs(cx)<6+w/2)continue;
+    const floors=ri(1,3),mi=ri(0,9);
+    vHouse(cx,O+12-d/2,w,d,floors,mi,0);
+    if(cx>-49&&cx<48)fachadas.push({x:cx,z:12,w,d,floors,face:1});
+  }}
   {let x=-116;while(x<44){const w=ri(6,9),d=8,cx=x+w/2;x+=w+rr(0,1);if(Math.abs(cx)<6+w/2||(cx>-106&&cx<-84)||(cx>12&&cx<34))continue;vHouse(cx,O-14,w,d,ri(1,3),ri(0,9),0);}}
   // Bar do Zeca
   if (new URLSearchParams(location.search).get('arte-zeca') === 'original') {
@@ -260,7 +255,18 @@ function buildVila(){const g=mapGroups.vila,O=VZ;
   TRAVEL.push({map:'vila',x:113,z:O+20,r:5,car:true});MAPS.vila.arriveCar={x:100,z:O+22.2,h:Math.PI/2};
   MAPS.vila.police=[{x:-110,z:O+17.8,h:-Math.PI/2},{x:110,z:O+22.2,h:Math.PI/2}];
   MAPS.vila.route=[{x:100,z:O+22.2},{x:110,z:O+20},{x:100,z:O+17.8},{x:-100,z:O+17.8},{x:-110,z:O+20},{x:-100,z:O+22.2}];
-  favParts.forEach((l,i)=>{if(l.length){const m=new THREE.Mesh(mergeBoxes(l),[FAVMATS[i],LAJE]);m.castShadow=m.receiveShadow=true;g.add(m);solid.push(m);}});
+  // Casario agregado usa a âncora regional já testada no piloto de arte;
+  // apenas geometria de Vila, sem editar rotas, portas ou limites dos colisores.
+  favParts.forEach((boxes,i)=>{
+    if(!boxes.length)return;
+    const geometry=mergeBoxes(boxes).translate(0,0,-O);
+    const mesh=new THREE.Mesh(geometry,[FAVMATS[i],LAJE]);
+    mesh.position.z=O;
+    mesh.castShadow=mesh.receiveShadow=true;
+    g.add(mesh);solid.push(mesh);
+  });
+  buildVilaPiso(g,O,poles);
+  renderFachadasVila(g,O,fachadas);
   flushInst(g);}
 function solidAdd(g,geo,mat,x,y,z){const m=addMesh(geo,mat,x,y,z,true,true,g);solid.push(m);return m;}
 
