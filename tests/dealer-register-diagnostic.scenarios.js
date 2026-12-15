@@ -1,0 +1,1 @@
+(()=>[{name:'Registro '+JSON.stringify({dealers:Object.entries(DEALERS).map(([id,d])=>({id,shop:!!SHOPS_AT[id],clerk:!!SHOPS_AT[id]?.clerkEnt,display:!!d.display,podium:!!d.podium,exit:!!d.exit})),blocks:BLOCKC,layout:layoutBlock.toString().slice(0,180),world:buildWorld.toString().slice(0,360),vila:buildVila.toString().slice(0,180)}),ok:true}])()

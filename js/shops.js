@@ -125,15 +125,66 @@ function undoPreview(){revertPreview();renderShop();}
 function healP(n){player.hp=Math.min(100,player.hp+n);showMsg('❤ +'+n+' de vida');}
 function buyHotdog(){if(pay(5)){player.hp=Math.min(100,player.hp+30);showMsg('🌭 Delícia! +30 de vida');}}
 function sleep(h){if(wanted>0){showMsg('Não dá pra dormir com a polícia atrás de você!');return;}closeShop();const f=$('fade');f.style.opacity=1;
-  setTimeout(()=>{tod=h;player.hp=100;updateEnv();saveGame(true);showMsg(h===8?'☀ Bom dia, Lucas! (jogo salvo)':'🌙 Boa noite! (jogo salvo)');f.style.opacity=0;},900);}
+  setTimeout(()=>{tod=h;player.hp=100;updateEnv();const saved=saveGame(true);showMsg((h===8?'☀ Bom dia, Lucas!':'🌙 Boa noite!')+(saved?' (jogo salvo)':' (não foi possível salvar)'));f.style.opacity=0;},900);}
 // ---------- salvar / carregar ----------
 const SAVE_KEY='santaesperanca_save_v1';
-function saveGame(silent){if(labMode||uiMode==='cutscene'||!started)return;if(myCar&&!myCar.dead)myCarSpec={type:myCar.type,color:myCar.color,livery:myCar.livery||null,up:Object.assign({},myCar.up)};
+const SAVE_BACKUP=SAVE_KEY+'_backup',SAVE_DAMAGED=SAVE_KEY+'_damaged';
+const saveRecord=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+// Verifica tipos dos recipientes usados pelo carregador, tolerando campos ausentes
+// em saves anteriores. Não transforma nem grava o objeto ao consultar.
+function saveContainers(v,defaults){
+  if(!saveRecord(v))return false;
+  for(const [k,shape] of Object.entries(defaults)){
+    if(!Object.prototype.hasOwnProperty.call(v,k))continue;
+    if(Array.isArray(shape)){if(!Array.isArray(v[k]))return false;}
+    else if(saveRecord(shape)&&!saveContainers(v[k],shape))return false;
+  }
+  return true;
+}
+function parseCampaignSave(raw){
+  if(typeof raw!=='string')return null;
+  try{
+    const d=JSON.parse(raw);
+    if(!saveRecord(d)||(!('story' in d)&&!('money' in d)))return null;
+    if(d.story!=null&&(!Number.isInteger(d.story)||d.story<0))return null;
+    for(const k of ['money','tod','armor'])if(d[k]!=null&&!Number.isFinite(d[k]))return null;
+    for(const k of ['owned','ammo','clip','skin','variant','ownedSkins'])if(d[k]!=null&&!Array.isArray(d[k]))return null;
+    if(d.ownedSkins?.some(v=>v!=null&&!Array.isArray(v)))return null;
+    for(const k of ['look','sideDone','gear','gearOwned','car'])if(d[k]!=null&&!saveRecord(d[k]))return null;
+    if(d.car&&typeof d.car.type!=='string')return null;
+    if(d.st!=null&&!saveContainers(d.st,ST0))return null;
+    if(d.life!=null&&!saveContainers(d.life,LIFE0))return null;
+    if(d.map!=null&&typeof d.map!=='string')return null;
+    return d;
+  }catch(e){return null;}
+}
+function readSaveSlot(){
+  if(labMode)return {data:null,source:null,problem:false};
+  try{
+    const primary=localStorage.getItem(SAVE_KEY),d=parseCampaignSave(primary);
+    if(d)return {data:d,source:'primary',problem:false};
+    const backup=localStorage.getItem(SAVE_BACKUP),b=parseCampaignSave(backup);
+    return {data:b,source:b?'backup':null,problem:primary!==null||backup!==null};
+  }catch(e){return {data:null,source:null,problem:true};}
+}
+function readSave(){return readSaveSlot().data;}
+function saveGame(silent){if(labMode||uiMode==='cutscene'||!started)return false;if(myCar&&!myCar.dead)myCarSpec={type:myCar.type,color:myCar.color,livery:myCar.livery||null,up:Object.assign({},myCar.up)};
   const look=menu?menu.snap.look:player.look;
   const d={money,story,tod,look,owned:player.owned,ammo:player.ammo,clip:player.clip,skin:player.skin,variant:menu?menu.snap.variant:player.variant,ownedSkins:player.ownedSkins,car:myCarSpec,sideDone,gear:player.gear,gearOwned:player.gearOwned,armor:player.armor,st:ST,map:curMap,life:LIFE};
-  try{localStorage.setItem(SAVE_KEY,JSON.stringify(d));if(!silent)showMsg('💾 Jogo salvo!');}catch(e){if(!silent)showMsg('Não foi possível salvar neste navegador');}}
-function readSave(){if(labMode)return null;try{const s=localStorage.getItem(SAVE_KEY);return s?JSON.parse(s):null;}catch(e){return null;}}
-function applySave(d){money=d.money||0;story=d.story||0;sideDone=d.sideDone||{};tod=d.tod||12;if(d.life)LIFE=Object.assign(JSON.parse(JSON.stringify(LIFE0)),d.life);if(d.st)ST=Object.assign(JSON.parse(JSON.stringify(ST0)),d.st);if(d.map&&d.map!==curMap&&MAPS[d.map])setMap(d.map);
+  try{
+    const raw=JSON.stringify(d);
+    if(!parseCampaignSave(raw))throw Error('save inválido');
+    const old=localStorage.getItem(SAVE_KEY);
+    if(old!==null&&old!==raw){
+      const slot=parseCampaignSave(old)?SAVE_BACKUP:SAVE_DAMAGED;
+      // Se o navegador não comportar a cópia, preserve o save anterior e avise.
+      if(localStorage.getItem(slot)!==old)localStorage.setItem(slot,old);
+    }
+    localStorage.setItem(SAVE_KEY,raw);
+    if(!silent)showMsg('💾 Jogo salvo!');return true;
+  }catch(e){showMsg('Não foi possível salvar neste navegador. Progresso anterior preservado.');return false;}
+}
+function applySave(d){money=d.money||0;story=d.story||0;sideDone=d.sideDone||{};tod=d.tod??12;if(d.life)LIFE=Object.assign(JSON.parse(JSON.stringify(LIFE0)),d.life);if(d.st)ST=Object.assign(JSON.parse(JSON.stringify(ST0)),d.st);if(d.map&&d.map!==curMap&&MAPS[d.map])setMap(d.map);
   if(d.gearOwned)Object.assign(player.gearOwned,d.gearOwned);player.armor=d.armor||0;player.gear=Object.assign({vest:false,helmet:false,boots:false},d.gear||{});
   applyLook(player,Object.assign({},LOOK_DEFAULT,d.look||{}));
   ['owned','ammo','clip','skin'].forEach(k=>{if(d[k])d[k].forEach((v,i)=>{if(i<player[k].length)player[k][i]=v;});});

@@ -292,3 +292,7 @@ Base `ad53309`. Branch `ai/codex/bar-do-zeca-voxel`. Objetivo: testar a combina�
 Diretor pediu consolidar entregas aprovadas antes da Fundação. Issue #18 analisada; base `b80c7f1`, rota `ca7039d`, candidato composto em validação. Ver [auditoria de consolidação](AUDITORIA_CONSOLIDACAO_MAIN.md), com evidências, escopo, limites e próximos passos. Decisão: continuar testes, manter main intacta até regressões e comparação nativa no alvo. Porto é o único piloto de ativação padrão.
 
 14h18: auditoria comparativa ampla documentada; lote da Ladeira reconciliado (0,7 m, demais 42 imóveis intactos), teste original 10/10 e Linha 230 aprovados. Ré da fila é reproduzível na main sob o mesmo sinal verde, não resolvida; diagnóstico controlado e conflito de expectativa com recuperação por obstáculo documentados. Não importar o guard experimental, nem antecipar a Fundação. Candidata permanece em validação; falta RTX 5060 e revisão final do diretor.
+
+## Dot — 15/12/2026, piloto paralelo de persistência
+
+Diretor autorizou adiantar áreas durante espera da RTX; somente branch isolada baseada em `2546881`, sem mexer na candidata congelada. Save anterior com backup local, recuperação estrutural, aviso no menu e erros de gravação propagados; 00h preservada. Ver [relatório e limites](PILOTO_SAVE_RESILIENTE.md). Testes dirigidos, vida, telefone/apps e laboratório documentados; regressão de concessionárias já existe na base comparada e não foi corrigida por este recorte. Não integrar sem finalizar validação da candidata atual e revisar este piloto separadamente.

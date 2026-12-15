@@ -32,7 +32,7 @@ function houseSpot(){const spots=[[146.6,10],[146.6,22],[146.6,-20],[146.6,34]];
 // a oficina "Guardar como meu carro" e qualquer carro tunado entram na garagem
 const _finishUp=finishUp;
 finishUp=function(v){_finishUp(v);if(!v.garageId){const e=addToGarage(v);v.garageId=e.id;LIFE.garageActive=e.id;}else syncGarage();};
-const _saveGameD=saveGame;saveGame=function(silent){syncGarage();_saveGameD(silent);};
+const _saveGameD=saveGame;saveGame=function(silent){if(labMode||uiMode==='cutscene'||!started)return false;syncGarage();return _saveGameD(silent);};
 const _applySaveD=applySave;
 applySave=function(d){_applySaveD(d);for(const k of['garage','loans'])if(!Array.isArray(LIFE[k]))LIFE[k]=[];if(!LIFE.tdUsed)LIFE.tdUsed={};
   if(myCar&&!myCar.garageId){const e=garageEntry(LIFE.garageActive)||(LIFE.garage.length?null:addToGarage(myCar));if(e){myCar.garageId=e.id;LIFE.garageActive=e.id;}}};
