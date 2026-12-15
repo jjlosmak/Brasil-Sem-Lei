@@ -140,6 +140,36 @@ ladPlan();
     }}
 
 
+// Reconciliar apenas os lotes que perderam a folga depois de ampliar o balão.
+// O traçado, o raio de 11 m, o mirante e a sequência original permanecem.
+function ladReconcileBalaoLots(){
+  const B=LAD.balao,edge=LAD.HW+LAD.SW;
+  const samples=h=>{const c=Math.cos(h.ry),s=Math.sin(h.ry),out=[];
+    const nw=Math.ceil(h.w/.5),nd=Math.ceil(h.d/.5);
+    for(let i=0;i<=nw;i++)for(let j=0;j<=nd;j++){
+      const a=-h.hw+h.w*i/nw,b=-h.hd+h.d*j/nd;out.push([h.x+a*c+b*s,h.z-a*s+b*c]);}
+    return out;};
+  const nearConflict=h=>samples(h).some(([x,z])=>{const r=ladNear(x,z);return r?.seg===B&&r.d<edge;});
+  const safe=(o,h,ps)=>ps.every(([x,z])=>{
+    if(x<=LAD.X0+1.2||x>=LAD.X1-1.2||z>=LAD.ZS-1.2||z<=LAD.Z0+1.2)return false;
+    const r=ladNear(x,z),m=LAD.mirante;
+    return (!r||r.d>=edge+.25)&&!LAD.stairs.some(st=>Math.abs(x-st.x)<st.hw+1.4&&z<st.zs+.8&&z>st.ze-.8)&&
+      !(x>m.minX-.8&&x<m.maxX+.8&&z>m.minZ-.8&&z<m.maxZ+.8);
+  })&&!LAD.houses.some(q=>q!==h&&ladOBBOverlap(o,q,.35))&&
+      !LAD.trees.some(t=>ladPushOBB(t.x,t.z,1.6,o))&&!LAD.lamps.some(t=>ladPushOBB(t.x,t.z,.6,o));
+  for(const h of LAD.houses){
+    if(!nearConflict(h))continue;const d=Math.hypot(h.x-B.x,h.z-B.z);if(d<.01)continue;
+    const dx=(h.x-B.x)/d,dz=(h.z-B.z)/d;
+    for(let i=1;i<=20;i++){const shift=i*.1,o={...h,x:h.x+dx*shift,z:h.z+dz*shift},ps=samples(o);
+      if(!safe(o,h,ps))continue;const ys=ps.map(([x,z])=>ladH(x,z)),mn=Math.min(...ys),mx=Math.max(...ys);if(mx-mn>6.5)continue;
+      Object.assign(h,{x:o.x,z:o.z,minY:mn,floorY:mx+.06,frontY:ladH(o.x-Math.sin(o.ry)*(o.hd+.2),o.z-Math.cos(o.ry)*(o.hd+.2))});break;}
+  }
+  // Atualizar índice de colisão exatamente com os lotes finais.
+  LAD.hcells={};for(const h of LAD.houses){const e=h.hw+h.hd+1.2;ladCellAdd(LAD.hcells,h.x-e,h.x+e,h.z-e,h.z+e,h);}
+}
+ladReconcileBalaoLots();
+
+
 // ---------- construção da malha ----------
 const LAD_DS={};function ladDS(mat){return LAD_DS[mat.uuid]||(LAD_DS[mat.uuid]=Object.assign(mat.clone(),{side:THREE.DoubleSide}));}
 function ladStrip(rows,mat,parent,uvS){// rows: lista de linhas de pontos [x,y,z]; liga linha i com i+1
