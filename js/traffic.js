@@ -301,6 +301,7 @@ function aiCiv(v,dt){
   driveTraffic(v,ts,diff,dt);
 }
 function aiRoute(v,dt){
+  if(v.cityJoin&&typeof b230CityJoinStop==='function'&&b230CityJoinStop(v)){driveTraffic(v,0,0,dt);return;}
   const r=v.route;
   if(!r?.length){driveTraffic(v,0,0,dt);return;}
   const i=v.ri%r.length,t=r[i],dx=t.x-v.pos.x,dz=t.z-v.pos.z,d=Math.hypot(dx,dz);
@@ -327,6 +328,8 @@ function aiRoute(v,dt){
   }
   else{if(!player.car){const fx=-Math.sin(v.heading),fz=-Math.cos(v.heading),rx=player.pos.x-v.pos.x,rz=player.pos.z-v.pos.z,ah=rx*fx+rz*fz;if(ah>0&&ah<10&&Math.abs(rx*fz-rz*fx)<1.6)ts=0;}}
   ts=lightStop(v,ts);// ônibus, aplicativo e ronda respeitam o sinal
+  if(typeof b230HillEntrySpeed==='function')ts=b230HillEntrySpeed(v,heading,ts);
+  if(typeof Marco9Ambient!=='undefined'&&Marco9Ambient.enabled)ts=Marco9Ambient.pedestrianSpeed(v,ts);
   if(!(v.passT>T))unstick(v,dt,ts);
   ts=Math.min(ts,terrBumpAhead(v));
   if(v.busLine||v.ruaLocal)v.routeHeading=heading;
