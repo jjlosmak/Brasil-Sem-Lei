@@ -87,6 +87,35 @@ function addPortoDealer(id,cx,cz){const d=DEALERS[id],g=portoGroup,glass=new THR
   SHOPS_AT[id]={type:id,name:d.short,x:cx,z:z0-1.6,face:0,clerk:{x:cx+2.2,z:z0-1.1},col:d.col};
   d.display=[0,1,2,3].map(i=>({x:cx-12+i*8,z:cz-8,h:0}));d.podium={x:cx,z:(z0+z1)/2,h:Math.PI*0.75};d.exit={x:cx+6,z:cz-28+PLANE,h:-Math.PI/2};
   d.center={x:cx,z:cz};}
+// Lojas de Porto em frentes compactas após a construção das ruas locais.
+function addCompactPortoDealers(){
+  const g=portoGroup,glass=new THREE.MeshPhongMaterial({color:0xbfe0f0,transparent:true,opacity:.32,shininess:90,depthWrite:false});
+  for(const [cx,cz] of [[56,56],[-56,112]]){
+    const id=dealerAtBlock(cx,cz),d=DEALERS[id];
+    if(!d||SHOPS_AT[id]||!RUAS_LOTES.has(cx+','+cz))continue;
+    const x=cx+9,z=cz-10,front=z-4,w=14,depth=8,H=4.6;
+    addMesh(worldBox(w,.12,depth,2),M(0xf2eee8,'f_concrete'),x,.085,z,false,true,g);
+    addMesh(worldBox(13,.08,3.8,1),M(0xd8d4cc,'f_concrete'),x,.06,front-2,false,true,g);
+    inst(M(0xf0ece1),x,H+.15,z,w+.24,.3,depth+.24);
+    inst(M(0xe8e4dc,'stone'),x,H/2,z+4,w,H,.18);
+    for(const side of [-1,1]){
+      inst(glass,x+side*7,H/2,z,.10,H,depth,false);
+      inst(glass,x+side*4.45,H/2,front,5.1,H,.10,false);
+      for(const e of [-4,4])inst(M(0x303943),x+side*7,H/2,z+e,.18,H,.18);
+    }
+    inst(glass,x,H-1,front,3.8,2,.12,false);
+    inst(M(d.col),x,H-.2,front-.12,w,.52,.18);
+    dealerSign(g,d.name,11,1.25,x,H+.83,front-.19,Math.PI,d.col);
+    colliders.push({minX:x-7.1,maxX:x+7.1,minZ:front-.1,maxZ:z+4.1});
+    shopRects.push([x-7,front,w,depth,d.col,id]);
+    SHOPS_AT[id]={type:id,name:d.short,x,z:front-1.35,face:0,clerk:{x:x+2.25,z:front-.85},col:d.col};
+    d.display=[{x:x-4.2,z,h:0},{x:x+4.2,z,h:0}];
+    d.podium={x,z,h:Math.PI*.8};
+    d.exit={x:cx+3,z:cz-17.5,h:0};
+    d.center={x,z};
+  }
+  flushInst(g);
+}
 function addVilaDealer(){const id='dealer_vila',d=DEALERS[id],g=mapGroups.vila,O=VZ;
   addMesh(worldBox(50,0.06,6.8,2),M(0xcfc8bb,'f_concrete'),80,0.03,O+8.6,false,true,g);
   const off=[];off.push([4.4,2.7,2.6,55.2,1.35,O+8.3]);v6boxes(off,M(0xf0f0f0,'w_panel'),g);v6boxes([[4.8,0.15,3,55.2,2.78,O+8.3]],M(d.col),g);

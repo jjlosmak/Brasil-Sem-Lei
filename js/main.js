@@ -365,7 +365,7 @@ function startGame(cont){if(labMode||started)return;$('title').classList.add('hi
   if(cont){const d=readSave();if(d){applySave(d);if(story>=5&&npcEnt.dante){removePed(npcEnt.dante);delete npcEnt.dante;}}respawnHome();requestLock();showMsg('Bem-vindo de volta, Lucas!');}
   else{ST=JSON.parse(JSON.stringify(ST0));LIFE=JSON.parse(JSON.stringify(LIFE0));story=0;player.pos.set(MAPS.porto.rodov.x,0.15,MAPS.porto.rodov.z);tod=17.6;}}
 function init(){
-  instalarTraçado();ruasPlan();buildWorld();buildPortoTravel();buildPortoBrasil();buildVila();if(typeof buildSertao==='function')buildSertao();ruasBuild();terrPlanLocal();terrBuild();buildChargers();buildDeliveryPoints();installCarHooks();MMX0=MAP_X0;MMZ0=MAP_Z0;buildMinimap();buildMapCanvases();construirMapaTraçado();
+  instalarTraçado();ruasPlan();buildWorld();buildPortoTravel();buildPortoBrasil();buildVila();if(typeof buildSertao==='function')buildSertao();ruasBuild();terrPlanLocal();terrBuild();buildChargers();buildDeliveryPoints();addCompactPortoDealers();installCarHooks();MMX0=MAP_X0;MMZ0=MAP_Z0;buildMinimap();buildMapCanvases();construirMapaTraçado();
   for(const hd of HOTDOGS)if(!hd.vendor)hd.ent=spawnPed(hd.vend.x,hd.vend.z,{role:'vendor',home:{x:hd.vend.x,z:hd.vend.z,face:hd.ry}});
   for(const t in SHOPS_AT){const s=SHOPS_AT[t];if(t==='house'||!s.clerk)continue;s.clerkEnt=spawnPed(s.clerk.x,s.clerk.z,{role:'clerk',home:{x:s.clerk.x,z:s.clerk.z,face:s.face}});}
   buildInteriors();buildStoryInteriors();for(const t in INTERIORS){if(SHOPS_AT[t]&&INTERIORS[t].clerk)SHOPS_AT[t].clerkEnt=INTERIORS[t].clerk;}
