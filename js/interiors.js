@@ -111,6 +111,7 @@ function fadeThen(fn){if(uiMode)return;uiMode='fade';const f=$('fade');f.style.o
   setTimeout(()=>{fn();camInit=false;setTimeout(()=>{f.style.opacity=0;uiMode=null;},120);},420);}
 function enterInterior(id,fx,fz,face){const R=INTERIORS[id];if(!R||player.car)return;
   fadeThen(()=>{indoor=id;indoorReturn={x:fx,z:fz,face};R.g.visible=true;player.pos.set(R.spawn.x,0.15,R.spawn.z);player.group.rotation.set(0,0,0);camYaw=0;camPitch=0.22;
+    if(id==='marta_house')carregarDetalhesMarta(R);
     if(R.clerk)setTimeout(()=>say(R.clerk,mpick(['Bem-vindo!','Olá! Fique à vontade.','Boa tarde!','Pode entrar!']),2.6),500);onEnterInterior(id);});}
 function exitInterior(){if(!indoor)return;const R=INTERIORS[indoor],r=indoorReturn;
   fadeThen(()=>{R.g.visible=false;indoor=null;player.pos.set(r.x,0.15,r.z);player.group.rotation.set(0,r.face,0);camYaw=r.face;camPitch=0.18;});}
