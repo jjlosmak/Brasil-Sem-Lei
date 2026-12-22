@@ -147,7 +147,12 @@ function parseCampaignSave(raw){
     const d=JSON.parse(raw);
     if(!saveRecord(d)||(!('story' in d)&&!('money' in d)))return null;
     if(d.story!=null&&(!Number.isInteger(d.story)||d.story<0))return null;
-    if(demoMode&&(!Number.isInteger(d.story)||d.story>STORY.length||d.map!==(d.story===0?'porto':'vila')||(d.story===STORY.length&&d.st?.demoFinished!==true)))return null;
+    if(demoMode){
+      if(!Number.isInteger(d.story)||d.story>STORY.length||d.map!==(d.story===0?'porto':'vila'))return null;
+      // Antes do fim, saves antigos podem omitir a marca de conclusão.
+      const finished=d.st?.demoFinished;
+      if(d.story===STORY.length ? finished!==true : finished!==undefined&&finished!==false)return null;
+    }
     for(const k of ['money','tod','armor'])if(d[k]!=null&&!Number.isFinite(d[k]))return null;
     for(const k of ['owned','ammo','clip','skin','variant','ownedSkins'])if(d[k]!=null&&!Array.isArray(d[k]))return null;
     if(d.ownedSkins?.some(v=>v!=null&&!Array.isArray(v)))return null;
