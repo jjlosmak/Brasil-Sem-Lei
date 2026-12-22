@@ -64,9 +64,25 @@ function toTex(c){const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFi
 function px(g,x,y,rgb,v){const k=1+(Math.random()-0.5)*v;g.fillStyle='rgb('+(clamp(rgb[0]*k,0,255)|0)+','+(clamp(rgb[1]*k,0,255)|0)+','+(clamp(rgb[2]*k,0,255)|0)+')';g.fillRect(x,y,1,1);}
 function noiseRect(g,x,y,w,h,rgb,v){for(let j=0;j<h;j++)for(let i=0;i<w;i++)px(g,x+i,y+j,rgb,v);}
 function noiseTex(n,rgb,v,extra){const c=makeCanvas(n,n),g=c.getContext('2d');noiseRect(g,0,0,n,n,rgb,v);if(extra)extra(g,n);return toTex(c);}
+// Reduz a fonte inteira, nunca deforma/corta um letreiro. Usa a caixa de tinta
+// real (acentos e descendentes), preservando a margem e o aspecto das letras.
+function fitSignText(g,text,w,h,maxSize,padX=4,padY=2,weight='900',family='"Arial Black", Arial'){
+  let size=Math.max(1,Math.floor(maxSize)),m;
+  g.textAlign='center';g.textBaseline='alphabetic';
+  do {
+    g.font=weight+' '+size+'px '+family;
+    m=g.measureText(text);
+    if(Math.max(m.width,2*m.actualBoundingBoxLeft,2*m.actualBoundingBoxRight)<=w-2*padX &&
+       m.actualBoundingBoxAscent+m.actualBoundingBoxDescent<=h-2*padY)break;
+  } while(--size>0);
+  const y=(h+m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2;
+  g.fillText(text,w/2,y);
+  return {size,width:m.width,left:w/2-m.actualBoundingBoxLeft,right:w/2+m.actualBoundingBoxRight,
+    top:y-m.actualBoundingBoxAscent,bottom:y+m.actualBoundingBoxDescent};
+}
 function textTex(text,w,h,bg,fg,opt){opt=opt||{};const c=makeCanvas(w,h),g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,w,h);
   if(opt.border){g.strokeStyle=opt.border;g.lineWidth=opt.bw||8;g.strokeRect(4,4,w-8,h-8);}
-  g.fillStyle=fg;g.font=opt.font||('900 '+Math.floor(h*0.52)+'px "Arial Black", Arial');g.textAlign='center';g.textBaseline='middle';g.fillText(text,w/2,h/2+2);
+  g.fillStyle=fg;g.font=opt.font||('900 '+Math.floor(h*0.52)+'px "Arial Black", Arial');g.textAlign='center';g.textBaseline='middle';if(opt.fit)fitSignText(g,text,w,h,opt.fit,opt.bw+9,Math.min(12,h*.15));else g.fillText(text,w/2,h/2+2);
   const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t;}
 function glowTex(w,h,beam){const c=makeCanvas(w,h),g=c.getContext('2d');
   if(beam){const gr=g.createLinearGradient(0,h,0,0);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,w,h);
@@ -149,7 +165,12 @@ function flushInst(parent){parent=parent||scene;const d=new THREE.Object3D();d.r
     if(b.surface)superficiePorto(im);
     else if(customAnchors)malhaComAncorasPorto(im);
     b.items.forEach((it,i)=>{d.position.set(it[0],it[1],it[2]);d.rotation.set(it[7],it[6],0);d.scale.set(it[3],it[4],it[5]);d.updateMatrix();im.setMatrixAt(i,d.matrix);});
-    im.instanceMatrix.needsUpdate=true;im.castShadow=b.cast;im.receiveShadow=true;im.frustumCulled=false;parent.add(im);b.items=[];}}
+    im.instanceMatrix.needsUpdate=true;im.castShadow=b.cast;im.receiveShadow=true;im.frustumCulled=false;
+    // Only static regional batches without Porto deformation. r128 cannot
+    // infer the real instance bounds. Preserve RNG and shared G geometry.
+    if(!b.surface&&!customAnchors&&(parent===mapGroups.vila||parent===mapGroups.sertao))
+      vilaVisualOnly(()=>cullingInstanciasEstaticasVila(im));
+    parent.add(im);b.items=[];}}
 // junta muitas caixas em uma única malha (2 materiais: fachada e telhado) = muito menos chamadas de desenho
 function mergeBoxes(list,porto=false){const fa={p:[],n:[],u:[],a:[]},ro={p:[],n:[],u:[],a:[]};
   for(const it of list){const g=it.geo.toNonIndexed(),P=g.attributes.position.array,N=g.attributes.normal.array,U=g.attributes.uv.array;

@@ -35,7 +35,7 @@ function cineRestore(){const s=CINE.snap;CINE.snap=null;if(!s)return;if(dlg)clos
 {const em0=endMission;endMission=function(ok){if(mission&&mission.kind==='preview'){const m=mission;mission=null;if(m.def.cleanup)m.def.cleanup(m,false);missionCD=1.5;
       if(typeof destBeacon!=='undefined')destBeacon.visible=false;if(typeof arrow!=='undefined')arrow.visible=false;cineRestore();return;}
     return em0.apply(this,arguments);};}
-{const sg0=saveGame;saveGame=function(){if(mission&&mission.kind==='preview')return;return sg0.apply(this,arguments);};}
+{const sg0=saveGame;saveGame=function(){if(mission&&mission.kind==='preview')return false;return sg0.apply(this,arguments);};}
 // ---------- tela da cinemateca ----------
 function cineBuild(){if(CINE.box)return;const css=document.createElement('style');css.textContent=`
   #cinemateca{position:fixed;inset:0;z-index:61;background:rgba(6,8,14,.92);display:none;flex-direction:column;align-items:center;font-family:'Segoe UI',Arial,sans-serif;color:#eee}

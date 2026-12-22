@@ -174,6 +174,7 @@ canvas{display:block}
   <div class="logo"><span style="animation-delay:0.05s,0.0s">S</span><span style="animation-delay:0.11s,0.1s">A</span><span style="animation-delay:0.17s,0.2s">N</span><span style="animation-delay:0.23s,0.3s">T</span><span style="animation-delay:0.29s,0.4s">A</span><span class="sp"></span><span style="animation-delay:0.41s,0.6s">E</span><span style="animation-delay:0.47s,0.7s">S</span><span style="animation-delay:0.53s,0.8s">P</span><span style="animation-delay:0.59s,0.9s">E</span><span style="animation-delay:0.65s,1.0s">R</span><span style="animation-delay:0.71s,1.1s">A</span><span style="animation-delay:0.77s,1.2s">N</span><span style="animation-delay:0.83s,1.3s">Ç</span><span style="animation-delay:0.89s,1.4s">A</span></div>
   <div class="tagline">O PREÇO DO PODER</div>
   <div id="loading">Construindo a cidade…</div>
+  <div id="saveNotice" role="status" style="display:none;color:#ffdda0;font-size:15px;max-width:480px;text-align:center;margin:8px 12px"></div>
   <div id="titleBtns"><button id="btnNew">▶ NOVO JOGO</button><button id="btnCont">⟳ CONTINUAR</button><button id="btnLab">LABORATÓRIO DE TESTES</button><button id="btnCityTraffic">LABORATÓRIO DE TRÂNSITO</button><button id="btnCitySimulator">SIMULADOR DE CIDADE</button></div>
   <div class="keys">
     <div><b>WASD</b>andar / dirigir</div><div><b>Mouse</b>câmera</div><div><b>Shift</b>correr / nitro</div>
@@ -274,55 +275,58 @@ canvas{display:block}
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>if(!window.THREE)document.getElementById('loading').textContent='Erro: não foi possível carregar o Three.js (precisa de internet).';</script>
-<script src="js/core.js?v=41"></script>
+<script src="js/core.js?v=feedback-8"></script>
 <script src="js/textures.js?v=36"></script>
 <script src="js/house.js?v=consolidacao-1"></script>
-<script src="js/vila-fachadas.js?v=1"></script>
-<script src="js/vila-piso.js?v=1"></script>
-<script src="js/maps.js?v=consolidacao-1"></script>
+<script src="js/vila-fachadas.js?v=feedback-8"></script>
+<script src="js/vila-piso.js?v=feedback-8"></script>
+<script src="js/vila-ruas-arte.js?v=feedback-8"></script>
+<script src="js/perf-vila-arte.js?v=feedback-8"></script>
+<script src="js/maps.js?v=feedback-8"></script>
 <script src="js/world.js?v=44"></script>
 <script src="js/collider-query.js?v=1"></script>
-<script src="js/sertao.js?v=39"></script>
+<script src="js/sertao.js?v=feedback-8"></script>
 <script src="js/porto.js?v=37"></script>
 <script src="js/env.js?v=37"></script>
-<script src="js/characters.js?v=43"></script>
+<script src="js/characters.js?v=feedback-8"></script>
 <script src="js/daily_animation.js?v=37"></script>
 <script src="js/faces.js?v=40"></script>
 <script src="js/vehicles.js?v=49"></script>
 <script src="js/carmodels.js?v=38"></script>
-<script src="js/heavy.js?v=49"></script>
-<script src="js/peds.js?v=42"></script>
-<script src="js/combat.js?v=39"></script>
+<script src="js/heavy.js?v=feedback-8"></script>
+<script src="js/peds.js?v=feedback-8"></script>
+<script src="js/combat.js?v=feedback-8"></script>
 <script src="js/cover.js?v=1"></script>
 <script src="js/police.js?v=43"></script>
-<script src="js/missions.js?v=40"></script>
+<script src="js/missions.js?v=feedback-8"></script>
 <script src="js/laboratory.js?v=11"></script>
-<script src="js/shops.js?v=consolidacao-1"></script>
+<script src="js/shops.js?v=feedback-8"></script>
 <script src="js/stage.js?v=37"></script>
 <script src="js/interiors.js?v=consolidacao-1"></script>
 <script src="js/life.js?v=36"></script>
 <script src="js/story_int.js?v=consolidacao-1"></script>
 <script src="js/story.js?v=44"></script>
-<script src="js/story_missions.js?v=44"></script>
+<script src="js/story_missions.js?v=feedback-8"></script>
 <script src="js/delivery.js?v=37"></script>
-<script src="js/cops.js?v=37"></script>
-<script src="js/vila6.js?v=consolidacao-1"></script>
+<script src="js/cops.js?v=feedback-8"></script>
+<script src="js/vila6.js?v=feedback-8"></script>
 <script src="js/phone.js?v=consolidacao-1"></script>
 <script src="js/apps.js?v=36"></script>
-<script src="js/dealers.js?v=36"></script>
+<script src="js/dealers.js?v=feedback-8"></script>
 <script src="js/carmodels2.js?v=36"></script>
 <script src="js/carmodels3.js?v=38"></script>
-<script src="js/heavy2.js?v=36"></script>
+<script src="js/heavy2.js?v=feedback-8"></script>
 <script src="js/vehicles9.js?v=37-perf1"></script>
 <script src="js/buses.js?v=44"></script>
 <script src="js/busstop.js?v=36"></script>
 <script src="js/sea.js?v=41"></script>
 <script src="js/farm.js?v=37"></script>
-<script src="js/life2.js?v=38"></script>
+<script src="js/life2.js?v=feedback-8"></script>
+<script src="js/vila-brincadeiras.js?v=feedback-8"></script>
 <script src="js/realism.js?v=39"></script>
-<script src="js/workshop.js?v=36"></script>
-<script src="js/dialogcam.js?v=43"></script>
-<script src="js/terrain.js?v=consolidacao-1"></script>
+<script src="js/workshop.js?v=feedback-8"></script>
+<script src="js/dialogcam.js?v=feedback-8"></script>
+<script src="js/terrain.js?v=feedback-8"></script>
 <script src="js/ladeira.js?v=consolidacao-ladeira-1"></script>
 <script src="js/bandits.js?v=36"></script>
 <script src="js/gunmen.js?v=1"></script>
@@ -336,10 +340,10 @@ canvas{display:block}
 <script src="js/vidabairros.js?v=37"></script>
 <script src="js/route-clearance.js?v=1"></script>
 <script src="js/bus230.js?v=46"></script>
-<script src="js/ruas.js?v=47"></script>
+<script src="js/ruas.js?v=feedback-8"></script>
 <script src="js/tracado.js?v=44"></script>
-<script src="js/cenas.js?v=2"></script>
-<script src="js/cinemateca.js?v=1"></script>
+<script src="js/cenas.js?v=feedback-8"></script>
+<script src="js/cinemateca.js?v=feedback-8"></script>
 <script src="js/vozes_manifest.js?v=1"></script>
 <script src="js/vozes.js?v=1"></script>
 <script src="js/agentes.js?v=1"></script>
@@ -354,7 +358,7 @@ canvas{display:block}
 <script src="js/vehicle-physics-v2.js?v=3"></script>
 <script src="js/marco9-pedestrian-gap.js?v=2"></script>
 <script src="js/marco9-ambient.js?v=6-default-porto-qa1"></script>
-<script src="js/main.js?v=consolidacao-hud-1"></script>
+<script src="js/main.js?v=feedback-8"></script>
 <script src="js/lane-network.js?v=4"></script>
 <script src="js/lane-network-debug.js?v=1"></script>
 <script src="js/city-traffic-lab.js?v=16"></script>

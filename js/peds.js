@@ -27,7 +27,10 @@ function updateBubbles(dt){for(const b of bubbles){if(b.t<=0)continue;b.t-=dt;co
 // ---------- criação ----------
 const bagGeo=G(0.3,0.36,0.14);
 function spawnPed(x,z,opt){opt=opt||{};
-  const p=makePerson(typeof professionalLook==='function'?professionalLook(opt.role,opt.look):opt.look||randomLook());scene.add(p.group);
+  const generated=typeof professionalLook==='function'?professionalLook(opt.role,opt.look):opt.look||randomLook();
+  // O sorteio original permanece, mas uma identidade transferida tem aparência exata,
+  // sem mesclar roupa/cabelo aleatórios com o descritor.
+  const identity=opt.identity||newNpcIdentity(generated),p=makePerson({...identity.look});p.npcIdentity=identity;scene.add(p.group);
   // desempenho: nos pedestres só o tronco projeta sombra
   p.group.traverse(m=>{if(m.isMesh)m.castShadow=false;});p.upper.children[0].castShadow=true;p.group.position.set(x,groundY(x,z),z);
   const ped=Object.assign(p,{pos:p.group.position,speed:1.2+Math.random()*0.6,down:0,getup:0,vel:new THREE.Vector3(),flee:0,cross:null,dir:Math.random()<.5?1:-1,

@@ -32,7 +32,7 @@ function houseSpot(){const spots=[[146.6,10],[146.6,22],[146.6,-20],[146.6,34]];
 // a oficina "Guardar como meu carro" e qualquer carro tunado entram na garagem
 const _finishUp=finishUp;
 finishUp=function(v){_finishUp(v);if(!v.garageId){const e=addToGarage(v);v.garageId=e.id;LIFE.garageActive=e.id;}else syncGarage();};
-const _saveGameD=saveGame;saveGame=function(silent){syncGarage();_saveGameD(silent);};
+const _saveGameD=saveGame;saveGame=function(silent){if(labMode||uiMode==='cutscene'||!started)return false;syncGarage();return _saveGameD(silent);};
 const _applySaveD=applySave;
 applySave=function(d){_applySaveD(d);for(const k of['garage','loans'])if(!Array.isArray(LIFE[k]))LIFE[k]=[];if(!LIFE.tdUsed)LIFE.tdUsed={};
   if(myCar&&!myCar.garageId){const e=garageEntry(LIFE.garageActive)||(LIFE.garage.length?null:addToGarage(myCar));if(e){myCar.garageId=e.id;LIFE.garageActive=e.id;}}};
@@ -87,6 +87,35 @@ function addPortoDealer(id,cx,cz){const d=DEALERS[id],g=portoGroup,glass=new THR
   SHOPS_AT[id]={type:id,name:d.short,x:cx,z:z0-1.6,face:0,clerk:{x:cx+2.2,z:z0-1.1},col:d.col};
   d.display=[0,1,2,3].map(i=>({x:cx-12+i*8,z:cz-8,h:0}));d.podium={x:cx,z:(z0+z1)/2,h:Math.PI*0.75};d.exit={x:cx+6,z:cz-28+PLANE,h:-Math.PI/2};
   d.center={x:cx,z:cz};}
+// Lojas de Porto em frentes compactas após a construção das ruas locais.
+function addCompactPortoDealers(){
+  const g=portoGroup,glass=new THREE.MeshPhongMaterial({color:0xbfe0f0,transparent:true,opacity:.32,shininess:90,depthWrite:false});
+  for(const [cx,cz] of [[56,56],[-56,112]]){
+    const id=dealerAtBlock(cx,cz),d=DEALERS[id];
+    if(!d||SHOPS_AT[id]||!RUAS_LOTES.has(cx+','+cz))continue;
+    const x=cx+9,z=cz-10,front=z-4,w=14,depth=8,H=4.6;
+    addMesh(worldBox(w,.12,depth,2),M(0xf2eee8,'f_concrete'),x,.085,z,false,true,g);
+    addMesh(worldBox(13,.08,3.8,1),M(0xd8d4cc,'f_concrete'),x,.06,front-2,false,true,g);
+    inst(M(0xf0ece1),x,H+.15,z,w+.24,.3,depth+.24);
+    inst(M(0xe8e4dc,'stone'),x,H/2,z+4,w,H,.18);
+    for(const side of [-1,1]){
+      inst(glass,x+side*7,H/2,z,.10,H,depth,false);
+      inst(glass,x+side*4.45,H/2,front,5.1,H,.10,false);
+      for(const e of [-4,4])inst(M(0x303943),x+side*7,H/2,z+e,.18,H,.18);
+    }
+    inst(glass,x,H-1,front,3.8,2,.12,false);
+    inst(M(d.col),x,H-.2,front-.12,w,.52,.18);
+    dealerSign(g,d.name,11,1.25,x,H+.83,front-.19,Math.PI,d.col);
+    colliders.push({minX:x-7.1,maxX:x+7.1,minZ:front-.1,maxZ:z+4.1});
+    shopRects.push([x-7,front,w,depth,d.col,id]);
+    SHOPS_AT[id]={type:id,name:d.short,x,z:front-1.35,face:0,clerk:{x:x+2.25,z:front-.85},col:d.col};
+    d.display=[{x:x-4.2,z,h:0},{x:x+4.2,z,h:0}];
+    d.podium={x,z,h:Math.PI*.8};
+    d.exit={x:cx+3,z:cz-17.5,h:0};
+    d.center={x,z};
+  }
+  flushInst(g);
+}
 function addVilaDealer(){const id='dealer_vila',d=DEALERS[id],g=mapGroups.vila,O=VZ;
   addMesh(worldBox(50,0.06,6.8,2),M(0xcfc8bb,'f_concrete'),80,0.03,O+8.6,false,true,g);
   const off=[];off.push([4.4,2.7,2.6,55.2,1.35,O+8.3]);v6boxes(off,M(0xf0f0f0,'w_panel'),g);v6boxes([[4.8,0.15,3,55.2,2.78,O+8.3]],M(d.col),g);
@@ -97,9 +126,56 @@ function addVilaDealer(){const id='dealer_vila',d=DEALERS[id],g=mapGroups.vila,O
   d.display=[0,1,2,3,4].map(i=>({x:70+i*8,z:O+8.6,h:Math.PI}));d.podium={x:62.5,z:O+8.6,h:Math.PI*0.8};d.exit={x:70,z:O+15.6,h:Math.PI/2};d.center={x:80,z:O+8.6};}
 const _layoutBlockD=layoutBlock;layoutBlock=function(cx,cz){const id=dealerAtBlock(cx,cz);if(id)return addPortoDealer(id,cx,cz);return _layoutBlockD(cx,cz);};
 const _buildVilaD=buildVila;buildVila=function(){_buildVilaD();addVilaDealer();};
+// Vitrine recuperada: compacta apenas acabamentos fixos de carros bloco
+// expostos em Porto. Preserva as peças originais e suas referências; não
+// toca a lataria pintável, rodas, vidros, placa, faróis, partes móveis,
+// avarias, ou o carro que é criado quando o cliente abre a prévia.
+function compactarAcabamentosVitrine(v){
+  if(!v.parts.blk||!['dealer_eon','dealer_aurora'].includes(v.display))return;
+  const p=v.parts,materials=new Set([TRIM,CHROME,SKIRT_MAT,SEAT,CABIN,DASH,HEADLINER]);
+  const excluded=new Set([p.hood,p.beam,p.exhaust,p.spoiler,p.neon,p.sideL,p.door,p.steerW,
+    p.dm?.hood,p.dm?.bf,p.dm?.br,...(p.dm?.heads||[]),...(p.dm?.tails||[]),
+    ...(p.bodyMeshes||[]),...(p.batchedBodyMeshes||[])]);
+  vilaDetailRandom(0x5a91+v.type.length,()=>{
+    for(const parent of [p.bg,p.det]){
+      const bins=new Map();
+      for(const obj of parent.children){
+        if(!obj.isMesh||!obj.visible||obj.children.length||excluded.has(obj)||
+           !materials.has(obj.material)||obj.material.transparent||obj.geometry.type!=='BoxGeometry'||
+           obj.renderOrder!==0||obj.scale.x<=0||obj.scale.y<=0||obj.scale.z<=0)continue;
+        const key=[obj.material.id,obj.castShadow,obj.receiveShadow,obj.layers.mask].join('|');
+        if(!bins.has(key))bins.set(key,[]);bins.get(key).push(obj);
+      }
+      for(const list of bins.values()){
+        if(list.length<2)continue;
+        let positions=[],normals=[],uv=[],indices=[],offset=0;
+        for(const mesh of list){
+          mesh.updateMatrix();
+          const geo=mesh.geometry.clone().applyMatrix4(mesh.matrix);
+          positions.push(...geo.attributes.position.array);normals.push(...geo.attributes.normal.array);uv.push(...geo.attributes.uv.array);
+          if(geo.index)for(const idx of geo.index.array)indices.push(offset+idx);
+          else for(let j=0;j<geo.attributes.position.count;j++)indices.push(offset+j);
+          offset+=geo.attributes.position.count;geo.dispose();
+        }
+        const geo=new THREE.BufferGeometry();
+        geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+        geo.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
+        geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+        geo.setIndex(indices);geo.computeBoundingBox();geo.computeBoundingSphere();
+        const mesh=new THREE.Mesh(geo,list[0].material);
+        mesh.name='Vitrine: acabamentos agrupados';mesh.castShadow=list[0].castShadow;
+        mesh.receiveShadow=list[0].receiveShadow;mesh.layers.mask=list[0].layers.mask;
+        // A mesma hierarquia bg/det conserva suspensão, inclinação,
+        // ocultação dos detalhes por distância e transformação rígida Porto.
+        parent.add(mesh);list.forEach(obj=>obj.visible=false);
+        rememberVehicleRender(v.mesh,geo);
+      }
+    }
+  });
+}
 // carros de exposição (não dá para sair dirigindo: peça um test-drive)
 function placeDisplayCars(){for(const id in DEALERS){const d=DEALERS[id];if(!d.display)continue;const ms=dealerModels(id);
-  d.display.forEach((s,i)=>{const t=ms[i%ms.length];const v=spawnVehicle({x:s.x,z:s.z,heading:s.h,mode:'parked',type:t,color:CAR_COLORS[(i*3+id.length)%CAR_COLORS.length],fixed:true});v.display=id;v.driver=false;});}}
+  d.display.forEach((s,i)=>{const t=ms[i%ms.length];const v=spawnVehicle({x:s.x,z:s.z,heading:s.h,mode:'parked',type:t,color:CAR_COLORS[(i*3+id.length)%CAR_COLORS.length],fixed:true});v.display=id;v.driver=false;compactarAcabamentosVitrine(v);});}}
 // ---------- menu da concessionária ----------
 function showModel(type,color){const id=menu&&menu.type,d=DEALERS[id];if(!d)return;if(dealerShow.car&&vehicles.includes(dealerShow.car))removeVehicle(dealerShow.car);
   dealerShow.type=type;if(color!=null)dealerShow.color=color;const s=d.podium;const v=spawnVehicle({x:s.x,z:s.z,heading:s.h,mode:'parked',type,color:dealerShow.color,fixed:true});v.display=id;v.driver=false;v.parts.det.visible=true;

@@ -251,6 +251,25 @@ function updateHeavyExtra(dt){updateOccupants(dt);for(const v of vehicles){const
       const len=P.trailer.userData.len*0.7;P.trailerYaw+=(-(v.turnRate||0)-(v.speed/len)*Math.sin(P.trailerYaw))*dt;
       P.trailerYaw=clamp(P.trailerYaw,-1.1,1.1);P.trailer.rotation.y=P.trailerYaw;}}}
 const POLICE_LOOK={skin:0xb98058,shirt:0x263548,pants:0x263548,shoes:0x111111,hair:0x222222,hairStyle:'curto',hat:'bone',hatColor:0x263548,beard:null};
+// O veículo retém os descritores de seus ocupantes quando a malha muda de representação.
+function vehicleDriverIdentity(v){
+  if(!v.driverIdentity){
+    const look=v.driverLook||(v.parts.moto?v.parts.rider.look:v.police?{...COP_LOOKS[npcIdentitySeq%COP_LOOKS.length],uniform:'badge'}:Object.assign(randomLook(),{hat:null,hairStyle:'curto'}));
+    v.driverIdentity=newNpcIdentity(look);v.driverLook=v.driverIdentity.look;
+  }
+  return v.driverIdentity;
+}
+function vehiclePartnerIdentity(v){
+  if(!v.partnerIdentity)v.partnerIdentity=newNpcIdentity({...COP_LOOKS[npcIdentitySeq%COP_LOOKS.length],uniform:'badge'});
+  return v.partnerIdentity;
+}
+function assignDriverFromPed(v,p){
+  v.driverIdentity=npcIdentityOf(p);v.driverLook=v.driverIdentity.look;v.occupantKey=null;
+}
+function assignPartnerFromPed(v,p){
+  v.partnerIdentity=npcIdentityOf(p);
+  if(v.partner){applyLook(v.partner,v.partnerIdentity.look);v.partner.npcIdentity=v.partnerIdentity;if(typeof dailyUniform==='function')dailyUniform(v.partner);poseOccupant(v.partner);}
+}
 function poseOccupant(p){
   p.legL.rotation.x=p.legR.rotation.x=1.45;
   p.armL.rotation.x=p.armR.rotation.x=1.1;
@@ -258,7 +277,7 @@ function poseOccupant(p){
 }
 function seatedOccupant(v,passenger,look){
   const p=makePerson(look);p.group.scale.setScalar(0.72);
-  poseOccupant(p);
+  if(typeof dailyUniform==='function')dailyUniform(p);poseOccupant(p);
   const s=v.parts.seat||{x:-0.42,y:1.48,z:0.2};
   p.group.position.set(passenger?-s.x:s.x,s.y-1.24,s.z+0.06);
   v.parts.bg.add(p.group);return p;
@@ -267,21 +286,22 @@ function updateOccupants(dt){for(const v of vehicles){
   if(v.parts.moto)continue;
   const own=player.car===v,occupied=!v.dead&&(v.driver||own);
   const near=own||v.mesh.visible&&focusDist(v.pos.x,v.pos.z)<55;
-  const key=own?JSON.stringify(player.look):'npc';
+  const id=occupied&&near&&!own?vehicleDriverIdentity(v):v.driverIdentity;
+  const key=own?'player:'+JSON.stringify(player.look):id?'npc:'+id.id:'npc';
   if(occupied&&near&&!v.occupant){
-    v.driverLook=v.police?POLICE_LOOK:Object.assign(randomLook(),{hat:null,hairStyle:'curto'});
-    v.occupant=seatedOccupant(v,false,own?player.look:v.driverLook);
+    const id=vehicleDriverIdentity(v);
+    v.occupant=seatedOccupant(v,false,own?player.look:id.look);v.occupant.npcIdentity=own?null:id;
     v.occupantKey=key;
-    if(v.police)v.partner=seatedOccupant(v,true,POLICE_LOOK);
+    if(v.police){const partner=vehiclePartnerIdentity(v);v.partner=seatedOccupant(v,true,partner.look);v.partner.npcIdentity=partner;}
   }
   if(!v.occupant)continue;
   if(v.occupantKey!==key){
     v.occupantKey=key;
-    applyLook(v.occupant,own?player.look:v.driverLook);poseOccupant(v.occupant);
+    applyLook(v.occupant,own?player.look:vehicleDriverIdentity(v).look);v.occupant.npcIdentity=own?null:vehicleDriverIdentity(v);if(typeof dailyUniform==='function')dailyUniform(v.occupant);poseOccupant(v.occupant);
   }
   v.occupant.group.visible=occupied&&near&&!(own&&carCamInt);
   if(v.partner)v.partner.group.visible=v.driver&&!v.dead&&near&&!own;
 }}
-function riderLook(v){if(v.parts.moto){applyLook(v.parts.rider,{...player.look,hat:null,hairStyle:'careca'});v.parts.rider.head.add(v.parts.helmet);}}
+function riderLook(v){if(v.parts.moto){vehicleDriverIdentity(v);applyLook(v.parts.rider,{...player.look,hat:null,hairStyle:'careca'});v.parts.rider.head.add(v.parts.helmet);}}
 const _ich=installCarHooks;
 installCarHooks=function(){_ich();const _ec=enterCar;enterCar=function(v){_ec(v);if(player.car===v&&v.parts.moto){riderLook(v);showMsg('🏍 '+carName(v.type)+' · '+CATALOG[v.type].cat);}};};

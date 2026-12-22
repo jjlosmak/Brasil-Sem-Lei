@@ -86,15 +86,14 @@ function updateDialog(dt){if(!dlg)return;const pg=dlg.pages[dlg.i];dlg.shown=Mat
   if(listener&&listener!==sp){listener.emo=(pg.acting&&pg.acting.reaction)||'attentive';listener.acting=null;}
   if(sp)ents.forEach(e=>{e.faceOverride=e===sp?faceTo(e,(listener||player).pos):faceTo(e,sp.pos);});
   if(sp&&!player.car&&listener&&listener!==player)player.group.rotation.y=faceTo(player,(isP?listener:sp).pos);
-  // reação de quem escuta: depois que a fala termina a câmera mostra o ouvinte
-  if(done&&dlg.shot!=='wide'&&listener&&!player.car&&dlg.hold>segDur(pg)*0.45&&STRONG_EMO[pg.emo])dlg.shot='react';
+  // A legenda permanece com quem fala até o avanço manual. Contraplano de reação só por direção explícita (shot:'react').
   if(updateHug(pg,dt))dlg.shot='wide';
   const last=dlg.i===dlg.pages.length-1;
   if(dlg.choices&&last&&done&&!dlg.choiceOn)showChoices();
   // A leitura nunca avança por tempo; o jogador confirma cada segmento.
   }
 function dlgFocus(){if(!dlg)return null;const pg=dlg.pages[dlg.i],s=pg.who==='narrador'?(dlg.last||dlg.npc||player):(dlgEnt(pg.who)||player),l=s===player?(dlg.last||dlg.npc||player):player;
-  return{s:s.pos,l:l.pos,se:s,le:l,shot:dlg.shot};}
+  return{s:s.pos,l:l.pos,se:s,le:l,shot:dlg.shot,holdWide:pg.acting?.holdWide&&dlg.hugBeat};}
 // fala curta sem travar o jogador (telefone, mensagem, comentário): legenda na parte de baixo
 const psubQ=[];let psubCur=null;
 function sayLine(name,tag,text,col){splitSeg(text,90).forEach(t=>psubQ.push({name,tag,text:t,col}));}

@@ -23,6 +23,37 @@ function rebuildWorkshop(){const g=mapGroups.vila,O=VZ;
   for(const [x,z,c] of[[15.2,-12.8,0x2e86de],[15.2,-11.9,0xc0392b],[16.1,-12.8,0x27ae60]]){const d=new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.32,0.95,10),M(c,'paint'));d.position.set(x,0.48,O+z);g.add(d);}
   W(0.7,0.9,0.6,red,24.8,0.45,-13.2);W(0.5,0.5,0.5,M(0x2a2a2a),24.8,1.15,-13.2);
   for(const x of SHOP.bays){W(2.4,0.08,0.3,M(0xf4f4f4,'paint',{emissive:0xffffe0,emissiveIntensity:0.6}),x,4.9,-8);}
+  // Uso cotidiano: sanitário compacto e estação fiscal no fundo, sem avançar
+  // na faixa de circulação dos três elevadores. Somente mobiliário visual.
+  vilaDetailRandom(26013,()=>{
+    const firstDecor=g.children.length;
+    const tiles=M(0xcbd7d2,'stone'),green=M(0x42736b,'paint'),white=M(0xf5f4ed),desk=M(0x70583a,'trunk'),black=M(0x22282c);
+    // Sanitário aberto à visão do jogador, porta lateral voltada para o corredor.
+    W(.10,2.4,2.1,tiles,20.1,1.2,-12.5);
+    W(.10,2.4,.83,tiles,22.35,1.2,-13.05);
+    W(2.35,2.4,.10,tiles,21.225,1.2,-11.48);
+    W(2.15,.02,2.02,green,21.22,.1,-12.55);
+    W(.40,.46,.46,white,20.75,.32,-12.96); W(.44,.22,.36,white,20.75,.57,-12.87);
+    W(.42,.42,.18,white,20.75,.81,-13.21);W(.55,.18,.38,white,21.9,.83,-13.27);
+    W(.12,.10,.07,M(0xa6b8b8),21.9,.97,-13.22);
+    W(.49,.56,.04,M(0x9ebac4),21.9,1.42,-13.53);
+    signPlane(g,'WC',.65,.33,21.22,2.15,O-11.41,0,'#42736b','#fff');
+    // Paredes restritas ao fundo; os carros dos boxes terminam antes de z=-11.48.
+    for(const [x0,x1,z0,z1] of[[20.05,20.15,-13.55,-11.45],[22.30,22.40,-13.47,-12.63],[20.05,22.4,-11.53,-11.43]])
+      colliders.push({minX:x0,maxX:x1,minZ:O+z0,maxZ:O+z1});
+    // Balcão de atendimento, monitor, CPU e impressora de notas, sem mecânica fiscal.
+    W(2.8,.10,.84,desk,27.9,1.01,-13.03);W(.12,.94,.70,desk,26.65,.52,-13.03);W(.12,.94,.70,desk,29.15,.52,-13.03);
+    W(.70,.43,.10,black,27.35,1.42,-13.19);W(.12,.18,.16,black,27.35,1.12,-13.19);
+    signPlane(g,'NOTA FISCAL   #042',.62,.31,27.35,1.42,O-13.13,0,'#b8d6c5','#203730');
+    W(.48,.04,.23,black,27.35,1.09,-12.78);W(.08,.035,.12,black,27.72,1.09,-12.78);
+    W(.55,.27,.46,M(0x777d7c),28.55,1.2,-13.02);W(.38,.025,.36,white,28.55,1.35,-12.98);
+    W(.42,.56,.51,black,29.05,.35,-13.04);
+    W(.46,.10,.43,black,27.9,.52,-12.03);W(.46,.42,.11,black,27.9,.78,-11.82);W(.11,.43,.13,metalOffice(),27.9,.27,-12.03);
+    signPlane(g,'ATENDIMENTO • NOTAS',2.8,.43,27.9,2.55,O-13.53,0,'#253c33','#fff');
+    colliders.push({minX:26.5,maxX:29.3,minZ:O-13.48,maxZ:O-12.56});
+    agruparArteEstaticaVila(g,g.children.slice(firstDecor),new THREE.Vector3(25,0,O-12),'Oficina mobiliário: lote estático');
+    function metalOffice(){return M(0x596364);}
+  });
   // elevadores automotivos (2 colunas + braços), um por box
   SHOP.lifts=SHOP.bays.map(x=>{const L={x,z:SHOP.liftZ,y:0,target:0,arms:new THREE.Group()};
     for(const s of[-1,1]){W(0.35,2.9,0.35,M(0x2e86de,'paint'),x+s*1.75,1.45,SHOP.liftZ);W(0.6,0.06,0.6,dark,x+s*1.75,0.1,SHOP.liftZ);colliders.push(aabb(x+s*1.75,O+SHOP.liftZ,0.22));}

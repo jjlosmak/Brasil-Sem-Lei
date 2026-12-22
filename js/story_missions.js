@@ -31,7 +31,7 @@ const MDEFS=[
   {t:'arriveFriend',at:'rodov'},
   SC([A('rafael','rodov',4.1,-2.2,-Math.PI/2)],[['rafael','Ô misera! Achei que tu tinha virado carioca de vez!','joy',{voz:'m01/reuniao_01'}],['lucas','Tu tá atrasado doze minutos, macho.','amused',{voz:'m01/reuniao_02'}],
     ['rafael','Doze minutos de Patrimônio valem uma hora de carro novo.','amused',{voz:'m01/reuniao_03'}],['lucas','Tu ainda chama essa lata de Patrimônio?','amused',{voz:'m01/reuniao_04'}],['rafael','Respeita. Esse Fusca é mais velho que nós dois juntos.','point',{voz:'m01/reuniao_05'}],
-    ['rafael','Vem cá, bicho.','affection',{voz:'m01/reuniao_06',hug:'rafael',shot:'wide'}],['rafael','Tá magro, visse? O Rio te comeu.','concern',{voz:'m01/reuniao_07'}],['lucas','O Rio come todo mundo. E lá em casa?','concern',{voz:'m01/reuniao_08'}],
+    ['rafael','Vem cá, bicho.','affection',{voz:'m01/reuniao_06',hug:'rafael',shot:'wide',holdWide:true}],['rafael','Tá magro, visse? O Rio te comeu.','concern',{voz:'m01/reuniao_07'}],['lucas','O Rio come todo mundo. E lá em casa?','concern',{voz:'m01/reuniao_08'}],
     ['rafael','A vó tá… tá na luta. Tu vai ver. Dirige aí, que eu tô moído de rodar o dia todo.','sad',{voz:'m01/reuniao_09',reaction:'concern'}]],{tp:{at:'rodov',dx:2.6,dz:-2.2,face:-Math.PI/2}}),
   {t:'enterCar',car:'rafa',obj:'Entre no Fusca do Rafa',passenger:'rafael'},
   GO('exitP','Pegue a rodovia para a Vila Aurora',{car:true,talk:[['rafael','A Vila mudou, visse? Agora tem dono. Os do Sol mandam em tudo.','m01/carro_1'],['rafael','O Seu Zé ainda vende fiado. Só pra tua vó, que é gente boa.','m01/carro_2'],['rafael','Ela não sabe que tu chega hoje. Vai ser surpresa.','m01/carro_3']]}),
@@ -39,18 +39,18 @@ const MDEFS=[
   GO('martaDoor','Vá até a casa da sua vó',{r:3})],keepCars:true,reward:100},
 {n:2,ch:1,name:'Casa da vó',at:'martaDoor',steps:[
   IN('marta_house','Entre na casa da Vó Marta'),
-  SC([Object.assign(RA('gabriel','marta_house',-2.9,0.5,0),{sit:{x:-3.5,z:1.45,y:-0.29,face:0}})],[
+  SC([RA('gabriel','marta_house',-3.45,-0.35,-Math.PI/2)],[
     ['gabriel','…Lucas?','surprise',{shot:'close'}],['lucas','Cresceu, foi? Tá maior que eu, rapaz.','joy',{shot:'close'}],
     ['gabriel','Tu nem avisou, mah!','joy',{stand:'gabriel'}],['lucas','Vem cá, Biel.','affection',{hug:'gabriel',shot:'wide'}],
-    ['gabriel','A vó tá na cozinha. Vai devagar, que ela é cardíaca.','calm',{reaction:'amused'}]],{tp:{room:'marta_house',x:-2.2,z:-0.6,face:Math.PI*0.85}}),
-  SC([Object.assign(RA('marta','marta_house',3.25,-1.35,Math.PI/2),{sit:{x:2.7,z:-2,face:Math.PI*0.8}}),RA('gabriel','marta_house',0.6,0.9,Math.PI)],[
+    ['gabriel','A vó tá na cozinha. Vai devagar, que ela é cardíaca.','calm',{reaction:'amused'}]],{tp:{room:'marta_house',x:-1.55,z:-0.7,face:Math.PI/2}}),
+  SC([Object.assign(RA('marta','marta_house',3.55,-2,-Math.PI/2),{sit:{x:2.7,z:-2,y:-0.17,face:-Math.PI/2}}),RA('gabriel','marta_house',4.15,-0.65,Math.PI)],[
     ['marta','Oxe… Lucas?! Tu não vinha só no fim do mês?','surprise',{voz:'m02/marta_01',shot:'close'}],
     ['lucas','Vim antes, vó. Tava com saudade da senhora.','joy',{voz:'m02/marta_02',shot:'close'}],
     ['marta','Deixa eu olhar pra tu…','joy',{voz:'m02/marta_03',stand:'marta',shot:'wide'}],
     ['marta','Ai, meu Deus. Vem cá, meu filho.','cry',{voz:'m02/marta_04',hug:'marta',shot:'wide'}],
     ['marta','Tá magro que só. Já comeu? Senta aí que eu esquento o feijão.','joy',{voz:'m02/marta_05'}],
     ['lucas','Vó… que papel é esse aqui?','doubt',{voz:'m02/marta_06',lookAt:{x:1.5,z:-1.95},insert:{pos:[1.75,1.75,-0.85],look:[1.5,0.9,-1.95]}}],
-    ['marta','Nada não. Deixa aí que eu resolvo.','embarrassment',{voz:'m02/marta_07',lookAt:{x:4.8,z:-4.6}}],
+    ['marta','Nada não. Deixa aí que eu resolvo.','embarrassment',{voz:'m02/marta_07'}],
     ['lucas','Aviso de corte. Sexta-feira, vó. A senhora ia me contar quando? Depois de ficar no escuro?','concern',{voz:'m02/marta_08',gesture:'inspect'}],
     ['marta','A aposentadoria não dá mais, meu filho. O remédio da pressão subiu… e o Zé do mercadinho já tem três páginas no caderno com meu nome.','sad',{voz:'m02/marta_09',sit:'marta'}],
     ['lucas','Por que a senhora não me ligou?','disappointment',{voz:'m02/marta_10'}],
@@ -59,9 +59,9 @@ const MDEFS=[
     ['lucas','Tu vai é terminar a escola. Tá doido, é?','shock',{voz:'m02/marta_13'}],
     ['gabriel','E tu terminou?','angry',{voz:'m02/marta_14'}],
     ['narrador','Ninguém responde. A vó olha de um neto para o outro.','']],
-    {tp:{room:'marta_house',x:3.7,z:-0.35,face:Math.PI*0.75},
-     choices:[C('"Ninguém nessa casa larga a escola. Nem que eu trabalhe dobrado."',{emp:6},[['lucas','Ninguém nessa casa larga a escola. Nem que eu trabalhe dobrado.','determined',{voz:'m02/escA_0'}],['gabriel','Tá bom… eu só queria ajudar.','sad',{voz:'m02/escA_1'}],['lucas','Tu ajuda passando nessa federal, Biel.','hope',{voz:'m02/escA_2'}]]),
-       C('"Deixa comigo. Até sexta eu arrumo esse dinheiro."',{amb:6},[['lucas','Deixa comigo. Até sexta eu arrumo esse dinheiro.','determined',{voz:'m02/escB_0'}],['marta','Teu pai falava assim. "Deixa comigo."','nostalgic',{voz:'m02/escB_1'}],['lucas','E ele dava jeito, não dava?','determined',{voz:'m02/escB_2'}],['marta','Dava. Até o dia que não deu.','sad',{voz:'m02/escB_3'}]])]})],reward:0,keep:[]},
+    {tp:{room:'marta_house',x:5.2,z:-2.25,face:Math.PI/2},
+     choices:[C('"Ninguém nessa casa larga a escola. Nem que eu trabalhe dobrado."',{emp:6},[['lucas','Ninguém nessa casa larga a escola. Nem que eu trabalhe dobrado.','determined',{voz:'m02/escA_0',shot:'close'}],['gabriel','Tá bom… eu só queria ajudar.','sad',{voz:'m02/escA_1'}],['lucas','Tu ajuda passando nessa federal, Biel.','hope',{voz:'m02/escA_2'}]]),
+       C('"Deixa comigo. Até sexta eu arrumo esse dinheiro."',{amb:6},[['lucas','Deixa comigo. Até sexta eu arrumo esse dinheiro.','determined',{voz:'m02/escB_0',shot:'close'}],['marta','Teu pai falava assim. "Deixa comigo."','nostalgic',{voz:'m02/escB_1'}],['lucas','E ele dava jeito, não dava?','determined',{voz:'m02/escB_2'}],['marta','Dava. Até o dia que não deu.','sad',{voz:'m02/escB_3'}]])]})],reward:0,keep:[]},
 {n:3,ch:1,name:'Mão de graxa',at:'oficina',steps:[
   SC([A('antonio','oficina',-2,0,0)],[['antonio','Olha só quem voltou. O filho do Zé Carlos. Ainda sabe segurar uma chave de roda?','amused'],['lucas','Melhor que o senhor, provavelmente.','amused'],
     ['antonio','Tem a mão dele, isso tem. Três carros no pátio. Conserta, e o dinheiro é teu. Honesto e suado.','calm']]),

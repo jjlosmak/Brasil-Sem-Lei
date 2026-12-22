@@ -126,9 +126,60 @@ function terrDecalPiso(root,list,mat,scale,order,clearance){
   geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.computeVertexNormals();
   const mesh=new THREE.Mesh(geo,mat);mesh.renderOrder=order;mesh.receiveShadow=true;superficiePorto(mesh);root.add(mesh);return mesh;
 }
+// Sinais comunitários raros: improviso observado em ruas brasileiras.
+// Somente marcadores baixos e placa fora da faixa; não contaminam física,
+// tráfego, navegação ou o RNG da população. Não sinalizar cruzamentos.
+function terrMarkCommunityHoles(root,holes,region){
+  const selected=[];
+  if(region!=='vila')return selected; // Cenário de bairro primeiro, antes de expandir.
+  const clear=(x,z,r)=>!colliders.some(b=>circleAABB(x,z,r,b));
+  const onRoad=(x,z,r=.32)=>[[0,0],[-r,-r],[-r,r],[r,-r],[r,r]].some(([dx,dz])=>trafficRoad(x+dx,z+dz));
+  const candidates=holes.slice().sort((a,b)=>Math.abs(a.z-(VZ+22))-Math.abs(b.z-(VZ+22)));
+  for(const h of candidates){
+    if(selected.length>=1)break;
+    if(region==='vila'&&(Math.abs(h.x)>116||Math.abs(h.x)<8))continue;
+    if(region==='porto'&&(ladIn(h.x,h.z)||avIn(h.x,h.z)))continue;
+    if(!onRoad(h.x,h.z,0)||TERR.bumps.some(b=>Math.hypot(b.x-h.x,b.z-h.z)<10))continue;
+    for(const side of [-1,1]){
+      const nx=-h.tz*side,nz=h.tx*side;
+      let edge=0;
+      for(let d=.6;d<=4;d+=.25){if(!onRoad(h.x+nx*d,h.z+nz*d,0)){edge=d;break;}}
+      // Priorize buracos próximos ao bordo, não obstáculos no meio da faixa.
+      if(!edge||edge>2.8)continue;
+      const x=h.x+nx*(edge+1.3)-h.tx*1.5,z=h.z+nz*(edge+1.3)-h.tz*1.5;
+      const b=boundFor(x,z);
+      if(!b||x<b.minX+1||x>b.maxX-1||z<b.minZ+1||z>b.maxZ-1||
+        onRoad(x,z,.55)||!clear(x,z,.85)||!clear(h.x,h.z,.25)||
+        TRAVEL.some(t=>t.map===region&&Math.hypot(t.x-x,t.z-z)<t.r+2)||
+        DOORS.some(t=>t.map===region&&Math.hypot(t.x-x,t.z-z)<3))continue;
+      vilaDetailRandom(891+Math.round(h.x*10),()=>{
+        const g=new THREE.Group();g.name='Sinalização comunitária de buraco';g.userData={hole:{x:h.x,z:h.z},sign:{x,z},region,along:{x:h.tx,z:h.tz}};
+        root.add(g);
+        const box=(w,hg,d,m,px,y,pz)=>addMesh(G(w,hg,d),m,px,y,pz,false,true,g);
+        const paint=M(0xe2a830),wood=M(0x8b6543),metal=M(0xc1c6b9);
+        const sy=TERR.base(x,z)+.12,rot=Math.atan2(-h.tx,-h.tz);
+        const board=(w,hh,d,mat,dy)=>{const m=box(w,hh,d,mat,x,sy+dy,z);m.rotation.y=rot;return m;};
+        board(.085,.64,.085,wood,.32);board(.85,.39,.06,paint,.82);
+        for(const face of [rot,rot+Math.PI]){const s=signPlane(g,'CUIDADO BURACO',.81,.34,x+Math.sin(face)*.041,sy+.82,z+Math.cos(face)*.041,face,'#dc9a25','#242018');s.name='Placa artesanal de cuidado';}
+        // Um pedaço de tubo ou galho baixo marca a borda imediata.
+        // Tubo baixo de sinalização, sem novo obstáculo físico na faixa.
+        const hy=TERR.base(h.x,h.z);
+        if(region==='sertao'){
+          const m=box(.055,.28,.055,wood,h.x,hy+.085,h.z);m.rotation.z=.24;
+          const t=box(.10,.045,.055,wood,h.x+.045,hy+.15,h.z);t.rotation.z=.45;
+        }else{
+          const pipe=new THREE.Mesh(new THREE.CylinderGeometry(.078,.078,.38,8,1,true),metal);
+          pipe.position.set(h.x,hy+.055,h.z);pipe.rotation.z=.20;g.add(pipe);
+        }
+        selected.push(g);
+      });
+      break;
+    }
+  }
+  return selected;
+}
+
 function terrBuild(){if(TERR.built||typeof ROADS==='undefined')return;TERR.built=true;const PG=(typeof portoGroup!=='undefined'&&portoGroup)||scene;
-  const holeT=terrTex((g,n,R)=>{g.fillStyle='rgba(70,66,60,0.9)';blob(g,32,32,30,R,0.18);g.fillStyle='rgba(28,26,24,1)';blob(g,32,32,22,R,0.22);g.fillStyle='rgba(12,11,10,1)';blob(g,33,33,13,R,0.3);
-    g.fillStyle='rgba(110,104,92,0.9)';for(let i=0;i<14;i++){g.fillRect(8+R()*48,8+R()*48,2,2);}});
   const pudT=terrTex((g,n,R)=>{g.fillStyle='rgba(120,150,175,0.95)';blob(g,32,32,20,R,0.22);g.fillStyle='rgba(220,235,250,0.5)';g.fillRect(22,24,12,2);g.fillRect(30,34,8,2);});
   const patchT=terrTex((g,n,R)=>{g.fillStyle='rgba(38,38,40,1)';g.fillRect(3,3,58,58);for(let i=0;i<300;i++){const v=30+R()*30|0;g.fillStyle=`rgba(${v},${v},${v+2},1)`;g.fillRect(3+R()*57,3+R()*57,1,1);}
     g.fillStyle='rgba(20,20,22,1)';g.fillRect(3,3,58,2);g.fillRect(3,59,58,2);g.fillRect(3,3,2,58);g.fillRect(59,3,2,58);});
@@ -140,7 +191,7 @@ function terrBuild(){if(TERR.built||typeof ROADS==='undefined')return;TERR.built
   const dec=(tex,op)=>new THREE.MeshLambertMaterial({map:tex,transparent:true,opacity:op||1,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
   const flat=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),D=new THREE.Object3D();
   const group=f=>mapGroups[regionOf(f.x,f.z)]||PG;
-  const matHole=dec(holeT),matPatch=dec(patchT),matCrack=dec(crackT),matWalk=dec(walkT);
+  const matPatch=dec(patchT),matCrack=dec(crackT),matWalk=dec(walkT);
   const bumpMat=new THREE.MeshLambertMaterial({map:bumpT});
   TERR.puddleMat=dec(pudT);TERR.puddleMat.opacity=0;
   TERR.puddleMat.emissive=new THREE.Color(0x1a2430);TERR.puddles=[];
@@ -161,22 +212,43 @@ function terrBuild(){if(TERR.built||typeof ROADS==='undefined')return;TERR.built
   for(const root of [PG,mapGroups.vila,mapGroups.sertao]){
     const own=features=>features.filter(f=>group(f)===root);
     const legacy=features=>own(features).filter(f=>root!==mapGroups.vila||!noPisoPilotoVila(f.x,f.z));
-    many(root,legacy(TERR.patches),matPatch,f=>height(f)+.044,f=>[f.w,f.d,f.rot],1);
-    many(root,legacy(TERR.cracks),matCrack,f=>height(f)+.046,f=>[f.s,f.s*.6,f.rot],2);
     const holes=own(TERR.holes);
+    // terrAlong gera um remendo retangular escuro no mesmo centro de um buraco.
+    // A sobreposição simula um aro quadrado; omite somente remendos que cobrem
+    // diretamente um buraco, mantendo os remendos independentes e rachaduras.
+    const patches=legacy(TERR.patches).filter(p=>!holes.some(h=>{
+      const dx=h.x-p.x,dz=h.z-p.z,c=Math.cos(p.rot),s=Math.sin(p.rot);
+      return Math.abs(dx*c-dz*s)<p.w/2&&Math.abs(dx*s+dz*c)<p.d/2;
+    }));
+    many(root,patches,matPatch,f=>height(f)+.044,f=>[f.w,f.d,f.rot],1);
+    many(root,legacy(TERR.cracks),matCrack,f=>height(f)+.046,f=>[f.s,f.s*.6,f.rot],2);
     const holeScale=(f,k)=>[f.length*k,f.r*k,Math.atan2(-f.tz,f.tx)];
-    const clearance=f=>root===PG&&!ladIn(f.x,f.z)?.011:.047;
-    const local=root===mapGroups.vila?holes.filter(f=>noPisoPilotoVila(f.x,f.z)):[];
-    terrDecalPiso(root,local.length?holes.filter(f=>!noPisoPilotoVila(f.x,f.z)):holes,matHole,f=>holeScale(f,2.25),3,clearance);
-    if(local.length){
-      const mesh=terrDecalPiso(root,local,vilaPocoMaterial(),f=>holeScale(f,2.12),3,clearance);
-      mesh.name='Vila piso: buracos rasos';
-      // Vertices locais para culling regional, como nas fachadas.
-      mesh.geometry.translate(0,0,-VZ);mesh.position.z=VZ;
+    // Um acabamento para cada superfície real. O trecho aprovado preserva exatamente
+    // o material original, as ruas de terra recebem uma paleta terrosa, e as ruas
+    // curvas reutilizam a cor do próprio material da fita. Nenhuma mudança em TERR.
+    const ribbon=f=>{const r=ruaNear(f.x,f.z);return r&&r.dist<r.road.width/2+.5&&!r.road.hidden?r.road:null;};
+    const clearance=f=>root===PG&&!ladIn(f.x,f.z)&&!ribbon(f)?.011:.047;
+    const profiles=new Map();
+    for(const h of holes){
+      const road=ribbon(h),piloto=root===mapGroups.vila&&noPisoPilotoVila(h.x,h.z);
+      const dirt=!piloto&&ruaSurface(h.x,h.z)==='terra';
+      const surface=piloto?MAT.asphalt:dirt?(road?M(0xe6d1b6,'terra2'):M(0xffffff,'terra2')):road?M(0xd1d1d4,'asphalt'):MAT.asphalt;
+      if(!profiles.has(surface))profiles.set(surface,{surface,dirt,list:[]});
+      profiles.get(surface).list.push(h);
+    }
+    for(const {surface,dirt,list} of profiles.values()){
+      const mesh=terrDecalPiso(root,list,vilaPocoMaterial(surface,dirt),f=>holeScale(f,2.12),3,clearance);
+      mesh.name=root===mapGroups.vila&&surface===MAT.asphalt?'Vila piso: buracos rasos':'Piso: buracos '+(dirt?'terra':'asfalto');
+      mesh.userData.holeCount=list.length;
+      mesh.userData.holeSurface=dirt?'terra':'asfalto';
+      // Geometria regional: a transformação não muda a altura ou a física.
+      const origin=root===mapGroups.vila?VZ:root===mapGroups.sertao?SZ:0;
+      if(origin){mesh.geometry.translate(0,0,-origin);mesh.position.z=origin;}
     }
     const puddles=terrDecalPiso(root,holes,TERR.puddleMat,f=>holeScale(f,1.5),4,f=>clearance(f)+.002);
     if(puddles){puddles.visible=false;TERR.puddles.push(puddles);}
     many(root,own(TERR.walks.filter(w=>!w.raise)),matWalk,()=>.158,f=>[f.s,f.s,f.rot],2);
+    terrMarkCommunityHoles(root,holes,root===PG?'porto':root===mapGroups.vila?'vila':'sertao');
   }
   const slabM=M(0xd9d4ca,'w_white');
   TERR.walks.filter(w=>w.raise).forEach(f=>{

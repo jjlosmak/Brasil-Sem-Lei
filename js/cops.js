@@ -22,14 +22,14 @@ function copPatrolRoute(map){const O=MAPS[map].oz;
   return null;}
 function pushOut(p,r){for(const b of colliders){if(p.pos.x<b.minX-2||p.pos.x>b.maxX+2||p.pos.z<b.minZ-2||p.pos.z>b.maxZ+2)continue;const h=circleAABB(p.pos.x,p.pos.z,r||0.3,b);if(h){p.pos.x+=h.nx*h.pen;p.pos.z+=h.nz*h.pen;}}}
 function spawnCop(x,z,opt){opt=opt||{};const map=regionOf(x,z),route=opt.state==='patrol'?copPatrolRoute(map):null;
-  const p=spawnPed(x,z,Object.assign({look:mpick(COP_LOOKS),role:'cop'},route?{route}:{}));
+  const p=spawnPed(x,z,Object.assign({look:mpick(COP_LOOKS),role:'cop'},route?{route}:{},opt.identity?{identity:opt.identity}:{}));
   p.speed=1.2+Math.random()*0.2;p.cop={car:opt.car||null,state:opt.state||'patrol',shootT:0.8+Math.random(),hold:0,sayT:0,map,foot:!!opt.foot,lead:opt.lead||null,provoked:0,seen:0};
   const gun=makeWeaponModel(3);gun.visible=false;p.hand.add(gun);p.gun=gun;p.recoil=0;pushOut(p,0.35);return p;}
 // ---------- desembarque ----------
 function carSides(v){return{lx:-Math.cos(v.heading),lz:Math.sin(v.heading)};}
 function dismountPolice(v){if(!v||!v.police||!v.driver||v.dead||v===player.car)return null;
   v.driver=false;v.mode='parked';v.dismountT=0;v.crewOut=[];const {lx,lz}=carSides(v);
-  for(const side of[1,-1]){const p=spawnCop(v.pos.x+lx*1.8*side,v.pos.z+lz*1.8*side,{car:v,state:'pursue'});p.group.rotation.y=v.heading;p.cop.seen=T;v.crewOut.push(p);}
+  for(const side of[1,-1]){const identity=side===1?vehicleDriverIdentity(v):vehiclePartnerIdentity(v);const p=spawnCop(v.pos.x+lx*1.8*side,v.pos.z+lz*1.8*side,{car:v,state:'pursue',identity});p.cop.seatIndex=side;p.group.rotation.y=v.heading;p.cop.seen=T;v.crewOut.push(p);}
   return v.crewOut[0];}
 // atirar numa viatura: ela freia e a dupla desce
 function policeCarShot(v){if(!v.driver||v.dead||v===player.car||v.dismountT>0)return;v.dismountT=0.55;v.mode='parked';
@@ -65,9 +65,9 @@ function updateCop(p,dt,near){const c=p.cop;c.sayT-=dt;p.recoil=Math.max(0,p.rec
   p.gun.visible=false;
   if(c.state==='pursue'){c.state='return';if(c.sayT<=0){say(p,mpick(COP_LINES.back));c.sayT=8;}}
   if(c.state==='return'){const v=c.car;
-    if(v&&vehicles.includes(v)&&!v.dead&&v.burn<=0&&v!==player.car&&v.crewOut){const {lx,lz}=carSides(v),side=v.crewOut.indexOf(p)===0?1:-1;
+    if(v&&vehicles.includes(v)&&!v.dead&&v.burn<=0&&v!==player.car&&v.crewOut){const {lx,lz}=carSides(v),side=p.cop.seatIndex||(v.crewOut.indexOf(p)===0?1:-1);
       const tx=v.pos.x+lx*1.5*side,tz=v.pos.z+lz*1.5*side,dd=copMove(p,tx,tz,2.4,dt);
-      if(dd<0.6){v.crewOut=v.crewOut.filter(o=>o!==p);removePed(p);if(!v.crewOut.some(o=>peds.includes(o)))remountCar(v);return true;}
+      if(dd<0.6){if(side===1)assignDriverFromPed(v,p);else assignPartnerFromPed(v,p);v.crewOut=v.crewOut.filter(o=>o!==p);removePed(p);if(!v.crewOut.some(o=>peds.includes(o)))remountCar(v);return true;}
       sp=2.4;p.pos.y=groundY(p.pos.x,p.pos.z);if(near)animPerson(p,dt,{speed:sp});return true;}
     // sem viatura: vira patrulha a pé (ou some quando estiver longe)
     c.car=null;c.state='patrol';const r=copPatrolRoute(c.map);if(r){p.route=r;p.ri=0;p.tgt=r[0];}else if(c.map==='porto')assignPedPath(p);}

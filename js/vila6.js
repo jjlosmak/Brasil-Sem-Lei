@@ -448,7 +448,7 @@ const EVENTS={
       {label:'Dar uma olhada no motor',fn:()=>{showMsg('🔧 Você aperta o cabo da bateria...');setTimeout(()=>{say(e.d,'Pegou! Muito obrigado, moço!',3);fixCar(e,true);},1800);}},
       {label:'Empurrar até pegar no tranco',fn:()=>{showMsg('💪 Um, dois, três... empurra!');setTimeout(()=>{say(e.d,'Pegou no tranco! Valeu demais!',3);fixCar(e,true);},2200);}},
       {label:'"Não entendo nada de carro, foi mal."',fn:()=>{e.t=Math.max(e.t,60);}}],{npc:e.d});}};},
-    end(e){if(e.helper)releaseHelper(e.helper);removePed(e.d);if(vehicles.includes(e.v)){e.v.fixed=false;e.v.driver=true;e.v.mode='route';e.v.route=MAPS.vila.route;e.v.ri=e.north?3:0;e.v.routeSpeed=8;e.v.vev=true;setTimeout(()=>{if(vehicles.includes(e.v)&&focusDist(e.v.pos.x,e.v.pos.z)>50)removeVehicle(e.v);},45000);}}},
+    end(e){if(e.helper)releaseHelper(e.helper);if(vehicles.includes(e.v))assignDriverFromPed(e.v,e.d);removePed(e.d);if(vehicles.includes(e.v)){e.v.fixed=false;e.v.driver=true;e.v.mode='route';e.v.route=MAPS.vila.route;e.v.ri=e.north?3:0;e.v.routeSpeed=8;e.v.vev=true;setTimeout(()=>{if(vehicles.includes(e.v)&&focusDist(e.v.pos.x,e.v.pos.z)>50)removeVehicle(e.v);},45000);}}},
   info:{start(){const s=evSpot(10,28);if(!s)return false;const p=spawnPed(s.x,s.z,{look:Object.assign(randomLook(),{hat:'bone'})});p.state='static';p.home={x:s.x,z:s.z,face:0};p.bag.visible=true;
       const dest=mpick([{n:'a padaria',x:-26,z:OV+27.4},{n:'a igreja',x:-95,z:OV+11.2},{n:'o ponto de ônibus',x:-56,z:OV+13.4},{n:'a oficina do Seu Antônio',x:23,z:OV+6}]);return{p,dest,x:s.x,z:s.z,t:0};},
     update(e,dt){const f=focusPos(),d=Math.hypot(f.x-e.p.pos.x,f.z-e.p.pos.z);

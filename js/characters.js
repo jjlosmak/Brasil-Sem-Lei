@@ -46,8 +46,14 @@ function makeRig(L){
     if(L.hat==='bone'){mk(G(0.55,0.14,0.55),cm,neck,0,0.55,0);mk(G(0.5,0.06,0.26),cm,neck,0,0.49,-0.37);}
     else if(L.hat==='chapeu'){mk(G(0.84,0.06,0.84),cm,neck,0,0.51,0);mk(G(0.52,0.26,0.52),cm,neck,0,0.66,0);mk(G(0.53,0.06,0.53),M(0x111111),neck,0,0.56,0);}
     else if(L.hat==='gorro'){mk(G(0.56,0.24,0.56),cm,neck,0,0.56,0);mk(G(0.14,0.12,0.14),M(0xffffff),neck,0,0.74,0);}}
+  compactarRigVisualVila({group:body});
   const ownFaceRender=[fr,sd,bk,tp,fr.map,sd.map,bk.map,tp.map];
   return {body,ownFaceRender,upper,legL,legR,armL,armR,elbowL:elbows[0],elbowR:elbows[1],kneeL:knees[0],kneeR:knees[1],hand,handL,neck,head,lod,lodOn:true};}
+// Identidade de sessão, independente da malha/instância e da profissão. Não usa RNG,
+ // não adiciona pedestres e não altera o npcId narrativo dos moradores.
+let npcIdentitySeq=0;
+function newNpcIdentity(look){return {id:'npc-'+(++npcIdentitySeq),look:{...look}};}
+function npcIdentityOf(p){if(!p.npcIdentity)p.npcIdentity=newNpcIdentity(p.look);else p.npcIdentity.look={...p.look};return p.npcIdentity;}
 function makePerson(L){const g=new THREE.Group(),r=makeRig(L);g.add(r.body);
   if(typeof registrarModeloRígido==='function')registrarModeloRígido(g);
   return Object.assign({group:g,look:L,phase:Math.random()*6,amp:0,lean:0,roll:0,land:0,prevYaw:0},r);}
@@ -89,6 +95,7 @@ function animPerson(p,dt,o){
   else if(pose==='wave'){rx=2.7;rz=0.35+Math.sin(T*9)*0.35;}
   else if(pose==='sit'){rx=0.45;lx=0.45;rz=0.05;lz=-0.05;}
   else if(pose==='sad'){rx=0.05;lx=0.05;rz=0.04;lz=-0.04;p.upper.rotation.x-=0.12;p.neck.rotation.x+=0.45;}
+  else if(pose==='assertive'){rx=0.48+Math.sin(T*3)*0.12;lx=0.12;rz=0.26;lz=-0.16;p.upper.rotation.x-=0.08;p.neck.rotation.x-=0.05;}
   else if(pose==='angry'){rx=0.35+Math.sin(T*3)*0.05;lx=0.35;rz=-0.05;lz=0.05;p.upper.rotation.x-=0.14;p.neck.rotation.x-=0.12;}
   else if(pose==='cross'){rx=1.25;lx=1.25;rz=-0.75;lz=0.75;p.neck.rotation.z=0.12;}
   else if(pose==='point'){rx=1.5;rz=0;lx=0.1;}
@@ -115,6 +122,7 @@ function animPerson(p,dt,o){
     if(pose==='doubt'||pose==='watch'||(p.acting&&p.acting.gesture==='watch')){el=1.1;er=0.75;}
     if(pose==='inspect'||(p.acting&&p.acting.gesture==='inspect')){el=0.6;er=0.8;}
     if(pose==='cross'){el=er=1.25;}
+    if(pose==='assertive'){el=0.22;er=0.40;}
     if(pose==='hug'){el=er=0.2;p.armL.rotation.x=1.25;p.armR.rotation.x=1.25;p.armL.rotation.z=-0.1;p.armR.rotation.z=0.1;}
     p.elbowL.rotation.z=lerp(p.elbowL.rotation.z,pose==='hug'?1.0:0,k);p.elbowR.rotation.z=lerp(p.elbowR.rotation.z,pose==='hug'?-1.0:0,k);
     if(pose==='pistol'||pose==='smg'||pose==='bat'||pose==='throw'){el=er=0;}
@@ -124,5 +132,5 @@ function animPerson(p,dt,o){
 }
 
 // emoções das falas -> poses (usadas nos diálogos da história)
-const EMO_POSE={sad:'sad',guilt:'sad',shame:'sad',cry:'sad',tired:'sad',angry:'angry',furious:'angry',cross:'cross',distrust:'cross',point:'point',threat:'point',scared:'scared',fear:'scared',hug:'hug',doubt:'doubt',confused:'doubt',concern:'inspect',remorse:'sad',grief:'sad',disappointment:'sad',anxious:'scared',shock:'scared',relief:'relief',determined:'cross',suspicion:'cross'};
+const EMO_POSE={sad:'sad',guilt:'sad',shame:'sad',cry:'sad',tired:'sad',angry:'angry',furious:'angry',cross:'cross',distrust:'cross',point:'point',threat:'point',scared:'scared',fear:'scared',hug:'hug',doubt:'doubt',confused:'doubt',concern:'inspect',remorse:'sad',grief:'sad',disappointment:'sad',anxious:'scared',shock:'scared',relief:'relief',determined:'assertive',suspicion:'cross'};
 function emoPose(emo,talking){return EMO_POSE[emo]||(talking?'talk':'none');}
