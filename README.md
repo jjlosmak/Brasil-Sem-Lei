@@ -44,7 +44,7 @@ e abra http://localhost:8765
 | `js/interiors.js` / `js/story_int.js` | Ambientes internos (lojas, casas, mansão, Grupo Ferraz, delegacia, Noite Dourada, cobertura, casas da Dona Marta e do Samuel) |
 | `js/main.js` | Jogador, câmera, controles, HUD, minimapa, loop |
 
-> Pedidos completos: [PEDIDOS.md](PEDIDOS.md) · O que foi realmente feito: [FEITO.md](FEITO.md) · Próximos passos: [PLANO.md](PLANO.md)
+> Documentos vivos: [visão](docs/VISAO.md) · [estado atual](docs/ESTADO.md) · [próximos passos](docs/PROXIMOS.md)
 
 ## O que já funciona
 
@@ -68,7 +68,7 @@ e abra http://localhost:8765
 
 ## Próximos passos
 
-Veja [PLANO.md](PLANO.md): etapas em ordem, o que fazer em cada uma, onde mexer no código e como retomar o projeto.
+Veja [docs/PROXIMOS.md](docs/PROXIMOS.md): a escada do projeto e o critério para subir cada degrau.
 
 ## Atualização dos jogadores (27/11/2026)
 
@@ -88,7 +88,7 @@ Veja [PLANO.md](PLANO.md): etapas em ordem, o que fazer em cada uma, onde mexer 
 
 Com Node.js instalado: `npm ci` e `npm test`. No Windows usa Edge; em outros sistemas, instale o navegador com `npx playwright install chromium`. Opcional: variável `BROWSER_PATH` para outro Chromium. `npm run test:visual` grava capturas em `tests/artifacts/`. As dependências são só para testes: o jogo continua abrindo pelo HTML/servidor estático.
 
-Veja [RELATO-JOGADORES.md](RELATO-JOGADORES.md) para mudanças e limitações.
+Veja [RELATO-JOGADORES.md](docs/arquivo/RELATO-JOGADORES.md) para mudanças e limitações.
 
 ## Atualização — Etapa 6 e 2ª rodada dos jogadores (27/11/2026)
 
@@ -102,4 +102,4 @@ Veja [RELATO-JOGADORES.md](RELATO-JOGADORES.md) para mudanças e limitações.
 - **C** abre o celular: Mensagens, Chamadas, Navega Brasil (GPS), VaiJá, Garagem, Eon Charge e Mercado Automotivo. **E** atende ligação e **X** recusa.
 - Para pedir uma corrida, escolha o destino no Navega Brasil, abra o VaiJá e escolha o tipo. Quando o motorista chegar, aperte E perto do carro.
 
-Veja a revisão cinematográfica em [PEDIDOS.md](PEDIDOS.md) e [FEITO.md](FEITO.md).
+Veja a revisão cinematográfica em [PEDIDOS.md](docs/referencia/PEDIDOS.md) e [FEITO.md](docs/arquivo/FEITO.md).

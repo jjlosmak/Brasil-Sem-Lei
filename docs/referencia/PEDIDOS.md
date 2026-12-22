@@ -1,7 +1,7 @@
 # Registro de pedidos — Santa Esperança: O Preço do Poder
 
 Tudo o que foi pedido ao longo da construção do jogo, na ordem em que chegou.
-O que de fato foi implementado está em [FEITO.md](FEITO.md).
+O que de fato foi implementado está em [FEITO.md](../arquivo/FEITO.md).
 
 ## Fase 1 — Protótipo "Bloco City"
 1. Jogo de PC parecido com GTA, com gráficos tipo Minecraft, área pequena para testar.
@@ -71,7 +71,7 @@ O que de fato foi implementado está em [FEITO.md](FEITO.md).
 57. Persistência total no save; simulação em níveis de distância; reconstrução coerente ao voltar.
 58. Lucas com empatia e contradições; falas que evoluem.
 59. Prioridade inicial: região pequena e detalhada (padaria, feira, praça, oficina, casa do Lucas, uma obra, 10–20 moradores, rotinas, memória, conversas, 3 histórias completas, eventos simples, persistência) e testes obrigatórios.
-60. **Registrar todos os pedidos em um .md (este arquivo) e o que realmente foi feito em outro ([FEITO.md](FEITO.md)).**
+60. **Registrar todos os pedidos em um .md (este arquivo) e o que realmente foi feito em outro ([FEITO.md](../arquivo/FEITO.md)).**
 
 ## Relatos de jogadores — 27/11/2026
 61. Corrigir câmera do carro.
@@ -90,7 +90,7 @@ O que de fato foi implementado está em [FEITO.md](FEITO.md).
 74. Veículos com proporções mais próximas da realidade e tipos comuns no Brasil.
 75. Aplicar na pasta do projeto, fazer commit e enviar ao GitHub.
 
-Implementação e validação: [RELATO-JOGADORES.md](RELATO-JOGADORES.md).
+Implementação e validação: [RELATO-JOGADORES.md](../arquivo/RELATO-JOGADORES.md).
 
 ## Relatos de jogadores — 2ª rodada (27/11/2026, noite)
 76. Bug: das viaturas saíam pedestres comuns, e só quando o carro era destruído.
@@ -101,7 +101,7 @@ Implementação e validação: [RELATO-JOGADORES.md](RELATO-JOGADORES.md).
 81. Tiros deixam buracos onde acertam.
 82. Continuar avançando com as etapas (Etapa 6).
 
-Implementação e validação: [RELATO-JOGADORES.md](RELATO-JOGADORES.md) e [FEITO.md](FEITO.md).
+Implementação e validação: [RELATO-JOGADORES.md](../arquivo/RELATO-JOGADORES.md) e [FEITO.md](../arquivo/FEITO.md).
 
 ## Pedido do Jerônimo — 27/11/2026, noite
 83. Modelos de carro mais próximos da realidade (low-poly, mas com cara de carro de verdade, como no GTA): populares tipo Uno/Mobi, elétricos tipo BYD, sedãs e carros grandes off-road. Sons ficam para depois.
@@ -140,4 +140,4 @@ Escopo desta entrega: câmera compartilhada de diálogos a pé. A seleção aval
 ## Direção de 22/12/2026 — demo de Vila Aurora
 - [HANDOFF_DEMO_20261222.md](HANDOFF_DEMO_20261222.md) é o registro consolidado dos pedidos do diretor nesta rodada, com status real, evidências, branches e próximos passos. Prioridade: fechar demo local sem ampliar escopo; M01–M03, tia, vizinho, oficina test-drives/reapertos/lavagem, abordagem policial ficcional sem procura indevida, faces/identidade/rotinas, melhorias de casas/escadas/ruas/postes/placas/calçadas e vida cotidiana, áudio contextual licenciado/espacial, otimizações e QA no PC modesto.
 - Visão futura aprovada: [PROGRESSAO_TRAJETORIAS_POS_DEMO.md](PROGRESSAO_TRAJETORIAS_POS_DEMO.md). Não começar negócios, outros mapas ou sistemas econômicos novos antes dos gates de demo.
-- Regras permanentes em [AGENTS.md](AGENTS.md). Pilotos em PRs #20–22 não equivalem à main de runtime; estado verificável no Git, não assumir que código de rascunho foi integrado.
+- Regras permanentes em [AGENTS.md](../../AGENTS.md). Pilotos em PRs #20–22 não equivalem à main de runtime; estado verificável no Git, não assumir que código de rascunho foi integrado.

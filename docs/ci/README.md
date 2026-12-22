@@ -3,20 +3,20 @@ Fonte de coordenação: [Issue #18/Kanban](https://github.com/jjlosmak/Brasil-Se
 A fila JSON registra o recorte inicial de gates e pendências com evidência, não uma cópia automaticamente sincronizada do Kanban; confirme IDs/status no Issue antes de executar. O gerente mantém o estado e libera apenas tarefas com dependências satisfeitas.
 
 ## Antes do trabalho
-1. Consulte Kanban, leia AGENTS.md/HANDOFF e confirme SHA/branch, responsável,
+1. Consulte Kanban, leia AGENTS.md, docs/ESTADO.md e confirme SHA/branch, responsável,
    dependências e arquivos reservados. Se houver conflito, negocie o recorte.
 2. Crie branch própria; rode as unidades e registre saída, SHA e próximos passos.
    Um colega revisa o código e a evidência; CI não aprova decisões criativas.
 3. Abra PR. O workflow valida sintaxe na ordem de carga do index,
    todos os JS do jogo, estrutura da fila e sete testes unitários.
    Checks independentes avançam mesmo com o hardware alvo indisponível.
-4. Smoke adicional: Actions → Validação de recortes → Run workflow → smoke=true.
+4. O smoke roda em todo PR e em todo push na main, depois das unidades.
    Ele abre o index, clica em Continuar com save sintético isolado, avança 30
    ticks, renderiza e exige progressão/posição/ausência de exceções. Não é
-   avaliação de FPS. Um Run workflow manual usa GitHub-hosted Linux;
+   avaliação de FPS. O workflow usa GitHub-hosted Linux;
    GitHub oferece runners padrão gratuitos em repositórios públicos; não usar runners maiores nem mudar plano. ([Billing](https://docs.github.com/en/actions/concepts/billing-and-usage)). Teste nativo Windows/Intel/RTX
    e aprovação do fundador continuam obrigatórios para integrar main.
-5. Atualize o Issue/HANDOFF com evidência; não promova status por inferência.
+5. Atualize o Issue e docs/ESTADO.md com evidência; não promova status por inferência.
 
 ## Reproduzir localmente
 Node 22 (Playwright bloqueado no package-lock):
@@ -53,7 +53,7 @@ mais mudanças de trabalho; nenhum runtime alterado por este recorte:
 - npm ci --offline --ignore-scripts não conseguiu cache de Three. Testes usaram
   dependências originais instaladas em checkout anterior conforme lockfile.
   Instalação em runner GitHub, Node 22 e workflow hospedado não foram verificados.
-  Workflow preparado para PR, push na main e smoke manual; primeiro run remoto ainda deve ser confirmado.
+  Workflow preparado para PR, push na main; primeiro run remoto ainda deve ser confirmado.
 
 ## Reverter
 Remover somente os cinco arquivos deste recorte (workflow, dois scripts, fila e
