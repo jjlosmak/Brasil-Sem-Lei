@@ -49,7 +49,7 @@ function dwPlan(r,i){
     path.push({kind:'drive',x:pts[j].x,z:pts[j].z,r:3.4});
     if(fault)path.push(faults.get(j));
   }
-  path.push(p(0,55,3.4),p(0,40,3.4),p(0,23,3.4),p(apron-6,22.2,3.4),p(apron,17.8,2.5),p(apron,10,2),p(bay,3,2),{kind:'return',x:bay,z:VZ+r.lift.z+1,r:.55});
+  path.push(p(0,55,3.4),p(0,40,3.4),p(0,23,3.4),p(apron-6,22.2,3.4),p(apron,17.8,2.5),p(apron,10,2),{...p(bay,3,2),approach:true},{kind:'return',x:bay,z:VZ+r.lift.z+1,r:.55});
   return path;
 }
 function dwDetach(r){
@@ -143,14 +143,15 @@ if(demoMode){
     }else if(d.phase==='drive'){
       const q=r.path[d.point];
       if(player.car!==v){dwHint(m,base+'entre no carro correto (F)',{car:v});return false;}
-      let instruction=q.kind==='fault'?'pare no recuo marcado':q.kind==='return'?'estacione no box original':'siga o percurso de teste';
+      let instruction=q.approach?'alinhe o carro no pátio e avance reto':q.kind==='fault'?'pare no recuo marcado':q.kind==='return'?'avance reto até o centro do box':'siga o percurso de teste';
       if(q.kind!=='drive'&&dwDist(v.pos,q)<4&&!dwParked(v,q)){
-        if(dwDist(v.pos,q)>q.r)instruction='centralize o carro no marcador';
+        if(q.kind==='return'&&Math.abs(Math.sin(v.heading))>.15)instruction='recue ao pátio e alinhe o carro';
+        else if(dwDist(v.pos,q)>q.r)instruction='centralize o carro no marcador';
         else if(q.kind==='fault'?Math.abs(wrapAng(v.heading-q.h))>.52:Math.abs(Math.sin(v.heading))>.15)instruction='alinhe o carro à rua, na direção do percurso';
         else if(Math.abs(v.speed)>.55)instruction='pare completamente no marcador';
         else instruction='alinhe o carro e deixe a porta livre para sair';
       }
-      dwHint(m,base+instruction,{x:q.x,z:q.z,r:q.kind==='drive'?q.r:1.6,color:0xffd000});
+      dwHint(m,base+instruction,{x:q.x,z:q.z,r:q.kind==='fault'?1.6:q.r,color:0xffd000});
       if(q.kind==='drive'&&dwDist(v.pos,q)<=q.r){d.point++;return false;}
       if(q.kind==='fault'){
         if(!q.notified){q.notified=true;const text=DW_FAULT_TEXT[r.path.slice(0,d.point).filter(p=>p.kind==='fault').length%4][0];showMsg((!d.thought?'Lucas (pensamento): Que merda que eu fui me meter… ':'')+text);d.thought=true;}

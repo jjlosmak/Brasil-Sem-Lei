@@ -95,10 +95,16 @@ const server=http.createServer((req,res)=>{
         while(d.i===j&&loops++<100){
           const q=r.path[d.point];
           if(d.phase==='drive'){
+            if(q.approach){
+              v.pos.set(q.x,groundY(q.x,q.z+q.r+1),q.z+q.r+1);
+              const point=d.point;STEP.demoWorkshop.update(m,m.def.src.steps[m.data.i],0);
+              ok(d.point===point&&m.obj.includes('no pátio')&&m.target.r===q.r,'approach guide');
+            }
             if(j===0&&q.kind!=='drive'){
               v.pos.set(q.x,groundY(q.x,q.z),q.z);v.speed=0;
               v.heading=(q.kind==='fault'?q.h:0)+Math.PI/2;player.pos.copy(v.pos);advance(1);
               ok(d.phase==='drive'&&m.obj.includes('alinhe o carro'),'misaligned parking hint '+q.kind);
+              if(q.kind==='return')ok(m.obj.includes('recue ao pátio')&&m.target.r===q.r,'return guide and precise beacon');
               const misaligned=m.obj;
               v.heading=q.kind==='fault'?q.h:0;v.speed=0;
               v.pos.set(q.x+q.r+.25,groundY(q.x+q.r+.25,q.z),q.z);
