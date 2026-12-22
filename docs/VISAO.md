@@ -9,7 +9,7 @@ O que o jogo é e o que não muda. Só o diretor (Je) altera este arquivo.
 **Pilares**
 
 1. **Brasil reconhecível.** Fala, rua, comércio, trabalho e família com cara de Brasil, principalmente do Nordeste.
-2. **Voxel pintado com atuação.** Personagens em blocos com rosto, gesto e corpo expressivos. O caminho é refinar o estilo, não trocar por realismo.
+2. **Voxel pintado com atuação.** Personagens em blocos com rosto, gesto e corpo expressivos. O caminho é refinar o estilo, não trocar por realismo. A referência de vida e articulação é Hytale, sem copiar modelos nem animações.
 3. **Escolhas com consequência.** Trabalho honesto, crime fictício ou os dois, sem um caminho obviamente melhor.
 4. **Mundo vivo.** Moradores com rotina, identidade e memória.
 5. **Roda em PC modesto.** Referência mínima: Intel i5-7500 com HD Graphics 630, no modo Leve.

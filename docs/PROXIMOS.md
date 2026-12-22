@@ -15,6 +15,10 @@ A escada do projeto. **Só se trabalha em um degrau por vez.** Um degrau termina
 
 Os degraus 2 e 3 são a Fundação (M0) do [método de produção](../METODO_PRODUCAO.md).
 
+### Direção para as animações
+
+Em 22/12/2026 o Je reforçou que quer personagens com mais vida: blocos mais modelados e com mais movimento, na linha de Hytale. Isso orienta a transição entre poses no degrau 4 e os clipes do degrau 5. Não muda a ordem da escada.
+
 ## Quando aparece uma ideia nova
 
 1. **Impede alguém de terminar o degrau atual?** Entra agora.
