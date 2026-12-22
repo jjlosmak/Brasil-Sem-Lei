@@ -144,7 +144,7 @@ module.exports = async function testLaboratory(page, url) {
       assert.equal(await page.evaluate(() => vehicles.length), 1);
       await page.getByRole('button', {name: 'Reiniciar teste'}).click();
       assert(await page.evaluate(() => player.car.pos.z === 42 && player.car.type === 'ev' && wet > 0 && tod === 23));
-      assert(await page.getByLabel('Física').isEnabled());
+      assert(await page.getByLabel('Física',{exact:true}).isEnabled());
       assert.equal(page.url(), originalUrl);
 
       await sector.selectOption('A');
