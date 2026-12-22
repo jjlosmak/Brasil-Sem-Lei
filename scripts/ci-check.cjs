@@ -23,4 +23,11 @@ new vm.Script(scripts.join('\n;\n'), {filename:'index classic scripts combined'}
 // Includes optional scripts loaded dynamically by the actual game.
 const all = fs.readdirSync(path.join(root,'js')).filter(f=>f.endsWith('.js'));
 for (const f of all) new vm.Script(fs.readFileSync(path.join(root,'js',f),'utf8'),{filename:'js/'+f});
+// Carimbo de cache: sai do conteúdo, então ninguém precisa lembrar de trocar.
+if (require('./montar.cjs').carimbar(html) !== html) throw Error('index.html com carimbo velho. Rode: npm run carimbar');
+// Regra "Não empilhe funções" (AGENTS.md): o que já existe sai aos poucos, e nada novo entra.
+const LIMITE_EMPILHADAS = 157;
+const empilhadas = all.flatMap(f=>[...fs.readFileSync(path.join(root,'js',f),'utf8').matchAll(/(?:const|let) \w+ ?= ?(\w+);\s*\1 ?= ?function/g)].map(m=>f+': '+m[1]));
+if (empilhadas.length > LIMITE_EMPILHADAS) throw Error('Função empilhada nova ('+empilhadas.length+', limite '+LIMITE_EMPILHADAS+'). Registre em js/sistemas.js ou altere a original.\n'+empilhadas.join('\n'));
+if (empilhadas.length < LIMITE_EMPILHADAS) throw Error('Boa, há menos funções empilhadas. Baixe LIMITE_EMPILHADAS para '+empilhadas.length+' em scripts/ci-check.cjs.');
 console.log('PASS sintaxe', {index:files.size, inline:scripts.length-files.size, js:all.length});
