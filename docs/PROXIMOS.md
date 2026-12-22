@@ -19,6 +19,12 @@ Os degraus 2 e 3 são a Fundação (M0) do [método de produção](../METODO_PRO
 
 Em 22/12/2026 o Je reforçou que quer personagens com mais vida: blocos mais modelados e com mais movimento, na linha de Hytale. Isso orienta a transição entre poses no degrau 4 e os clipes do degrau 5. Não muda a ordem da escada.
 
+No mesmo dia ele confirmou a referência e detalhou:
+
+- **Dentro do jogo:** movimentação fluida como a de Hytale, sem combate de espada. O foco são ações simples do dia a dia: pegar um cachorro-quente, brincar de bola, jogar bila, dirigir uma moto.
+- **Cutscenes:** podem lembrar as antigas intros de YouTube com boneco de Minecraft articulado, que se mexia, pulava e tinha expressões. Podem ser gravadas fora do jogo.
+- **Sugestão técnica, a confirmar no piloto:** usar o mesmo personagem do Blender no jogo e nas cutscenes. Assim o rosto e a roupa não mudam de um para o outro, e cada animação serve aos dois.
+
 ## Quando aparece uma ideia nova
 
 1. **Impede alguém de terminar o degrau atual?** Entra agora.
