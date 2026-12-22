@@ -73,6 +73,7 @@ function randomLook(){const st=Math.random();return{skin:mpick(SKIN_TONES),shirt
   shirtPat:Math.random()<.45?mpick(Object.keys(PATTERNS)):'liso'};}
 // o = {speed, air, run, back, pose, act(1→0), aimPitch, recoil}
 function animPerson(p,dt,o){
+  if(typeof agAnimOpts==='function')o=agAnimOpts(p,o);   // quem está preso não anda no lugar (agentes.js)
   const sp=o.speed||0,k=Math.min(1,dt*10),pose=o.pose||'none';
   p.phase+=sp*dt*2.7*(o.back?-1:1);p.amp=lerp(p.amp,o.air?0:clamp(sp/4.5,0,1.25),k);
   const s=Math.sin(p.phase),a=p.amp,yaw=p.group.rotation.y,yr=wrapAng(yaw-p.prevYaw)/Math.max(dt,1e-3);p.prevYaw=yaw;
@@ -132,6 +133,7 @@ function animPerson(p,dt,o){
     p.elbowL.rotation.x=lerp(p.elbowL.rotation.x,el,k);p.elbowR.rotation.x=lerp(p.elbowR.rotation.x,er,k);p.kneeL.rotation.x=lerp(p.kneeL.rotation.x,kl,k);p.kneeR.rotation.x=lerp(p.kneeR.rotation.x,kr,k);
   }
   if(typeof animateDailyAction==='function')animateDailyAction(p,dt,o);
+  if(typeof atualizarRosto==='function')atualizarRosto(p,dt);   // rosto separado do corpo (faces.js)
 }
 
 // emoções das falas -> poses (usadas nos diálogos da história)
