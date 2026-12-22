@@ -63,7 +63,8 @@ function trafficCanMove(v,x,z,h){
   if(outside&&outside>=trafficOffRoad(v,v.pos.x,v.pos.z,v.heading))return false;
   const fx=-Math.sin(h),fz=-Math.cos(h),l=Math.max(.45,vLen(v)/2-.9),w=isMoto(v.type)?.37:vHalfW(v)*.85;
   const ax=fx*l,az=fz*l,rx=Math.abs(ax)+w,rz=Math.abs(az)+w;
-  for(const c of colliders){
+  for(const i of colliderCandidateIndices(x,z,rx,rz)){
+    const c=colliders[i];
     if(x<c.minX-rx||x>c.maxX+rx||z<c.minZ-rz||z>c.maxZ+rz)continue;
     const next=Math.max(circleAABB(x+ax,z+az,w,c)?.pen||0,circleAABB(x-ax,z-az,w,c)?.pen||0);
     if(!next)continue;

@@ -39,7 +39,7 @@ function makeCar(type,color){
     const w=new THREE.Mesh(wheelGeo,black);pv.add(w);wheels.push({pv,w});});
   return {group:g,bg,det,wheels,L,beam,hood,exhaust,spoiler,neon,bodyMeshes};}
 function burnCar(parts){parts.bg.traverse(m=>{if(m.isMesh)m.material=BURNT;});parts.wheels.forEach(w=>{w.w.material=BURNT;});parts.beam.visible=false;parts.neon.visible=false;}
-function paintCar(v,color,livery){v.color=color;if(livery!==undefined)v.livery=livery;const mat=liveryMat(color,v.livery);v.parts.bodyMeshes.forEach(m=>m.material=mat);}
+function paintCar(v,color,livery){v.color=color;if(livery!==undefined)v.livery=livery;const mat=liveryMat(color,v.livery);v.parts.bodyMeshes.forEach(m=>m.material=mat);for(const m of v.parts.batchedBodyMeshes||[])m.material=mat;}
 
 // ---------- malha viária ----------
 const NODES=[];for(let j=0;j<ROADS.length;j++)for(let i=0;i<ROADS.length;i++)NODES.push({x:ROADS[i],z:ROADS[j],n:[]});

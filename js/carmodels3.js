@@ -84,6 +84,71 @@ function grilleMat(style){const k='g:'+style;return pxMatCache[k]||(pxMatCache[k
 function rimMat(style,color){const k='r:'+style+':'+color;return pxMatCache[k]||(pxMatCache[k]=new THREE.MeshLambertMaterial({map:rimTex(style),color,alphaTest:0.5}));}
 // ---------------------------------------------------------------- montagem
 const blkGeo={};
+// Piloto de renderização: agrupa apenas a lataria rígida e opaca com o
+// mesmo material e flags. Não altera os triângulos, UVs, portas ou peças
+// deformáveis. O modo off conserva a implementação original para QA/rollback.
+const blocosLatariaBatch=new Map();
+const blocoBatchAtivo=new URLSearchParams(location.search).get('car-batch')!=='off';
+function agruparLatariaBloco(type,bg,det,bodyMeshes,dm){
+  if(!blocoBatchAtivo)return [];
+  // Three r128 usa Math.random para UUIDs. As malhas novas não podem
+  // consumir PRNG da simulação (rotas, população, missões). Escopo síncrono.
+  const simRandom=Math.random,uuidRandom=new Uint32Array(1);
+  Math.random=()=>{crypto.getRandomValues(uuidRandom);return uuidRandom[0]/4294967296;};
+  try{return agruparLatariaBlocoInterno(type,bg,det,bodyMeshes,dm);}
+  finally{Math.random=simRandom;}
+}
+function agruparLatariaBlocoInterno(type,bg,det,bodyMeshes,dm){
+  const movable=new Set([dm.hood,dm.bf,dm.br,...dm.heads,...dm.tails]),baked=[];
+  for(const parent of [bg,det]){
+    const buckets=new Map();
+    for(const mesh of bodyMeshes){
+      if(mesh.parent!==parent||movable.has(mesh)||mesh.children.length||!mesh.visible||
+         mesh.geometry.type!=='BoxGeometry'||Array.isArray(mesh.material)||mesh.material.transparent||
+         mesh.scale.x<=0||mesh.scale.y<=0||mesh.scale.z<=0||mesh.renderOrder!==0)continue;
+      const k=mesh.material.id+'|'+mesh.castShadow+'|'+mesh.receiveShadow;
+      const list=buckets.get(k)||[];list.push(mesh);buckets.set(k,list);
+    }
+    for(const list of buckets.values()){
+      if(list.length<2)continue;
+      // G() compartilha as geometrias; a chave não depende de cor ou pintura.
+      list.forEach(m=>m.updateMatrix());
+      const key=type+'|'+list.map(m=>m.geometry.id+':'+m.matrix.elements.join(',')).join(';');
+      let geo=blocosLatariaBatch.get(key);
+      if(!geo){
+        let pos=[],norm=[],uv=[],idx=[],offset=0;
+        for(const m of list){
+          const part=m.geometry.clone().applyMatrix4(m.matrix);
+          pos.push(...part.attributes.position.array);norm.push(...part.attributes.normal.array);uv.push(...part.attributes.uv.array);
+          if(part.index)for(const i of part.index.array)idx.push(offset+i);
+          else for(let i=0;i<part.attributes.position.count;i++)idx.push(offset+i);
+          offset+=part.attributes.position.count;part.dispose();
+        }
+        geo=new THREE.BufferGeometry();
+        geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+        geo.setAttribute('normal',new THREE.Float32BufferAttribute(norm,3));
+        geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+        geo.setIndex(idx);geo.computeBoundingBox();geo.computeBoundingSphere();
+        blocosLatariaBatch.set(key,geo);
+      }
+      const batch=new THREE.Mesh(geo,list[0].material);batch.castShadow=list[0].castShadow;batch.receiveShadow=list[0].receiveShadow;
+      batch.userData.latariaBatch=list.length;
+      // As peças originais continuam com coordenadas/referências exatas para
+      // raycast e cobertura; apenas deixam de ser renderizadas em separado.
+      for(const m of list)m.visible=false;
+      parent.add(batch);baked.push(batch);
+    }
+  }
+  return baked;
+}
+function unirTampasPneuBloco(geo){
+  if(!blocoBatchAtivo)return geo;
+  const a=geo.groups[1],b=geo.groups[2];
+  // As duas tampas do cilindro usam SIDEWALL_MAT e são contíguas.
+  if(a&&b&&a.start+a.count===b.start){a.count+=b.count;geo.groups.splice(2,1);}
+  return geo;
+}
+
 function makeBlock(type,color){const S=BLK[type],cat=CATALOG[type]||CATALOG.sedan;
   const g=new THREE.Group(),bg=new THREE.Group(),det=new THREE.Group();g.add(bg);bg.add(det);const body=M(color),bodyMeshes=[];
   const {L,W,R,tw,fa,ra,clr,nose,belt,ws,wt,top,rr,rw}=S,hw=W/2,f=-L/2,r=L/2,Wg=W-(S.kind==='suv'?0.12:0.18);
@@ -98,7 +163,7 @@ function makeBlock(type,color){const S=BLK[type],cat=CATALOG[type]||CATALOG.seda
     const bz=S.cargo?cz+0.02:S.van?ws+1.2:wt+(rr-wt)*(S.kind==='pick'?0.98:S.doors===2?0.7:0.46),doorZ0=ws+0.08,doorZ1=S.kind==='pick'?rw-0.04:bz;
     G0=blkGeo[type]={side:sideGeo(side,0.02),bz,bz0,doorZ0,doorZ1,
       doorGlass:sideGeo([[ws+0.1-doorZ0,belt+0.03],[wt+0.04-doorZ0,top-0.05],[Math.min(bz,doorZ1)-doorZ0-0.03,top-0.05],[Math.min(bz,doorZ1)-doorZ0-0.03,belt+0.03]],0.025),
-      tire:new THREE.CylinderGeometry(R,R,tw,12).rotateZ(Math.PI/2),rimP:new THREE.PlaneGeometry(R*1.46,R*1.46).rotateY(Math.PI/2),rimN:new THREE.PlaneGeometry(R*1.46,R*1.46).rotateY(-Math.PI/2)};}
+      tire:unirTampasPneuBloco(new THREE.CylinderGeometry(R,R,tw,12).rotateZ(Math.PI/2)),rimP:new THREE.PlaneGeometry(R*1.46,R*1.46).rotateY(Math.PI/2),rimN:new THREE.PlaneGeometry(R*1.46,R*1.46).rotateY(-Math.PI/2)};}
   // ---- carroceria de baixo em blocos, com as caixas de roda recortadas em retângulo ----
   const arches=[[fa-ar,fa+ar],[ra-ar,ra+ar]];
   const zone=(z0,z1,yTop,w)=>{let cur=z0;const cuts=arches.filter(a=>a[1]>z0&&a[0]<z1).sort((a,b)=>a[0]-b[0]);
@@ -202,7 +267,8 @@ function makeBlock(type,color){const S=BLK[type],cat=CATALOG[type]||CATALOG.seda
   const spoiler=new THREE.Group();addMesh(G(W-0.15,0.06,0.36),TRIM,0,(S.kind==='sedan'||S.kind==='coupe'?rearTop:top)+0.12,(S.kind==='sedan'||S.kind==='coupe'?r-0.25:rr-0.05),true,false,spoiler);spoiler.visible=false;bg.add(spoiler);
   const neon=new THREE.Mesh(new THREE.PlaneGeometry(3.2,L+1.4).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:GLOW_TEX,color:0x00e5ff,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:0.95}));
   neon.position.y=0.06;neon.visible=false;neon.renderOrder=1;g.add(neon);rememberVehicleRender(g,neon.geometry,neon.material);
-  return {group:g,bg,det,wheels,L,beam,hood,exhaust,spoiler,neon,bodyMeshes,door,doorT:0,steerW:sw,wipers,indL:indMatL,indR:indMatR,seat:{x:-0.42,y:top-0.27,z:seatZ+0.05},belt,top,real:true,blk:true,dm,rimStyle:S.rim,rimCol:S.rimCol||0xc8ccd0,sideL};}
+  const batchedBodyMeshes=agruparLatariaBloco(type,bg,det,bodyMeshes,dm);
+  return {group:g,bg,det,wheels,L,beam,hood,exhaust,spoiler,neon,bodyMeshes,batchedBodyMeshes,door,doorT:0,steerW:sw,wipers,indL:indMatL,indR:indMatR,seat:{x:-0.42,y:top-0.27,z:seatZ+0.05},belt,top,real:true,blk:true,dm,rimStyle:S.rim,rimCol:S.rimCol||0xc8ccd0,sideL};}
 const _makeCarReal=makeCar;
 makeCar=function(type,color){return BLK[type]?makeBlock(type,color):_makeCarReal(type,color);};
 // rodas da oficina: cada cor tem seu desenho em pixel

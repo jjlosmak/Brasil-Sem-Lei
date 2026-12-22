@@ -253,7 +253,7 @@ function updateHUD(dt){
   st.classList.toggle('flash',wanted>0&&evade>1);
   const hb=$('heat');hb.style.display=wanted>0?'block':'none';$('heatfill').style.width=(wanted>=5?100:clamp(heat/STAR_TIME[wanted]*100,0,100))+'%';
   const w=WEAPONS[player.weapon];$('weapon').textContent=player.car?'':w.icon+' '+w.name+(w.clipSize?'  '+player.clip[player.weapon]+' / '+player.ammo[player.weapon]:w.throw?'  x'+player.ammo[player.weapon]:'')+(player.reload>0?'  ⟳':'');
-  const cr=$('cross');cr.style.display=!player.car&&!w.melee&&!w.throw&&started&&!uiMode?'block':'none';cr.className=aiming?'aim':'';
+  const cr=$('cross');cr.style.display=!player.car&&!w.melee&&!w.throw&&started&&!uiMode?'block':'none';const crossClass=aiming?'aim':'';if(cr.getAttribute('class')!==crossClass)cr.className=crossClass;
   const mp=$('mission');if(mission&&!uiMode){mp.style.display='block';$('mt').textContent='MISSÃO: '+mission.def.name.toUpperCase();$('mo').textContent=stripEmoji(mission.obj||'');
     const tm=$('mtm');if(mission.timed){const sec=Math.max(0,Math.ceil(mission.timer));tm.textContent='⏱ '+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');tm.style.color=sec<=10?'#ff5040':'#fff';}else tm.textContent='';}
   else mp.style.display='none';

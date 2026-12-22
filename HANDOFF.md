@@ -292,3 +292,8 @@ Base `ad53309`. Branch `ai/codex/bar-do-zeca-voxel`. Objetivo: testar a combina�
 Diretor pediu consolidar entregas aprovadas antes da Fundação. Issue #18 analisada; base `b80c7f1`, rota `ca7039d`, candidato composto em validação. Ver [auditoria de consolidação](AUDITORIA_CONSOLIDACAO_MAIN.md), com evidências, escopo, limites e próximos passos. Decisão: continuar testes, manter main intacta até regressões e comparação nativa no alvo. Porto é o único piloto de ativação padrão.
 
 14h18: auditoria comparativa ampla documentada; lote da Ladeira reconciliado (0,7 m, demais 42 imóveis intactos), teste original 10/10 e Linha 230 aprovados. Ré da fila é reproduzível na main sob o mesmo sinal verde, não resolvida; diagnóstico controlado e conflito de expectativa com recuperação por obstáculo documentados. Não importar o guard experimental, nem antecipar a Fundação. Candidata permanece em validação; falta RTX 5060 e revisão final do diretor.
+
+
+## 22/12/2026 — piloto desempenho integrado (não mesclado)
+
+Base 2546881 preservada. Leia PILOTO_DESEMPENHO_20261222.md. Renderização de carros agrupada sem alterar triângulos, raios ou capturas; física indexada conservadora sem alteração de trajetória; mira HUD sem mutação redundante. Validações integradas software passaram, incluindo Linha 230, viagens, transições e rollback. **Medição A/B nativa Intel/RTX pendente**; usar tests/performance-native-ab.cjs para candidata congelada versus piloto (não confundir com medição anterior main vs candidata), preservar main e candidata até revisão do gate. Não começar Fundação nem ampliar escopo; outros pilotos seguem separados.

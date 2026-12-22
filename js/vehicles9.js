@@ -122,7 +122,20 @@ function vehPts(v,withTrailer){const fx=-Math.sin(v.heading),fz=-Math.cos(v.head
   return out;}
 carCircles=function(v){return vehPts(v,true);};
 resolveCar=function(v){let hitN=null,hitS=0;const fx=-Math.sin(v.heading),fz=-Math.cos(v.heading);
-  for(const p of vehPts(v,false))for(const b of colliders){const cx=v.pos.x+fx*p.s,cz=v.pos.z+fz*p.s;if(cx<b.minX-2||cx>b.maxX+2||cz<b.minZ-2||cz>b.maxZ+2)continue;const h=circleAABB(cx,cz,1.05,b);if(h){v.pos.x+=h.nx*h.pen;v.pos.z+=h.nz*h.pen;hitN=h;hitS=p.s;}}
+  for(const p of vehPts(v,false)){
+    let after=-1,again=true;
+    while(again){
+      again=false;
+      const xi=v.pos.x+fx*p.s,zi=v.pos.z+fz*p.s;
+      for(const i of colliderCandidateIndices(xi,zi,2,2)){
+        if(i<=after)continue;
+        const b=colliders[i],cx=v.pos.x+fx*p.s,cz=v.pos.z+fz*p.s;
+        if(cx<b.minX-2||cx>b.maxX+2||cz<b.minZ-2||cz>b.maxZ+2)continue;
+        const h=circleAABB(cx,cz,1.05,b);
+        if(h){v.pos.x+=h.nx*h.pen;v.pos.z+=h.nz*h.pen;hitN=h;hitS=p.s;after=i;again=true;break;}
+      }
+    }
+  }
   const B=boundFor(v.pos.x,v.pos.z)||BOUND,bx=clamp(v.pos.x,B.minX+1,B.maxX-1),bz=clamp(v.pos.z,B.minZ+1,B.maxZ-1);
   if(bx!==v.pos.x||bz!==v.pos.z){hitN={nx:Math.sign(bx-v.pos.x),nz:Math.sign(bz-v.pos.z)};v.pos.x=bx;v.pos.z=bz;}
   if(hitN){const dot=(fx*hitN.nx+fz*hitN.nz)*Math.sign(v.speed),imp=Math.abs(v.speed);

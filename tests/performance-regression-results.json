@@ -1,0 +1,26 @@
+{
+  "base": "25468816c9f79c1c87a3d74885b0c9c6497e9e1b",
+  "scope": "pilot integrated, Chromium 131/SwiftShader, functional only",
+  "tests": [
+    {
+      "command": "node tests/default-feedback.cjs --default-linha230",
+      "exit": 0,
+      "cases": 1
+    },
+    {
+      "command": "node tests/default-feedback.cjs --default-car-travel",
+      "exit": 0,
+      "cases": 2
+    },
+    {
+      "command": "node tests/default-feedback.cjs --default-world-transitions",
+      "exit": 0,
+      "cases": 7
+    },
+    {
+      "command": "node tests/default-feedback.cjs --marco9-rollback",
+      "exit": 0,
+      "cases": 12
+    }
+  ]
+}
