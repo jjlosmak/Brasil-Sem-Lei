@@ -141,11 +141,11 @@ updatePhone=function(dt){_updatePhoneA(dt);scanOffers(dt);updateFood(dt);if(RMG.
 const RMG={on:false,r:null,phases:[],i:0,st:null};
 const ARW={ArrowUp:'⬆',ArrowDown:'⬇',ArrowLeft:'⬅',ArrowRight:'➡'},WASD={KeyW:'ArrowUp',KeyS:'ArrowDown',KeyA:'ArrowLeft',KeyD:'ArrowRight'};
 function rmgEl(){let el=$('repairMG');if(!el){el=document.createElement('div');el.id='repairMG';document.body.appendChild(el);el.addEventListener('pointerdown',e=>{const a=e.target.closest('[data-k]');rmgInput(a?a.dataset.k:'tap');e.preventDefault();});}return el;}
-function rmgOpen(r){RMG.on=true;RMG.r=r;RMG.i=0;RMG.phases=['bolt',Math.random()<0.5?'wires':'hammer'];uiMode='repair';exitLock();mouseL=mouseR=false;rmgPhase();rmgEl().classList.add('on');beep(520,0.05,'square',0.06);}
+function rmgOpen(r){RMG.on=true;RMG.r=r;RMG.i=0;RMG.phases=r.phases||['bolt',Math.random()<0.5?'wires':'hammer'];uiMode='repair';exitLock();mouseL=mouseR=false;rmgPhase();rmgEl().classList.add('on');if(!r.demoTask)beep(520,0.05,'square',0.06);}
 function rmgClose(done){RMG.on=false;$('repairMG')&&$('repairMG').classList.remove('on');if(uiMode==='repair')uiMode=null;requestLock();
-  if(done){const r=RMG.r;r.p=2.5;r.v.hp=r.v.maxHp;sparks(r.v.pos.x,1,r.v.pos.z,6);beep(880,0.1,'square',0.08);setTimeout(()=>beep(1175,0.12,'square',0.08),120);showMsg('🔧 Carro consertado!');}RMG.r=null;}
+  if(done){const r=RMG.r;r.p=2.5;if(r.demoTask){showMsg(r.demoTask==='wash'?'Lavagem concluída!':'Ajuste concluído.');RMG.r=null;return;}r.v.hp=r.v.maxHp;sparks(r.v.pos.x,1,r.v.pos.z,6);beep(880,0.1,'square',0.08);setTimeout(()=>beep(1175,0.12,'square',0.08),120);showMsg('🔧 Carro consertado!');}RMG.r=null;}
 function rmgPhase(){const k=RMG.phases[RMG.i];
-  RMG.st=k==='bolt'?{k,pos:0,dir:1,speed:0.9,hits:0,need:3,zone:0.22,z0:0.2+Math.random()*0.5,flash:0}:
+  RMG.st=k==='bolt'?{k,pos:0,dir:1,speed:0.9,hits:0,need:RMG.r?.boltHits||3,zone:0.22,z0:0.2+Math.random()*0.5,flash:0}:
     k==='wires'?{k,seq:Array.from({length:4},()=>mpick(Object.keys(ARW))),n:0,flash:0}:{k,fill:0,taps:0,flash:0};rmgDraw();}
 function rmgInput(k){if(!RMG.on)return;const s=RMG.st;
   if(k==='Escape'){rmgClose(false);showMsg('Conserto interrompido. Aperte E perto do carro para continuar.');return;}
@@ -153,7 +153,7 @@ function rmgInput(k){if(!RMG.on)return;const s=RMG.st;
       s.speed*=1.25;s.zone=Math.max(0.12,s.zone*0.85);s.z0=0.08+Math.random()*(0.84-s.zone);if(s.hits>=s.need)return rmgNext();}else{s.flash=-0.3;beep(180,0.12,'sawtooth',0.06);s.hits=Math.max(0,s.hits-1);}}
   if(s.k==='wires'){const a=ARW[k]?k:WASD[k];if(!a)return;if(a===s.seq[s.n]){s.n++;beep(600+s.n*90,0.05,'square',0.06);if(s.n>=s.seq.length)return rmgNext();}
     else{s.n=0;s.flash=-0.3;beep(160,0.15,'sawtooth',0.06);sparks(RMG.r.v.pos.x,1,RMG.r.v.pos.z,3);}}
-  if(s.k==='hammer'&&(k==='tap'||k==='Space'||k==='KeyE')){s.fill=Math.min(1,s.fill+0.085);s.taps++;beep(240+Math.random()*60,0.04,'square',0.07);if(s.fill>=1)return rmgNext();}
+  if((s.k==='hammer'||s.k==='wash')&&(k==='tap'||k==='Space'||k==='KeyE')){s.fill=Math.min(1,s.fill+0.085);s.taps++;if(s.k==='hammer')beep(240+Math.random()*60,0.04,'square',0.07);if(s.fill>=1)return rmgNext();}
   rmgDraw();}
 function rmgNext(){RMG.i++;if(RMG.i>=RMG.phases.length){rmgClose(true);return;}beep(980,0.08,'sine',0.07);rmgPhase();}
 function rmgUpdate(dt){if(!RMG.on)return;const s=RMG.st;if(!RMG.r||!vehicles.includes(RMG.r.v)){rmgClose(false);return;}
@@ -161,10 +161,11 @@ function rmgUpdate(dt){if(!RMG.on)return;const s=RMG.st;if(!RMG.r||!vehicles.inc
   if(s.k==='hammer')s.fill=Math.max(0,s.fill-dt*0.22);
   if(s.flash>0)s.flash=Math.max(0,s.flash-dt);else if(s.flash<0)s.flash=Math.min(0,s.flash+dt);rmgDraw();}
 function rmgDraw(){const s=RMG.st,el=rmgEl();const step='<div class="rmg-step">Etapa '+(RMG.i+1)+' de '+RMG.phases.length+'</div>';let h='';
-  if(s.k==='bolt')h='<div class="rmg-t">🔩 Aperte os parafusos</div><div class="rmg-s">Aperte <b>ESPAÇO</b> (ou toque) quando a chave estiver na faixa verde · '+s.hits+'/'+s.need+'</div>'+
+  if(s.k==='bolt')h='<div class="rmg-t">🔩 '+(RMG.r?.demoLabel||'Aperte os parafusos')+'</div><div class="rmg-s">Aperte <b>ESPAÇO</b> (ou toque) quando a chave estiver na faixa verde · '+s.hits+'/'+s.need+'</div>'+
     '<div class="rmg-bar" data-k="tap"><div class="rmg-zone" style="left:'+(s.z0*100)+'%;width:'+(s.zone*100)+'%"></div><div class="rmg-needle" style="left:'+(s.pos*100)+'%">🔧</div></div>';
   if(s.k==='wires')h='<div class="rmg-t">🔌 Ligue os fios na ordem</div><div class="rmg-s">Use as <b>setas</b> ou <b>W A S D</b> (ou toque nas setas)</div><div class="rmg-seq">'+
     s.seq.map((a,i)=>'<span class="'+(i<s.n?'ok':i===s.n?'cur':'')+'" data-k="'+a+'">'+ARW[a]+'</span>').join('')+'</div>';
+  if(s.k==='wash')h='<div class="rmg-t">Lave a lataria</div><div class="rmg-s">Aperte <b>ESPAÇO</b> (ou toque) várias vezes para esfregar até completar</div><div class="rmg-bar" data-k="tap"><div class="rmg-fill" style="width:'+(s.fill*100)+'%"></div></div>';
   if(s.k==='hammer')h='<div class="rmg-t">🔨 Desamasse a lataria</div><div class="rmg-s">Aperte <b>ESPAÇO</b> várias vezes (ou toque rápido) até encher</div><div class="rmg-bar" data-k="tap"><div class="rmg-fill" style="width:'+(s.fill*100)+'%"></div></div>';
   el.innerHTML='<div class="rmg-box'+(s.flash>0?' good':s.flash<0?' bad':'')+'">'+step+h+'<div class="rmg-esc">Esc — parar</div></div>';}
 addEventListener('keydown',e=>{if(!RMG.on)return;if(e.repeat&&RMG.st.k!=='hammer')return;e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)rmgInput(e.code);},true);
