@@ -1,0 +1,58 @@
+name: Validação de recortes
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      smoke:
+        description: 'Executar smoke headless adicional (não mede GPU real)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bsl-checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: node scripts/ci-check.cjs
+      - run: node scripts/ci-queue.cjs
+      - name: Unidades — trânsito, física e recuperação
+        run: |
+          npm run test:lane-order
+          npm run test:lane-junction-group
+          npm run test:lane-expansion-unit
+          npm run test:lane-recovery
+          npm run test:vehicle-physics-v2
+          npm run test:lane-stall-monitor
+          npm run test:lane-road-pilot-unit
+
+  smoke:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.smoke }}
+    runs-on: ubuntu-latest
+    needs: checks
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: node tests/ci-smoke.cjs

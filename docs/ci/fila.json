@@ -1,0 +1,96 @@
+{
+  "source": "https://github.com/jjlosmak/Brasil-Sem-Lei/issues/18",
+  "note": "Recorte inicial em 22/12/2026; status documenta a evidência indicada, não é sincronização automática com o Kanban. Conferir Issue #18 antes de iniciar.",
+  "items": [
+    {
+      "id": "DEMO-FEEDBACK-QA",
+      "dependsOn": [],
+      "status": "passed",
+      "owner": "QA/beta",
+      "gate": "QA final 8/8, Porto/Vila, vida e save; candidato b8068ac"
+    },
+    {
+      "id": "DEMO-FEEDBACK-INTEL",
+      "dependsOn": [],
+      "status": "passed",
+      "owner": "QA/performance",
+      "gate": "Intel D3D11 4 cenas ≥34.89 FPS, save/JS OK; candidato b8068ac"
+    },
+    {
+      "id": "DEMO-FEEDBACK-MAIN",
+      "dependsOn": [
+        "DEMO-FEEDBACK-QA",
+        "DEMO-FEEDBACK-INTEL"
+      ],
+      "status": "passed",
+      "owner": "integracao",
+      "gate": "main 0f1990b; runtime idêntico ao candidato"
+    },
+    {
+      "id": "DEMO-CI",
+      "dependsOn": [],
+      "status": "review",
+      "owner": "ferramentas",
+      "gate": "workflow GitHub-hosted; sete unidades e sintaxe locais, validar primeiro run remoto"
+    },
+    {
+      "id": "DEMO-ANIMACOES",
+      "dependsOn": [
+        "DEMO-FEEDBACK-MAIN"
+      ],
+      "status": "review",
+      "owner": "arte/animacao/QA",
+      "gate": "refino local 2 seeds, revisão beta e teste nativo do recorte"
+    },
+    {
+      "id": "DEMO-TESTE-ANIMACOES",
+      "dependsOn": [
+        "DEMO-ANIMACOES"
+      ],
+      "status": "blocked",
+      "owner": "QA/performance",
+      "gate": "aguardar candidato isolado e teste de cena animada, verificar máquina livre"
+    },
+    {
+      "id": "M0-PERCURSO",
+      "dependsOn": [
+        "DEMO-FEEDBACK-MAIN"
+      ],
+      "status": "planned",
+      "owner": "QA/game design",
+      "gate": "Novo Jogo até fim do recorte, sem debug, save e controles; independente do refino"
+    },
+    {
+      "id": "M1-VERTICAL-SLICE",
+      "dependsOn": [
+        "M0-PERCURSO"
+      ],
+      "status": "blocked",
+      "owner": "producao/missoes/UX",
+      "gate": "aprovacao de M0 e percurso jogável com consequência e fim claro"
+    },
+    {
+      "id": "DEMO-PLAYTEST",
+      "dependsOn": [
+        "M1-VERTICAL-SLICE"
+      ],
+      "status": "blocked",
+      "owner": "playtest",
+      "gate": "3–5 voluntários reais com consentimento, sem orientação indevida"
+    },
+    {
+      "id": "DEMO-SOM-MOTOTAXI",
+      "dependsOn": [],
+      "status": "blocked",
+      "owner": "audio",
+      "gate": "ativo específico/licenciado e espacialização 3D; não é pretexto para bloquear todo projeto"
+    },
+    {
+      "id": "DEMO-REACAO-ANIMAIS",
+      "dependsOn": [],
+      "status": "planned",
+      "owner": "fisica/transito/IA",
+      "gate": "ensaio dedicado de frenagem e trajeto seguro; P2 não expandir antes dos gates"
+    }
+  ]
+}
