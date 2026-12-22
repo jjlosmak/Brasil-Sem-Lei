@@ -324,8 +324,8 @@ const DEMO_B={n:'D03B',ch:1,name:'Confusão na esquina',at:'demoEsquina',steps:[
     {choices:[C('Manter a calma: “Eu voltei pra ajudar.”',{},[['lucas','Eu voltei pra ajudar. Não vim discutir.','calm'],['vizinhoDemo','Tá. Tomara que dessa vez tu fique.','calm']]),C('Impor-se: “Não fala da minha família desse jeito.”',{},[['lucas','Não fala da minha família desse jeito.','angry'],['vizinhoDemo','Calma, macho. Não quero confusão.','scared']])] }),
   GO('oficina','Siga para a oficina do Seu Antônio',{foot:true,r:2.6})],reward:0};
 if(demoMode){
-  CAST.tia={name:'Tia',col:'#ad7058',look:{skin:0xaa7251,shirt:0x686fa2,pants:0x454b50,shoes:0x393027,hair:0x33211b,hairStyle:'longo',hat:null}};
-  CAST.vizinhoDemo={name:'Vizinho',col:'#aa744b',look:{skin:0x8d5a3b,shirt:0x748b63,pants:0x3a4754,shoes:0x302d30,hair:0x251d19,hairStyle:'curto',hat:null}};
+  CAST.tia={name:'Tia',col:'#ad7058',look:{skin:0xaa7251,shirt:0x686fa2,pants:0x454b50,shoes:0x393027,hair:0x33211b,hairStyle:'longo',hat:null,hatColor:0xc0392b,beard:null,shirtPat:'flores'}};
+  CAST.vizinhoDemo={name:'Vizinho',col:'#aa744b',look:{skin:0x8d5a3b,shirt:0x748b63,pants:0x3a4754,shoes:0x302d30,hair:0x251d19,hairStyle:'curto',hat:null,hatColor:0xc0392b,beard:null,shirtPat:'liso'}};
   const offer=MDEFS[3],cut=offer.steps.findIndex(s=>s.t==='travel');
   const ending={...offer,n:'D-FIM',name:'Um corre só — gancho',steps:[...offer.steps.slice(0,cut),{t:'demoEnd'}],reward:0};
   [MDEFS[0],MDEFS[1],DEMO_A,DEMO_B,MDEFS[2],ending].forEach(d=>STORY.push(storyDef(d)));
