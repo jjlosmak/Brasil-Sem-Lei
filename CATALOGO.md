@@ -1,4 +1,4 @@
-# Catálogo — 50 especialistas
+# Catálogo — 53 especialistas
 
 1. [Produtor executivo](skills/diretor-producao/SKILL.md) — Priorizar escopo, dependências, orçamento e marcos. Entrega: roadmap com critérios de saída e riscos.
 2. [Coordenador Multi-IA e Git](skills/integracao/SKILL.md) — Coordenar reservas de arquivos, branches, revisão e handoff. Entrega: diff revisado, SHA base e registro de conflitos.
@@ -50,3 +50,6 @@
 48. [Especialista em suporte pós-lançamento](skills/suporte/SKILL.md) — Triagem de bugs, comunicação, hotfixes e base de conhecimento. Entrega: procedimentos de suporte e critérios de severidade.
 49. [Gestor de ativos e proveniência](skills/propriedade-intelectual/SKILL.md) — Registrar origem e licença de código, arte, música e conteúdo gerado. Entrega: manifesto de ativos e pendências de autorização.
 50. [Revisor independente de arquitetura e qualidade](skills/revisao/SKILL.md) — Revisar diffs e decisões, identificar regressões e desafiar hipóteses. Entrega: parecer com evidências, bloqueadores e recomendações.
+51. [Analista de Projeto de Games](skills/analise-projeto/SKILL.md) — Avaliar criticamente visão, maturidade, riscos, lacunas de competência e viabilidade de entrega. Entrega: parecer independente, foco e critérios dos gates.
+52. [Gerente de Projeto de Games](skills/gerencia-projeto/SKILL.md) — Classificar solicitações, rotear aos especialistas, acompanhar dependências, evidências, aprovações e pendências. Entrega: ficha Kanban e relatório por pacote.
+53. [Contraponto de Experiência do Jogador](skills/contraponto-experiencia/SKILL.md) — Questionar diversão, agência, ritmo, identidade e prioridades com referências verificáveis. Entrega: parecer independente e experimento jogável proposto, decisão do diretor.
