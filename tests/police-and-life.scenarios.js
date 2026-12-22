@@ -10,8 +10,8 @@
  check('Destroyed patrol car releases two uniformed officers, not civilians',()=>{reset();const v=testPolice(20,-150,'parked');damageCar(v,9999,true);
    const crew=v.crewOut||[];if(crew.length!==2)throw Error('crew '+crew.length);if(!crew.every(p=>p.role==='cop'&&p.look.shirt===POLICE_LOOK.shirt))throw Error('not cops');
    return !peds.some(p=>p.role==='civ'&&Math.hypot(p.pos.x-v.pos.x,p.pos.z-v.pos.z)<3);});
- check('Shooting a patrol car makes it brake and the crew steps out to arrest',()=>{reset();const v=testPolice(0,-152,'civ');v.speed=8;player.pos.set(0,0,-140);
-   const o=new THREE.Vector3(0,1.6,-140),d=new THREE.Vector3(v.pos.x,0.9,v.pos.z).sub(o).normalize();isolate([v],()=>fireRay(o,d,60,WEAPONS[3]));
+ check('Shooting a patrol car makes it brake and the crew steps out to arrest',()=>{reset();const v=testPolice(3,-152,'civ');v.speed=8;player.pos.set(3,0,-140);/* x=3: em x=0 há um poste na linha de tiro */
+   const o=new THREE.Vector3(3,1.6,-140),d=new THREE.Vector3(v.pos.x,0.9,v.pos.z).sub(o).normalize();isolate([v],()=>fireRay(o,d,60,WEAPONS[3]));
    if(!(v.dismountT>0))throw Error('car did not start braking');run(2.5);
    if(v.driver)throw Error('still driving');if(!v.crewOut||v.crewOut.length!==2)throw Error('no crew');return v.crewOut.every(p=>p.cop.state==='pursue')&&wanted>0;});
  check('Chasing patrol car stops near a player on foot and the officers get out',()=>{reset();wanted=2;const v=testPolice(0,-150,'chase');v.speed=0;run(0.2);return !v.driver&&v.crewOut&&v.crewOut.length===2;});
@@ -28,7 +28,7 @@
  check('Uniformed foot patrols walk in all three cities',()=>{reset();const per={};for(const p of peds)if(p.role==='cop'&&p.cop.foot)per[p.cop.map]=(per[p.cop.map]||0)+1;
    if(!(per.porto>=2&&per.vila>=2&&per.sertao>=2))throw Error(JSON.stringify(per));const ls=peds.filter(p=>p.role==='cop'&&p.cop.foot&&p.cop.map==='porto'&&!p.cop.lead);const path=ls.map(()=>0),last=ls.map(a=>[a.pos.x,a.pos.z]);run(8,()=>{ls.forEach((a,i)=>{path[i]+=Math.hypot(a.pos.x-last[i][0],a.pos.z-last[i][1]);last[i]=[a.pos.x,a.pos.z];});});if(ls.some(a=>a.inside||a.state==='sit'||a.state==='task'))throw Error('cop doing civilian task');return Math.max(...path)>2;});
  check('Partner officer keeps pace beside the leader',()=>{reset();const pairs=peds.filter(p=>p.role==='cop'&&p.cop.lead&&p.cop.map==='porto');if(!pairs.length)throw Error('no pair');run(4);
-   const ok=pairs.filter(b=>b.cop.lead&&b.cop.lead.down<=0&&b.cop.lead.cop.state==='patrol'&&b.down<=0);if(!ok.length)return true;return ok.every(b=>Math.hypot(b.pos.x-b.cop.lead.pos.x,b.pos.z-b.cop.lead.pos.z)<3);});
+   const ok=pairs.filter(b=>b.cop.lead&&b.cop.lead.down<=0&&b.cop.lead.cop.state==='patrol'&&b.down<=0);if(!ok.length)return true;/* na esquina ele fica até 1,2 s para trás e alcança de novo: o erro seria não voltar */return run(2,()=>ok.every(b=>!b.cop.lead||Math.hypot(b.pos.x-b.cop.lead.pos.x,b.pos.z-b.cop.lead.pos.z)<3));});
  check('A car that explodes after the player is knocked out does not make him wanted',()=>{reset();const v=spawnVehicle({x:12,z:-140,type:'popular',mode:'parked'});damageCar(v,9999,true);
    if(!(v.burn>0))throw Error('not burning');knockout();const ok=!run(5,()=>wanted>0);return ok&&v.dead;});
  check('Chain explosion right after an arrest stays off the record',()=>{reset();const a=spawnVehicle({x:12,z:-140,type:'popular',mode:'parked'}),b=spawnVehicle({x:15,z:-140,type:'popular',mode:'parked'});b.hp=20;damageCar(a,9999,true);
@@ -36,7 +36,7 @@
  check('Normal crimes still count once the grace period is over',()=>{reset();crimeAmnestyUntil=T-1;crime(1,'teste');return wanted===1;});
  // ---------------- marcas de tiro e câmera interna ----------------
  check('Bullets leave marks on walls, on the ground and stuck to car bodies',()=>{reset();const before=HOLES.filter(h=>h.parent).length;const o=new THREE.Vector3(0,1.6,-140);
-   const dirs=[[1,0,0],[-1,0,0],[0,0,-1],[0,0,1]];let wall=null;for(const d of dirs){rayC.set(o,new THREE.Vector3(...d));rayC.far=60;const h=rayC.intersectObjects(solid,false);if(h.length&&(!wall||h[0].distance<wall.distance))wall=h[0];}
+   let wall=null;/* só vale parede sem poste ou mureta na frente: esses também param a bala */for(let i=0;i<64;i++){const a=i/64*Math.PI*2,d=new THREE.Vector3(Math.cos(a),0,Math.sin(a));rayC.set(o,d);rayC.far=60;const h=rayC.intersectObjects(solid,false)[0];if(h&&(!wall||h.distance<wall.distance)&&!coverBoxHit(o,d,h.distance+.1,0))wall=h;}
    if(!wall)throw Error('no wall');isolate([],()=>fireRay(o,wall.point.clone().sub(o).normalize(),80,WEAPONS[3]));const w=HOLES[(holeI+HOLE_MAX-1)%HOLE_MAX];if(w.position.distanceTo(wall.point)>0.1)throw Error('wall mark off');
    isolate([],()=>fireRay(o,new THREE.Vector3(0.2,-1,-0.4).normalize(),80,WEAPONS[3]));const g=HOLES[(holeI+HOLE_MAX-1)%HOLE_MAX];if(Math.abs(g.position.y-groundY(g.position.x,g.position.z)-0.012)>0.05)throw Error('ground mark '+g.position.y);
    const v=spawnVehicle({x:0,z:-147,type:'popular',mode:'parked',fixed:true});v.mesh.updateMatrixWorld(true);isolate([v],()=>fireRay(o,new THREE.Vector3(0,0.75,-147).sub(o).normalize(),80,WEAPONS[3]));

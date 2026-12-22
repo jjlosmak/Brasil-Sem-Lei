@@ -151,7 +151,7 @@ function ruasPlan(){
   add('sertao','Subida do Cruzeiro','terra',7,[[-115,-39],[-110,-52,1.3],[-98,-63,2.8],[-88,-80,4.7],[-69,-86,5.8]],{end:true});
   add('sertao','Estrada do Riacho','terra',8,[[60,-26],[73,-30,.6],[94,-35,1],[113,-29,.85],[134,-26,.65],[144,-17,.3],[135,0]]);
   add('sertao','Estrada da Várzea','terra',8,[[-60,53],[-76,46,.5],[-94,53,1.1],[-111,67,1.7],[-137,64,2.8]],{end:true});
-  add('sertao','Rua da Cerâmica','asfalto',7,[[135,0],[137,14,.15],[127,31,.3],[135,49,.65],[140,68,1.1]],{end:true});
+  add('sertao','Rua da Cerâmica','asfalto',7,[[135,0],[138,10,.15],[141,20,.35],[139,32,.6]],{end:true});
 }
 
 function ruaSurface(x,z){
@@ -275,6 +275,11 @@ function ruaVilaCasaArte(geo,mi,w,h,d,fx,fz){
   }
   return mat;
 }
+// O açude (js/sea.js) só é construído depois das ruas, então ainda não há colisão dele aqui.
+function ruaNoAcude(box){
+  const x=clamp(ACUDE.x,box.minX,box.maxX),z=clamp(ACZ(),box.minZ,box.maxZ);
+  return Math.hypot(x-ACUDE.x,z-ACZ())<ACUDE.r+3;
+}
 function ruaHouses(road,group){
   if(road.backbone)return;
   const random=terrRand(8201+road.seed*41+MAPS[road.map].oz);
@@ -292,6 +297,7 @@ function ruaHouses(road,group){
       const box={minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2};
       if(colliders.some(c=>box.minX<c.maxX+.8&&box.maxX>c.minX-.8&&box.minZ<c.maxZ+.8&&box.maxZ>c.minZ-.8))continue;
       const corners=[[box.minX,box.minZ],[box.minX,box.maxZ],[box.maxX,box.minZ],[box.maxX,box.maxZ]];
+      if(road.map==='sertao'&&ruaNoAcude(box))continue;
       if(corners.some(([a,b])=>ruaReserva(a,b,1.8)||(road.map==='porto'&&isRoad(a,b))))continue;
       const levels=corners.map(([a,b])=>TERR.base(a,b)),floor=Math.max(...levels),foot=Math.min(...levels);
       if(floor-foot>2.5)continue;

@@ -73,7 +73,8 @@ function spawnOnRoad(mode,type,minDist){
     if(!freeSpot(x,z,9))continue;if(focusDist(x,z)<(minDist||14))continue;
     return spawnVehicle({x,z,heading:Math.atan2(-dx,-dz),mode,type,A,B,wp:[segPt(A,B,LANE,true)]});}
   return null;}
-function setCivRoute(v){
+// atravessado: aceita a via mesmo com o carro parado de lado ou de frente para a contramão
+function setCivRoute(v,atravessado){
   v.target=null;v.fleeing=false;v.saídaGrid=null;v.desvioTrânsito=null;
   if(regionOf(v.pos.x,v.pos.z)!=='porto'){v.mode=v.route?'route':'parked';return;}
   if(!trafficRoad(v.pos.x,v.pos.z)){v.mode='parked';v.speed=0;return;}
@@ -81,7 +82,7 @@ function setCivRoute(v){
   let best=Infinity,edge=null;
   for(let A=0;A<NODES.length;A++)for(const B of NODES[A].n){
     const a=NODES[A],b=NODES[B],dx=Math.sign(b.x-a.x),dz=Math.sign(b.z-a.z);
-    if(dx*fx+dz*fz<.25)continue;
+    if(!atravessado&&dx*fx+dz*fz<.25)continue;
     const origin=segPt(A,B,LANE,false),end=segPt(A,B,LANE,true);
     const progress=(v.pos.x-origin.x)*dx+(v.pos.z-origin.z)*dz;
     const side=Math.abs((v.pos.x-origin.x)*dz-(v.pos.z-origin.z)*dx);
