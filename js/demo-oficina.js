@@ -70,8 +70,57 @@ function dwParked(v,node){
   if(node.kind==='fault'&&(!carCircles(v).every(c=>dwClear(c.x,c.z,vHalfW(v)+.04)&&!trafficRoad(c.x,c.z))))return false;
   return true;
 }
+// Participação narrativa: um ator imóvel, criado fora da área carregada
+// dos pedestres, não é parte de uma patrulha nem modifica a polícia real.
+function dwBeatFree(p,ignorePed,ignoreCar){
+  return !trafficRoad(p.x,p.z)&&dwClear(p.x,p.z,.4)&&
+    !peds.some(a=>a!==ignorePed&&!a.inside&&!a.inCar&&dwDist(a.pos,p)<1.05)&&
+    !vehicles.some(v=>v!==ignoreCar&&carCircles(v).some(c=>dwDist(c,p)<1.65));
+}
+function dwPrepareBeat(m){
+  const d=m.data.dw,r=d.rep[2];
+  for(const [point,q] of r.path.entries()){
+    if(q.kind!=='fault'||focusDist(q.x,q.z)<82)continue;
+    const fx=-Math.sin(q.h),fz=-Math.cos(q.h),lx=-Math.cos(q.h),lz=Math.sin(q.h);
+    for(const along of [3.4,-3.4,3.8,-3.8]){
+      const p={x:q.x+lx*2.1+fx*along,z:q.z+lz*2.1+fz*along};
+      if(!dwBeatFree(p)||Math.abs(groundY(p.x,p.z)-groundY(q.x,q.z))>.45||
+        focusDist(p.x,p.z)<82||Math.max(Math.abs(p.x-camera.position.x),Math.abs(p.z-camera.position.z))<75)continue;
+      const face=Math.atan2(-(q.x-p.x),-(q.z-p.z));
+      const a=spawnPed(p.x,p.z,{role:'npc',look:{...POLICE_LOOK,shirtPat:'liso'},home:{...p,face}});
+      a.npcId='demoOficinaPolicial';a.name='Policial';a.group.visible=false;
+      m.data.actors.demoOficinaPolicial=a;
+      d.policeBeat={actor:a,point,attempted:false,dialog:false,played:false};return;
+    }
+  }
+}
+function dwTryBeat(m,q){
+  const d=m.data.dw,b=d.policeBeat,a=b?.actor;
+  if(d.i!==2||!b||b.attempted||d.point!==b.point)return;
+  b.attempted=true;
+  // Não requisitar, prender, apagar busca ou pausar infrações reais.
+  const distance=a?dwDist(a.pos,player.pos):Infinity;
+  if(wanted!==0||uiMode||player.car||!peds.includes(a)||a.down>0||a.getup>0||
+    distance<1.2||distance>4.7||!dwBeatFree(a.pos,a)||
+    !dwBeatFree(player.pos,player,d.rep[2].v))return;
+  for(let t=0;t<=1;t+=.125){
+    const x=lerp(player.pos.x,a.pos.x,t),z=lerp(player.pos.z,a.pos.z,t);
+    if(trafficRoad(x,z)||!dwClear(x,z,.35))return;
+  }
+  m.target=null;arrow.visible=false;destBeacon.visible=false;
+  openDialog(a,[
+    ['npc','Esse carro é seu? De onde você veio?','concern'],
+    ['lucas','Sou de Vila Aurora. Trabalho na oficina do Seu Antônio. Tô fazendo o teste que ele pediu.','calm'],
+    ['npc','Vila Aurora… sei. Tem como provar esse serviço?','confront'],
+    ['lucas','Tenho a ordem de serviço aqui. Pode conferir com Seu Antônio.','calm'],
+    ['narrador','[Rádio] Central chamando. Outra ocorrência de furto. Suspeito já identificado.',''],
+    ['npc','Certo. Vou verificar a outra ocorrência. Pode seguir.','calm']
+  ],null,{demoOficinaPolicial:a});
+  b.dialog=b.played=!!dlg;
+}
 function dwReleaseAll(m){
   const d=m.data.dw;if(!d)return;
+  if(d.policeBeat?.dialog&&dlg?.npc===d.policeBeat.actor)closeDialog(null);
   if(RMG.on&&d.rep.some(r=>RMG.r?.v===r.v))rmgClose(false);
   for(const r of d.rep){
     if(player.car===r.v)exitCar();
@@ -129,6 +178,7 @@ if(demoMode){
     STEP.repair.start(m,s);const rep=m.data.rep||[];
     m.data.dw={rep,i:0,phase:'repair',point:0,ticket:null,e:false,thought:false,washed:false,choice:null,done:0};
     if(rep.length!==3||rep.some((r,i)=>!r.lift||!(r.path=dwPlan(r,i)))){missionFail('O percurso de teste não está disponível. Tente novamente.');return;}
+    dwPrepareBeat(m);
   },update(m,s,dt){
     const d=m.data.dw;if(!d)return false;rmgUpdate(dt);
     const edge=dwKeyE(d),r=d.rep[Math.min(d.i,2)],v=r.v,base='Carro '+(Math.min(d.i,2)+1)+'/3 — ';
@@ -164,11 +214,12 @@ if(demoMode){
       if(!dwParked(v,q)){d.phase='drive';return false;}
       if(isFault){
         const faultI=r.path.slice(0,d.point).filter(p=>p.kind==='fault').length;
-        d.ticket={v,p:0,phases:['bolt'],boltHits:1,demoTask:'fault',demoLabel:DW_FAULT_TEXT[faultI%4][1]};d.phase='faultFix';
+        d.ticket={v,p:0,phases:['bolt'],boltHits:1,demoTask:'fault',demoLabel:DW_FAULT_TEXT[faultI%4][1]};d.phase='faultFix';dwTryBeat(m,q);
       }else{
         d.done++;d.i++;d.point=0;d.phase=d.done===3?'offerWalk':'repair';
       }
     }else if(d.phase==='faultFix'){
+      if(d.policeBeat?.dialog){if(dlg){m.target=null;return false;}d.policeBeat.dialog=false;}
       dwHint(m,base+'faça o ajuste (E)',{car:v});
       if(d.ticket.p>=2.5&&!RMG.on){d.phase='faultReenter';return false;}
       if(edge&&!player.car&&dwNear(v.pos)&&!uiMode&&!RMG.on)rmgOpen(d.ticket);
