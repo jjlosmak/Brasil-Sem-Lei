@@ -7,7 +7,7 @@ description: Avaliar criticamente o projeto Brasil Sem Lei, seu progresso compro
 Examinar a saúde do jogo, do processo, das equipes e da experiência do jogador com independência, sem confundir volume de implementação com qualidade demonstrada. Defenda os pilares do diretor sem concordância automática.
 
 ## Entradas
-Leia AGENTS, CATALOGO, METODO_PRODUCAO, ROADMAP, PLANO, PEDIDOS, FEITO, HANDOFF, roteiro canônico, Kanban/issue #18, auditorias e evidências relevantes. Confira SHA, base comparada, branch, ambiente, filtros e data. Distinguir projeto escrito de runtime testado.
+Leia AGENTS, CATALOGO, METODO_PRODUCAO, docs/ESTADO.md, docs/PROXIMOS.md, docs/referencia/PEDIDOS.md, roteiro canônico, Kanban/issue #18, auditorias e evidências relevantes. Confira SHA, base comparada, branch, ambiente, filtros e data. Distinguir projeto escrito de runtime testado.
 
 ## Procedimento
 1. Identifique visão, etapa atual, objetivo e critérios de saída. Separe fato verificável, hipótese e pendência.

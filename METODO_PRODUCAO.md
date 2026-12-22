@@ -58,7 +58,7 @@ Três pilares propostos:
 
 # 3. Onde o projeto está realmente
 
-O repositório já tem documentação de visão, 3 cidades, 42 missões e 4 finais registrados (testes por missão, não uma campanha inteira jogada). Também já há laboratório de trânsito, GPS, veículos, NPCs e sistemas de mundo vivo. [AGENTS.md](https://github.com/jjlosmak/Brasil-Sem-Lei/blob/main/AGENTS.md) | [ROADMAP.md](https://github.com/jjlosmak/Brasil-Sem-Lei/blob/main/ROADMAP.md) | [PLANO.md](https://github.com/jjlosmak/Brasil-Sem-Lei/blob/main/PLANO.md) | [FEITO.md](https://github.com/jjlosmak/Brasil-Sem-Lei/blob/main/FEITO.md).
+O repositório já tem documentação de visão, 3 cidades, 42 missões e 4 finais registrados (testes por missão, não uma campanha inteira jogada). Também já há laboratório de trânsito, GPS, veículos, NPCs e sistemas de mundo vivo. [AGENTS.md](https://github.com/jjlosmak/Brasil-Sem-Lei/blob/main/AGENTS.md) | [ROADMAP.md](docs/arquivo/ROADMAP.md) | [PLANO.md](https://github.com/jjlosmak/Brasil-Sem-Lei/blob/main/PLANO.md) | [FEITO.md](https://github.com/jjlosmak/Brasil-Sem-Lei/blob/main/FEITO.md).
 
 O problema não é falta de ideias nem ausência de progresso. É que a documentação atual lista muitos sistemas concluídos individualmente enquanto a experiência inteira ainda precisa de validação integrada. Piloto de Porto Dourado: 7 testes funcionais iniciais, 8 comparações RTX e regressões na nuvem; as transições em hardware e a expansão segura ainda aguardam. A arte de Vila foi validada em recorte, mas isso não comprova toda a cidade. Portanto, estamos na **consolidação do vertical slice**, não em beta ou reta final.
 
@@ -88,7 +88,7 @@ P2 não significa que arte não importa: uma rua precisa ter identidade, navega�
 
 # 6. Como executar cada bloco
 
-1. Leia AGENTS, PEDIDOS, FEITO, ROADMAP, Issue #18 e últimos commits; identifique a versão realmente testada, não só o plano escrito.
+1. Leia AGENTS, docs/ESTADO.md, docs/PROXIMOS.md, Issue #18 e últimos commits; identifique a versão realmente testada, não só o plano escrito.
 
 2. Defina uma experiência do jogador como objetivo e limite o trabalho em progresso a um bloco principal; pesquisas ou arte independente só quando não colidem com o trabalho crítico.
 
@@ -145,3 +145,6 @@ A sequência e os critérios acima são permanentes. Antes da Fundação (M0), c
 - **Gate de integração:** o diretor autorizou integrar na main pacotes de código somente após testes e retestes reais, revisão independente da equipe beta, ausência de regressões/bloqueios com impacto no recorte, preservação de saves, rollback e análise de concorrência. Consolidar os pilotos existentes e as regras canônicas (AGENTS e áudio) sem sobrescrevê-las; código experimental continua em branches até demonstrar o aceite.
 - **Recorte:** Novo Jogo → chegada de ônibus → reencontro → casa/objetivo → exploração/deslocamento → interação/atividade com consequência e encerramento claro de demo. Controles, câmera, trânsito, NPCs, feedback, som e salvamento precisam ser coerentes. Não expandir mapa ou sistemas além do que essa jornada precisa. Playtest sem comandos de depuração nem ajuda dos desenvolvedores; corrigir bloqueios observados antes de polir o resto.
 - **Sequência de trabalho proposta:** 22–23/12 consolidação e gate mínimo; 24–26/12 fechar percurso jogável; 27–28/12 playtest e correções; 29–30/12 regressões, preparação da build; 31/12 candidato de demo e decisão do diretor. Ajustar pela evidência, não pelo calendário. Steam e Roblox são possibilidades de distribuição futura, não autorização de publicação, pagamento ou migração agora.
+
+## Decisão do diretor em 22/12/2026 — organizar antes de lançar a demo
+Esta decisão é posterior à prioridade "demo até 31/12" acima e vale onde as duas diferem. A base é organizada primeiro, e a demo sai depois, já no padrão novo. A Fundação (M0) pode começar antes do fechamento da demo. Continuam valendo os gates de qualidade, o hardware de referência, a proteção dos saves e a aprovação do diretor. Ordem e critérios: [docs/PROXIMOS.md](docs/PROXIMOS.md).
