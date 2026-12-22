@@ -40,7 +40,7 @@
       ],
       "status": "review",
       "owner": "arte/animacao/QA",
-      "gate": "refino local 2 seeds, revisão beta e teste nativo do recorte"
+      "gate": "recorte de animação: 2 seeds do autor, espera QA independente; branch ai/dot/animacao-brincadeiras-20261222"
     },
     {
       "id": "DEMO-TESTE-ANIMACOES",

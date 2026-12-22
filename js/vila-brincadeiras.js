@@ -82,9 +82,32 @@ const VilaBrincadeiras=(()=>{
     const group=new THREE.Group();group.name='Vila: pipa na laje';group.visible=false;g.add(group);
     const a=child(path[0].x,path[0].z,{skin:0xb98058,shirt:0xf39c12,pants:0x34495e,shoes:0xf0f0f0,hair:0x111111,hairStyle:'curto'});
     a.pos.y=y;group.add(a.group);
+    const spool=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.16,8).rotateZ(Math.PI/2),new THREE.MeshLambertMaterial({color:0x986741}));spool.position.set(0,.02,-.075);a.p.handL.add(spool);state.spool=spool;
     group.add(state.kite,state.kiteLine);
     const segments=path.slice(0,-1).map((p,i)=>Math.hypot(path[i+1].x-p.x,path[i+1].z-p.z));
     state.roof={...plan,group,a,access,segments,total:segments.reduce((a,b)=>a+b,0),progress:0,alert:0};
+  }
+  // Corda/linha em tiras cruzadas muito finas: um único draw call por
+  // objeto e posição atualizada em buffer; nada de geometria nova por frame.
+  function cordMesh(count,radius,color){
+    const centers=new Float32Array(count*3),pos=new Float32Array(count*4*3),indices=[];
+    for(let i=0;i<count-1;i++)for(let k=0;k<2;k++){
+      const a=i*4+k*2,b=a+1,c=a+4,d=b+4;indices.push(a,b,c,b,d,c);
+    }
+    const geo=new THREE.BufferGeometry();geo.setIndex(indices);geo.setAttribute('position',new THREE.BufferAttribute(pos,3).setUsage(THREE.DynamicDrawUsage));
+    const mesh=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide}));mesh.position.z=VZ;mesh.frustumCulled=false;
+    mesh.userData.cordCenters=centers;mesh.userData.cordRadius=radius;return mesh;
+  }
+  function cordPoint(m,i,x,y,z){const a=m.userData.cordCenters;a[i*3]=x;a[i*3+1]=y;a[i*3+2]=z-VZ;}
+  function drawCord(m){
+    const c=m.userData.cordCenters,a=m.geometry.attributes.position,R=m.userData.cordRadius,N=c.length/3;
+    for(let i=0;i<N;i++){
+      const k=i*3,lo=Math.max(0,i-1)*3,hi=Math.min(N-1,i+1)*3,dx=c[hi]-c[lo],dy=c[hi+1]-c[lo+1],dz=c[hi+2]-c[lo+2],d=Math.hypot(dx,dy,dz)||1;
+      const h=Math.hypot(dx,dz),nx=h>.001?-dz/h:1,nz=h>.001?dx/h:0;
+      const bx=dy/d*nz,by=(dz*nx-dx*nz)/d,bz=-dy/d*nx;
+      a.setXYZ(i*4,c[k]+R*nx,c[k+1],c[k+2]+R*nz);a.setXYZ(i*4+1,c[k]-R*nx,c[k+1],c[k+2]-R*nz);
+      a.setXYZ(i*4+2,c[k]+R*bx,c[k+1]+R*by,c[k+2]+R*bz);a.setXYZ(i*4+3,c[k]-R*bx,c[k+1]-R*by,c[k+2]-R*bz);
+    }a.needsUpdate=true;
   }
   function build(){
     if(state.group)return;
@@ -109,9 +132,7 @@ const VilaBrincadeiras=(()=>{
       const ropeKid=child(site.x,site.z,{skin:0x8d5a3b,shirt:0x8e44ad,pants:0x3a5a8c,shoes:0xf0f0f0,hair:0x111111,hairStyle:'afro'});
       const hopKid=child(site.x+4,site.z-1.65,{skin:0xd9a77c,shirt:0x27ae60,pants:0x6b4f3a,shoes:0xf1c40f,hair:0x5a3a22,hairStyle:'curto'});
       state.actors=[ropeKid,hopKid];
-      const pos=new Float32Array(13*3),geom=new THREE.BufferGeometry();
-      geom.setAttribute('position',new THREE.BufferAttribute(pos,3).setUsage(THREE.DynamicDrawUsage));
-      const rope=new THREE.Line(geom,new THREE.LineBasicMaterial({color:0xead5a2}));rope.position.z=VZ;rope.frustumCulled=false;g.add(rope);state.rope=rope;state.left=new THREE.Vector3();state.right=new THREE.Vector3();
+      const rope=cordMesh(13,.018,0x795036);g.add(rope);state.rope=rope;state.left=new THREE.Vector3();state.right=new THREE.Vector3();
       // Chalk grid: one geometry, no hitbox. Numbers stylized as short strokes.
       const lines=[],rowD=.68;
       const seg=(x1,z1,x2,z2)=>{const dx=x2-x1,dz=z2-z1,l=Math.hypot(dx,dz)||1,px=-dz/l*.022,pz=dx/l*.022;for(const [x,z] of [[x1+px,z1+pz],[x1-px,z1-pz],[x2-px,z2-pz],[x1+px,z1+pz],[x2-px,z2-pz],[x2+px,z2+pz]])lines.push(site.x+4+x,.055,site.z-VZ+z);};
@@ -138,8 +159,7 @@ const VilaBrincadeiras=(()=>{
       const paper=new THREE.Mesh(kc,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}));kite.add(paper);
       const tailGeo=new THREE.BufferGeometry();tailGeo.setAttribute('position',new THREE.Float32BufferAttribute([0,-.6,0,.03,-.88,0,-.06,-1.16,0,.04,-1.48,0,-.02,-1.68,0],3));
       kite.add(new THREE.Line(tailGeo,new THREE.LineBasicMaterial({color:0xe8dfb2})));g.add(kite);state.kite=kite;
-      const lineGeo=new THREE.BufferGeometry();lineGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(3*3),3).setUsage(THREE.DynamicDrawUsage));
-      const line=new THREE.Line(lineGeo,new THREE.LineBasicMaterial({color:0xddd3b0}));line.position.z=VZ;line.frustumCulled=false;line.visible=false;g.add(line);state.kiteLine=line;
+      const line=cordMesh(4,.009,0xe2d8bd);line.visible=false;g.add(line);state.kiteLine=line;
       const marbles=new THREE.InstancedMesh(new THREE.SphereGeometry(.073,7,5),new THREE.MeshLambertMaterial({color:0xffffff}),4);
       const c=new THREE.Color();[0x479eaa,0x5e80d0,0xd6a02e,0x9f416e].forEach((hex,i)=>marbles.setColorAt(i,c.setHex(hex)));
       marbles.frustumCulled=false;marbles.visible=false;g.add(marbles);state.marbles=marbles;state.bilaMatrix=new THREE.Matrix4();
@@ -203,22 +223,32 @@ const VilaBrincadeiras=(()=>{
     state.clock+=dt;
     const [r,h]=state.actors,t=state.clock;
     if(alternate){
-      const beat=(t%8),ground={x:s.x+.57,y:.05,z:s.z-.64};
-      // Cada 8s: enrola, lança, gira, recolhe com movimento contínuo.
-      r.pos.y=groundY(r.pos.x,r.pos.z);r.group.rotation.y=Math.PI;
-      animPerson(r.p,dt,{speed:0,pose:'watch',crouch:.45});
+      const beat=t%8,ground={x:s.x+.57,y:.05,z:s.z+.64};
+      // Preparação com as duas mãos; extensão do braço no lançamento;
+      // postura de observação e alcance baixo no recolhimento.
+      const wind=beat<1.4,toss=beat>=1.4&&beat<2.2,pickup=beat>=7.2,u=toss?(beat-1.4)/.8:pickup?(beat-7.2)/.8:0;
+      r.pos.y=groundY(r.pos.x,r.pos.z);r.group.rotation.y=Math.atan2(-.57,-.64);
+      animPerson(r.p,dt,{speed:0,pose:'watch',crouch:pickup?.86:toss?.60:.40});
+      r.p.neck.rotation.x=.45;r.p.upper.rotation.x-=.08;
+      if(wind){r.p.armL.rotation.set(.76,0,-.14);r.p.armR.rotation.set(.72,0,.15);r.p.elbowL.rotation.x=.82+.18*Math.sin(beat*13);r.p.elbowR.rotation.x=.91+.16*Math.cos(beat*13);}
+      else if(toss){r.p.armR.rotation.x=lerp(.75,1.18,Math.sin(u*Math.PI*.5));r.p.armR.rotation.z=.08;r.p.elbowR.rotation.x=lerp(.9,.1,u);r.p.armL.rotation.x=.27;}
+      else if(pickup){r.p.armR.rotation.x=lerp(1.05,.65,u);r.p.elbowR.rotation.x=lerp(.12,.9,u);r.p.armL.rotation.x=.43;}
+      else{r.p.armR.rotation.x=.34;r.p.elbowR.rotation.x=.38;r.p.armL.rotation.x=.29;}
       const hand=r.p.hand.getWorldPosition(state.right),top=state.top;
-      if(beat<1.4){top.position.copy(hand);top.rotation.set(.32,beat*3,.12);}
-      else if(beat<2.2){const u=(beat-1.4)/.8;top.position.set(lerp(hand.x,ground.x,u),lerp(hand.y,ground.y,u)+Math.sin(u*Math.PI)*.20,lerp(hand.z,ground.z,u));top.rotation.set(0,beat*15,.2*(1-u));}
+      if(wind){top.position.copy(hand);top.rotation.set(.32,beat*7,.12);}
+      else if(toss){top.position.set(lerp(hand.x,ground.x,u),lerp(hand.y,ground.y,u)+Math.sin(u*Math.PI)*.20,lerp(hand.z,ground.z,u));top.rotation.set(0,beat*23,.2*(1-u));}
       else if(beat<7.2){const k=beat-2.2,fade=Math.max(0,1-k/5);top.position.set(ground.x+Math.sin(k*5)*.055*fade,ground.y,ground.z+Math.cos(k*5)*.055*fade);top.rotation.set(.20*(1-fade),k*(22+fade*16),.10*(1-fade));}
-      else{const u=(beat-7.2)/.8;top.position.set(lerp(ground.x,hand.x,u),lerp(ground.y,hand.y,u),lerp(ground.z,hand.z,u));top.rotation.set(u*.32,beat*3,u*.12);}
+      else{top.position.set(lerp(ground.x,hand.x,u),lerp(ground.y,hand.y,u),lerp(ground.z,hand.z,u));top.rotation.set(u*.32,beat*3,u*.12);}
       // Bila: mesma criança da amarelinha, gesto agachado; quatro bolas
       // numa única InstancedMesh cosmética, nenhum colisor ou projétil.
       h.pos.set(s.x+4,groundY(s.x+4,s.z-1.65),s.z-1.65);h.group.rotation.y=Math.PI;
-      animPerson(h.p,dt,{speed:0,pose:'watch',crouch:.75});
-      const u=clamp((beat-2)/1.1,0,1),flight=beat>=2&&beat<3.1,hit=beat>=3.1&&beat<6.5;
-      h.p.armR.rotation.x=.75+.35*Math.sin(beat*3);h.p.elbowR.rotation.x=.8;
-      const baseX=h.pos.x,baseZ=h.pos.z+.8,travel=flight?u:hit?1:0;
+      const aim=beat<2,crouch=aim?.91:beat<3.1?.89:.55;
+      animPerson(h.p,dt,{speed:0,pose:'watch',crouch});h.p.neck.rotation.x=.52;h.p.upper.rotation.x-=aim?.16:.03;
+      const rollU=clamp((beat-2)/1.1,0,1),flight=beat>=2&&beat<3.1,hit=beat>=3.1&&beat<6.5;
+      const flick=Math.sin(Math.PI*clamp((beat-1.84)/.40,0,1));
+      h.p.armR.rotation.x=aim?.58:.44+flick*.72;h.p.armR.rotation.z=.10;h.p.elbowR.rotation.x=aim?.68:.26+flick*.50;
+      h.p.armL.rotation.x=.31;h.p.elbowL.rotation.x=.45;
+      const baseX=h.pos.x,baseZ=h.pos.z+.8,travel=flight?rollU:hit?1:0;
       const balls=[[baseX-.22,baseZ+.45],[baseX+.19,baseZ+.49],[baseX+.03,baseZ+.75],[baseX+.10,baseZ-.38+travel*.82]];
       if(hit){const q=clamp((beat-3.1)*2,0,1);balls[0][0]-=.20*q;balls[1][0]+=.18*q;balls[2][1]+=.21*q;}
       balls.forEach(([x,z],i)=>{state.bilaMatrix.makeTranslation(x,.115,z);state.marbles.setMatrixAt(i,state.bilaMatrix);});state.marbles.instanceMatrix.needsUpdate=true;
@@ -226,29 +256,31 @@ const VilaBrincadeiras=(()=>{
       if(!state.roof){
         const kite=state.kite;kite.position.set(h.pos.x+.7*Math.sin(t*1.2),4.4+.30*Math.sin(t*1.4),h.pos.z+3.7+.34*Math.cos(t*.95));
         kite.rotation.set(-.16,.35*Math.sin(t*.6),.18*Math.sin(t*1.1));
-        const from=h.p.hand.getWorldPosition(state.left),line=state.kiteLine.geometry.attributes.position;
-        line.setXYZ(0,from.x,from.y,from.z-VZ);line.setXYZ(1,lerp(from.x,kite.position.x,.5),lerp(from.y,kite.position.y,.5)-.17,lerp(from.z,kite.position.z,.5)-VZ);line.setXYZ(2,kite.position.x,kite.position.y,kite.position.z-VZ);line.needsUpdate=true;
+        const from=h.p.hand.getWorldPosition(state.left),line=state.kiteLine;
+        cordPoint(line,0,from.x,from.y,from.z);cordPoint(line,1,lerp(from.x,kite.position.x,.3),lerp(from.y,kite.position.y,.3)-.12,lerp(from.z,kite.position.z,.3));cordPoint(line,2,lerp(from.x,kite.position.x,.65),lerp(from.y,kite.position.y,.65)-.14,lerp(from.z,kite.position.z,.65));cordPoint(line,3,kite.position.x,kite.position.y,kite.position.z);drawCord(line);
       }
       return;
     }
-    const phase=t*2.15*Math.PI,air=Math.max(0,Math.sin(phase));
+    const phase=t*2.15*Math.PI,air=Math.max(0,-Math.sin(phase));
     r.pos.y=groundY(r.pos.x,r.pos.z)+air*.18;r.group.rotation.y=0;
     animPerson(r.p,dt,{speed:0,air:air>.08});r.p.armL.rotation.z=-.59;r.p.armR.rotation.z=.59;
-    r.p.armL.rotation.x=r.p.armR.rotation.x=.24+.12*Math.cos(phase);
-    r.p.elbowL.rotation.x=r.p.elbowR.rotation.x=.38;
-    const points=state.rope.geometry.attributes.position,angle=phase+Math.PI*.5;
+    r.p.armL.rotation.x=r.p.armR.rotation.x=.30+.22*Math.cos(phase);
+    r.p.elbowL.rotation.x=r.p.elbowR.rotation.x=.33+.16*Math.sin(phase);
+    r.p.kneeL.rotation.x=r.p.kneeR.rotation.x=-.48*air;
+    const rope=state.rope,angle=phase;
     const left=r.p.handL.getWorldPosition(state.left),right=r.p.hand.getWorldPosition(state.right);
     for(let i=0;i<=12;i++){
       const u=i/12,q=Math.sin(u*Math.PI);
-      points.setXYZ(i,lerp(left.x,right.x,u),Math.max(.05,lerp(left.y,right.y,u)+Math.sin(angle)*q*.98),
-        lerp(left.z,right.z,u)-VZ+Math.cos(angle)*q*.91);
+      cordPoint(rope,i,lerp(left.x,right.x,u),Math.max(.05,lerp(left.y,right.y,u)+Math.sin(angle)*q*1.02),lerp(left.z,right.z,u)+Math.cos(angle)*q*.94);
     }
-    points.needsUpdate=true;
+    drawCord(rope);
     const period=t%8,progress=period<=4?period/4:(8-period)/4,steps=progress*5,hop=Math.sin((steps%1)*Math.PI);
     h.pos.z=s.z-1.65+progress*3.35;h.pos.x=s.x+4+.13*Math.sin(steps*Math.PI);h.pos.y=groundY(h.pos.x,h.pos.z)+hop*.23;
     h.group.rotation.y=period<=4?Math.PI:0;
     animPerson(h.p,dt,{speed:0,air:hop>.08});h.p.armL.rotation.z=-.69;h.p.armR.rotation.z=.69;
-    h.p.kneeL.rotation.x=-.4*hop;h.p.kneeR.rotation.x=-.75*hop;
+    const square=Math.floor(steps+.001)%5,both=square===1||square===3,lead=(square%2===0)===(period<4);
+    h.p.legL.rotation.x=both?.08*hop:lead?.06*hop:.43*hop;h.p.legR.rotation.x=both?.08*hop:lead?.43*hop:.06*hop;
+    h.p.kneeL.rotation.x=both?-.5*hop:lead?-.16*hop:-.95*hop;h.p.kneeR.rotation.x=both?-.5*hop:lead?-.95*hop:-.16*hop;
   }
   function updateRoof(dt){
     const r=state.roof;if(!r)return;
@@ -261,13 +293,15 @@ const VilaBrincadeiras=(()=>{
     const a=r.path[i],b=r.path[i+1],u=d/r.segments[i],p=r.a.p;
     r.a.pos.set(lerp(a.x,b.x,u),r.y,lerp(a.z,b.z,u));
     const fleeing=danger||r.progress>.005;
-    state.kite.visible=state.kiteLine.visible=!fleeing;
+    state.kite.visible=state.kiteLine.visible=!fleeing;if(state.spool)state.spool.visible=!fleeing;
     if(fleeing){const dir=r.progress>=old?1:-1;p.group.rotation.y+=wrapAng(Math.atan2(-(b.x-a.x)*dir,-(b.z-a.z)*dir)-p.group.rotation.y)*Math.min(1,dt*8);
       const move=Math.abs(r.progress-old)>.0001;animPerson(p,dt,{speed:move?2.05:0,run:move,pose:move?'none':'scared',crouch:move?0:.55});return;}
-    p.group.rotation.y=r.face===1?Math.PI:0;animPerson(p,dt,{speed:0,pose:'point'});p.neck.rotation.x=-.43;p.armR.rotation.x=1.55;p.elbowR.rotation.x=.38;
+    p.group.rotation.y=r.face===1?Math.PI:0;animPerson(p,dt,{speed:0,pose:'point'});p.neck.rotation.x=-.49;p.armR.rotation.x=1.25+.18*Math.sin(T*2.6);p.elbowR.rotation.x=.48+.16*Math.cos(T*2.6);p.armL.rotation.x=.67;p.armL.rotation.z=-.16;p.elbowL.rotation.x=.83;
     const t=T,kite=state.kite;kite.position.set(r.a.pos.x+.65*Math.sin(t*1.2),r.y+4.2+.26*Math.sin(t*1.4),r.a.pos.z+r.face*(.75+.25*Math.cos(t*.95)));kite.rotation.set(-.16,.34*Math.sin(t*.6),.18*Math.sin(t*1.1));
-    const from=p.hand.getWorldPosition(state.left),line=state.kiteLine.geometry.attributes.position;
-    line.setXYZ(0,from.x,from.y,from.z-VZ);line.setXYZ(1,lerp(from.x,kite.position.x,.5),lerp(from.y,kite.position.y,.5)-.16,lerp(from.z,kite.position.z,.5)-VZ);line.setXYZ(2,kite.position.x,kite.position.y,kite.position.z-VZ);line.needsUpdate=true;
+    const from=p.hand.getWorldPosition(state.right),reel=p.handL.getWorldPosition(state.left),line=state.kiteLine;
+    cordPoint(line,0,reel.x,reel.y,reel.z);cordPoint(line,1,from.x,from.y,from.z);
+    cordPoint(line,2,lerp(from.x,kite.position.x,.5),lerp(from.y,kite.position.y,.5)-.10,lerp(from.z,kite.position.z,.5));
+    cordPoint(line,3,kite.position.x,kite.position.y,kite.position.z);drawCord(line);
   }
   const previousBuild=life2Build;
   life2Build=function(){const out=previousBuild.apply(this,arguments);build();return out;};
