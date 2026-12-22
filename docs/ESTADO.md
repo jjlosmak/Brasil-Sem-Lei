@@ -26,15 +26,26 @@ Foi validada por testes automáticos, que colocam o jogador nos pontos certos. *
 
 PRs antigos e branches: [BRANCHES.md](BRANCHES.md). Especificação aprovada da demo: [HANDOFF_DEMO_20261222.md](referencia/HANDOFF_DEMO_20261222.md).
 
-## Problemas conhecidos
+## Problemas com causa conhecida
 
-- A pose do personagem troca sem transição.
-- O título das missões da demo mostra o código interno, como "D03B".
-- Na primeira fala do vizinho, a cabeça do Lucas tapa parte do rosto dele.
-- Na pose de braços cruzados, as mãos tapam o rosto.
-- Ao andar, os dois pés saem do chão quando as pernas abrem.
-- O botão ADM aparece para o jogador e cobre parte do quadro da missão.
-- O menu inicial mostra três laboratórios de teste ao lado de Novo Jogo.
-- O jogo precisa de internet para carregar o Three.js.
-- Ninguém de fora jogou a demo inteira ainda.
-- A bateria grande de testes (`npm test`) já falhava antes da demo: 9 dos 295 testes falham sempre, e o da corrida de aplicativo falha de vez em quando. A demo não acrescentou nenhuma falha. É preciso descobrir, em cada caso, se o erro é do jogo ou do teste antes de separar os sistemas. Os temas são: tiro na cabeça, polícia que freia e volta para a viatura, marcas de bala, crianças com a bola, Lucas de passageiro, lojas, Rua da Cerâmica e um poste na frente de uma placa.
+Como anotar: [AGENTS.md](../AGENTS.md), seção "Como anotar erro, pedido e feedback".
+
+- **A pose muda de uma vez, sem transição.** Exemplo: ao sentar, as pernas vão para a posição final num quadro só. `animPerson`, em js/characters.js, escreve o ângulo da pose direto no corpo, sem passar pelo meio do caminho. Será resolvido na peça Personagem.
+- **Os dois pés saem do chão ao andar.** O corpo deveria subir quando as pernas se cruzam e descer quando elas abrem. Em `animPerson`, a altura usa o mesmo seno da abertura das pernas, então sobe na hora errada. Será resolvido na peça Personagem.
+- **O título da missão mostra o código interno**, como "D03B · Confusão no caminho". O código faz parte do próprio nome da missão, em js/story.js, e a tela mostra o nome inteiro. Correção proposta: separar código e título na peça Missão.
+- **O botão ADM aparece para o jogador** e cobre parte do quadro da missão. js/admin.js cria o botão sempre, sem conferir se é teste. Correção proposta: mostrar só em modo de teste, no degrau 4.
+- **O menu inicial mostra laboratórios de teste** ao lado de Novo Jogo. Os botões estão fixos no index.html. Mesma correção do botão ADM.
+- **O jogo não abre sem internet.** O index.html baixa o Three.js de outro site. Está no degrau atual.
+
+## Em investigação
+
+Relatos que ainda não têm causa confirmada.
+
+- **Braços cruzados tapam o rosto**, e as mãos aparecem na frente da face. Visto nas capturas da demo em 22/12/2026. Falta medir quais ângulos levam o braço até o rosto.
+- **Na primeira fala do vizinho, a cabeça do Lucas tapa parte do rosto dele.** Visto nas capturas da demo em 22/12/2026. Falta descobrir por que a câmera aceita esse enquadramento.
+- **A corrida de aplicativo às vezes não chega** no teste automático. Falhou em algumas execuções e passou em outras, na versão antiga e na nova. Falta descobrir o que muda entre elas.
+- **9 dos 295 testes antigos falham sempre**, desde antes da demo. A investigação está em andamento e cada causa entra aqui junto com a correção.
+
+## Ainda não verificado
+
+- Ninguém de fora jogou a demo inteira.

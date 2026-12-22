@@ -6,7 +6,7 @@ A escada do projeto. **Só se trabalha em um degrau por vez.** Um degrau termina
 | --- | --- | --- |
 | 1. Arrumação leve (concluída em 22/12/2026) | Três documentos vivos, lista de branches e PRs, teste que abre o jogo em toda mudança, PRs #20 a #23 juntados | O Je abre um documento só e sabe o que está sendo feito |
 | **2. Base do código** (agora) | Three.js junto do jogo, ferramenta de montagem, laço principal com registro de sistemas | O jogo se comporta igual a antes, com os mesmos testes passando |
-| 3. Um sistema por vez | Celular, depois carros, moradores, missões, polícia e trânsito, cada um num PR | Dá para mexer no celular sem tocar em barco ou ônibus |
+| 3. Engine do jogo | Seis peças, uma por vez: personagem, cena, conferência, missão, interação e mundo. A ordem está abaixo | A missão da oficina, com a abordagem policial, roda inteira na engine e passa na conferência automática |
 | 4. Demo fechada | Percurso completo da demo na base nova, transição entre poses, braços cruzados, menu e botão ADM | Três pessoas completam a demo sem ajuda |
 | 5. Piloto do Blender | Lucas com cinco clipes: parado, andar, correr, conversar e sentar | Encaixa roupas e armas, troca sem salto, não perde desempenho e atualiza só com a exportação |
 | 6. Produção | Elenco principal, abraços, carro, móveis e áudio | A Vila Aurora inteira usa o padrão novo |
@@ -14,6 +14,17 @@ A escada do projeto. **Só se trabalha em um degrau por vez.** Um degrau termina
 **Decisão do Je em 22/12/2026:** organizar a base antes e lançar a demo depois, já no padrão novo. A meta anterior, 31/12/2026, deixa de comandar a ordem. A nova data será marcada ao fim do degrau 2.
 
 Os degraus 2 e 3 são a Fundação (M0) do [método de produção](../METODO_PRODUCAO.md).
+
+### A engine do jogo
+
+Aprovada pelo Je em 22/12/2026. É a linha de produção do jogo, montada sobre a tecnologia que já existe: ele escreve a história, e a engine cuida para ninguém ficar preso na janela, bater em parede invisível ou faltar na cena. Histórias novas só entram depois dela.
+
+1. **Personagem:** movimentos comuns a todos, trejeito de cada um e rosto separado do corpo.
+2. **Cena:** a cutscene é escrita como roteiro, com quem está, onde fica, o que fala e o que sente.
+3. **Conferência:** um teste automático olha cada cena e avisa se alguém está preso, tapado, fora da câmera ou ausente.
+4. **Missão:** peças de missão com identificador fixo, fáceis de trocar sem quebrar o save.
+5. **Interação:** pegar, usar, conversar, brincar e dirigir seguem o mesmo padrão.
+6. **Mundo:** celular, carros, moradores, polícia e trânsito, cada um no seu lugar.
 
 ### Direção para as animações
 
@@ -32,7 +43,7 @@ No mesmo dia ele confirmou a referência e detalhou:
 
 Em 22/12/2026 o Je avisou que as missões vão mudar conforme ele achar necessário.
 
-- **O que isso pede da base:** trocar, acrescentar ou tirar uma missão não pode quebrar as outras nem o save. Hoje o save guarda a posição da missão na lista, então a separação das missões, no degrau 3, precisa passar a usar um identificador fixo.
+- **O que isso pede da base:** trocar, acrescentar ou tirar uma missão não pode quebrar as outras nem o save. Hoje o save guarda a posição da missão na lista, então a peça Missão, no degrau 3, precisa passar a usar um identificador fixo.
 - **A abordagem do policial na oficina é intencional.** Ela nasceu de um bug, em que a polícia parava o personagem no meio da missão, e o Je decidiu manter como situação da vida real. Não "corrigir" ao reorganizar.
 - **Versão oficial da abordagem, contada pelo Je em 22/12/2026:** no terceiro carro, a polícia para o Lucas no meio da volta e o questiona. A cena mostra o preconceito contra quem é de favela. Ele só não vai preso porque o rádio chama o policial para um criminoso mais perigoso, e o policial deixa claro que foi isso que o salvou e que da próxima o pega. Lucas volta e termina o serviço.
 - **O que a cena ainda não faz:** o policial espera parado no recuo, em vez de mandar o carro encostar no meio da volta. Ele também não vai embora correndo depois do rádio. Se o Lucas estiver procurado ou parar longe, a cena não acontece. Essa encenação será montada na engine, para não ser feita duas vezes.
