@@ -130,6 +130,9 @@ const server=http.createServer((req,res)=>{
             if(dwEntryBlocked(d,v)&&nearestCar(3.8)===v)ok(!$('prompt').textContent.startsWith('F — Entrar'),'blocked entry prompt hidden');
             gpsProof.push(parkingPhase);
           }else if(d.phase==='faultFix'){
+            // A abordagem do terceiro carro abre um diálogo antes do reaperto;
+            // tests/oficina-abordagem.cjs valida a cena em si.
+            if(d.policeBeat?.dialog){dialogue();advance(1);ok(!dlg&&d.phase==='faultFix','narrative returns to repair');}
             const hp=v.hp;pressE();ok(RMG.on&&RMG.r===d.ticket,'fault starts');solve();advance(2);
             ok(d.phase==='faultReenter'&&v.hp===hp,'fault not heal');faults++;
           }else if(d.phase==='faultReenter'){
