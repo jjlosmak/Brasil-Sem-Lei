@@ -20,7 +20,7 @@ function cineSteps(src){const out=[];for(const s of src.steps){
     else if(s.t==='interior')out.push({t:'cenaInt',id:s.id});}
   return out;}
 function cineHasScenes(src){return src.steps.some(s=>s.t==='scene'||s.t==='cut'||s.t==='arrivalBus');}
-function cinePlay(i){const def0=STORY[i];if(!def0||!def0.src)return;if(mission){showMsg('Termine ou saia da missão atual antes de assistir.');return;}
+function cinePlay(i){if(demoMode)return;const def0=STORY[i];if(!def0||!def0.src)return;if(mission){showMsg('Termine ou saia da missão atual antes de assistir.');return;}
   CINE.snap={story,ST:JSON.stringify(ST),money,wanted,heat,map:curMap,pos:player.pos.clone(),face:player.group.rotation.y,indoor,tod,ret:indoor?Object.assign({},indoorReturn):null};
   if(player.car)exitCar();if(indoor)leaveInteriorNow();wanted=0;heat=0;
   const src=def0.src,at=loc(src.at);if(at){if(at.map!==curMap)setMap(at.map);player.pos.set(at.x,groundY(at.x,at.z),at.z+1.5);}
@@ -47,7 +47,7 @@ function cineBuild(){if(CINE.box)return;const css=document.createElement('style'
   document.head.appendChild(css);const box=document.createElement('div');box.id='cinemateca';
   box.innerHTML='<h2>🎬 Cenas da história</h2><div class="sub">Assista às cutscenes e diálogos sem jogar a missão. Nada é salvo e tudo volta como estava no fim.</div><div class="ls"></div><div class="bar"><button id="cineClose">Voltar</button></div>';
   document.body.appendChild(box);CINE.box=box;box.addEventListener('click',e=>e.stopPropagation());box.querySelector('#cineClose').onclick=e=>{e.stopPropagation();cineHide();};}
-function cineShow(){cineBuild();const ls=CINE.box.querySelector('.ls');ls.innerHTML='';let ch=-1;
+function cineShow(){if(demoMode){showMsg('Cenas completas disponíveis na campanha.');return;}cineBuild();const ls=CINE.box.querySelector('.ls');ls.innerHTML='';let ch=-1;
   STORY.forEach((d,i)=>{const src=d.src;if(!src||!cineHasScenes(src))return;if(src.ch!==ch){ch=src.ch;const h=document.createElement('div');h.className='cap';h.textContent='Capítulo '+ch;ls.appendChild(h);}
     const b=document.createElement('button');b.className='it';const n=src.steps.filter(s=>s.t==='scene').length+src.steps.filter(s=>s.t==='cut'||s.t==='arrivalBus').length;
     b.innerHTML='<span>'+d.name+'</span><small>'+n+(n===1?' cena':' cenas')+'</small>';b.onclick=e=>{e.stopPropagation();cineHide();$('pause').style.display='none';paused=false;if(typeof requestLock==='function')requestLock();cinePlay(i);};ls.appendChild(b);});

@@ -97,6 +97,8 @@ function animPerson(p,dt,o){
   else if(pose==='sad'){rx=0.05;lx=0.05;rz=0.04;lz=-0.04;p.upper.rotation.x-=0.12;p.neck.rotation.x+=0.45;}
   else if(pose==='assertive'){rx=0.48+Math.sin(T*3)*0.12;lx=0.12;rz=0.26;lz=-0.16;p.upper.rotation.x-=0.08;p.neck.rotation.x-=0.05;}
   else if(pose==='angry'){rx=0.35+Math.sin(T*3)*0.05;lx=0.35;rz=-0.05;lz=0.05;p.upper.rotation.x-=0.14;p.neck.rotation.x-=0.12;}
+  // Confronto verbal da demo: mão expressiva na altura da cintura/peito, sem cobrir o rosto.
+  else if(pose==='confront'){rx=0.55+Math.sin(T*3.2)*0.11;lx=0.13;rz=0.25;lz=-0.15;p.upper.rotation.x-=0.10;p.neck.rotation.x-=0.04;}
   else if(pose==='cross'){rx=1.25;lx=1.25;rz=-0.75;lz=0.75;p.neck.rotation.z=0.12;}
   else if(pose==='point'){rx=1.5;rz=0;lx=0.1;}
   else if(pose==='scared'){rx=1.1;lx=1.1;rz=0.3;lz=-0.3;p.upper.rotation.x+=0.16;p.neck.rotation.y=Math.sin(T*7)*0.25;}
@@ -122,6 +124,7 @@ function animPerson(p,dt,o){
     if(pose==='doubt'||pose==='watch'||(p.acting&&p.acting.gesture==='watch')){el=1.1;er=0.75;}
     if(pose==='inspect'||(p.acting&&p.acting.gesture==='inspect')){el=0.6;er=0.8;}
     if(pose==='cross'){el=er=1.25;}
+    if(pose==='confront'){el=0.08;er=0.34+Math.sin(T*3.2)*0.08;}
     if(pose==='assertive'){el=0.22;er=0.40;}
     if(pose==='hug'){el=er=0.2;p.armL.rotation.x=1.25;p.armR.rotation.x=1.25;p.armL.rotation.z=-0.1;p.armR.rotation.z=0.1;}
     p.elbowL.rotation.z=lerp(p.elbowL.rotation.z,pose==='hug'?1.0:0,k);p.elbowR.rotation.z=lerp(p.elbowR.rotation.z,pose==='hug'?-1.0:0,k);
@@ -132,5 +135,5 @@ function animPerson(p,dt,o){
 }
 
 // emoções das falas -> poses (usadas nos diálogos da história)
-const EMO_POSE={sad:'sad',guilt:'sad',shame:'sad',cry:'sad',tired:'sad',angry:'angry',furious:'angry',cross:'cross',distrust:'cross',point:'point',threat:'point',scared:'scared',fear:'scared',hug:'hug',doubt:'doubt',confused:'doubt',concern:'inspect',remorse:'sad',grief:'sad',disappointment:'sad',anxious:'scared',shock:'scared',relief:'relief',determined:'assertive',suspicion:'cross'};
+const EMO_POSE={sad:'sad',guilt:'sad',shame:'sad',cry:'sad',tired:'sad',angry:'angry',confront:'confront',furious:'angry',cross:'cross',distrust:'cross',point:'point',threat:'point',scared:'scared',fear:'scared',hug:'hug',doubt:'doubt',confused:'doubt',concern:'inspect',remorse:'sad',grief:'sad',disappointment:'sad',anxious:'scared',shock:'scared',relief:'relief',determined:'assertive',suspicion:'cross'};
 function emoPose(emo,talking){return EMO_POSE[emo]||(talking?'talk':'none');}

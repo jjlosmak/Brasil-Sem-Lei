@@ -310,5 +310,26 @@ const MDEFS=[
   {t:'fight',foes:[{room:'ferraz',x:-8,z:-5,role:'guard',face:0},{room:'ferraz',x:8,z:-3,role:'guard',face:0},{room:'ferraz',x:9,z:5,role:'guard',face:Math.PI/2}],obj:'Passe pelos seguranças'},
   {t:'final'}],reward:0},
 ];
-MDEFS.forEach(d=>{d.steps.forEach(s=>{if(s.actorsLying&&s.actors)s.actors.forEach(a=>a.lying=true);});STORY.push(storyDef(d));});
+const DEMO_A={n:'D03A',ch:1,name:'A casa da tia',at:'martaDoor',steps:[
+  SC([A('marta','martaDoor',.9,.2,-Math.PI/2)],[['marta','Antes de ir à oficina, passa na casa da tua tia. Ela perguntou de ti ontem.','calm'],['lucas','Passo sim, vó.','calm']]),
+  GO('demoTia','Visite sua tia',{foot:true,r:1.3}),
+  SC([A('tia','demoTia',1.15,0,-Math.PI/2)],[['tia','Oxe, Lucas! Tu chegou? Tua vó me contou da conta dela. Aqui também tá apertado.','concern'],['lucas','Eu queria poder ajudar as duas.','sad'],['tia','Não precisa me dar dinheiro. O Seu Jorge separou um saco de pão pra mim. Tu pode buscar?','calm']]),
+  {t:'collect',items:[{at:'demoAjuda',label:'Pedido da tia recolhido',col:0xb89b6d}],obj:'Busque o pão já separado na padaria'},
+  // A confirmação do collect já avisa que pegou o pão; não abrir
+  // diálogo aqui, pois o palco reutiliza a tia que está em outra rua.
+  GO('demoTia','Leve o pão à sua tia',{foot:true,r:1.3}),
+  SC([A('tia','demoTia',1.15,0,-Math.PI/2)],[['tia','Obrigada, meu filho. Uma preocupação a menos.','happy'],['tia','O Antônio tá procurando ajuda na oficina. Pergunta pra ele.','calm'],['lucas','Vou passar lá.','calm']])],reward:0};
+const DEMO_B={n:'D03B',ch:1,name:'Confusão na esquina',at:'demoEsquina',steps:[
+  SC([A('vizinhoDemo','demoEsquina',1.15,0,-Math.PI/2)],[['vizinhoDemo','Olha quem apareceu. Quatro anos longe e agora lembra que tem família aqui?','confront'],['lucas','Tu não sabe o que aconteceu comigo lá.','concern'],['vizinhoDemo','Só sei que tua vó ficou aqui se virando.','confront']],
+    {choices:[C('Manter a calma: “Eu voltei pra ajudar.”',{},[['lucas','Eu voltei pra ajudar. Não vim discutir.','calm'],['vizinhoDemo','Tá. Tomara que dessa vez tu fique.','calm']]),C('Impor-se: “Não fala da minha família desse jeito.”',{},[['lucas','Não fala da minha família desse jeito.','angry'],['vizinhoDemo','Calma, macho. Não quero confusão.','scared']])] }),
+  GO('oficina','Siga para a oficina do Seu Antônio',{foot:true,r:2.6})],reward:0};
+if(demoMode){
+  CAST.tia={name:'Tia',col:'#ad7058',look:{skin:0xaa7251,shirt:0x686fa2,pants:0x454b50,shoes:0x393027,hair:0x33211b,hairStyle:'longo',hat:null,hatColor:0xc0392b,beard:null,shirtPat:'flores'}};
+  CAST.vizinhoDemo={name:'Vizinho',col:'#aa744b',look:{skin:0x8d5a3b,shirt:0x748b63,pants:0x3a4754,shoes:0x302d30,hair:0x251d19,hairStyle:'curto',hat:null,hatColor:0xc0392b,beard:null,shirtPat:'liso'}};
+  const offer=MDEFS[3],cut=offer.steps.findIndex(s=>s.t==='travel');
+  const ending={...offer,n:'D-FIM',name:'Um corre só — gancho',steps:[...offer.steps.slice(0,cut),{t:'demoEnd'}],reward:0};
+  [MDEFS[0],MDEFS[1],DEMO_A,DEMO_B,MDEFS[2],ending].forEach(d=>STORY.push(storyDef(d)));
+}else{
+  MDEFS.forEach(d=>{d.steps.forEach(s=>{if(s.actorsLying&&s.actors)s.actors.forEach(a=>a.lying=true);});STORY.push(storyDef(d));});
+}
 })();

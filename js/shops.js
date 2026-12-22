@@ -5,7 +5,7 @@ const HAIR_NAMES={curto:'Curto',careca:'Careca',moicano:'Moicano',afro:'Black po
 const GREET={clothes:['Bem-vindo à Bloco Wear!','Temos novidades!'],barber:['Senta aí, vamos dar um trato!','Corte novo, vida nova!'],guns:['Olha só quem chegou...','Tudo legalizado, juro.'],
   mechanic:['Bora deixar esse carro um foguete?','Coloca ali no elevador!'],market:['Boa noite! Vai levar o quê?','Promoção de Bloco Cola hoje!']};
 const GEAR={vest:{name:'🦺 Colete tático',desc:'absorve 85% do dano; placas com durabilidade dobrada',price:1500},helmet:{name:'⛑ Capacete balístico',desc:'-15% de dano',price:800},boots:{name:'🥾 Bota tática',desc:'corre 12% mais rápido',price:600}};
-function mprice(p){return Math.round(p*(story>=3?0.8:1));}
+function mprice(p){return Math.round(p*(campaignProgress()>=3?0.8:1));}
 function pay(n){if(money<n){showMsg('Dinheiro insuficiente!');beep(150,0.2,'sawtooth',0.08);return false;}money-=n;beep(880,0.06,'square',0.08);setTimeout(()=>beep(1320,0.06,'square',0.06),60);return true;}
 function setLook(ch){applyLook(player,Object.assign({},player.look,ch));}
 function setGear(ch){applyGear(player,Object.assign({},player.gear,ch));}
@@ -89,7 +89,7 @@ const SHOP_DEFS={
     {name:'Neon',items:()=>{const v=player.car;if(!v)return noCar();const sc=menu.snap.car;
       return[{label:'Neon: nenhum',price:null,tag:sc.neon?'REMOVER':'ATUAL',preview:()=>{v.up.neon=null;applyUpgrades(v);}}]
         .concat(NEON_COLS.map(c=>({label:'Neon',swatch:c,price:sc.neon===c?null:mprice(600),tag:sc.neon===c?'ATUAL':null,preview:()=>{v.up.neon=c;applyUpgrades(v);},onBuy:()=>finishUp(v)})));}}]},
-  travel:{title:'🚌 Viagem',tabs:[{name:'Destinos',items:()=>Object.keys(MAPS).filter(m=>m!==curMap).map(m=>({label:(menu.byCar?'🚗 ':'🚌 ')+MAPS[m].name,price:menu.byCar?null:15,tag:menu.byCar?'DIRIGIR':null,
+  travel:{title:'🚌 Viagem',tabs:[{name:'Destinos',items:()=>Object.keys(MAPS).filter(m=>m!==curMap&&(!demoMode||demoTravelAllowed(m))).map(m=>({label:(menu.byCar?'🚗 ':'🚌 ')+MAPS[m].name,price:menu.byCar?null:15,tag:menu.byCar?'DIRIGIR':null,
     buy:()=>{if(!menu.byCar&&!pay(15))return;const bc=menu.byCar;closeShop();setTimeout(()=>travelTo(m,bc,true),50);}}))}]},
   market:{title:'🛒 Mercadinho 24H',tabs:[{name:'Lanches',items:()=>[
     {label:'🥤 Bloco Cola (+15 de vida)',price:3,buy:()=>{if(pay(3))healP(15);}},{label:'🍫 Chocolate (+10 de vida)',price:2,buy:()=>{if(pay(2))healP(10);}},
@@ -127,7 +127,7 @@ function buyHotdog(){if(pay(5)){player.hp=Math.min(100,player.hp+30);showMsg('�
 function sleep(h){if(wanted>0){showMsg('Não dá pra dormir com a polícia atrás de você!');return;}closeShop();const f=$('fade');f.style.opacity=1;
   setTimeout(()=>{tod=h;player.hp=100;updateEnv();const saved=saveGame(true);showMsg((h===8?'☀ Bom dia, Lucas!':'🌙 Boa noite!')+(saved?' (jogo salvo)':' (não foi possível salvar)'));f.style.opacity=0;},900);}
 // ---------- salvar / carregar ----------
-const SAVE_KEY='santaesperanca_save_v1';
+const SAVE_KEY=demoMode?'bsl_demo_v1_save':'santaesperanca_save_v1';
 const SAVE_BACKUP=SAVE_KEY+'_backup',SAVE_DAMAGED=SAVE_KEY+'_damaged';
 const saveRecord=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 // Verifica tipos dos recipientes usados pelo carregador, tolerando campos ausentes
@@ -147,6 +147,7 @@ function parseCampaignSave(raw){
     const d=JSON.parse(raw);
     if(!saveRecord(d)||(!('story' in d)&&!('money' in d)))return null;
     if(d.story!=null&&(!Number.isInteger(d.story)||d.story<0))return null;
+    if(demoMode&&(!Number.isInteger(d.story)||d.story>STORY.length||d.map!==(d.story===0?'porto':'vila')||(d.story===STORY.length&&d.st?.demoFinished!==true)))return null;
     for(const k of ['money','tod','armor'])if(d[k]!=null&&!Number.isFinite(d[k]))return null;
     for(const k of ['owned','ammo','clip','skin','variant','ownedSkins'])if(d[k]!=null&&!Array.isArray(d[k]))return null;
     if(d.ownedSkins?.some(v=>v!=null&&!Array.isArray(v)))return null;
@@ -168,7 +169,7 @@ function readSaveSlot(){
   }catch(e){return {data:null,source:null,problem:true};}
 }
 function readSave(){return readSaveSlot().data;}
-function saveGame(silent){if(labMode||uiMode==='cutscene'||!started)return false;if(myCar&&!myCar.dead)myCarSpec={type:myCar.type,color:myCar.color,livery:myCar.livery||null,up:Object.assign({},myCar.up)};
+function saveGame(silent){if(labMode||uiMode==='cutscene'||!started)return false;if(demoMode&&mission){if(!silent)showMsg('Na demo, o progresso é salvo ao concluir cada etapa.');return false;}if(myCar&&!myCar.dead)myCarSpec={type:myCar.type,color:myCar.color,livery:myCar.livery||null,up:Object.assign({},myCar.up)};
   const look=menu?menu.snap.look:player.look;
   const d={money,story,tod,look,owned:player.owned,ammo:player.ammo,clip:player.clip,skin:player.skin,variant:menu?menu.snap.variant:player.variant,ownedSkins:player.ownedSkins,car:myCarSpec,sideDone,gear:player.gear,gearOwned:player.gearOwned,armor:player.armor,st:ST,map:curMap,life:LIFE};
   try{

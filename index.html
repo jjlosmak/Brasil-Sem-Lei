@@ -25,6 +25,8 @@ canvas{display:block}
 #prompt{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:rgba(0,0,0,.68);color:#fff;padding:8px 18px;border:2px solid #fff;font-weight:700;display:none;pointer-events:none;font-size:17px;white-space:nowrap}
 #msg{position:fixed;top:21%;left:50%;transform:translateX(-50%);color:#fff;font-size:22px;font-weight:800;text-shadow:2px 2px 0 #000;text-align:center;pointer-events:none;transition:opacity .4s;opacity:0;width:90%}
 #big{position:fixed;top:40%;left:50%;transform:translate(-50%,-50%);font-size:86px;font-weight:900;color:#ff4b3a;text-shadow:6px 6px 0 #000;pointer-events:none;opacity:0;transition:opacity .4s;white-space:nowrap;font-family:Impact,"Arial Black",sans-serif;letter-spacing:2px}
+#big.demoBadge{top:6px;left:12px;transform:none;z-index:7;font:800 clamp(14px,2.1vw,23px) "Segoe UI",Arial,sans-serif;letter-spacing:.2px;text-shadow:1px 1px 2px #000;background:rgba(0,0,0,.87);border-left:3px solid #ffd000;padding:4px 9px;max-width:calc(100vw - 24px);white-space:nowrap}
+#big.demoBadge.pop{animation:none}
 #big.pop{animation:pop .5s cubic-bezier(.2,1.6,.4,1)}@keyframes pop{0%{transform:translate(-50%,-50%) scale(.3)}100%{transform:translate(-50%,-50%) scale(1)}}
 #minimap{position:fixed;left:20px;bottom:20px;width:200px;height:200px;border-radius:50%;border:4px solid rgba(0,0,0,.75);box-shadow:0 0 0 2px rgba(255,255,255,.55);pointer-events:none;transition:opacity .4s}
 #cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;background:#fff;border:1px solid #000;pointer-events:none;opacity:.8;display:none}
@@ -175,7 +177,7 @@ canvas{display:block}
   <div class="tagline">O PREÇO DO PODER</div>
   <div id="loading">Construindo a cidade…</div>
   <div id="saveNotice" role="status" style="display:none;color:#ffdda0;font-size:15px;max-width:480px;text-align:center;margin:8px 12px"></div>
-  <div id="titleBtns"><button id="btnNew">▶ NOVO JOGO</button><button id="btnCont">⟳ CONTINUAR</button><button id="btnLab">LABORATÓRIO DE TESTES</button><button id="btnCityTraffic">LABORATÓRIO DE TRÂNSITO</button><button id="btnCitySimulator">SIMULADOR DE CIDADE</button></div>
+  <div id="titleBtns"><button id="btnNew">▶ NOVO JOGO</button><button id="btnCont">⟳ CONTINUAR</button><button id="btnDemo">▶ DEMO — VILA AURORA</button><button id="btnLab">LABORATÓRIO DE TESTES</button><button id="btnCityTraffic">LABORATÓRIO DE TRÂNSITO</button><button id="btnCitySimulator">SIMULADOR DE CIDADE</button></div>
   <div class="keys">
     <div><b>WASD</b>andar / dirigir</div><div><b>Mouse</b>câmera</div><div><b>Shift</b>correr / nitro</div>
     <div><b>Espaço</b>pular / freio</div><div><b>F</b>entrar/sair carro</div><div><b>E</b>falar / usar</div>
@@ -282,7 +284,7 @@ canvas{display:block}
 <script src="js/vila-piso.js?v=feedback-8"></script>
 <script src="js/vila-ruas-arte.js?v=feedback-8"></script>
 <script src="js/perf-vila-arte.js?v=feedback-8"></script>
-<script src="js/maps.js?v=feedback-8"></script>
+<script src="js/maps.js?v=demo-vila-1"></script>
 <script src="js/world.js?v=44"></script>
 <script src="js/collider-query.js?v=1"></script>
 <script src="js/sertao.js?v=feedback-8"></script>
@@ -298,15 +300,15 @@ canvas{display:block}
 <script src="js/combat.js?v=feedback-8"></script>
 <script src="js/cover.js?v=1"></script>
 <script src="js/police.js?v=43"></script>
-<script src="js/missions.js?v=feedback-8"></script>
-<script src="js/laboratory.js?v=11"></script>
-<script src="js/shops.js?v=feedback-8"></script>
+<script src="js/missions.js?v=demo-vila-2"></script>
+<script src="js/laboratory.js?v=demo-vila-1"></script>
+<script src="js/shops.js?v=demo-vila-1"></script>
 <script src="js/stage.js?v=37"></script>
 <script src="js/interiors.js?v=consolidacao-1"></script>
 <script src="js/life.js?v=36"></script>
 <script src="js/story_int.js?v=consolidacao-1"></script>
-<script src="js/story.js?v=44"></script>
-<script src="js/story_missions.js?v=feedback-8"></script>
+<script src="js/story.js?v=demo-vila-2"></script>
+<script src="js/story_missions.js?v=demo-vila-2"></script>
 <script src="js/delivery.js?v=37"></script>
 <script src="js/cops.js?v=feedback-8"></script>
 <script src="js/vila6.js?v=feedback-8"></script>
@@ -330,7 +332,7 @@ canvas{display:block}
 <script src="js/ladeira.js?v=consolidacao-ladeira-1"></script>
 <script src="js/bandits.js?v=36"></script>
 <script src="js/gunmen.js?v=1"></script>
-<script src="js/admin.js?v=37"></script>
+<script src="js/admin.js?v=demo-vila-1"></script>
 <script src="js/opening.js?v=40"></script>
 <script src="js/watch.js?v=36"></script>
 <script src="js/bigmap.js?v=39"></script>
@@ -343,7 +345,7 @@ canvas{display:block}
 <script src="js/ruas.js?v=feedback-8"></script>
 <script src="js/tracado.js?v=44"></script>
 <script src="js/cenas.js?v=feedback-8"></script>
-<script src="js/cinemateca.js?v=feedback-8"></script>
+<script src="js/cinemateca.js?v=demo-vila-1"></script>
 <script src="js/vozes_manifest.js?v=1"></script>
 <script src="js/vozes.js?v=1"></script>
 <script src="js/agentes.js?v=1"></script>
@@ -358,7 +360,8 @@ canvas{display:block}
 <script src="js/vehicle-physics-v2.js?v=3"></script>
 <script src="js/marco9-pedestrian-gap.js?v=2"></script>
 <script src="js/marco9-ambient.js?v=6-default-porto-qa1"></script>
-<script src="js/main.js?v=feedback-8"></script>
+<script src="js/demo-vila.js?v=3"></script>
+<script src="js/main.js?v=demo-vila-2"></script>
 <script src="js/lane-network.js?v=4"></script>
 <script src="js/lane-network-debug.js?v=1"></script>
 <script src="js/city-traffic-lab.js?v=16"></script>

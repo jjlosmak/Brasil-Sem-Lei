@@ -2,6 +2,10 @@
 
 const labParams = new URLSearchParams(location.search);
 const labMode = labParams.get('mode') === 'laboratory';
+const demoMode = labParams.get('mode') === 'demo';
+// Cursor da demo não substitui o índice de progresso da campanha.
+function campaignProgress(){return demoMode?[0,1,2,2,2,3,3][story]??0:story;}
+function navigateDemo(open){const url=new URL(location.href);url.searchParams.delete('cenario');url.searchParams.delete('setor');if(open)url.searchParams.set('mode','demo');else url.searchParams.delete('mode');location.href=url.href;}
 const cityTrafficLabMode = labMode && labParams.get('cenario') === 'transito';
 const line230TrainingMode = labMode && labParams.get('cenario') === 'linha230';
 
