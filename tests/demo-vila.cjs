@@ -86,10 +86,28 @@ const server=http.createServer((req,res)=>{
           if(trace.length>15)throw Error('A looping');
         }
         const A={story,money,save:readSave()?.story};if(A.story!==3||A.money!==100)throw Error('A not completed');
-        startMission(STORY[story],'story');tick(2);const choice=seed===4193?1:0;
+        // Caminha de fato da tia até a esquina nova com a física normal e W,
+        // sem teleportar o jogador neste trajeto. A geometria deve unir as vias.
+        const path=loc('demoEsquinaPath');if(!path)throw Error('esquina não certificada');
+        const routeProbe={distance:Math.hypot(path[0].x-path[2].x,path[0].z-path[2].z),frames:0,blocked:0,onRoad:0};
+        for(const pt of path.slice(1)){
+          let n=0;
+          while(Math.hypot(pt.x-player.pos.x,pt.z-player.pos.z)>.16&&n++<600){
+            camYaw=Math.atan2(-(pt.x-player.pos.x),-(pt.z-player.pos.z));keys.KeyW=true;T+=1/60;updatePlayer(1/60);routeProbe.frames++;
+            if(colliders.some(b=>circleAABB(player.pos.x,player.pos.z,.34,b)))routeProbe.blocked++;
+            if(trafficRoad(player.pos.x,player.pos.z))routeProbe.onRoad++;
+          }
+          keys.KeyW=false;player.vel.set(0,0,0);
+          if(n>=600)throw Error('trajeto bloqueado '+JSON.stringify({pt,at:player.pos.toArray()}));
+        }
+        routeProbe.end=player.pos.toArray();
+        startMission(STORY[story],'story');tick(2);
+        const badge=(()=>{const el=$('big'),r=el.getBoundingClientRect(),style=getComputedStyle(el),v=mission.data.actors.vizinhoDemo;
+          return{cls:el.classList.contains('demoBadge'),name:el.textContent,y:r.y,bottom:r.bottom,letterbox:innerHeight*.11,font:style.fontSize,witness:!!v&&!colliders.some(b=>circleAABB(v.pos.x,v.pos.z,.28,b)),visible:!!dlg};})();
+        const choice=seed===4193?1:0;
         finish(choice);const reply=dlg?.pages.find(p=>p.text.includes(choice?'Não fala':'Eu voltei'))?.text;
         finish();if(mission?.def.src.steps[mission.data.i].t==='goto')go();
-        const B={story,money,save:readSave()?.story,reply,canon:campaignProgress(),discount:mprice(100),side:sideFor('cida')};
+        const B={story,money,save:readSave()?.story,reply,canon:campaignProgress(),discount:mprice(100),side:sideFor('cida'),routeProbe,badge};
         // Skip only the previously existing M3 repair for this directed ending fixture.
         if(mission)throw Error('B not ended');story=5;player.pos.set(-28,0,VZ+13.6);startMission(STORY[story],'story');tick(1);
         finish();finish();tick(3);
@@ -99,7 +117,7 @@ const server=http.createServer((req,res)=>{
         return {trace,A,B,terminal,blocked,campaign};
       },seed);
       console.log('result',seed,results);
-      assert(results.B.story===4&&results.B.money===100&&results.B.reply&&results.B.canon===2&&results.B.discount===100&&!results.B.side);
+      assert(results.B.story===4&&results.B.money===100&&results.B.reply&&results.B.canon===2&&results.B.discount===100&&!results.B.side);assert(results.B.routeProbe.distance>15&&results.B.routeProbe.frames>100&&!results.B.routeProbe.blocked&&!results.B.routeProbe.onRoad);assert(results.B.badge.cls&&results.B.badge.visible&&results.B.badge.witness&&results.B.badge.bottom<=results.B.badge.letterbox);
       assert.deepEqual(results.terminal,{story:6,money:100,mission:false,done:true,slot:6,visible:'flex',mode:'demo-finished'});
       assert(results.blocked);assert.deepEqual(results.campaign,Object.values(campaigns));
       await p.reload({waitUntil:'domcontentloaded',timeout:90000});await ready();

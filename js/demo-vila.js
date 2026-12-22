@@ -13,6 +13,13 @@ function demoFinishScreen(){
   box.style.display='flex';uiMode='demo-finished';if(typeof exitLock==='function')exitLock();
 }
 if(demoMode){
+  // O nome da missão de diálogo não ocupa o centro da câmera; outras
+  // mensagens (e a campanha inteira) mantêm exatamente o HUD original.
+  const showBigOriginal=showBig;
+  showBig=function(t,c){
+    $('big').classList.toggle('demoBadge',mission?.def.src?.n==='D03B'&&t===mission.def.name);
+    return showBigOriginal(t,c);
+  };
   STEP.demoEnd={start(m){
     if(mission!==m||m.kind!=='story')return;
     mission=null;m.def.cleanup?.(m,true);missionCD=4;destBeacon.visible=false;arrow.visible=false;

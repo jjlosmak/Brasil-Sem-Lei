@@ -46,7 +46,26 @@ function demoLocalSites(locs){
       const x=l.x+dx,z=VZ+27.1;
       if(![-1.15,0,1.15,2.7,3.85].every(d=>clear(x+d,z))||!clear(-18.4,VZ+27.5))continue;
       locs.demoTia={map:'vila',x,z};
-      locs.demoEsquina={map:'vila',x:x+2.7,z};
+      // Esquina real da Rua principal com Rua da Escadaria: sair da
+      // fachada da tia e caminhar até o encontro das vias pela calçada.
+      const walkZ=VZ+27.5;
+      const segmentClear=(a,b)=>{
+        const n=Math.ceil(Math.hypot(a.x-b.x,a.z-b.z)/.2)||1;
+        for(let i=0;i<=n;i++)if(!clear(lerp(a.x,b.x,i/n),lerp(a.z,b.z,i/n)))return false;
+        return true;
+      };
+      const from={x,z},turn={x,z:walkZ};
+      const corner=[7.4,8.4,9.4].map(xx=>({map:'vila',x:xx,z:walkZ})).find(c=>
+        clear(c.x,c.z)&&clear(c.x+1.15,c.z)&&segmentClear(from,turn)&&segmentClear(turn,c)&&
+        trafficRoad(0,c.z)&&trafficRoad(c.x,VZ+20));
+      if(corner){
+        locs.demoEsquina=corner;locs.demoEsquinaPath=[from,turn,corner];
+      }else{
+        // Não chamar de esquina um ponto que não pôde ser certificado.
+        locs.demoEsquina={map:'vila',x:x+2.7,z};
+        const def=STORY.find(d=>d.src?.n==='D03B');
+        if(def){def.src.name='Confusão no caminho';def.name='D03B · Confusão no caminho';}
+      }
       locs.demoAjuda={map:'vila',x:-18.4,z:VZ+27.5};
       return;
     }
