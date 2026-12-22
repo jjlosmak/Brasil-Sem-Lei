@@ -320,7 +320,7 @@ const DEMO_A={n:'D03A',ch:1,name:'A casa da tia',at:'martaDoor',steps:[
   GO('demoTia','Leve o pão à sua tia',{foot:true,r:1.3}),
   SC([A('tia','demoTia',1.15,0,-Math.PI/2)],[['tia','Obrigada, meu filho. Uma preocupação a menos.','happy'],['tia','O Antônio tá procurando ajuda na oficina. Pergunta pra ele.','calm'],['lucas','Vou passar lá.','calm']])],reward:0};
 const DEMO_B={n:'D03B',ch:1,name:'Confusão na esquina',at:'demoEsquina',steps:[
-  SC([A('vizinhoDemo','demoEsquina',1.15,0,-Math.PI/2)],[['vizinhoDemo','Olha quem apareceu. Quatro anos longe e agora lembra que tem família aqui?','cross'],['lucas','Tu não sabe o que aconteceu comigo lá.','concern'],['vizinhoDemo','Só sei que tua vó ficou aqui se virando.','cross']],
+  SC([A('vizinhoDemo','demoEsquina',1.15,0,-Math.PI/2)],[['vizinhoDemo','Olha quem apareceu. Quatro anos longe e agora lembra que tem família aqui?','confront'],['lucas','Tu não sabe o que aconteceu comigo lá.','concern'],['vizinhoDemo','Só sei que tua vó ficou aqui se virando.','confront']],
     {choices:[C('Manter a calma: “Eu voltei pra ajudar.”',{},[['lucas','Eu voltei pra ajudar. Não vim discutir.','calm'],['vizinhoDemo','Tá. Tomara que dessa vez tu fique.','calm']]),C('Impor-se: “Não fala da minha família desse jeito.”',{},[['lucas','Não fala da minha família desse jeito.','angry'],['vizinhoDemo','Calma, macho. Não quero confusão.','scared']])] }),
   GO('oficina','Siga para a oficina do Seu Antônio',{foot:true,r:2.6})],reward:0};
 if(demoMode){
