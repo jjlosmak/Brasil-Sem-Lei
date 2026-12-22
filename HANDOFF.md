@@ -1,5 +1,7 @@
 # Handoff multi-IA
 
+> **Checkpoint mais recente — 22/12/2026:** leia primeiro [HANDOFF_DEMO_20261222.md](HANDOFF_DEMO_20261222.md), que consolida todas as solicitações desta rodada, decisões, PRs #20–22, provas, pendências e foco da demo. Consulte os heads remotos antes de continuar.
+
 Tarefa/issue; responsável; SHA base; branch; arquivos reservados; objetivo e critérios de aceite; decisões e alternativas; mudanças; testes executados e pendentes; evidências; riscos e conflitos; commit/PR; status de main; próximos passos. Nunca invente resultados. Consulte o estado remoto antes de retomar.
 
 ## Dot em 04/12/2026 — checkpoint da missão de trânsito
