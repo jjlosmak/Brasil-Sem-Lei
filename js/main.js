@@ -74,6 +74,17 @@ function spawnPoint(){if(curMap!=='porto'&&MAPS[curMap].respawn)return MAPS[curM
 function respawnHome(){leaveInteriorNow();const s=spawnPoint();player.pos.set(s.x,0.15,s.z);player.vel.set(0,0,0);player.down=0;player.getup=0;player.hp=100;
   player.group.rotation.set(0,-Math.PI/2,0);camYaw=-Math.PI/2;camPitch=0.18;camInit=false;}
 function respawnService(type){
+  if(demoMode){
+    if(story===0){
+      // M01 ainda não tem checkpoint: depois de morrer em Vila, reinicie
+      // coerentemente na chegada de Porto, nunca no mapa da última tentativa.
+      leaveInteriorNow();if(curMap!=='porto')setMap('porto');respawnHome();
+      const p=MAPS.porto.rodov;player.pos.set(p.x,groundY(p.x,p.z),p.z);
+      tod=17.6;ST.chapter=0;storyAutoT=0;gps.target=null;camInit=false;
+      showMsg('Vamos recomeçar a chegada a Porto Dourado.');return;
+    }
+    respawnHome();showMsg('Você voltou a um local seguro.');return;
+  }
   leaveInteriorNow();setMap('porto');respawnHome();const s=SHOPS_AT[type];
   player.pos.set(s.x,groundY(s.x,s.z),s.z);player.group.rotation.y=s.face+Math.PI;
   player.onGround=true;player.act=0;player.hitPending=0;player.reload=0;player.fireCD=0;
@@ -367,7 +378,7 @@ function showSaveNotice(slot){
   el.style.display=el.textContent?'block':'none';
 }
 function startGame(cont){if(labMode||started)return;const slot=cont?readSaveSlot():null;if(cont&&!slot.data){showSaveNotice(slot);return;}$('title').classList.add('hide');setTimeout(()=>{$('title').style.display='none';},900);if(!AC)initAudio();started=true;
-  if(cont){applySave(slot.data);if(story>=5&&npcEnt.dante){removePed(npcEnt.dante);delete npcEnt.dante;}respawnHome();requestLock();showMsg(slot.source==='backup'?'Cópia de segurança carregada.':'Bem-vindo de volta, Lucas!');}
+  if(cont){applySave(slot.data);if(campaignProgress()>=5&&npcEnt.dante){removePed(npcEnt.dante);delete npcEnt.dante;}respawnHome();requestLock();showMsg(slot.source==='backup'?'Cópia de segurança carregada.':'Bem-vindo de volta, Lucas!');if(demoMode&&ST.demoFinished)demoFinishScreen();}
   else{ST=JSON.parse(JSON.stringify(ST0));LIFE=JSON.parse(JSON.stringify(LIFE0));story=0;player.pos.set(MAPS.porto.rodov.x,0.15,MAPS.porto.rodov.z);tod=17.6;}}
 function init(){
   instalarTraçado();ruasPlan();buildWorld();buildPortoTravel();buildPortoBrasil();buildVila();if(typeof buildSertao==='function')buildSertao();ruasBuild();terrPlanLocal();terrBuild();buildChargers();buildDeliveryPoints();addCompactPortoDealers();installCarHooks();MMX0=MAP_X0;MMZ0=MAP_Z0;buildMinimap();buildMapCanvases();construirMapaTraçado();
@@ -387,7 +398,7 @@ function init(){
   addPickup('health',{x:152,z:-60});addPickup('health',{x:-73.6,z:17.6});addPickup('health',{x:17.6,z:73.6});addPickup('health',{x:56,z:-38.4});
   respawnHome();updateEnv();acabamentoCasaMarta();
   showSaveNotice(readSaveSlot());
-  $('btnNew').onclick=()=>startGame(false);$('btnCont').onclick=()=>startGame(true);$('btnLab').onclick=()=>navigateLaboratory(true);$('btnCityTraffic').onclick=()=>navigateLaboratory(true,'transito');$('loading').style.display='none';$('titleBtns').style.display='flex';}
+  $('btnNew').onclick=()=>startGame(false);$('btnCont').onclick=()=>startGame(true);$('btnDemo').onclick=()=>navigateDemo(!demoMode);if(demoMode){document.querySelector('.tagline').textContent='DEMO — VILA AURORA';$('btnNew').textContent='▶ NOVA DEMO';$('btnCont').textContent='⟳ CONTINUAR DEMO';$('btnDemo').textContent='VOLTAR À CAMPANHA';for(const id of ['btnLab','btnCityTraffic','btnCitySimulator'])$(id).style.display='none';}$('btnLab').onclick=()=>navigateLaboratory(true);$('btnCityTraffic').onclick=()=>navigateLaboratory(true,'transito');$('loading').style.display='none';$('titleBtns').style.display='flex';}
 function step(dt){updateInteriors(dt);updateMaps(dt);updateTrafficLights(dt);const roadFrom=vilaRoadStart();updatePlayer(dt);updateVehicles(dt);vilaRoadFinish(roadFrom,dt);updatePeds(dt);updateProps(dt);updateGrenades(dt);updatePickups(dt);updateWanted(dt);if(typeof updateCops==='function')updateCops(dt);if(typeof updatePhone==='function')updatePhone(dt);if(typeof updateDealers==='function')updateDealers(dt);updateMission(dt);updateStory(dt);updatePSub(dt);updateCarsExtra(dt);updateHeavyExtra(dt);updateLife(dt);updateNPCs();updateFX(dt);}
 let last=performance.now();
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(0.05,(now-last)/1000);last=now;T+=dt;

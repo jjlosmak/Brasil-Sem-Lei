@@ -37,7 +37,23 @@ function buildLocs(){const S=t=>({map:'porto',x:SHOPS_AT[t].x,z:SHOPS_AT[t].z});
   club:S('club'),ferraz:S('ferraz'),police:S('police'),penthouse:S('penthouse'),mansion:S('mansion'),house:S('house'),oficinaP:S('mechanic'),costa:{map:'porto',x:100,z:90.6},
   martaDoor:{map:'vila',x:17,z:VZ+26.6},oficina:Object.assign({map:'vila'},MAPS.vila.oficina),boteco:Object.assign({map:'vila'},MAPS.vila.boteco),campo:Object.assign({map:'vila'},MAPS.vila.campo),vilaExit:{map:'vila',x:113,z:VZ+20},
   posto:Object.assign({map:'sertao'},MAPS.sertao.posto),praca:Object.assign({map:'sertao'},MAPS.sertao.praca),samuelDoor:{map:'sertao',x:-118,z:SZ-40},mina:Object.assign({map:'sertao'},MAPS.sertao.mina),fazenda:Object.assign({map:'sertao'},MAPS.sertao.fazenda)};}
-function loc(k){if(!LOCT)buildLocs();return typeof k==='string'?LOCT[k]:k;}
+function loc(k){if(!LOCT)buildLocs();if(demoMode&&!LOCT.demoTia)demoLocalSites(LOCT);return typeof k==='string'?LOCT[k]:k;}
+function demoLocalSites(locs){
+  const clear=(x,z)=>!trafficRoad(x,z)&&!colliders.some(b=>circleAABB(x,z,.42,b));
+  // Escolha determinística de residência real com calçada ampla para dois atores.
+  for(const l of casarioVila.filter(l=>!l.annex&&l.face===-1&&l.y===0&&l.x>25&&l.x<48&&Math.abs(l.z-l.d/2-(VZ+28))<.05)){
+    for(const dx of [0,-1,1]){
+      const x=l.x+dx,z=VZ+27.1;
+      if(![-1.15,0,1.15,2.7,3.85].every(d=>clear(x+d,z))||!clear(-18.4,VZ+27.5))continue;
+      locs.demoTia={map:'vila',x,z};
+      locs.demoEsquina={map:'vila',x:x+2.7,z};
+      locs.demoAjuda={map:'vila',x:-18.4,z:VZ+27.5};
+      return;
+    }
+  }
+  // Não inventar casa nem teleporte se não existir geometria segura.
+  throw Error('Demo: residência e calçada adequadas não encontradas');
+}
 // posição: {at,dx,dz,face} | {room,x,z,face} | {x,z}
 function P(p){if(!p)return null;if(p.room){const R=INTERIORS[p.room];return{x:R.ox+p.x,z:R.oz+p.z,face:p.face||0,map:'int'};}
   if(p.at){const b=loc(p.at);return{x:b.x+(p.dx||0),z:b.z+(p.dz||0),face:p.face||0,map:b.map};}return{x:p.x,z:p.z,face:p.face||0,map:p.map||regionOf(p.x,p.z)};}

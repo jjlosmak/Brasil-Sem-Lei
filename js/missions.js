@@ -27,7 +27,7 @@ const NPCS={
     home:()=>({x:-56,z:17.6,face:Math.PI}),chat:['Meus taxistas vivem sumindo!','Querido, você parece um bom motorista.']},
 };
 const npcEnt={};const npcMarks={};
-function spawnNPCs(){for(const id in NPCS){if(id==='dante'&&story>=5)continue;const d=NPCS[id],h=d.home();const p=spawnPed(h.x,h.z,{look:d.look,role:'npc',home:h});p.npcId=id;p.name=d.name;npcEnt[id]=p;
+function spawnNPCs(){for(const id in NPCS){if(id==='dante'&&campaignProgress()>=5)continue;const d=NPCS[id],h=d.home();const p=spawnPed(h.x,h.z,{look:d.look,role:'npc',home:h});p.npcId=id;p.name=d.name;npcEnt[id]=p;
     if(id==='ze'){const hd=HOTDOGS.find(x=>x.vendor==='ze');if(hd)hd.ent=p;}
     const g=new THREE.Group(),mm=new THREE.MeshBasicMaterial({color:0xffd000});addMesh(G(0.3,0.7,0.3),mm,0,0.5,0,false,false,g);addMesh(G(0.3,0.3,0.3),mm,0,-0.15,0,false,false,g);g.userData.mat=mm;scene.add(g);npcMarks[id]=g;}}
 function npcHasJob(id){if(mission)return null;const st=STORY[story];if(st&&st.giver===id)return 'story';if(sideFor(id))return 'side';return null;}
@@ -115,12 +115,12 @@ function advanceCutscene(){if(!cut)return;if(!cut.ready){updateCutscene(Math.max
 function endCutscene(){if(!cut)return;const fn=cut.onEnd;cut=null;uiMode=null;letterbox(false);$('sub').style.opacity=0;$('skip').style.display='none';camInit=false;if(fn)fn();else requestLock();}
 
 // ---------- motor de missões ----------
-function startMission(def,kind){mission={def,kind,timer:0,timed:false,data:{},obj:'',target:null};showBig(def.name,'#ffd000');
+function startMission(def,kind){if(demoMode&&kind!=='story'){showMsg('Missões opcionais estarão na campanha completa.');return;}mission={def,kind,timer:0,timed:false,data:{},obj:'',target:null};showBig(def.name,'#ffd000');
   beep(523,0.12,'square',0.1);setTimeout(()=>beep(784,0.2,'square',0.1),150);def.start(mission);}
 function endMission(ok,reward,outro){if(!mission)return;const m=mission;mission=null;if(m.def.cleanup)m.def.cleanup(m,ok);missionCD=4;destBeacon.visible=false;arrow.visible=false;
   if(ok){money+=reward;showBig('MISSÃO CUMPRIDA','#4cff5a');showMsg('Recompensa: +$'+reward);beep(523,0.1,'square',0.1);setTimeout(()=>beep(659,0.1,'square',0.1),120);setTimeout(()=>beep(784,0.25,'square',0.1),240);
     if(m.def.key)sideDone[m.def.key]=true;
-    if(m.kind==='story'&&STORY[story]===m.def){story++;if(story===5&&npcEnt.dante){removePed(npcEnt.dante);delete npcEnt.dante;}}
+    if(m.kind==='story'&&STORY[story]===m.def){story++;if(!demoMode&&story===5&&npcEnt.dante){removePed(npcEnt.dante);delete npcEnt.dante;}}
     if(outro)setTimeout(()=>phoneMsg(outro[0],outro[1],6),1600);saveGame(true);}
   else{showBig('MISSÃO FALHOU','#ff4b3a');if(reward)showMsg(reward);beep(200,0.4,'sawtooth',0.1);}}
 function missionFail(r){if(mission)endMission(false,r||'');}
@@ -199,7 +199,7 @@ const SIDE={
    cleanup(m){(m.data.foes||[]).forEach(f=>removePed(f));if(m.data.env)INTERIORS.apart.g.remove(m.data.env);}}],
 };
 let sideDone={};
-function sideFor(id){const l=[].concat(SIDE[id]||[]);return l.find(d=>(!d.once||!sideDone[d.key])&&(!d.req||d.req()))||null;}
+function sideFor(id){if(demoMode)return null;const l=[].concat(SIDE[id]||[]);return l.find(d=>(!d.once||!sideDone[d.key])&&(!d.req||d.req()))||null;}
 function hasGun(){return WEAPONS.some((w,i)=>i>=3&&i<=6&&player.owned[i]&&(player.ammo[i]+player.clip[i])>0);}
 function doorTarget(t){const s=SHOPS_AT[t];return{x:s.x,z:s.z,r:2,color:0xffd000};}
 function talkTo(id){const n=npcEnt[id],d=NPCS[id];if(!n)return;

@@ -449,7 +449,7 @@ function spawnMapLife(){
 // ---------- viagens ----------
 function setMap(m){const dz=(MAPS[m].oz||0)-(MAPS[curMap].oz||0);curMap=m;portoGroup.visible=m==='porto';mapGroups.vila.visible=m==='vila';mapGroups.sertao.visible=m==='sertao';
   if(water)water.visible=m==='porto';if(boat)boat.visible=m==='porto';clouds.forEach(c=>c.position.z+=dz);}
-function openTravel(byCar){openShop('travel');if(menu){menu.byCar=byCar;renderShop();}}
+function openTravel(byCar){if(demoMode&&!demoTravelAllowed('vila')){showMsg('A viagem para outras cidades estará disponível na campanha completa.');return;}openShop('travel');if(menu){menu.byCar=byCar;renderShop();}}
 // Testa posições na faixa de chegada já utilizada pelo menu. O carro e
 // os demais atores não são deslocados para abrir espaço; cancela se lotado.
 function freeRoadArrival(map,c){
@@ -485,6 +485,7 @@ function vilaRoadMissionAllows(map){
   return !gps.target||gps.target.map===map;
 }
 function vilaRoadStart(){
+  if(demoMode)return null;
   const c=player.car;
   if(!started||paused||labMode||indoor||uiMode||curMap!=='vila'||player.storyMotion||!c||c.mode!=='player'||c.autopilot||c.dead||c.hp<=0||c.burn>0||
     !(keys.KeyW||keys.ArrowUp)||keys.KeyS||keys.ArrowDown)return null;
@@ -504,7 +505,8 @@ function vilaRoadFinish(from,dt){
   if(!freeRoadArrival(p.map,c)){showMsg('A chegada está ocupada. Volte e tente novamente, ou escolha E.');return;}
   c.speed=0;c.steer=0;travelTo(p.map,true,true);
 }
-function travelTo(map,byCar,safeChoice=false){if(uiMode)return;
+function demoTravelAllowed(map){return !demoMode||(map==='vila'&&curMap==='porto'&&mission?.def.src?.n===1&&mission?.def.src?.steps[mission.data.i]?.t==='travel');}
+function travelTo(map,byCar,safeChoice=false){if(uiMode)return;if(!demoTravelAllowed(map)){showMsg('A próxima cidade fica para a campanha completa.');return;}
   const safe=safeChoice&&byCar&&!!player.car&&(curMap==='vila'||map==='vila');
   if(safe&&!freeRoadArrival(map,player.car)){showMsg('A chegada está ocupada. Tente novamente.');return;}
   uiMode='fade';const f=$('fade');f.style.opacity=1;const tt=$('travelTxt');
