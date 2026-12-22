@@ -151,7 +151,7 @@ const server=http.createServer((req,res)=>{
               ok(d.i===2&&wanted===0&&!m.target&&dlg.npc===actor&&actor.role==='npc','narrative scope');
               updateCamera(1/60);updatePeds(1/60);ok(actor.group.visible&&player.group.visible,'actors visible');
               if(capture){__game.tick(8);dlg.shown=dlg.pages[dlg.i].text.length;__game.tick(1);await window.captureBeat();}
-              ok(dlg.pages.some(p=>p.text.includes('Central chamando')),'radio text');
+              ok(dlg.pages.some(p=>p.text.includes('COPOM informa')),'radio text');
               dialogue();advance(1);
               ok(!d.policeBeat.dialog&&d.phase==='faultFix'&&d.point===point&&d.ticket.v===v&&wanted===0&&money===moneyBefore&&localStorage.getItem(SAVE_KEY)===saveBefore,'narrative continuity');
               ok(player.pos.distanceTo(playerBefore)<.5&&v.pos.distanceTo(carBefore)<.5,'no narrative teleport');

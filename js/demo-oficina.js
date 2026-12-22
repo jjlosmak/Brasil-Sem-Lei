@@ -109,12 +109,16 @@ function dwTryBeat(m,q){
   }
   m.target=null;arrow.visible=false;destBeacon.visible=false;
   openDialog(a,[
-    ['npc','Esse carro é seu? De onde você veio?','concern'],
-    ['lucas','Sou de Vila Aurora. Trabalho na oficina do Seu Antônio. Tô fazendo o teste que ele pediu.','calm'],
-    ['npc','Vila Aurora… sei. Tem como provar esse serviço?','confront'],
-    ['lucas','Tenho a ordem de serviço aqui. Pode conferir com Seu Antônio.','calm'],
-    ['narrador','[Rádio] Central chamando. Outra ocorrência de furto. Suspeito já identificado.',''],
-    ['npc','Certo. Vou verificar a outra ocorrência. Pode seguir.','calm']
+    ['npc','Encosta aí. Esse carro é teu?','confront'],
+    ['lucas','É de cliente. Trabalho na oficina do Seu Antônio, tô fazendo o teste que ele pediu.','calm'],
+    ['npc','E tu mora onde?','confront'],
+    ['lucas','Aqui mesmo, em Vila Aurora.','calm'],
+    ['npc','Vila Aurora… Um cara daqui, num carro desse. Quer que eu acredite?','confront'],
+    ['lucas','Tenho a ordem de serviço aqui. Pode ligar pro Seu Antônio.','concern'],
+    ['npc','Papel qualquer um faz. Mão no capô. Tu vai comigo.','threat'],
+    ['narrador','[Rádio] Atenção, viaturas. COPOM informa: assalto à mão armada em andamento, suspeito armado na área. Apoio imediato.',''],
+    ['npc','O COPOM chamou. Foi isso que te salvou, não foi esse papel. Da próxima, eu te pego.','threat'],
+    ['lucas','Eu só tava trabalhando.','sad']
   ],null,{demoOficinaPolicial:a});
   b.dialog=b.played=!!dlg;
 }
