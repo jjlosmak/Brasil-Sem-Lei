@@ -6,7 +6,7 @@ Atualizado em 22/12/2026.
 
 ## Foco
 
-**Degrau 2 de 6: base do código.** A arrumação leve terminou em 22/12/2026. A demo da Vila Aurora vem depois, já no padrão novo. A escada está em [PROXIMOS.md](PROXIMOS.md).
+**Degrau 2 de 6: base do código.** O jogo já abre sem internet, a ordem dos sistemas fica num arquivo só (js/sistemas.js) e há comandos para montar, conferir e comparar versões ([README](../README.md)). Ainda restam 157 funções substituídas por outros arquivos; elas saem junto com cada peça da engine, e a conferência automática não deixa entrar nenhuma nova. O próximo degrau é a peça Personagem. A demo da Vila Aurora vem depois, já no padrão novo. A escada está em [PROXIMOS.md](PROXIMOS.md).
 
 ## Na versão principal (`main`)
 

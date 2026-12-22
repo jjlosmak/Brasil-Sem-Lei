@@ -17,6 +17,20 @@ e abra http://localhost:8765
 
 **Controles:** WASD andar/dirigir · Mouse câmera · Shift correr/nitro · Espaço pular/freio · F entrar/sair do carro · E falar/usar/entrar · Clique atacar/atirar · Botão direito mirar · 1-8 armas · R recarregar · H buzina · T acelerar o tempo · Y mudar clima · Esc pausar. Nos diálogos: clique/Espaço revela ou avança manualmente, 1-4 escolhe resposta. Nas cutscenes: Espaço/Enter avança um plano; o plano espera confirmação.
 
+## Para quem mexe no código
+
+Rode `npm install` uma vez. Depois:
+
+| Comando | O que faz |
+|---|---|
+| `npm run montar` | Cria `dist/`, a pasta do jogo pronta para mandar a alguém |
+| `npm run carimbar` | Atualiza as versões no `index.html` depois de mudar um arquivo de `js/` |
+| `npm run conferir` | Confere sintaxe, versões e as regras de organização |
+| `npm test` | Bateria grande de testes, cerca de três minutos |
+| `npm run test:assinatura -- /outra/copia` | Compara duas cópias do jogo e diz se alguma coisa mudou |
+
+A ordem do que roda a cada quadro está em `js/sistemas.js`.
+
 ## Estrutura
 
 | Arquivo | Conteúdo |

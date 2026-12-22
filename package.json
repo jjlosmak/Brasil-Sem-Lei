@@ -3,6 +3,9 @@
   "version": "0.12.1",
   "private": true,
   "scripts": {
+    "montar": "node scripts/montar.cjs",
+    "carimbar": "node scripts/montar.cjs --so-carimbo",
+    "conferir": "node scripts/ci-check.cjs",
     "test": "node tests/player-feedback.cjs",
     "test:assinatura": "node tests/assinatura.cjs",
     "test:visual": "node tests/player-feedback.cjs --screenshots",
