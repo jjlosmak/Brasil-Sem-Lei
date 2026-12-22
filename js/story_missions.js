@@ -327,8 +327,13 @@ if(demoMode){
   CAST.tia={name:'Tia',col:'#ad7058',look:{skin:0xaa7251,shirt:0x686fa2,pants:0x454b50,shoes:0x393027,hair:0x33211b,hairStyle:'longo',hat:null,hatColor:0xc0392b,beard:null,shirtPat:'flores'}};
   CAST.vizinhoDemo={name:'Vizinho',col:'#aa744b',look:{skin:0x8d5a3b,shirt:0x748b63,pants:0x3a4754,shoes:0x302d30,hair:0x251d19,hairStyle:'curto',hat:null,hatColor:0xc0392b,beard:null,shirtPat:'liso'}};
   const offer=MDEFS[3],cut=offer.steps.findIndex(s=>s.t==='travel');
-  const ending={...offer,n:'D-FIM',name:'Um corre só — gancho',steps:[...offer.steps.slice(0,cut),{t:'demoEnd'}],reward:0};
-  [MDEFS[0],MDEFS[1],DEMO_A,DEMO_B,MDEFS[2],ending].forEach(d=>STORY.push(storyDef(d)));
+  const ending={...offer,n:'D-FIM',name:'Um corre só — gancho',steps:[{...offer.steps[0],t:'demoBarOffer'},...offer.steps.slice(1,cut),{t:'demoEnd'}],reward:0};
+  const original=MDEFS[2],office={...original,steps:[original.steps[0],{t:'demoWorkshop',at:'oficina',dz:6,n:3},{t:'demoWorkshopPay'}]};
+  [MDEFS[0],MDEFS[1],DEMO_A,DEMO_B,office,ending].forEach(d=>{
+    const def=storyDef(d);
+    if(d===office){const cleanup=def.cleanup,start=def.start;def.start=m=>{if(!STEP.demoWorkshop||!STEP.demoWorkshopPay||!STEP.demoBarOffer){missionFail('Oficina não carregou. Reabra a demo.');return;}start(m);};def.cleanup=(m,ok)=>{if(typeof demoWorkshopCleanup==='function')demoWorkshopCleanup(m);cleanup(m,ok);};}
+    STORY.push(def);
+  });
 }else{
   MDEFS.forEach(d=>{d.steps.forEach(s=>{if(s.actorsLying&&s.actors)s.actors.forEach(a=>a.lying=true);});STORY.push(storyDef(d));});
 }
