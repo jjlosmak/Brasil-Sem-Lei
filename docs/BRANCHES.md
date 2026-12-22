@@ -2,15 +2,6 @@
 
 Levantamento de 22/12/2026, comparado com a `main` em `5876f2e`. **Nada foi apagado.** Cada exclusão espera o ok do Je. Quando a lista zerar, este arquivo pode sair.
 
-## Manter: demo em andamento
-
-| Branch | PR |
-| --- | --- |
-| `ai/dot/animacao-brincadeiras-20261222` | #20 |
-| `ai/dot/demo-vila-missoes-20261222` | #21 |
-| `ai/dot/demo-oficina-20261222` | #22 |
-| `ai/codex/demo-save-etapa-20261222` | #23 |
-
 ## Decidir: têm commits fora da `main`
 
 "Commits" conta o que não está na `main` por histórico. Parte do conteúdo pode ter entrado por outro caminho, então cada linha precisa de comparação antes de apagar.
@@ -38,6 +29,11 @@ Levantamento de 22/12/2026, comparado com a `main` em `5876f2e`. **Nada foi apag
 
 Estas branches não têm nenhum commit fora da `main`:
 
+- `ai/claude/arrumacao-leve` (PR #24)
+- `ai/dot/animacao-brincadeiras-20261222` (PR #20)
+- `ai/dot/demo-vila-missoes-20261222` (PR #21)
+- `ai/dot/demo-oficina-20261222` (PR #22)
+- `ai/codex/demo-save-etapa-20261222` (PR #23)
 - `ai/chatgpt/politica-fontes-audio`
 - `ai/claude/capangas-cobertura`
 - `ai/claude/cenas-espacamento`

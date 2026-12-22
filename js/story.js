@@ -37,7 +37,42 @@ function buildLocs(){const S=t=>({map:'porto',x:SHOPS_AT[t].x,z:SHOPS_AT[t].z});
   club:S('club'),ferraz:S('ferraz'),police:S('police'),penthouse:S('penthouse'),mansion:S('mansion'),house:S('house'),oficinaP:S('mechanic'),costa:{map:'porto',x:100,z:90.6},
   martaDoor:{map:'vila',x:17,z:VZ+26.6},oficina:Object.assign({map:'vila'},MAPS.vila.oficina),boteco:Object.assign({map:'vila'},MAPS.vila.boteco),campo:Object.assign({map:'vila'},MAPS.vila.campo),vilaExit:{map:'vila',x:113,z:VZ+20},
   posto:Object.assign({map:'sertao'},MAPS.sertao.posto),praca:Object.assign({map:'sertao'},MAPS.sertao.praca),samuelDoor:{map:'sertao',x:-118,z:SZ-40},mina:Object.assign({map:'sertao'},MAPS.sertao.mina),fazenda:Object.assign({map:'sertao'},MAPS.sertao.fazenda)};}
-function loc(k){if(!LOCT)buildLocs();return typeof k==='string'?LOCT[k]:k;}
+function loc(k){if(!LOCT)buildLocs();if(demoMode&&!LOCT.demoTia)demoLocalSites(LOCT);return typeof k==='string'?LOCT[k]:k;}
+function demoLocalSites(locs){
+  const clear=(x,z)=>!trafficRoad(x,z)&&!colliders.some(b=>circleAABB(x,z,.42,b));
+  // Escolha determinística de residência real com calçada ampla para dois atores.
+  for(const l of casarioVila.filter(l=>!l.annex&&l.face===-1&&l.y===0&&l.x>25&&l.x<48&&Math.abs(l.z-l.d/2-(VZ+28))<.05)){
+    for(const dx of [0,-1,1]){
+      const x=l.x+dx,z=VZ+27.1;
+      if(![-1.15,0,1.15,2.7,3.85].every(d=>clear(x+d,z))||!clear(-18.4,VZ+27.5))continue;
+      locs.demoTia={map:'vila',x,z};
+      // Esquina real da Rua principal com Rua da Escadaria: sair da
+      // fachada da tia e caminhar até o encontro das vias pela calçada.
+      const walkZ=VZ+27.5;
+      const segmentClear=(a,b)=>{
+        const n=Math.ceil(Math.hypot(a.x-b.x,a.z-b.z)/.2)||1;
+        for(let i=0;i<=n;i++)if(!clear(lerp(a.x,b.x,i/n),lerp(a.z,b.z,i/n)))return false;
+        return true;
+      };
+      const from={x,z},turn={x,z:walkZ};
+      const corner=[7.4,8.4,9.4].map(xx=>({map:'vila',x:xx,z:walkZ})).find(c=>
+        clear(c.x,c.z)&&clear(c.x+1.15,c.z)&&segmentClear(from,turn)&&segmentClear(turn,c)&&
+        trafficRoad(0,c.z)&&trafficRoad(c.x,VZ+20));
+      if(corner){
+        locs.demoEsquina=corner;locs.demoEsquinaPath=[from,turn,corner];
+      }else{
+        // Não chamar de esquina um ponto que não pôde ser certificado.
+        locs.demoEsquina={map:'vila',x:x+2.7,z};
+        const def=STORY.find(d=>d.src?.n==='D03B');
+        if(def){def.src.name='Confusão no caminho';def.name='D03B · Confusão no caminho';}
+      }
+      locs.demoAjuda={map:'vila',x:-18.4,z:VZ+27.5};
+      return;
+    }
+  }
+  // Não inventar casa nem teleporte se não existir geometria segura.
+  throw Error('Demo: residência e calçada adequadas não encontradas');
+}
 // posição: {at,dx,dz,face} | {room,x,z,face} | {x,z}
 function P(p){if(!p)return null;if(p.room){const R=INTERIORS[p.room];return{x:R.ox+p.x,z:R.oz+p.z,face:p.face||0,map:'int'};}
   if(p.at){const b=loc(p.at);return{x:b.x+(p.dx||0),z:b.z+(p.dz||0),face:p.face||0,map:b.map};}return{x:p.x,z:p.z,face:p.face||0,map:p.map||regionOf(p.x,p.z)};}
