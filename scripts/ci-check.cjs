@@ -7,8 +7,7 @@ const scripts = [], files = new Set();
 for (const [,attrs,body] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
   const src = attrs.match(/\bsrc\s*=\s*['"]([^'"]+)['"]/i)?.[1];
   if (src && /^https?:\/\//i.test(src)) {
-    if (src !== 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js') throw Error('Script remoto não previsto: '+src);
-    continue;
+    throw Error('Script de outro site, o jogo precisa abrir sem internet: '+src);
   }
   const name = src?.split('?')[0];
   const file = name && path.resolve(root, name);
