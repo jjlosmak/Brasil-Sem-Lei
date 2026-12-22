@@ -59,6 +59,24 @@ Aprovado para orientar a organização da base a partir de 22/12/2026. Vale para
 - **PR pequeno, com um assunto.** A branch pode sair depois do merge, com autorização do diretor.
 - **Documento vivo é curto.** Só VISAO, ESTADO e PROXIMOS descrevem o presente. Evidência fica no PR.
 
+## Como anotar erro, pedido e feedback
+Regra do diretor em 22/12/2026. Vale para toda IA e para o relato de qualquer jogador.
+- **Primeiro entenda, depois anote.** O que o diretor ou um jogador relata é a pista, não o diagnóstico. Investigue até saber exatamente qual é o problema antes de registrar em documento, issue ou PR.
+- **Nunca só o título.** "Problema do tiro na cabeça" não serve. A anotação precisa de cinco pontos:
+  1. **O que a pessoa viu**, com as palavras dela.
+  2. **Quando acontece**: lugar, missão e passos para repetir.
+  3. **A causa**, com arquivo e função. Diga também se o erro é do jogo ou do teste.
+  4. **Um exemplo concreto**, com o que aconteceu e o que deveria acontecer.
+  5. **A correção**: feita (com o PR) ou proposta.
+- **A causa precisa ser conferida.** Repita o problema e confirme. Se for só suspeita, ela ainda não é causa.
+- **Pedido de mudança segue a mesma linha:** escreva o que muda, por que e como saber que ficou pronto, depois de entender o pedido.
+- **Causa ainda desconhecida?** O relato vai para a lista **Em investigação** de docs/ESTADO.md, com as palavras de quem relatou, a data e o que já foi descartado. Assim ele não se perde. Quando a causa aparecer, ele sai da lista e vira uma anotação completa.
+
+Exemplo:
+> **Ruim:** "Rua da Cerâmica com problema."
+>
+> **Bom:** "Ao dirigir pela Rua da Cerâmica, em São Bento, o carro bate no nada. A rua foi desenhada por cima do açude: `ruasPlan`, em js/ruas.js, traça a pista a 9,5 m do centro de um lago com 12 m de raio, criado depois por `buildAcude`, em js/sea.js. O carro bate na borda da água. Correção proposta: terminar a rua antes do açude."
+
 ## Política obrigatória de áudio — qualidade, fontes e espacialização 3D
 Aplica-se a toda IA e colaborador, em qualquer área que adicione ou substitua sons, música, vozes ou ambientação. **Nada de áudio padrão, genérico, placeholder ou beep improvisado como entrega final.** Pesquise, compare e selecione os melhores áudios específicos para cada ação, material, veículo, ambiente e contexto cultural brasileiro. Não use um som existente apenas por conveniência. Se não houver candidato adequado e legalmente utilizável, registre a lacuna e proponha gravação ou produção original específica; não disfarce uma solução provisória como definitiva. Não introduza serviços pagos sem aprovação. Consulte [skills/audio/SKILL.md](skills/audio/SKILL.md).
 
