@@ -34,6 +34,8 @@ Em 22/12/2026 o Je avisou que as missões vão mudar conforme ele achar necessá
 
 - **O que isso pede da base:** trocar, acrescentar ou tirar uma missão não pode quebrar as outras nem o save. Hoje o save guarda a posição da missão na lista, então a separação das missões, no degrau 3, precisa passar a usar um identificador fixo.
 - **A abordagem do policial na oficina é intencional.** Ela nasceu de um bug, em que a polícia parava o personagem no meio da missão, e o Je decidiu manter como situação da vida real. Não "corrigir" ao reorganizar.
+- **Versão oficial da abordagem, contada pelo Je em 22/12/2026:** no terceiro carro, a polícia para o Lucas no meio da volta e o questiona. A cena mostra o preconceito contra quem é de favela. Ele só não vai preso porque o rádio chama o policial para um criminoso mais perigoso, e o policial deixa claro que foi isso que o salvou e que da próxima o pega. Lucas volta e termina o serviço.
+- **O que a cena ainda não faz:** o policial espera parado no recuo, em vez de mandar o carro encostar no meio da volta. Ele também não vai embora correndo depois do rádio. Se o Lucas estiver procurado ou parar longe, a cena não acontece. Essa encenação será montada na engine, para não ser feita duas vezes.
 
 ## Quando aparece uma ideia nova
 
