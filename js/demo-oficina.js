@@ -83,12 +83,35 @@ function demoWorkshopCleanup(m){dwReleaseAll(m);}
 function dwHint(m,text,target){m.obj=text;m.target=target;}
 function dwNear(p,r=3){return dwDist(player.pos,p)<r;}
 function dwKeyE(d){const rising=!!keys.KeyE&&!d.e;d.e=!!keys.KeyE;return rising;}
+function dwEntryBlocked(d,v){
+  return !!(d&&v&&d.rep.some(r=>r.v===v)&&(v!==d.rep[d.i]?.v||v.onLift||!['drive','faultReenter'].includes(d.phase)));
+}
 if(demoMode){
+  // Suspender somente a apresentação da rota durante as etapas a pé ou
+  // estacionamento aceito. Não apagar o destino manual salvo pelo jogador.
+  const gpsOriginal=updateGps;
+  updateGps=function(dt){
+    const d=mission?.data.dw;
+    if(d&&(d.phase!=='drive'||player.car!==d.rep[d.i]?.v)){
+      gps.path.length=0;gps.label='';GPSN.full.length=0;GPSN.key='';GPSN.turn=null;
+      $('gpsHud').style.display='none';return;
+    }
+    return gpsOriginal.apply(this,arguments);
+  };
+  // O hint F deve respeitar a mesma regra do botão, sem filtrar carros do mundo.
+  const hudOriginal=updateHUD;
+  updateHUD=function(dt){
+    hudOriginal.apply(this,arguments);
+    const d=mission?.data.dw,pr=$('prompt');
+    if(d&&!player.car&&pr.textContent.startsWith('F — Entrar')&&dwEntryBlocked(d,nearestCar(3.8))){
+      pr.textContent='';pr.style.display='none';
+    }
+  };
   // Não deixar F entrar em carro elevado ou outro box antes da vez.
   const enterOriginal=enterCar;
   enterCar=function(v){
     const d=mission?.data.dw;
-    if(d&&d.rep.some(r=>r.v===v)&&(v!==d.rep[d.i]?.v||v.onLift||!['drive','faultReenter'].includes(d.phase))){
+    if(dwEntryBlocked(d,v)){
       showMsg('Aguarde a liberação do carro correto.');return;
     }
     return enterOriginal.apply(this,arguments);
@@ -120,7 +143,14 @@ if(demoMode){
     }else if(d.phase==='drive'){
       const q=r.path[d.point];
       if(player.car!==v){dwHint(m,base+'entre no carro correto (F)',{car:v});return false;}
-      dwHint(m,base+(q.kind==='fault'?'pare no recuo marcado':q.kind==='return'?'estacione no box original':'siga o percurso de teste'),{x:q.x,z:q.z,r:q.kind==='drive'?q.r:1.6,color:0xffd000});
+      let instruction=q.kind==='fault'?'pare no recuo marcado':q.kind==='return'?'estacione no box original':'siga o percurso de teste';
+      if(q.kind!=='drive'&&dwDist(v.pos,q)<4&&!dwParked(v,q)){
+        if(dwDist(v.pos,q)>q.r)instruction='centralize o carro no marcador';
+        else if(q.kind==='fault'?Math.abs(wrapAng(v.heading-q.h))>.52:Math.abs(Math.sin(v.heading))>.15)instruction='alinhe o carro à rua, na direção do percurso';
+        else if(Math.abs(v.speed)>.55)instruction='pare completamente no marcador';
+        else instruction='alinhe o carro e deixe a porta livre para sair';
+      }
+      dwHint(m,base+instruction,{x:q.x,z:q.z,r:q.kind==='drive'?q.r:1.6,color:0xffd000});
       if(q.kind==='drive'&&dwDist(v.pos,q)<=q.r){d.point++;return false;}
       if(q.kind==='fault'){
         if(!q.notified){q.notified=true;const text=DW_FAULT_TEXT[r.path.slice(0,d.point).filter(p=>p.kind==='fault').length%4][0];showMsg((!d.thought?'Lucas (pensamento): Que merda que eu fui me meter… ':'')+text);d.thought=true;}
@@ -149,6 +179,7 @@ if(demoMode){
       if(!a){missionFail('Seu Antônio não está disponível.');return false;}
       dwHint(m,'Fale com Seu Antônio',{x:a.pos.x,z:a.pos.z,r:2});
       if(!player.car&&dwNear(a.pos,1.7)&&!uiMode){
+        m.target=null;destBeacon.visible=false;
         if(d.phase==='offerWalk'){
           d.phase='offer';
           openDialog(a,[['antonio','Os três carros voltaram bons. Trezentos, como combinado.','happy'],['antonio','Se tu lavar o último, eu te dou mais duzentos. Quer fazer?','calm']],

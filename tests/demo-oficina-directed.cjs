@@ -47,7 +47,7 @@ const server=http.createServer((req,res)=>{
         SHOP.lifts=lifts;return failed;
       }
       // Start through the normal beacon when ready; wait until display.
-      advance(8);if(!mission)startMission(STORY[story],'story');advance(2);dialogue();advance(2);
+      advance(8);if(!mission)startMission(STORY[story],'story');ok($('big').classList.contains('demoBadge'),'office title badge');advance(2);dialogue();advance(2);
       if(!mission)throw Error('mission absent: '+$('msg').textContent+' story '+story+' ui '+uiMode+' lift '+SHOP.lifts.length);let m=mission,d=m.data.dw;ok(d?.rep.length===3,'garage state');
       const plans=d.rep.map(r=>({n:r.path.length,faults:r.path.filter(p=>p.kind==='fault').length,grades:r.path.filter(p=>p.kind==='fault').map(p=>({i:p.index,y:p.grade})),type:r.v.type}));ok(plans.map(x=>x.faults).join(',')==='1,2,4'&&plans.every(r=>r.grades.every(g=>g.y<=.35)),'fault counts/slope');
       // Use existing minigame inputs, never assign progress/green zone.
@@ -71,7 +71,7 @@ const server=http.createServer((req,res)=>{
         player.pos.set(23,groundY(23,VZ+7),VZ+7);startMission(STORY[story],'story');advance(2);dialogue();advance(3);
         m=mission;d=m?.data.dw;ok(d?.rep.length===3&&d.rep.every(r=>!old.includes(r.v)),'retry rebuilt fresh');
       }
-      const rows=[];
+      const rows=[],hintProof=[],gpsProof=[];
       for(let j=0;j<3;j++){
         const r=d.rep[j],v=r.v;
         // directed approach for each existing lift, real E and real RMG inputs.
@@ -88,46 +88,82 @@ const server=http.createServer((req,res)=>{
         // Drive the first exit leg with W and normal physics. No position assignment.
         let frames=0;while(d.point===0&&frames++<300){keys.KeyW=true;advance(1);}keys.KeyW=false;
         ok(d.point>=1&&v.pos.distanceTo(origin)>5,'physical exit');v.speed=0;
+        updateGps(1/60);ok(gps.path.length>0&&$('gpsHud').style.display==='block','driving GPS restored');
         let faults=0,loops=0;
         // Directed checkpoints after the driven exit: validate safe parking
         // and state gates, NOT a continuous route/traffic test.
         while(d.i===j&&loops++<100){
           const q=r.path[d.point];
           if(d.phase==='drive'){
+            if(j===0&&q.kind!=='drive'){
+              v.pos.set(q.x,groundY(q.x,q.z),q.z);v.speed=0;
+              v.heading=(q.kind==='fault'?q.h:0)+Math.PI/2;player.pos.copy(v.pos);advance(1);
+              ok(d.phase==='drive'&&m.obj.includes('alinhe o carro'),'misaligned parking hint '+q.kind);
+              const misaligned=m.obj;
+              v.heading=q.kind==='fault'?q.h:0;v.speed=0;
+              v.pos.set(q.x+q.r+.25,groundY(q.x+q.r+.25,q.z),q.z);
+              STEP.demoWorkshop.update(m,m.def.src.steps[m.data.i],0);
+              ok(d.phase==='drive'&&m.obj.includes('centralize o carro'),'parking position hint '+q.kind);
+              const position=m.obj;
+              v.pos.set(q.x,groundY(q.x,q.z),q.z);v.speed=1.5;
+              STEP.demoWorkshop.update(m,m.def.src.steps[m.data.i],0);
+              ok(d.phase==='drive'&&m.obj.includes('pare completamente'),'parking speed hint '+q.kind);
+              hintProof.push({kind:q.kind,misaligned,position,speed:m.obj});
+            }
             v.pos.set(q.x,groundY(q.x,q.z),q.z);v.speed=0;
             if(q.kind==='fault')v.heading=q.h;else if(q.kind==='return')v.heading=0;
             player.pos.copy(v.pos);advance(1);
             if(q.kind==='drive')continue;
             ok(d.phase==='faultExit'||d.phase==='returnExit','park gate '+q.kind);
           }else if(d.phase==='faultExit'||d.phase==='returnExit'){
+            const parkingPhase=d.phase;
+            updateGps(1/60);ok(!gps.path.length&&!gps.label&&$('gpsHud').style.display==='none','parked GPS hidden');
             exitCar();advance(1);ok(!player.car,'exit safe');
+            updateGps(1/60);updateHUD(0);
+            ok(!gps.path.length&&$('gpsHud').style.display==='none','foot GPS hidden');
+            if(dwEntryBlocked(d,v)&&nearestCar(3.8)===v)ok(!$('prompt').textContent.startsWith('F — Entrar'),'blocked entry prompt hidden');
+            gpsProof.push(parkingPhase);
           }else if(d.phase==='faultFix'){
             const hp=v.hp;pressE();ok(RMG.on&&RMG.r===d.ticket,'fault starts');solve();advance(2);
             ok(d.phase==='faultReenter'&&v.hp===hp,'fault not heal');faults++;
-          }else if(d.phase==='faultReenter'){enterCar(v);advance(1);ok(player.car===v,'reenter same');}
+          }else if(d.phase==='faultReenter'){
+            updateGps(1/60);ok(!gps.path.length&&$('gpsHud').style.display==='none','reentry GPS hidden');
+            enterCar(v);advance(2);ok(player.car===v,'reenter same');
+            updateGps(1/60);ok(gps.path.length>0&&$('gpsHud').style.display==='block','reentry GPS restored');
+          }
           else throw Error('unexpected phase '+d.phase);
         }
         ok(d.i===j+1&&d.done===j+1,'car complete');
         rows.push({j,physicalExitFrames:frames,faults,returned:true,hp:v.hp});
       }
       ok(d.phase==='offerWalk'&&d.done===3&&money===100,'before offer/reward');
-      const a=m.data.actors.antonio;player.pos.set(a.pos.x-1.2,groundY(a.pos.x-1.2,a.pos.z),a.pos.z);advance(2);dialogue(accept?0:1);advance(2);
+      const a=m.data.actors.antonio;
+      player.pos.set(a.pos.x-4,groundY(a.pos.x-4,a.pos.z),a.pos.z);advance(2);
+      ok(d.phase==='offerWalk'&&m.target?.r===2&&destBeacon.visible,'offer walking beacon');
+      player.pos.set(a.pos.x-1.2,groundY(a.pos.x-1.2,a.pos.z),a.pos.z);advance(2);
+      ok(d.phase==='offer'&&dlg&&m.target===null&&!destBeacon.visible,'offer dialogue no beacon');
+      dialogue(accept?0:1);
+      player.pos.set(a.pos.x-4,groundY(a.pos.x-4,a.pos.z),a.pos.z);advance(2);
       if(accept){
-        ok(d.phase==='wash','accept wash');
+        ok(d.phase==='wash'&&m.target?.car===d.rep[2].v&&!destBeacon.visible,'accept wash objective');
         const v=d.rep[2].v,side=[-2.55,2.55].map(dx=>({x:v.pos.x+dx,z:v.pos.z+.25})).find(p=>dwClear(p.x,p.z,.35)&&!vehicles.some(o=>o!==v&&carCircles(o).some(c=>dwDist(c,p)<1.5)));
         ok(!!side,'wash side available');player.pos.set(side.x,groundY(side.x,side.z),side.z);pressE();
         ok(RMG.on&&RMG.st.k==='wash','wash minigame');solve();advance(2);
         ok(d.phase==='finalWalk'&&d.washed&&money===100,'wash completion no early reward');
       }else ok(d.phase==='finalWalk'&&!d.washed&&money===100,'decline no penalty');
-      player.pos.set(a.pos.x-1.2,groundY(a.pos.x-1.2,a.pos.z),a.pos.z);advance(2);dialogue();advance(4);
+      player.pos.set(a.pos.x-4,groundY(a.pos.x-4,a.pos.z),a.pos.z);advance(2);
+      ok(d.phase==='finalWalk'&&m.target?.r===2&&destBeacon.visible,'final walking beacon restored');
+      player.pos.set(a.pos.x-1.2,groundY(a.pos.x-1.2,a.pos.z),a.pos.z);advance(2);
+      ok(d.phase==='finalDialog'&&dlg&&m.target===null&&!destBeacon.visible,'final dialogue no beacon');
+      dialogue();advance(4);
       const expected=accept?600:400;
-      ok(story===5&&money===expected&&readSave().money===expected&&ST.demoWashed===accept,'payment/save');
+      ok(story===5&&money===expected&&readSave().money===expected&&ST.demoWashed===accept&&!$('big').classList.contains('demoBadge'),'payment/save and completion standard title');
       ok(SHOP.lifts.every(l=>!l.car)&&d.rep.every(r=>!vehicles.includes(r.v)),'cleanup');
       // No second payout at the bar, and the actual conditional line is present.
       player.pos.set(-28,groundY(-28,VZ+13.6),VZ+13.6);startMission(STORY[story],'story');advance(2);
       const bar=dlg.pages.map(p=>p.text).join(' ');
       ok(accept?bar.includes('mais duzentos lavando'):bar.includes('paga trezentos'),'bar line');
-      return {plans,rows,story,money,washed:ST.demoWashed,save:readSave().money,lifts:SHOP.lifts.filter(l=>l.car).length,bar:accept?'bonus':'normal',retryProof,errors:[]};
+      return {plans,rows,hintProof,gpsProof,beaconProof:'walk visible; offer/final dialogue hidden; wash/return objectives restored',story,money,washed:ST.demoWashed,save:readSave().money,lifts:SHOP.lifts.filter(l=>l.car).length,bar:accept?'bonus':'normal',retryProof,errors:[]};
     },{accept:process.env.BSL_WASH!=='0',retry:process.env.BSL_RETRY==='1',missing:process.env.BSL_MISSING_LIFTS==='1'});
     assert.deepEqual(errors,[]);console.log('PASS oficina directed',JSON.stringify(result,null,2));
     await context.close();

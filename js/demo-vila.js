@@ -18,7 +18,7 @@ if(demoMode){
   const showBigOriginal=showBig;
   showBig=function(t,c){
     const id=mission?.def.src?.n;
-    $('big').classList.toggle('demoBadge',(id==='D03A'||id==='D03B')&&t===mission.def.name);
+    $('big').classList.toggle('demoBadge',(id==='D03A'||id==='D03B'||id===3)&&t===mission.def.name);
     return showBigOriginal(t,c);
   };
   // Piloto de moradores da demo: um rig por identidade, independente da missão.
