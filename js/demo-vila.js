@@ -17,7 +17,8 @@ if(demoMode){
   // mensagens (e a campanha inteira) mantêm exatamente o HUD original.
   const showBigOriginal=showBig;
   showBig=function(t,c){
-    $('big').classList.toggle('demoBadge',mission?.def.src?.n==='D03B'&&t===mission.def.name);
+    const id=mission?.def.src?.n;
+    $('big').classList.toggle('demoBadge',(id==='D03A'||id==='D03B')&&t===mission.def.name);
     return showBigOriginal(t,c);
   };
   STEP.demoEnd={start(m){

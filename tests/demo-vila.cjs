@@ -33,8 +33,13 @@ const server=http.createServer((req,res)=>{
       },{seed,key,campaigns});
       const ready=()=>p.waitForFunction(()=>window.__game&&document.querySelector('#btnCont')?.onclick,null,{timeout:90000});
       await p.goto(origin+'/',{waitUntil:'domcontentloaded',timeout:90000});await ready();
-      const normal=await p.evaluate(()=>({mode:demoMode,key:SAVE_KEY,n:STORY.length,m4:STORY[3].src.steps.map(s=>s.t),reward:STORY[3].src.reward}));
-      assert(!normal.mode&&normal.key===key&&normal.n===42&&normal.m4.includes('travel')&&normal.reward===1500);
+      const normal=await p.evaluate(()=>{
+        // Mesmo título no modo normal não ganha classe nem perde tamanho central.
+        showBig('D03A · A casa da tia','#ffd000');const el=$('big'),style=getComputedStyle(el);
+        const out={mode:demoMode,key:SAVE_KEY,n:STORY.length,m4:STORY[3].src.steps.map(s=>s.t),reward:STORY[3].src.reward,badge:el.classList.contains('demoBadge'),font:style.fontSize,top:style.top};
+        el.style.opacity=0;bigT=0;return out;
+      });console.log('normal HUD',seed,normal.badge,normal.font,normal.top);
+      assert(!normal.mode&&normal.key===key&&normal.n===42&&normal.m4.includes('travel')&&normal.reward===1500&&!normal.badge&&normal.font==='86px'&&normal.top==='216px');
       await p.locator('#btnDemo').click();await p.waitForURL('**/?mode=demo');await ready();
       const demo=await p.evaluate(()=>({mode:demoMode,key:SAVE_KEY,ids:STORY.map(d=>d.src.n),slot:readSaveSlot(),tia:loc('demoTia'),esquina:loc('demoEsquina'),ajuda:loc('demoAjuda')}));
       console.log('demo seed',seed,demo);
@@ -64,8 +69,9 @@ const server=http.createServer((req,res)=>{
         const tick=(n)=>{for(let i=0;i<n;i++){T+=1/60;updateMission(1/60);updateDialog(1/60);}};
         window.demoTick=tick;
         const initial=saveGame(true);startMission(STORY[story],'story');tick(1);
-        return {initial,mission:mission?.def.src.n,slot:readSave().story};
-      });assert(start.initial&&start.mission==='D03A'&&start.slot===2);
+        const el=$('big'),r=el.getBoundingClientRect(),style=getComputedStyle(el);
+        return {initial,mission:mission?.def.src.n,slot:readSave().story,badge:{cls:el.classList.contains('demoBadge'),name:el.textContent,top:r.top,bottom:r.bottom,letterbox:innerHeight*.11,font:style.fontSize,dialog:!!dlg}};
+      });console.log('D03A HUD',seed,start.badge);assert(start.initial&&start.mission==='D03A'&&start.slot===2&&start.badge.cls&&start.badge.dialog&&start.badge.bottom<=start.badge.letterbox);
       const results=await p.evaluate(seed=>{
         const tick=window.demoTick;
         const finish=(choice=0)=>{
@@ -85,7 +91,7 @@ const server=http.createServer((req,res)=>{
           if(s.t==='scene'){tick(1);finish();}else if(s.t==='collect'){const q=P(s.items[0]);player.pos.set(q.x,groundY(q.x,q.z),q.z);tick(3);}else go();
           if(trace.length>15)throw Error('A looping');
         }
-        const A={story,money,save:readSave()?.story};if(A.story!==3||A.money!==100)throw Error('A not completed');
+        const A={story,money,save:readSave()?.story,finishedBadge:$('big').classList.contains('demoBadge'),emptyReward:$('msg').textContent.includes('Recompensa: +$0')};if(A.story!==3||A.money!==100||A.finishedBadge||A.emptyReward)throw Error('A not completed');
         // Caminha de fato da tia até a esquina nova com a física normal e W,
         // sem teleportar o jogador neste trajeto. A geometria deve unir as vias.
         const path=loc('demoEsquinaPath');if(!path)throw Error('esquina não certificada');
@@ -107,7 +113,7 @@ const server=http.createServer((req,res)=>{
         const choice=seed===4193?1:0;
         finish(choice);const reply=dlg?.pages.find(p=>p.text.includes(choice?'Não fala':'Eu voltei'))?.text;
         finish();if(mission?.def.src.steps[mission.data.i].t==='goto')go();
-        const B={story,money,save:readSave()?.story,reply,canon:campaignProgress(),discount:mprice(100),side:sideFor('cida'),routeProbe,badge};
+        const B={story,money,save:readSave()?.story,reply,canon:campaignProgress(),discount:mprice(100),side:sideFor('cida'),routeProbe,badge,emptyReward:$('msg').textContent.includes('Recompensa: +$0')};
         // Skip only the previously existing M3 repair for this directed ending fixture.
         if(mission)throw Error('B not ended');story=5;player.pos.set(-28,0,VZ+13.6);startMission(STORY[story],'story');tick(1);
         finish();finish();tick(3);
@@ -117,7 +123,7 @@ const server=http.createServer((req,res)=>{
         return {trace,A,B,terminal,blocked,campaign};
       },seed);
       console.log('result',seed,results);
-      assert(results.B.story===4&&results.B.money===100&&results.B.reply&&results.B.canon===2&&results.B.discount===100&&!results.B.side);assert(results.B.routeProbe.distance>15&&results.B.routeProbe.frames>100&&!results.B.routeProbe.blocked&&!results.B.routeProbe.onRoad);assert(results.B.badge.cls&&results.B.badge.visible&&results.B.badge.witness&&results.B.badge.bottom<=results.B.badge.letterbox);
+      assert(results.B.story===4&&results.B.money===100&&results.B.reply&&results.B.canon===2&&results.B.discount===100&&!results.B.side&&!results.B.emptyReward);assert(results.B.routeProbe.distance>15&&results.B.routeProbe.frames>100&&!results.B.routeProbe.blocked&&!results.B.routeProbe.onRoad);assert(results.B.badge.cls&&results.B.badge.visible&&results.B.badge.witness&&results.B.badge.bottom<=results.B.badge.letterbox);
       assert.deepEqual(results.terminal,{story:6,money:100,mission:false,done:true,slot:6,visible:'flex',mode:'demo-finished'});
       assert(results.blocked);assert.deepEqual(results.campaign,Object.values(campaigns));
       await p.reload({waitUntil:'domcontentloaded',timeout:90000});await ready();

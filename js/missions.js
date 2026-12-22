@@ -118,7 +118,7 @@ function endCutscene(){if(!cut)return;const fn=cut.onEnd;cut=null;uiMode=null;le
 function startMission(def,kind){if(demoMode&&kind!=='story'){showMsg('Missões opcionais estarão na campanha completa.');return;}mission={def,kind,timer:0,timed:false,data:{},obj:'',target:null};showBig(def.name,'#ffd000');
   beep(523,0.12,'square',0.1);setTimeout(()=>beep(784,0.2,'square',0.1),150);def.start(mission);}
 function endMission(ok,reward,outro){if(!mission)return;const m=mission;mission=null;if(m.def.cleanup)m.def.cleanup(m,ok);missionCD=4;destBeacon.visible=false;arrow.visible=false;
-  if(ok){money+=reward;showBig('MISSÃO CUMPRIDA','#4cff5a');showMsg('Recompensa: +$'+reward);beep(523,0.1,'square',0.1);setTimeout(()=>beep(659,0.1,'square',0.1),120);setTimeout(()=>beep(784,0.25,'square',0.1),240);
+  if(ok){money+=reward;showBig('MISSÃO CUMPRIDA','#4cff5a');if(!demoMode||reward!==0||!['D03A','D03B'].includes(m.def.src?.n))showMsg('Recompensa: +$'+reward);beep(523,0.1,'square',0.1);setTimeout(()=>beep(659,0.1,'square',0.1),120);setTimeout(()=>beep(784,0.25,'square',0.1),240);
     if(m.def.key)sideDone[m.def.key]=true;
     if(m.kind==='story'&&STORY[story]===m.def){story++;if(!demoMode&&story===5&&npcEnt.dante){removePed(npcEnt.dante);delete npcEnt.dante;}}
     if(outro)setTimeout(()=>phoneMsg(outro[0],outro[1],6),1600);saveGame(true);}
