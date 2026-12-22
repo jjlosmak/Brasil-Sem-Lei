@@ -6,7 +6,9 @@ Atualizado em 22/12/2026.
 
 ## Foco
 
-**Degrau 2 de 6: base do código.** O jogo já abre sem internet, a ordem dos sistemas fica num arquivo só (js/sistemas.js) e há comandos para montar, conferir e comparar versões ([README](../README.md)). Ainda restam 157 funções substituídas por outros arquivos; elas saem junto com cada peça da engine, e a conferência automática não deixa entrar nenhuma nova. O próximo degrau é a peça Personagem. A demo da Vila Aurora vem depois, já no padrão novo. A escada está em [PROXIMOS.md](PROXIMOS.md).
+**Degrau 3 de 6: engine do jogo, peça Personagem.** O andar, a troca de poses e o jeito de cada pessoa ficam em js/movimento.js e valem para todos os personagens. Para mudar o jeito de alguém, basta mudar os números dele em `PERFIS`. Depois vêm a cena e a conferência.
+
+A base do código foi concluída em 22/12/2026. O jogo já abre sem internet, a ordem dos sistemas fica num arquivo só (js/sistemas.js) e há comandos para montar, conferir e comparar versões ([README](../README.md)). Ainda restam 155 funções substituídas por outros arquivos; elas saem junto com cada peça da engine, e a conferência automática não deixa entrar nenhuma nova. A demo da Vila Aurora vem depois, já no padrão novo. A escada está em [PROXIMOS.md](PROXIMOS.md).
 
 ## Na versão principal (`main`)
 
@@ -30,11 +32,19 @@ PRs antigos e branches: [BRANCHES.md](BRANCHES.md). Especificação aprovada da 
 
 Como anotar: [AGENTS.md](../AGENTS.md), seção "Como anotar erro, pedido e feedback".
 
-- **A pose muda de uma vez, sem transição.** Exemplo: ao sentar, as pernas vão para a posição final num quadro só. `animPerson`, em js/characters.js, escreve o ângulo da pose direto no corpo, sem passar pelo meio do caminho. Será resolvido na peça Personagem.
-- **Os dois pés saem do chão ao andar.** O corpo deveria subir quando as pernas se cruzam e descer quando elas abrem. Em `animPerson`, a altura usa o mesmo seno da abertura das pernas, então sobe na hora errada. Será resolvido na peça Personagem.
+- **Sentar ainda é instantâneo.** Exemplo: no ponto de ônibus, a pessoa aparece sentada num quadro só. As outras poses já trocam aos poucos, mas quem senta é colocado no assento de uma vez pelo jogo (js/cenas.js e js/busstop.js), então `suavizarPose`, em js/movimento.js, assume a pose direto. Falta uma animação de sentar que leve o corpo até o assento, na peça Cena.
 - **O título da missão mostra o código interno**, como "D03B · Confusão no caminho". O código faz parte do próprio nome da missão, em js/story.js, e a tela mostra o nome inteiro. Correção proposta: separar código e título na peça Missão.
 - **O botão ADM aparece para o jogador** e cobre parte do quadro da missão. js/admin.js cria o botão sempre, sem conferir se é teste. Correção proposta: mostrar só em modo de teste, no degrau 4.
 - **O menu inicial mostra laboratórios de teste** ao lado de Novo Jogo. Os botões estão fixos no index.html. Mesma correção do botão ADM.
+
+## Resolvido em 22/12/2026: o corpo dos personagens
+
+- **O pé patinava ao andar.** Exemplo: andando a 1,4 m/s, o pé de apoio escorregava 60% do caminho. `animPerson`, em js/characters.js, girava as pernas num ritmo que não combinava com a distância percorrida. Agora o ritmo sai do tamanho do passo, e o escorregão caiu para 4%.
+- **Os dois pés saíam do chão.** A altura do corpo subia com as pernas abertas, quando deveria descer. Agora ela sai da perna que está apoiada.
+- **A pose mudava num quadro só.** `animPerson` escrevia o ângulo final direto no corpo. Agora a diferença para a pose anterior se desfaz em um quarto de segundo.
+- **Braços cruzados tapavam o rosto.** Ombro a 1,25 e cotovelo a 1,25 radiano somavam 143 graus, e o antebraço subia até a face. Agora o antebraço deita no peito.
+
+Conferido por tests/movimento.scenarios.js.
 
 ## Resolvido em 22/12/2026: os 9 testes que falhavam
 
@@ -57,7 +67,6 @@ Outro teste falhava só de vez em quando: a **dupla de policiais a pé**. O segu
 
 Relatos que ainda não têm causa confirmada.
 
-- **Braços cruzados tapam o rosto**, e as mãos aparecem na frente da face. Visto nas capturas da demo em 22/12/2026. Falta medir quais ângulos levam o braço até o rosto.
 - **Na primeira fala do vizinho, a cabeça do Lucas tapa parte do rosto dele.** Visto nas capturas da demo em 22/12/2026. Falta descobrir por que a câmera aceita esse enquadramento.
 - **A corrida de aplicativo às vezes não chega** no teste automático. Falhou em algumas execuções e passou em outras, na versão antiga e na nova. Na última falha, em 22/12/2026, o motorista Raimundo parou a 124 m do Lucas. Falta descobrir onde ele fica preso.
 

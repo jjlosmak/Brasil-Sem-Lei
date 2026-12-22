@@ -74,24 +74,27 @@ function randomLook(){const st=Math.random();return{skin:mpick(SKIN_TONES),shirt
 // o = {speed, air, run, back, pose, act(1→0), aimPitch, recoil}
 function animPerson(p,dt,o){
   if(typeof agAnimOpts==='function')o=agAnimOpts(p,o);   // quem está preso não anda no lugar (agentes.js)
-  const sp=o.speed||0,k=Math.min(1,dt*10),pose=o.pose||'none';
-  p.phase+=sp*dt*2.7*(o.back?-1:1);p.amp=lerp(p.amp,o.air?0:clamp(sp/4.5,0,1.25),k);
-  const s=Math.sin(p.phase),a=p.amp,yaw=p.group.rotation.y,yr=wrapAng(yaw-p.prevYaw)/Math.max(dt,1e-3);p.prevYaw=yaw;
-  p.roll=lerp(p.roll,clamp(-yr*0.03*a,-0.18,0.18),k);p.lean=lerp(p.lean,o.air?0.05:a*(o.run?0.28:0.1),k);p.land=Math.max(0,p.land-dt*5);
-  const idle=1-clamp(a*2,0,1),br=Math.sin(T*2.1+p.phase*0.1);
-  p.body.position.y=pose==='sit'?0:Math.abs(Math.sin(p.phase))*0.07*a-p.land*0.12+idle*br*0.006;
-  p.body.rotation.z=p.roll;p.upper.rotation.set(-p.lean,Math.sin(p.phase)*0.12*a,0);p.neck.rotation.set(p.lean*0.6,0,0);
+  const sp=o.speed||0,k=Math.min(1,dt*10),pose=o.pose||'none',f=perfilDe(p),g=passo(p,dt,sp,o,f),mira=pose==='pistol'||pose==='smg'?0:1;
+  p.amp=lerp(p.amp,o.air?0:clamp(sp/4.5,0,1.25),k);
+  // s: +1 com a perna esquerda na frente · lado: +1 com o peso na perna esquerda
+  const s=Math.cos(p.phase),lado=Math.sin(p.phase),a=p.amp,cor=g.corrida,anda=clamp(g.A/.4,0,1),yaw=p.group.rotation.y,yr=wrapAng(yaw-p.prevYaw)/Math.max(dt,1e-3);p.prevYaw=yaw;
+  p.roll=lerp(p.roll,clamp(-yr*0.03*a,-0.18,0.18),k);p.lean=lerp(p.lean,o.air?0.05:.05*anda+.2*cor,k);p.land=Math.max(0,p.land-dt*5);
+  const idle=1-clamp(a*2,0,1),br=Math.sin(T*2.1*f.ritmo+(f.fase||0)),peso=idle*Math.sin(T*.5*f.ritmo+(f.fase||0)*3)*(pose==='none'?1:0);
+  const post=(p.lean+f.postura*(1-.5*cor))*mira,gira=s*.11*anda*mira,ging=(lado*.028*f.gingado*anda*(1-.4*cor)+peso*.022)*mira;
+  p.body.rotation.z=p.roll;p.upper.rotation.set(-post,gira,ging);p.neck.rotation.set(post*.6-f.cabeca*mira,-gira*.7+peso*.1,-ging*.7);
   if(pose==='sit'){p.legL.rotation.x=1.45;p.legR.rotation.x=1.45;}
-  else if(o.air){p.legL.rotation.x=lerp(p.legL.rotation.x,0.7,k);p.legR.rotation.x=lerp(p.legR.rotation.x,-0.35,k);}
-  else{p.legL.rotation.x=s*0.85*a;p.legR.rotation.x=-s*0.85*a;}
-  let lx=-s*0.75*a+idle*br*0.03,lz=-0.06-(o.run?a*0.12:0)-(o.air?0.9:0),rx=s*0.75*a-idle*br*0.03,rz=0.06+(o.run?a*0.12:0)+(o.air?0.9:0);
+  else if(o.air){p.legL.rotation.x=0.7;p.legR.rotation.x=-0.35;}
+  else{p.legL.rotation.x=g.E.coxa;p.legR.rotation.x=g.D.coxa;}
+  // braço contrário à perna; na corrida o cotovelo fecha e o braço puxa mais para trás
+  const ba=lerp(.42,.8,cor)*anda*f.braco,ab=.06+f.abertura+cor*.1+(o.air?.9:0);
+  let lx=-s*ba+idle*br*0.02-cor*.1,lz=-ab,rx=s*ba-idle*br*0.02-cor*.1,rz=ab;
   const act=o.act||0,ap=o.aimPitch||0,rc=o.recoil||0;
   if(pose==='punch'){const c=Math.sin(Math.min(1,act)*Math.PI);rx=1.55*c+rx*(1-c);rz=0.05;p.upper.rotation.y-=0.35*c;lx=lx*(1-c)+0.6*c;}
   else if(pose==='bat'){if(act>0){const t=1-act;rx=1.3;rz=0;p.upper.rotation.y+=lerp(-1.0,1.1,ss2(t));lx=1.1;lz=0.5;}else{rx=0.25+rx*0.3;rz=0.12;}}
   else if(pose==='pistol'){rx=Math.PI/2-ap-rc*0.5;rz=-0.05;p.upper.rotation.y+=0.2;}
   else if(pose==='smg'){rx=Math.PI/2-ap-rc*0.3;rz=-0.1;lx=Math.PI/2-ap-rc*0.3;lz=0.6;p.upper.rotation.y+=0.3;}
   else if(pose==='throw'){const t=1-act;rx=act>0?lerp(-2.4,1.5,ss2(clamp(t*1.4,0,1))):0.2;rz=0.1;p.upper.rotation.y+=act>0?lerp(-0.5,0.4,t):0;}
-  else if(pose==='talk'){rx=0.5+Math.sin(T*5.2)*0.35;lx=0.35+Math.sin(T*4.1+1)*0.3;rz=0.15;lz=-0.15;p.neck.rotation.x+=Math.sin(T*6)*0.06;}
+  else if(pose==='talk'){const t=T*f.ritmo+(f.fase||0);rx=0.5+Math.sin(t*5.2)*0.35*f.gesto;lx=0.35+Math.sin(t*4.1+1)*0.3*f.gesto;rz=0.15;lz=-0.15;p.neck.rotation.x+=Math.sin(t*6)*0.06;}
   else if(pose==='handsup'){rx=2.9;lx=2.9;rz=0.25;lz=-0.25;}
   else if(pose==='wave'){rx=2.7;rz=0.35+Math.sin(T*9)*0.35;}
   else if(pose==='sit'){rx=0.45;lx=0.45;rz=0.05;lz=-0.05;}
@@ -100,7 +103,7 @@ function animPerson(p,dt,o){
   else if(pose==='angry'){rx=0.35+Math.sin(T*3)*0.05;lx=0.35;rz=-0.05;lz=0.05;p.upper.rotation.x-=0.14;p.neck.rotation.x-=0.12;}
   // Confronto verbal da demo: mão expressiva na altura da cintura/peito, sem cobrir o rosto.
   else if(pose==='confront'){rx=0.55+Math.sin(T*3.2)*0.11;lx=0.13;rz=0.25;lz=-0.15;p.upper.rotation.x-=0.10;p.neck.rotation.x-=0.04;}
-  else if(pose==='cross'){rx=1.25;lx=1.25;rz=-0.75;lz=0.75;p.neck.rotation.z=0.12;}
+  else if(pose==='cross'){rx=.62;lx=.5;rz=.02;lz=-.02;p.neck.rotation.z=0.08;}   // antebraços deitados no peito (ver cotovelos)
   else if(pose==='point'){rx=1.5;rz=0;lx=0.1;}
   else if(pose==='scared'){rx=1.1;lx=1.1;rz=0.3;lz=-0.3;p.upper.rotation.x+=0.16;p.neck.rotation.y=Math.sin(T*7)*0.25;}
   else if(pose==='watch'){lx=1.15;lz=-0.45;rx=0.5;rz=0.2;p.neck.rotation.x+=0.42;}
@@ -112,27 +115,31 @@ function animPerson(p,dt,o){
   if(p.acting&&p.acting.gesture==='inspect'){rx=0.9;rz=0.18;p.neck.rotation.x+=0.4;}
   if(o.carry)lx=Math.max(lx,0.25);
   // agachado atrás de cobertura (capangas): quadril desce, tronco inclina, arma continua nivelada
-  const cr=o.crouch||0;if(cr>0){p.body.position.y-=0.5*cr;p.upper.rotation.x-=0.55*cr;p.neck.rotation.x+=0.42*cr;
-    p.legL.rotation.x=lerp(p.legL.rotation.x,1.45,cr);p.legR.rotation.x=lerp(p.legR.rotation.x,1.38,cr);
+  // e a chegada de um pulo, que dobra as pernas do mesmo jeito
+  const cr=pose==='sit'||o.air?0:Math.max(o.crouch||0,p.land*.5);if(cr>0){p.upper.rotation.x-=0.55*cr;p.neck.rotation.x+=0.42*cr;
+    p.legL.rotation.x=lerp(p.legL.rotation.x,1.95,cr);p.legR.rotation.x=lerp(p.legR.rotation.x,1.88,cr);
     if(pose==='pistol'||pose==='smg'){rx+=0.55*cr;if(pose==='smg')lx+=0.55*cr;}else{rx=lerp(rx,0.9,cr);lx=lerp(lx,0.7,cr);}}
   p.armL.rotation.set(lx,0,lz);p.armR.rotation.set(rx,0,rz);
-  if(p.elbowL&&p.kneeL){let el=0,er=0,kl=0,kr=0;
+  {let el=0,er=0,kl=0,kr=0,ez=0;
     if(pose==='sit'){kl=-1.35;kr=-1.35;el=er=0.3;}
     else if(o.air){kl=-0.7;kr=-0.4;el=er=0.35;}
-    else{kl=-Math.max(0,-s)*a*0.8;kr=-Math.max(0,s)*a*0.8;el=Math.abs(s)*a*0.32;er=el;}
-    if(cr>0){kl=lerp(kl,-2.4,cr);kr=lerp(kr,-2.3,cr);}
-    if(pose==='talk'){el=0.55+Math.sin(T*4.1)*0.15;er=0.6+Math.sin(T*5.2)*0.18;}
+    else{kl=g.E.joelho;kr=g.D.joelho;const eb=.1+f.cotovelo+.1*anda;el=lerp(eb+Math.max(0,-s)*.3*anda,1.35,cor);er=lerp(eb+Math.max(0,s)*.3*anda,1.35,cor);}
+    if(cr>0){kl=lerp(kl,-2.25,cr);kr=lerp(kr,-2.2,cr);}
+    if(pose==='talk'){const t=T*f.ritmo+(f.fase||0);el=0.55+Math.sin(t*4.1)*0.15*f.gesto;er=0.6+Math.sin(t*5.2)*0.18*f.gesto;}
     if(pose==='doubt'||pose==='watch'||(p.acting&&p.acting.gesture==='watch')){el=1.1;er=0.75;}
     if(pose==='inspect'||(p.acting&&p.acting.gesture==='inspect')){el=0.6;er=0.8;}
-    if(pose==='cross'){el=er=1.25;}
+    if(pose==='cross'){el=.75;er=.75;ez=1.25;}
     if(pose==='confront'){el=0.08;er=0.34+Math.sin(T*3.2)*0.08;}
     if(pose==='assertive'){el=0.22;er=0.40;}
     if(pose==='hug'){el=er=0.2;p.armL.rotation.x=1.25;p.armR.rotation.x=1.25;p.armL.rotation.z=-0.1;p.armR.rotation.z=0.1;}
-    p.elbowL.rotation.z=lerp(p.elbowL.rotation.z,pose==='hug'?1.0:0,k);p.elbowR.rotation.z=lerp(p.elbowR.rotation.z,pose==='hug'?-1.0:0,k);
-    if(pose==='pistol'||pose==='smg'||pose==='bat'||pose==='throw'){el=er=0;}
-    p.elbowL.rotation.x=lerp(p.elbowL.rotation.x,el,k);p.elbowR.rotation.x=lerp(p.elbowR.rotation.x,er,k);p.kneeL.rotation.x=lerp(p.kneeL.rotation.x,kl,k);p.kneeR.rotation.x=lerp(p.kneeR.rotation.x,kr,k);
+    if(pose==='hug')ez=1;
+    if(pose==='pistol'||pose==='smg'||pose==='bat'||pose==='throw'||pose==='handsup'||pose==='point'||pose==='punch'){el=er=0;}
+    p.elbowL.rotation.set(el,0,ez);p.elbowR.rotation.set(er,0,-ez);p.kneeL.rotation.x=kl;p.kneeR.rotation.x=kr;
   }
+  // altura do corpo: a sola mais baixa encosta no chão; na corrida há um pequeno voo entre um pé e outro
+  p.body.position.y=pose==='sit'||o.air?0:Math.max(alcanceDaPerna(p.legL.rotation.x,p.kneeL.rotation.x)-g.E.folga,alcanceDaPerna(p.legR.rotation.x,p.kneeR.rotation.x)-g.D.folga)-QUADRIL+g.voo;
   if(typeof animateDailyAction==='function')animateDailyAction(p,dt,o);
+  suavizarPose(p,pose+(o.air?'|ar':'')+(o.crouch>0?'|abaixado':'')+(o.daily||'')+(p.acting&&p.acting.gesture||''),dt);
   if(typeof atualizarRosto==='function')atualizarRosto(p,dt);   // rosto separado do corpo (faces.js)
 }
 
