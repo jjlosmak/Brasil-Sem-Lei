@@ -37,14 +37,30 @@ Como anotar: [AGENTS.md](../AGENTS.md), seção "Como anotar erro, pedido e feed
 - **O menu inicial mostra laboratórios de teste** ao lado de Novo Jogo. Os botões estão fixos no index.html. Mesma correção do botão ADM.
 - **O jogo não abre sem internet.** O index.html baixa o Three.js de outro site. Está no degrau atual.
 
+## Resolvido em 22/12/2026: os 9 testes que falhavam
+
+Três eram erro do jogo e foram corrigidos:
+
+- **A viatura ficava largada na avenida.** Exemplo: a polícia para atravessada, desiste do Lucas, os dois policiais entram no carro e ele nunca mais anda. `setCivRoute`, em js/vehicles.js, só aceitava faixa na mesma direção do carro; torto, ele virava "estacionado". Agora `remountCar`, em js/cops.js, escolhe a faixa mais próxima e dá ré se estiver de frente para o meio-fio.
+- **A Rua da Cerâmica, em São Bento, passava por dentro do açude.** O carro batia na borda da água, e duas casas ficavam dentro do lago. `ruasPlan`, em js/ruas.js, desenha as ruas antes de `buildAcude`, em js/sea.js, criar o lago, e ninguém conferia. A rua agora termina antes dele, e casas não são colocadas ali.
+- **A placa "Casa 12" da Dona Marta era cortada pela lateral do portão da garagem.** A garagem entrou depois da placa, no mesmo pedaço de parede (js/house.js). A placa foi para o outro lado da porta.
+
+Seis eram teste desatualizado, com o jogo certo:
+
+- **Tiro na cabeça, tiro na viatura e marca na parede (3 testes).** O jogo passou a parar bala em poste e mureta (`coverBoxHit`, usado por `fireRay`), e os testes atiravam com um poste no meio. Agora atiram de um ponto livre.
+- **Crianças com a bola.** O teste esperava jogo só no fim de semana e com o Lucas longe. A demo mudou para todo dia, das 8h às 18h, visível de perto.
+- **Lucas de passageiro no ônibus.** O teste procurava o motorista pelo nome genérico "npc", mas cada motorista agora tem identidade própria.
+- **Tamanho das lojas.** A barbearia, de esquina, foi reduzida para 21 por 17 m para não invadir a rua (`loteLivreDaRuaPorto`, em js/world.js), e o teste ainda exigia 24 por 20.
+
+Outro teste falhava só de vez em quando: a **dupla de policiais a pé**. O segundo policial fica até 1,2 s para trás na esquina e alcança o parceiro, mas o teste media um instante só. Agora ele dá 2 s para alcançar.
+
 ## Em investigação
 
 Relatos que ainda não têm causa confirmada.
 
 - **Braços cruzados tapam o rosto**, e as mãos aparecem na frente da face. Visto nas capturas da demo em 22/12/2026. Falta medir quais ângulos levam o braço até o rosto.
 - **Na primeira fala do vizinho, a cabeça do Lucas tapa parte do rosto dele.** Visto nas capturas da demo em 22/12/2026. Falta descobrir por que a câmera aceita esse enquadramento.
-- **A corrida de aplicativo às vezes não chega** no teste automático. Falhou em algumas execuções e passou em outras, na versão antiga e na nova. Falta descobrir o que muda entre elas.
-- **9 dos 295 testes antigos falham sempre**, desde antes da demo. A investigação está em andamento e cada causa entra aqui junto com a correção.
+- **A corrida de aplicativo às vezes não chega** no teste automático. Falhou em algumas execuções e passou em outras, na versão antiga e na nova. Na última falha, em 22/12/2026, o motorista Raimundo parou a 124 m do Lucas. Falta descobrir onde ele fica preso.
 
 ## Ainda não verificado
 
