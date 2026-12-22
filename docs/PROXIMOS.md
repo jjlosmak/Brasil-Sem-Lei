@@ -23,6 +23,8 @@ No mesmo dia ele confirmou a referência e detalhou:
 
 - **Dentro do jogo:** movimentação fluida como a de Hytale, sem combate de espada. O foco são ações simples do dia a dia: pegar um cachorro-quente, brincar de bola, jogar bila, dirigir uma moto.
 - **Cutscenes:** podem lembrar as antigas intros de YouTube com boneco de Minecraft articulado, que se mexia, pulava e tinha expressões. Podem ser gravadas fora do jogo.
+- **Vale para todo mundo:** Lucas, personagens próximos e moradores usam a mesma biblioteca de movimentos. Se o Lucas joga bila de um jeito, o morador que está jogando bila faz o mesmo movimento.
+- **O que isso pede da base:** o sistema de animação não pode depender de quem é o personagem. Uma animação é escrita uma vez, sobre um esqueleto comum, e qualquer personagem pode tocá-la. Personagens distantes usam uma versão mais leve, para não pesar.
 - **Sugestão técnica, a confirmar no piloto:** usar o mesmo personagem do Blender no jogo e nas cutscenes. Assim o rosto e a roupa não mudam de um para o outro, e cada animação serve aos dois.
 
 ## Quando aparece uma ideia nova
