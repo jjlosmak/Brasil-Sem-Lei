@@ -305,9 +305,8 @@ function installSea(){if(seaReady)return;seaReady=true;if(!LIFE.sea)LIFE.sea=JSO
   iracemaP.hold=true;iracemaP.state='static';iracemaP.home={x:MARINA.shop.x,z:MARINA.shop.z+1.95,face:Math.PI};iracemaP.name='Dona Iracema';
   bastiaoP=spawnPed(ACUDE.shop.x,ACUDE.shop.z,{look:{skin:0x5e3b26,shirt:0xe8dcb0,pants:0x6b4f3a,shoes:0x3a2a1a,hair:0xdddddd,hairStyle:'careca',hat:'chapeu',hatColor:0xc8a060,beard:'cheia'}});
   bastiaoP.hold=true;bastiaoP.state='static';bastiaoP.home={x:ACUDE.shop.x,z:ACUDE.shop.z,face:-Math.PI/2};bastiaoP.name='Seu Bastião';CAST.bastiao={name:'Seu Bastião',col:'#3a6b3a'};}
-const _updatePhoneSea=updatePhone;
-updatePhone=function(dt){_updatePhoneSea(dt);if(!LIFE.sea)LIFE.sea=JSON.parse(JSON.stringify(LIFE0.sea));if(!seaReady&&started)installSea();if(seaReady){updateBoats(dt);fishUpdate(dt);
-  for(const p of[iracemaP,bastiaoP])if(p&&!peds.includes(p)){peds.push(p);scene.add(p.group);}}};
+registrarSistema('mar',dt=>{if(!LIFE.sea)LIFE.sea=JSON.parse(JSON.stringify(LIFE0.sea));if(!seaReady&&started)installSea();if(seaReady){updateBoats(dt);fishUpdate(dt);
+  for(const p of[iracemaP,bastiaoP])if(p&&!peds.includes(p)){peds.push(p);scene.add(p.group);}}});
 // som dos barcos (aproveita os osciladores do motor da Etapa 9)
 addEventListener('DOMContentLoaded',()=>{const _ua=updateAudio;updateAudio=function(){_ua();const b=player.boat;if(!AC||!SND.on||!b||!started||paused)return;const t=AC.currentTime,S=(p,v,k)=>p.setTargetAtTime(v,t,k||0.06),sp=Math.abs(b.speed);
   if(!b.B.engine){S(SND.g.gain,0);S(SND.ng.gain,0.012*Math.min(1,sp/3));S(SND.nf.frequency,700);return;}const P=ENG_PROF[b.B.engine==='diesel'?'diesel':b.B.engine==='moto'?'moto':'car'],r=sp/b.B.speed;

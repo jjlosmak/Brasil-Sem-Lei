@@ -65,7 +65,7 @@
    g.koAt=T-120;player.pos.set(0,0.15,-100);koCleanup();return !peds.includes(g);});
  check('Police deal with the bandits first: cop shoots the armed one, cuffs the downed one, then goes after Lucas',()=>{reset();setMap('porto');player.pos.set(60,0.15,-140);wanted=2;
    const b=spawnHostile({ox:0,oz:0,id:null},8,-138,'guard',0),c=spawnCop(-6,-141,{state:'pursue'});c.cop.seen=T;let shotDown=false,arrested=false,back=false;
-   for(let i=0;i<60*25;i++){T+=1/60;wanted=2;updatePeds(1/60);updatePhone(1/60);if(b.neutral)shotDown=true;if(b.arrested)arrested=true;if(arrested&&!c.bTarget)back=true;if(back)break;}
+   for(let i=0;i<60*25;i++){T+=1/60;wanted=2;updatePeds(1/60);atualizarSomente(['bandidos'],1/60);if(b.neutral)shotDown=true;if(b.arrested)arrested=true;if(arrested&&!c.bTarget)back=true;if(back)break;}
    removePed(c);if(peds.includes(b))removePed(b);wanted=0;clearPursuit();if(!shotDown)throw Error('bandit not neutralised');if(!arrested)throw Error('not arrested');return back;});
  check('ADM panel: god mode, infinite ammo and money, unlock everything, jump straight to a mission',()=>{reset();const was=Object.assign({},ADM);ADM.god=true;ADM.ammo=true;ADM.money=true;
    player.hp=100;damagePlayer(50);const hp=player.hp;admUnlockAll();const wi=WEAPONS.findIndex(w=>w.clipSize);player.clip[wi]=0;admTick();const ok1=hp===100&&player.owned.every(x=>x)&&player.clip[wi]===WEAPONS[wi].clipSize&&money>=999999&&player.ownedSkins[1].length===SKINS.length;

@@ -211,7 +211,6 @@ function endingDLine(){return farmState().owned?'Anos depois, abriu uma pequena 
 addEventListener('DOMContentLoaded',()=>{if(typeof playEnding!=='function')return;const _pe=playEnding;playEnding=function(e,done){if(e==='D')ENDINGS.D.lines[1]=endingDLine();return _pe(e,done);};});
 // ---------------------------------------------------------------- montagem
 let farmReady=false;
-const _updatePhoneF=updatePhone;
-updatePhone=function(dt){_updatePhoneF(dt);if(!started)return;farmState();if(!farmReady){farmReady=true;farmBuild();refreshFarm();if(LIFE.farm.owned)farmSpawnMachines();}farmTick(dt);};
+registrarSistema('fazenda',dt=>{if(!started)return;farmState();if(!farmReady){farmReady=true;farmBuild();refreshFarm();if(LIFE.farm.owned)farmSpawnMachines();}farmTick(dt);});
 // carregar o jogo: reconstrói visual e máquinas
 addEventListener('DOMContentLoaded',()=>{if(typeof applySave!=='function')return;const _as=applySave;applySave=function(d){const r=_as(d);if(farmReady){farmLastDay=LIFE.day;refreshFarm();if(farmState().owned)farmSpawnMachines();}return r;};});

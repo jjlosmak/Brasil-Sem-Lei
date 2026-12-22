@@ -73,5 +73,4 @@ rmgClose=function(done){const r=RMG.r;_rmgCloseW(done);if(done&&r&&r.lift){r.lif
 // soltar os elevadores quando a missão acaba
 function releaseLifts(){for(const L of SHOP.lifts){if(L.car&&!vehicles.includes(L.car)){L.car=null;L.target=0;}}}
 let shopReady=false;
-const _updatePhoneW=updatePhone;
-updatePhone=function(dt){_updatePhoneW(dt);if(!started)return;if(!shopReady&&mapGroups.vila){shopReady=true;rebuildWorkshop();}updateLifts(dt);releaseLifts();};
+registrarSistema('elevadores-da-oficina',dt=>{if(!started)return;if(!shopReady&&mapGroups.vila){shopReady=true;rebuildWorkshop();}updateLifts(dt);releaseLifts();});

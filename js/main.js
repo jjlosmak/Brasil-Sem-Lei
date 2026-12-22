@@ -399,7 +399,27 @@ function init(){
   respawnHome();updateEnv();acabamentoCasaMarta();
   showSaveNotice(readSaveSlot());
   $('btnNew').onclick=()=>startGame(false);$('btnCont').onclick=()=>startGame(true);$('btnDemo').onclick=()=>navigateDemo(!demoMode);if(demoMode){document.querySelector('.tagline').textContent='DEMO — VILA AURORA';$('btnNew').textContent='▶ NOVA DEMO';$('btnCont').textContent='⟳ CONTINUAR DEMO';$('btnDemo').textContent='VOLTAR À CAMPANHA';for(const id of ['btnLab','btnCityTraffic','btnCitySimulator'])$(id).style.display='none';}$('btnLab').onclick=()=>navigateLaboratory(true);$('btnCityTraffic').onclick=()=>navigateLaboratory(true,'transito');$('loading').style.display='none';$('titleBtns').style.display='flex';}
-function step(dt){updateInteriors(dt);updateMaps(dt);updateTrafficLights(dt);const roadFrom=vilaRoadStart();updatePlayer(dt);updateVehicles(dt);vilaRoadFinish(roadFrom,dt);updatePeds(dt);updateProps(dt);updateGrenades(dt);updatePickups(dt);updateWanted(dt);if(typeof updateCops==='function')updateCops(dt);if(typeof updatePhone==='function')updatePhone(dt);if(typeof updateDealers==='function')updateDealers(dt);updateMission(dt);updateStory(dt);updatePSub(dt);updateCarsExtra(dt);updateHeavyExtra(dt);updateLife(dt);updateNPCs();updateFX(dt);}
+// A ordem está em js/sistemas.js. As setas buscam a função na hora de rodar, porque alguns arquivos ainda a substituem depois.
+registrarSistema('interiores',dt=>updateInteriors(dt));
+registrarSistema('mapas',dt=>updateMaps(dt));
+registrarSistema('semaforos',dt=>updateTrafficLights(dt));
+registrarSistema('jogador-e-veiculos',dt=>{const roadFrom=vilaRoadStart();updatePlayer(dt);updateVehicles(dt);vilaRoadFinish(roadFrom,dt);});
+registrarSistema('pessoas',dt=>updatePeds(dt));
+registrarSistema('objetos',dt=>updateProps(dt));
+registrarSistema('granadas',dt=>updateGrenades(dt));
+registrarSistema('coletaveis',dt=>updatePickups(dt));
+registrarSistema('procurado',dt=>updateWanted(dt));
+registrarSistema('policiais',dt=>updateCops(dt));
+registrarSistema('traficantes',dt=>updateDealers(dt));
+registrarSistema('missao',dt=>updateMission(dt));
+registrarSistema('historia',dt=>updateStory(dt));
+registrarSistema('legendas',dt=>updatePSub(dt));
+registrarSistema('detalhes-dos-carros',dt=>updateCarsExtra(dt));
+registrarSistema('veiculos-pesados',dt=>updateHeavyExtra(dt));
+registrarSistema('vida',dt=>updateLife(dt));
+registrarSistema('personagens',()=>updateNPCs());
+registrarSistema('efeitos',dt=>updateFX(dt));
+function step(dt){atualizarSistemas(dt);}
 let last=performance.now();
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(0.05,(now-last)/1000);last=now;T+=dt;
   if(started&&!paused&&uiMode!=='cutscene')tod=(tod+dt*24/DAY_LEN*(keys.KeyT&&!uiMode?40:1))%24;

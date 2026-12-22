@@ -131,8 +131,7 @@ renderCell=function(){if(cell.app==='missoes'){LIFE.phone.msgs.forEach(m=>{if(m.
   _renderCellA();if(cell.app==='vaija')cellAppend(vaijaDriverHtml());
   if(cell.app==='home'){const n=missionOffers().length;const b=$('cellScreen').querySelectorAll('.ph-app')[1];if(b&&n&&!b.querySelector('i')){const ic=b.querySelector('.ph-ic');if(ic)ic.insertAdjacentHTML('beforeend','<i>'+n+'</i>');}
     if(food)cellAppend('<div class="ph-note">🍔 '+esc(foodStatus())+'</div>');}};
-const _updatePhoneA=updatePhone;
-updatePhone=function(dt){_updatePhoneA(dt);scanOffers(dt);updateFood(dt);if(RMG.on&&(!mission||!mission.data.rep))rmgClose(false);};
+registrarSistema('aplicativos',dt=>{scanOffers(dt);updateFood(dt);if(RMG.on&&(!mission||!mission.data.rep))rmgClose(false);});
 
 // =====================================================================================
 //  MINI GAME DO CONSERTO: apertar parafusos no tempo certo, ligar os fios na ordem

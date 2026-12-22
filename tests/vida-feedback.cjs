@@ -12,7 +12,7 @@ await page.route('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min
 await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'domcontentloaded',timeout:100000});await page.waitForFunction(()=>window.__game,null,{timeout:100000});await page.evaluate(()=>{HTMLCanvasElement.prototype.requestPointerLock=()=>Promise.resolve();});await page.locator('#btnCont').click();await page.waitForTimeout(1100);
 const report=await page.evaluate(()=>{
   setMap('vila');if(indoor){throw Error('inside');}
-  tod=13;player.pos.set(23,0,VZ+7);for(let a=0;a<3;a++)updatePhone(.016);
+  tod=13;player.pos.set(23,0,VZ+7);for(let a=0;a<3;a++)atualizarSomente(['fazenda','vida-de-bairro','elevadores-da-oficina'],.016);
   if(!shopReady||SHOP.lifts.length!==3||!life2Ready)throw Error('world missing '+shopReady+' '+SHOP.lifts.length+' '+life2Ready);
   const s={at:'oficina',dz:6,n:3,obj:'Conserte os carros do pátio'};
   const m={data:{actors:{},cars:{}}};STEP.repair.start(m,s);const repairs=[];

@@ -473,8 +473,7 @@ function life2Build(){const O=SZ,V=VZ;
   farmDetails();}
 const _deliveryInteractionL=deliveryInteraction;
 deliveryInteraction=function(){return vendorInteraction()||_deliveryInteractionL();};
-const _updatePhoneL=updatePhone;
-updatePhone=function(dt){_updatePhoneL(dt);if(!started)return;if(!life2Ready&&typeof farmReady!=='undefined'&&farmReady){life2Ready=true;life2Build();}if(!life2Ready)return;
+registrarSistema('vida-de-bairro',dt=>{if(!started)return;if(!life2Ready&&typeof farmReady!=='undefined'&&farmReady){life2Ready=true;life2Build();}if(!life2Ready)return;
   if(wanted>0)window.lastSirenT=T;updateTalks(dt);updateResidentTalks(dt);updateReactions(dt);updateAnimals(dt);updateVilaStreetCat(dt);updateVilaRoofCat(dt);updateExtras(dt);updateGrillScene(dt);updateFarmLife(dt);
   for(const c of CLOTHES)c.c.rotation.x=Math.sin(T*1.8+c.ph)*(0.12+(typeof Wc!=='undefined'?Wc.rain*0.25:0));
-  const gv=VENDORS.find(v=>v.top==='grill');if(gv&&gv.e.p.group.visible&&Math.random()<0.2&&focusDist(gv.x,gv.z)<40)spawnFx('smoke',gv.x+(Math.random()-0.5)*0.6,1.5,gv.z,(Math.random()-0.5)*0.3,0.9,(Math.random()-0.5)*0.3,2,0.35,1.2,0);};
+  const gv=VENDORS.find(v=>v.top==='grill');if(gv&&gv.e.p.group.visible&&Math.random()<0.2&&focusDist(gv.x,gv.z)<40)spawnFx('smoke',gv.x+(Math.random()-0.5)*0.6,1.5,gv.z,(Math.random()-0.5)*0.3,0.9,(Math.random()-0.5)*0.3,2,0.35,1.2,0);});

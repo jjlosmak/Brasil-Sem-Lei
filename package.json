@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "test": "node tests/player-feedback.cjs",
+    "test:assinatura": "node tests/assinatura.cjs",
     "test:visual": "node tests/player-feedback.cjs --screenshots",
     "test:cinematics": "node tests/cinematics.cjs",
     "test:city-traffic-lab": "node tests/player-feedback.cjs --city-traffic-lab",
