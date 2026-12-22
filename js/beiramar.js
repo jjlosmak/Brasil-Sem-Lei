@@ -6,9 +6,12 @@
 // · A IA que chega no canto sudeste às vezes desce a avenida, faz o retorno e volta pela outra pista (nunca no corredor de ônibus).
 // · GPS e aplicativo chegam a qualquer ponto da avenida.
 const AVB={ZC:148,ZS:154,ZE:335,XB:124.5,WS:128.5,SB:128.5,CW:139,CE:141,NE:151.5,ES:154,BUSW:132,BUSE:148,
-  RET:[240,324],GAP:6,LANES:{S:[137.25,133.75,130.25],N:[142.75,146.25,149.75]},prob:0.35,trips:0,built:false};
+  RET:[240,324],GAP:6,endGap:7.5,LANES:{S:[137.25,133.75,130.25],N:[142.75,146.25,149.75]},prob:0.35,trips:0,built:false};
 function avIn(x,z){return z>AVB.ZC&&z<AVB.ZE+6&&x>AVB.XB-0.5&&x<171&&(z>AVB.ZS||(x>AVB.SB&&x<AVB.NE));}
-function avGap(z){for(const r of AVB.RET)if(Math.abs(z-r)<AVB.GAP)return true;return false;}
+// Folga para a dianteira da Linha 230: só a ponta sul da última
+// abertura recua 1,5 m. Piso, malha visual e minimapa usam o mesmo limite.
+function avGapEnd(r){return r+(r===AVB.RET[AVB.RET.length-1]?AVB.endGap:AVB.GAP);}
+function avGap(z){for(const r of AVB.RET)if(z>r-AVB.GAP&&z<avGapEnd(r))return true;return false;}
 function avRoad(x,z){return x>AVB.SB&&x<AVB.NE&&z<AVB.ZE&&!(x>AVB.CW&&x<AVB.CE&&z>AVB.ZS&&!avGap(z));}
 function avH(x,z){return avRoad(x,z)?0:0.15;}
 // ---------- construção ----------
@@ -22,7 +25,7 @@ function avBuild(){if(AVB.built)return;AVB.built=true;const PG=portoGroup,rnd=la
   const len=AVB.ZE-AVB.ZC;addSurface(worldBox(AVB.NE-AVB.SB,0.3,len,4),MAT.asphalt,(AVB.SB+AVB.NE)/2,-0.15,AVB.ZC+len/2,false,true,PG);
   addSurface(worldBox(AVB.WS-AVB.XB,0.15,AVB.ZE+6-AVB.ZS,2),MAT.sidewalk,(AVB.XB+AVB.WS)/2,0.075,(AVB.ZS+AVB.ZE+6)/2,false,true,PG);
   addSurface(worldBox(AVB.NE-AVB.XB,0.15,6,2),MAT.sidewalk,(AVB.XB+AVB.NE)/2,0.075,AVB.ZE+3,false,true,PG);
-  const segs=[];let z0=AVB.ZS;for(const r of AVB.RET){segs.push([z0,r-AVB.GAP]);z0=r+AVB.GAP;}if(z0<AVB.ZE)segs.push([z0,AVB.ZE]);
+  const segs=[];let z0=AVB.ZS;for(const r of AVB.RET){segs.push([z0,r-AVB.GAP]);z0=avGapEnd(r);}if(z0<AVB.ZE)segs.push([z0,AVB.ZE]);
   for(const [a,b] of segs){const L=b-a,cz=(a+b)/2;addSurface(worldBox(AVB.CE-AVB.CW,0.15,L,1),MAT.cornice,140,0.075,cz,false,true,PG);addSurface(worldBox(AVB.CE-AVB.CW-0.3,0.06,L-0.3,2),MAT.grass,140,0.18,cz,false,true,PG);
     for(let z=a+5;z<b-3;z+=12)palm(140,z);for(let z=a+11;z<b-3;z+=24)lamp(140,z);}
   // pintura: corredor de ônibus vermelho, linhas de faixa, bordas amarelas junto ao canteiro, faixas de pedestre
@@ -90,7 +93,7 @@ AVB.B={minX:AVB.XB+0.3,maxX:168.8,minZ:-153.5,maxZ:AVB.ZE+5};
 {const mc0=buildMapCanvases;buildMapCanvases=function(){const r=mc0.apply(this,arguments);const MC=MAPC.porto;if(!MC)return r;const g=MC.c.getContext('2d'),S=1.5,X=x=>(x-MC.x0)*S,Z=z=>(z-MC.z0)*S;
     g.fillStyle='#3d7cb8';g.fillRect(X(170),Z(180),MC.c.width,MC.c.height);g.fillStyle='#a8a399';g.fillRect(X(AVB.XB),Z(AVB.ZC),(170-AVB.XB)*S,(AVB.ZE+6-AVB.ZC)*S);
     g.fillStyle='#2b2b30';g.fillRect(X(AVB.SB),Z(AVB.ZC),(AVB.NE-AVB.SB)*S,(AVB.ZE-AVB.ZC)*S);g.fillStyle='#8e3a30';g.fillRect(X(AVB.SB),Z(AVB.ZS),(AVB.BUSW-AVB.SB)*S,(AVB.ZE-AVB.ZS)*S);g.fillRect(X(AVB.BUSE),Z(AVB.ZS),(AVB.NE-AVB.BUSE)*S,(AVB.ZE-AVB.ZS)*S);
-    g.fillStyle='#5fa04e';let z0=AVB.ZS;for(const rt of AVB.RET.concat([AVB.ZE+AVB.GAP])){g.fillRect(X(AVB.CW),Z(z0),(AVB.CE-AVB.CW)*S,(Math.min(rt-AVB.GAP,AVB.ZE)-z0)*S);z0=rt+AVB.GAP;}
+    g.fillStyle='#5fa04e';let z0=AVB.ZS;for(const rt of AVB.RET.concat([AVB.ZE+AVB.GAP])){g.fillRect(X(AVB.CW),Z(z0),(AVB.CE-AVB.CW)*S,(Math.min(rt-AVB.GAP,AVB.ZE)-z0)*S);z0=avGapEnd(rt);}
     g.fillStyle='#d8c59b';g.strokeStyle='#8a7a5a';buildRects.forEach(r=>{if(r[1]>AVB.ZC){g.fillRect(X(r[0]),Z(r[1]),r[2]*S,r[3]*S);g.strokeRect(X(r[0])+.5,Z(r[1])+.5,r[2]*S-1,r[3]*S-1);}});return r;};}
 // ---------- IA: desce a avenida, faz o retorno e volta ----------
 function avPath(ret){const S=AVB.LANES.S[1],N=AVB.LANES.N[1],pts=[{x:137.8,z:150},{x:135.5,z:158}];

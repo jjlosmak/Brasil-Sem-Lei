@@ -6,6 +6,10 @@ const LaneDriving = (() => {
   const comfortableBrake = 2;
   const lateralAcceleration = 2;
 
+  // Política do piloto, não muda o atrito da física. A margem adicional
+  // é para a direção mais lenta no molhado; no seco, o perfil é idêntico.
+  const weatherScale = moisture => 1 - .5 * clamp(Number.isFinite(moisture) ? moisture : 1, 0, 1);
+
   function buildRoute(network, laneIds, cruiseSpeed) {
     const lanes = laneIds.map(id => network.lanes.find(lane => lane.id === id && lane.allowed.includes('car')));
     if (!lanes.length || lanes.some(lane => !lane)) return null;
@@ -101,22 +105,27 @@ const LaneDriving = (() => {
     return false;
   }
 
-  function routeFits(vehicle, points, maxBend = .8) {
+  function routeFits(vehicle, points, maxBend = .8, detail = null) {
     const half = vLen(vehicle) / 2, width = vHalfW(vehicle);
+    const reject=(reason,pose,extra)=>{
+      if(detail)Object.assign(detail,{reason,station:pose.station,x:pose.x,z:pose.z,...extra});
+      return false;
+    };
     for (let i = 0; i < points.length; i++) {
       if (i >= 12 && i + 12 < points.length) {
         const before = points[i - 12], after = points[i + 12];
         const ax = points[i].x - before.x, az = points[i].z - before.z;
         const bx = after.x - points[i].x, bz = after.z - points[i].z;
-        if (Math.abs(Math.atan2(ax * bz - az * bx, ax * bx + az * bz)) > maxBend) return false;
+        const angle=Math.abs(Math.atan2(ax*bz-az*bx,ax*bx+az*bz));
+        if(angle>maxBend)return reject('curvatura',points[i],{angle,maxBend});
       }
       const a = points[Math.max(0, i - 3)], b = points[Math.min(points.length - 1, i + 3)];
       const dx = b.x - a.x, dz = b.z - a.z, span = Math.hypot(dx, dz);
-      if (span < .01) return false;
+      if(span<.01)return reject('direção',points[i]);
       const fx = dx / span, fz = dz / span;
       for (const along of [-half, 0, half]) for (const side of [-width, width]) {
-        if (!trafficRoad(points[i].x + fx * along - fz * side,
-          points[i].z + fz * along + fx * side)) return false;
+        const x=points[i].x+fx*along-fz*side,z=points[i].z+fz*along+fx*side;
+        if(!trafficRoad(x,z))return reject('carroceria',points[i],{probeX:x,probeZ:z});
       }
     }
     return true;
@@ -127,11 +136,11 @@ const LaneDriving = (() => {
     const canControl = () => vehicle !== player.car && vehicle.mode === 'route' && vehicle.driver && vehicle.ruaLocal && !vehicle.dead;
     if (!canControl()) return null;
     const isBus = vehicle.type === 'bus';
-    const brake = pilotProfile?.brake ?? (isBus ? 1.35 : comfortableBrake);
+    const dryBrake = pilotProfile?.brake ?? (isBus ? 1.35 : comfortableBrake);
     const route = buildRoute(network, laneIds, isBus ? Math.min(3.5, cruiseSpeed) : cruiseSpeed);
     if (!route || route.points.length < 2) return null;
     const { points, crossings } = route;
-    planSpeeds(points, brake);
+    planSpeeds(points, dryBrake);
     if (junctionControl) junctionControl.register(vehicle, crossings, points);
     let index = 0, nearest = Infinity;
     for (let i = 0; i < points.length - 1; i++) {
@@ -159,6 +168,10 @@ const LaneDriving = (() => {
       },
       step(dt) {
         if (!canControl()) return false;
+        // Reduz o plano inteiro (curva e rampa de frenagem) sem refazer
+        // a malha ou recalcular o perfil a cada mudança de clima.
+        const scale = pilotProfile?.adaptiveWeather ? weatherScale(wet) : 1;
+        const brake = dryBrake * scale;
         const at = project(points, vehicle.pos, index);
         index = at.index;
         const target = pointAt(points, at.station + clamp(2.1 + vehicle.speed * .23, 2.1, 4));
@@ -167,7 +180,7 @@ const LaneDriving = (() => {
         const steer = clamp(curvature * (2.8 + .21 * vehicle.speed), -1, 1);
         const inStopZone = end - at.station <= .24;
         let reason = inStopZone ? 'destino' : null;
-        let speed = inStopZone ? 0 : Math.min(terrBumpAhead(vehicle), pointAt(points, at.station + .12).speed);
+        let speed = inStopZone ? 0 : Math.min(terrBumpAhead(vehicle), pointAt(points, at.station + .12).speed * Math.sqrt(scale));
         if (traffic) {
           const filter = pilotProfile?.queueOnGuide ?
             other=>occupiesGuide(other,points,index,at.station,vHalfW(vehicle)) : null;
@@ -199,6 +212,11 @@ const LaneDriving = (() => {
           speed = Math.min(speed, limit);
           if (serviceControl.state === 'dwell' && limit === 0) reason = 'embarque';
         }
+        if (pilotProfile?.pedestrianLimit) {
+          const limit = pilotProfile.pedestrianLimit(vehicle, speed, points, index, at.station);
+          if (limit < speed && !reason && limit < .8) reason = 'pedestre';
+          speed = Math.min(speed, limit);
+        }
         telemetry.station = at.station;
         telemetry.remaining = end - at.station;
         telemetry.reason = reason;
@@ -214,5 +232,5 @@ const LaneDriving = (() => {
     };
   }
 
-  return { create, routeFits };
+  return { create, routeFits, weatherScale };
 })();

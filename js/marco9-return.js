@@ -61,6 +61,56 @@ const Marco9Return = (() => {
     return {plan:{...plan,route},crossing,index,handoff:null};
   }
 
+  function bindExisting(v, guide, binding) {
+    if(!binding || v===player.car || v.mode!=='route' || !v.driver || !v.ruaLocal ||
+       v.dead || v.busLine || v.rideCar || v.autopilot || v.panic>0 || v.speed<0 ||
+       binding.route!==v.route || binding.index!==v.ri) return null;
+    const {route,index,step,entry,exit,edge}=binding;
+    const crossing=guide?.crossings.find(c=>c.from===entry.id&&c.to===exit.id&&c.junction===edge.junction);
+    if(!crossing || !LaneDriving.routeFits(v,guide.points,.85)) return null;
+    const project=(points,position)=>{
+      let traveled=0,best=null;
+      for(let i=1;i<points.length;i++){
+        const a=points[i-1],b=points[i],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
+        if(len<.001)continue;
+        const k=clamp(((position.x-a.x)*dx+(position.z-a.z)*dz)/(len*len),0,1);
+        const error=Math.hypot(position.x-a.x-k*dx,position.z-a.z-k*dz);
+        if(!best||error<best.error)best={error,station:traveled+k*len,heading:Math.atan2(-dx,-dz)};
+        traveled+=len;
+      }
+      return best;
+    };
+    const approach=project(entry.points,v.pos),target=project(entry.points,route[index]);
+    const ahead=target?.station-approach?.station;
+    const remaining=crossing.entry-approach?.station;
+    const scale=LaneDriving.weatherScale(wet);
+    if(!approach || !target || approach.error>.55 || target.error>.40 || ahead<.25 || ahead>6 ||
+       remaining<Math.max(7,v.speed**2/(4*scale)+3) || remaining>28 ||
+       Math.abs(wrapAng(v.heading-approach.heading))>.22 || trafficOffRoad(v,v.pos.x,v.pos.z,v.heading)) return null;
+
+    // Usa a tangente local de saída, não a reta entre bairros nem uma
+    // orientação fixa de Porto. Exige uma janela real de retomada reta.
+    const origin=exit.points[0],aim=exit.points.find(p=>Math.hypot(p.x-origin.x,p.z-origin.z)>=10);
+    if(!aim)return null;
+    const length=Math.hypot(aim.x-origin.x,aim.z-origin.z),dx=(aim.x-origin.x)/length,dz=(aim.z-origin.z)/length;
+    const along=p=>(p.x-origin.x)*dx+(p.z-origin.z)*dz;
+    const across=p=>(p.x-origin.x)*dz-(p.z-origin.z)*dx;
+    let first=-1,endStraight=-1;
+    for(let i=step.end;i<route.length;i++){
+      const p=route[i],station=along(p);
+      if(p.turn||p.stop||station>20||Math.abs(across(p))>.25)break;
+      if(station<=0)continue;
+      if(endStraight>=0&&station<=along(route[endStraight]))break;
+      if(first<0)first=i;
+      endStraight=i;
+    }
+    if(first<0 || endStraight-first<3 || along(route[endStraight-2])<vLen(v)/2+3) return null;
+    const straight=exit.points.filter(p=>along(p)<=along(route[endStraight])+1);
+    if(straight.some(p=>Math.abs(across(p))>.25))return null;
+    const plan={route,first,startTurn:step.turn,endStraight,dx,dz,along,across,junction:edge.junction};
+    return {plan,crossing,index,handoff:null};
+  }
+
   function nextTarget(v, state, station, allowStopped=false) {
     const {plan,crossing,index} = state;
     if (state.handoff || v.mode!=='route' || !v.driver || !v.ruaLocal || v.dead || v===player.car ||
@@ -88,5 +138,5 @@ const Marco9Return = (() => {
     return true;
   }
 
-  return {prepare, attach, bind, nextTarget, commit};
+  return {prepare, attach, bind, bindExisting, nextTarget, commit};
 })();

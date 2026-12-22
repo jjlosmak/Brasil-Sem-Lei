@@ -1,0 +1,124 @@
+{
+  "frames": 360,
+  "actorCounts": {
+    "vehicles": 57,
+    "peds": 162
+  },
+  "attributes": {
+    "antes": 576,
+    "depois": 218,
+    "reducaoPercentual": 62.15277777777778,
+    "alvos": {
+      "antes": {
+        "cross:class": 360,
+        "armbar:style": 1,
+        "armfill:style": 60,
+        "hpfill:style": 60,
+        "heatfill:style": 16,
+        "stars:data-v": 2,
+        "heat:style": 2,
+        "stars:class": 2,
+        "mission:style": 2,
+        "mtm:style": 2,
+        "speed:style": 2,
+        "nitro:style": 1,
+        "nitrofill:style": 60,
+        "prompt:style": 2,
+        "minimap:style": 2,
+        "hud:style": 2
+      },
+      "depois": {
+        "armbar:style": 1,
+        "armfill:style": 60,
+        "hpfill:style": 60,
+        "heatfill:style": 16,
+        "cross:class": 2,
+        "stars:data-v": 2,
+        "heat:style": 2,
+        "stars:class": 2,
+        "mission:style": 2,
+        "mtm:style": 2,
+        "speed:style": 2,
+        "nitro:style": 1,
+        "nitrofill:style": 60,
+        "prompt:style": 2,
+        "minimap:style": 2,
+        "hud:style": 2
+      }
+    }
+  },
+  "childList": {
+    "antes": 112,
+    "depois": 112
+  },
+  "byPhase": {
+    "antes": {
+      "0": {
+        "childList": 0,
+        "characterData": 0,
+        "attributes": 60
+      },
+      "1": {
+        "childList": 43,
+        "characterData": 0,
+        "attributes": 200
+      },
+      "2": {
+        "childList": 13,
+        "characterData": 0,
+        "attributes": 63
+      },
+      "3": {
+        "childList": 20,
+        "characterData": 0,
+        "attributes": 125
+      },
+      "4": {
+        "childList": 34,
+        "characterData": 0,
+        "attributes": 61
+      },
+      "5": {
+        "childList": 2,
+        "characterData": 0,
+        "attributes": 67
+      }
+    },
+    "depois": {
+      "0": {
+        "childList": 0,
+        "characterData": 0,
+        "attributes": 0
+      },
+      "1": {
+        "childList": 43,
+        "characterData": 0,
+        "attributes": 142
+      },
+      "2": {
+        "childList": 13,
+        "characterData": 0,
+        "attributes": 3
+      },
+      "3": {
+        "childList": 20,
+        "characterData": 0,
+        "attributes": 65
+      },
+      "4": {
+        "childList": 34,
+        "characterData": 0,
+        "attributes": 1
+      },
+      "5": {
+        "childList": 2,
+        "characterData": 0,
+        "attributes": 7
+      }
+    }
+  },
+  "htmlEquivalent": true,
+  "savePreserved": true,
+  "errors": 0,
+  "hardware": "Chromium/SwiftShader, sem medição de FPS"
+}

@@ -19,7 +19,7 @@ makeCar=function(type,color){const p=_makeCar9(type,color);if(type==='hybrid'){c
     for(const s of[-1,1]){add(0.014,0.22,S.L-0.7,red,s*(S.W/2+0.008),S.clr+0.62,0.1);add(0.015,0.05,S.L-0.7,M(0xf2c230),s*(S.W/2+0.009),S.clr+0.78,0.1);}
     add(1.3,0.08,0.3,TRIM,0,S.top+0.09,S.wt+0.5);add(0.55,0.14,0.28,MAT_RED,-0.35,S.top+0.19,S.wt+0.5);add(0.55,0.14,0.28,MAT_RED,0.35,S.top+0.19,S.wt+0.5);
     const cross=new THREE.Mesh(new THREE.PlaneGeometry(0.7,0.7),new THREE.MeshBasicMaterial({map:canvasTex(16,16,gg=>{gg.fillStyle='#fff';gg.fillRect(0,0,16,16);gg.fillStyle='#d62828';gg.fillRect(6,2,4,12);gg.fillRect(2,6,12,4);},true)}));
-    cross.position.set(0,S.belt+0.45,S.L/2-0.02+0.008);p.det.add(cross);const c2=cross.clone();c2.position.set(S.W/2+0.012,S.belt+0.55,0.6);c2.rotation.y=Math.PI/2;p.det.add(c2);const c3=c2.clone();c3.position.x=-S.W/2-0.012;c3.rotation.y=-Math.PI/2;p.det.add(c3);}
+    cross.position.set(0,S.belt+0.45,S.L/2-0.02+0.008);p.det.add(cross);rememberVehicleRender(p.group,cross.geometry,cross.material,cross.material.map);const c2=cross.clone();c2.position.set(S.W/2+0.012,S.belt+0.55,0.6);c2.rotation.y=Math.PI/2;p.det.add(c2);const c3=c2.clone();c3.position.x=-S.W/2-0.012;c3.rotation.y=-Math.PI/2;p.det.add(c3);}
   return p;};
 // ---------- som de motor ----------
 const ENG_PROF={
@@ -122,7 +122,20 @@ function vehPts(v,withTrailer){const fx=-Math.sin(v.heading),fz=-Math.cos(v.head
   return out;}
 carCircles=function(v){return vehPts(v,true);};
 resolveCar=function(v){let hitN=null,hitS=0;const fx=-Math.sin(v.heading),fz=-Math.cos(v.heading);
-  for(const p of vehPts(v,false))for(const b of colliders){const cx=v.pos.x+fx*p.s,cz=v.pos.z+fz*p.s;if(cx<b.minX-2||cx>b.maxX+2||cz<b.minZ-2||cz>b.maxZ+2)continue;const h=circleAABB(cx,cz,1.05,b);if(h){v.pos.x+=h.nx*h.pen;v.pos.z+=h.nz*h.pen;hitN=h;hitS=p.s;}}
+  for(const p of vehPts(v,false)){
+    let after=-1,again=true;
+    while(again){
+      again=false;
+      const xi=v.pos.x+fx*p.s,zi=v.pos.z+fz*p.s;
+      for(const i of colliderCandidateIndices(xi,zi,2,2)){
+        if(i<=after)continue;
+        const b=colliders[i],cx=v.pos.x+fx*p.s,cz=v.pos.z+fz*p.s;
+        if(cx<b.minX-2||cx>b.maxX+2||cz<b.minZ-2||cz>b.maxZ+2)continue;
+        const h=circleAABB(cx,cz,1.05,b);
+        if(h){v.pos.x+=h.nx*h.pen;v.pos.z+=h.nz*h.pen;hitN=h;hitS=p.s;after=i;again=true;break;}
+      }
+    }
+  }
   const B=boundFor(v.pos.x,v.pos.z)||BOUND,bx=clamp(v.pos.x,B.minX+1,B.maxX-1),bz=clamp(v.pos.z,B.minZ+1,B.maxZ-1);
   if(bx!==v.pos.x||bz!==v.pos.z){hitN={nx:Math.sign(bx-v.pos.x),nz:Math.sign(bz-v.pos.z)};v.pos.x=bx;v.pos.z=bz;}
   if(hitN){const dot=(fx*hitN.nx+fz*hitN.nz)*Math.sign(v.speed),imp=Math.abs(v.speed);

@@ -160,12 +160,20 @@ function terrBuild(){if(TERR.built||typeof ROADS==='undefined')return;TERR.built
   };
   for(const root of [PG,mapGroups.vila,mapGroups.sertao]){
     const own=features=>features.filter(f=>group(f)===root);
-    many(root,own(TERR.patches),matPatch,f=>height(f)+.044,f=>[f.w,f.d,f.rot],1);
-    many(root,own(TERR.cracks),matCrack,f=>height(f)+.046,f=>[f.s,f.s*.6,f.rot],2);
+    const legacy=features=>own(features).filter(f=>root!==mapGroups.vila||!noPisoPilotoVila(f.x,f.z));
+    many(root,legacy(TERR.patches),matPatch,f=>height(f)+.044,f=>[f.w,f.d,f.rot],1);
+    many(root,legacy(TERR.cracks),matCrack,f=>height(f)+.046,f=>[f.s,f.s*.6,f.rot],2);
     const holes=own(TERR.holes);
     const holeScale=(f,k)=>[f.length*k,f.r*k,Math.atan2(-f.tz,f.tx)];
     const clearance=f=>root===PG&&!ladIn(f.x,f.z)?.011:.047;
-    terrDecalPiso(root,holes,matHole,f=>holeScale(f,2.25),3,clearance);
+    const local=root===mapGroups.vila?holes.filter(f=>noPisoPilotoVila(f.x,f.z)):[];
+    terrDecalPiso(root,local.length?holes.filter(f=>!noPisoPilotoVila(f.x,f.z)):holes,matHole,f=>holeScale(f,2.25),3,clearance);
+    if(local.length){
+      const mesh=terrDecalPiso(root,local,vilaPocoMaterial(),f=>holeScale(f,2.12),3,clearance);
+      mesh.name='Vila piso: buracos rasos';
+      // Vertices locais para culling regional, como nas fachadas.
+      mesh.geometry.translate(0,0,-VZ);mesh.position.z=VZ;
+    }
     const puddles=terrDecalPiso(root,holes,TERR.puddleMat,f=>holeScale(f,1.5),4,f=>clearance(f)+.002);
     if(puddles){puddles.visible=false;TERR.puddles.push(puddles);}
     many(root,own(TERR.walks.filter(w=>!w.raise)),matWalk,()=>.158,f=>[f.s,f.s,f.rot],2);

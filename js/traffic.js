@@ -63,7 +63,8 @@ function trafficCanMove(v,x,z,h){
   if(outside&&outside>=trafficOffRoad(v,v.pos.x,v.pos.z,v.heading))return false;
   const fx=-Math.sin(h),fz=-Math.cos(h),l=Math.max(.45,vLen(v)/2-.9),w=isMoto(v.type)?.37:vHalfW(v)*.85;
   const ax=fx*l,az=fz*l,rx=Math.abs(ax)+w,rz=Math.abs(az)+w;
-  for(const c of colliders){
+  for(const i of colliderCandidateIndices(x,z,rx,rz)){
+    const c=colliders[i];
     if(x<c.minX-rx||x>c.maxX+rx||z<c.minZ-rz||z>c.maxZ+rz)continue;
     const next=Math.max(circleAABB(x+ax,z+az,w,c)?.pen||0,circleAABB(x-ax,z-az,w,c)?.pen||0);
     if(!next)continue;
@@ -301,6 +302,7 @@ function aiCiv(v,dt){
   driveTraffic(v,ts,diff,dt);
 }
 function aiRoute(v,dt){
+  if(v.cityJoin&&typeof b230CityJoinStop==='function'&&b230CityJoinStop(v)){driveTraffic(v,0,0,dt);return;}
   const r=v.route;
   if(!r?.length){driveTraffic(v,0,0,dt);return;}
   const i=v.ri%r.length,t=r[i],dx=t.x-v.pos.x,dz=t.z-v.pos.z,d=Math.hypot(dx,dz);
@@ -327,6 +329,8 @@ function aiRoute(v,dt){
   }
   else{if(!player.car){const fx=-Math.sin(v.heading),fz=-Math.cos(v.heading),rx=player.pos.x-v.pos.x,rz=player.pos.z-v.pos.z,ah=rx*fx+rz*fz;if(ah>0&&ah<10&&Math.abs(rx*fz-rz*fx)<1.6)ts=0;}}
   ts=lightStop(v,ts);// ônibus, aplicativo e ronda respeitam o sinal
+  if(typeof b230HillEntrySpeed==='function')ts=b230HillEntrySpeed(v,heading,ts);
+  if(typeof Marco9Ambient!=='undefined'&&Marco9Ambient.enabled)ts=Marco9Ambient.pedestrianSpeed(v,ts);
   if(!(v.passT>T))unstick(v,dt,ts);
   ts=Math.min(ts,terrBumpAhead(v));
   if(v.busLine||v.ruaLocal)v.routeHeading=heading;

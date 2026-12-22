@@ -15,11 +15,12 @@ Object.assign(LIFE0,{obra:{start:1,shown:0,inaugDay:0,met:0,beat:0,sawInaug:fals
   caramelo:{fed:0,petDay:0},evDone:{}});
 LIFE=Object.assign(JSON.parse(JSON.stringify(LIFE0)),LIFE);
 // ---------- utilidades ----------
-function v6boxes(list,mat,parent,cast){if(!list.length)return null;
+function v6boxes(list,mat,parent,cast,regionZ=0){if(!list.length)return null;
   const porto=parent===portoGroup;
-  const boxes=list.map(b=>({geo:worldBox(b[0],b[1],b[2],b[6]||2),x:b[3],y:b[4],z:b[5],anchor:ancoraCenarioPorto}));
+  const boxes=list.map(b=>({geo:worldBox(b[0],b[1],b[2],b[6]||2),x:b[3],y:b[4],z:b[5]-regionZ,anchor:ancoraCenarioPorto}));
   const m=new THREE.Mesh(mergeBoxes(boxes,porto),[mat,mat]);
   if(porto)malhaComAncorasPorto(m);
+  m.position.z=regionZ;
   m.castShadow=cast!==false;m.receiveShadow=true;parent.add(m);return m;}
 function v6addCol(list,minX,maxX,minZ,maxZ){const c={minX,maxX,minZ,maxZ};colliders.push(c);list.push(c);return c;}
 function v6dropCols(list){for(const c of list){const i=colliders.indexOf(c);if(i>=0)colliders.splice(i,1);}list.length=0;}
@@ -154,19 +155,66 @@ function updateInaugCrowd(){const O=LIFE.obra,on=O.shown===8&&O.inaugDay===LIFE.
 const PADARIA={x0:-33,x1:-19,z0:OV+28.2,z1:OV+36.2,cx:-26,open:5,close:19};
 let padShutter=null,padGlow=null;
 const padariaOpen=()=>tod>=PADARIA.open&&tod<PADARIA.close;
-function buildPadaria(){const g=mapGroups.vila,O=OV,{x0,x1,z0,z1,cx}=PADARIA,H=4.2,wall=M(0xf3e2b8,'stone'),list=[];
+function buildPadaria(){const g=mapGroups.vila,{x0,x1,z0,z1,cx}=PADARIA,H=4.2,wall=M(0xf7e2ba,'paint'),list=[];
+  // A câmera regional exige que a malha esteja ancorada em Vila Aurora, não na origem.
+  const box=(boxes,mat,cast)=>v6boxes(boxes,mat,g,cast,OV);
+  const blue=new THREE.MeshLambertMaterial({color:0x326474}),cream=new THREE.MeshLambertMaterial({color:0xf7e2b8});
   list.push([0.2,H,z1-z0,x0+0.1,H/2,(z0+z1)/2],[0.2,H,2.2,x1-0.1,H/2,z0+1.1],[0.2,H,z1-z0-3.2,x1-0.1,H/2,(z0+3.2+z1)/2],[0.2,H-2.4,1,x1-0.1,2.4+(H-2.4)/2,z0+2.7],[x1-x0,H,0.2,(x0+x1)/2,H/2,z1-0.1],[2,H,0.2,x0+1,H/2,z0+0.1],[2,H,0.2,x1-1,H/2,z0+0.1],[x1-x0,H-3,0.2,cx,3+(H-3)/2,z0+0.1]);
-  const walls=v6boxes(list,wall,g);solid.push(walls);v6boxes([[x1-x0+0.4,0.25,z1-z0+0.4,cx,H+0.12,(z0+z1)/2]],M(0xb0a99e,'stone'),g);
+  const walls=box(list,wall);walls.name="Padaria Pão Dourado: paredes";solid.push(walls);box([[x1-x0+0.4,0.25,z1-z0+0.4,cx,H+0.12,(z0+z1)/2]],M(0xb0a99e,'stone'));
   addMesh(worldBox(x1-x0-0.4,0.04,z1-z0-0.4,1),M(0xffffff,'f_tiles'),cx,0.17,(z0+z1)/2,false,true,g);
-  // balcão com vitrine, prateleiras de pão, forno aceso, mesinhas
-  v6boxes([[8,1.0,0.6,cx,0.5,z0+0.75]],M(0x7a4a2a,'trunk'),g);v6boxes([[8,0.3,0.55,cx,1.15,z0+0.75]],new THREE.MeshPhongMaterial({color:0xcfe8f4,transparent:true,opacity:0.3,shininess:90,depthWrite:false}),g,false);
-  const breads=[];for(let i=0;i<14;i++)breads.push([0.35,0.16,0.22,cx-3.6+i*0.55,1.08,z0+0.75]);v6boxes(breads,M(0xd8a050),g,false);
-  v6boxes([[11,0.08,0.5,cx,1.4,z1-0.5],[11,0.08,0.5,cx,2.1,z1-0.5],[11,0.08,0.5,cx,2.8,z1-0.5]],M(0x6b4423,'trunk'),g,false);
-  const sh=[];for(let r=0;r<3;r++)for(let i=0;i<18;i++)sh.push([0.4,0.22,0.3,cx-5.2+i*0.6,1.55+r*0.7,z1-0.5]);v6boxes(sh,M(0xc98a3e),g,false);
-  v6boxes([[2.2,2.4,1.6,x0+1.4,1.2,z1-1.6]],M(0x5a5048,'w_brick'),g);padGlow=addMesh(G(1.2,0.7,0.05),M(0xff8a30,'paint',{emissive:0xff6a10,emissiveIntensity:1}),x0+1.4,1.1,z1-2.42,false,false,g);
-  // toldo listrado, letreiro e porta de aço (fechada fora do horário)
-  const stripe=canvasTex(32,8,(gg)=>{for(let i=0;i<8;i++){gg.fillStyle=i%2?'#f6e7c0':'#8a4a1a';gg.fillRect(i*4,0,4,8);}});const aw=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0+0.4,1.6),new THREE.MeshLambertMaterial({map:stripe,side:THREE.DoubleSide}));
-  aw.position.set(cx,3.05,z0-0.7);aw.rotation.x=-Math.PI/2+0.35;g.add(aw);signPlane(g,'PADARIA PÃO DOURADO',10,0.9,cx,3.65,z0-0.02,Math.PI,'#8a4a1a','#ffd34a');
+  // Vitrine para a rua: porcelana pintada, madeira e vidro são materiais distintos.
+  const tile=canvasTex(256,32,(q,w,h)=>{
+    q.fillStyle='#244957';q.fillRect(0,0,w,h);
+    for(let y=0;y<h;y+=8)for(let x=0;x<w;x+=8){
+      q.fillStyle=(x+y)%24===0?'#eec98e':'#4f8a94';q.fillRect(x+1,y+1,7,7);
+      q.fillStyle=(x+y)%24===0?'#c99354':'#396b77';q.fillRect(x+1,y+7,7,1);
+      if((x+y)%24===0){q.fillStyle='#fff1cb';q.fillRect(x+4,y+3,2,2);}
+    }
+  });
+  box([[8,1,.6,cx,.5,z0+.75]],M(0x70492f,'trunk'));
+  plane(g,7.96,.86,new THREE.MeshLambertMaterial({map:tile}),cx,.54,z0+.444,Math.PI);
+  box([[8,.10,.68,cx,1,z0+.75],[8,.06,.56,cx,1.37,z0+.75],
+    ...[-3.96,-1.32,1.32,3.96].map(dx=>[.055,.36,.055,cx+dx,1.2,z0+.473])],blue,false);
+  plane(g,7.88,.33,new THREE.MeshPhongMaterial({color:0xb9dce8,transparent:true,opacity:.17,shininess:85,depthWrite:false}),cx,1.19,z0+.47,Math.PI);
+  const crust=[],tops=[];
+  for(let i=0;i<14;i++){
+    const x=cx-3.6+i*.55,d=i%3===0?.29:.23;
+    crust.push([.38,.14,d,x,1.11,z0+.76]);tops.push([.26,.055,d*.67,x,1.20,z0+.76]);
+  }
+  const rack=[];for(let i=0;i<3;i++){
+    const y=1.3+i*.61;
+    rack.push([7.45,.08,.58,cx+1.27,y,z1-.55]);
+    for(let j=0;j<12;j++){
+      const x=cx-2+j*.59,d=j%3===0?.47:.34;
+      crust.push([.42,.16,d,x,y+.13,z1-.55]);tops.push([.30,.065,d*.71,x,y+.237,z1-.55]);
+    }
+  }
+  for(const dx of[-2.46,1.27,4.99])rack.push([.11,1.64,.58,cx+dx,1.87,z1-.55]);
+  box(rack,M(0x75472c,'trunk'),false);
+  box(crust,new THREE.MeshLambertMaterial({color:0xb9652c}),false);
+  box(tops,new THREE.MeshLambertMaterial({color:0xe3aa58}),false);
+  box([[2.2,2.4,1.6,x0+1.4,1.2,z1-1.6]],M(0x6c5649,'w_brick'));
+  box([[1.55,.96,.07,x0+1.4,1.11,z1-2.426]],new THREE.MeshLambertMaterial({color:0x322e2d}),false);
+  padGlow=addMesh(G(1.2,.65,.05),M(0xff8a30,'paint',{emissive:0xff6a10,emissiveIntensity:1}),x0+1.4,1.1,z1-2.49,false,false,g);
+  // Preserva o vão lateral do Jorge e não acrescenta obstáculos na calçada.
+  box([[.24,2.86,.22,x0+1.92,1.43,z0+.07],[.24,2.86,.22,x1-1.92,1.43,z0+.07],
+    [13.9,.15,.20,cx,4.12,z0+.075],[10.50,1.02,.10,cx,3.57,z0+.012]],blue,false);
+  const stripe=canvasTex(128,16,(q,w,h)=>{for(let x=0;x<w;x+=8){
+    q.fillStyle=x%16?'#f4dba9':'#477781';q.fillRect(x,0,8,h);
+    q.fillStyle=x%16?'#e6c18b':'#376772';q.fillRect(x+7,0,1,h);
+  }});
+  const aw=new THREE.Mesh(new THREE.PlaneGeometry(14.4,1.6),new THREE.MeshLambertMaterial({map:stripe,side:THREE.DoubleSide}));
+  aw.position.set(cx,3.05,z0-.70);aw.rotation.x=-Math.PI/2-.35;g.add(aw);
+  box([[14.4,.12,.06,cx,2.76,z0-1.45]],cream,false);
+  signPlane(g,'PADARIA PÃO DOURADO',10.12,.78,cx,3.58,z0-.045,Math.PI,'#274a56','#ffdda0');
+  const menu=canvasTex(128,144,(q,w,h)=>{
+    q.fillStyle='#263c3c';q.fillRect(0,0,w,h);q.strokeStyle='#b88e59';q.lineWidth=6;q.strokeRect(3,3,w-6,h-6);
+    q.fillStyle='#fae3bb';q.textAlign='center';
+    q.font='bold 24px Arial';q.fillText('DE HOJE',64,33);
+    q.font='bold 18px Arial';q.fillText('PÃO + CAFÉ',64,71);
+    q.font='bold 35px Arial';q.fillText('$4',64,114);
+  });
+  plane(g,1.13,1.27,new THREE.MeshLambertMaterial({map:menu}),x0+1.03,1.59,z0-.023,Math.PI);
   const rib=canvasTex(8,32,(gg)=>{gg.fillStyle='#9aa0a6';gg.fillRect(0,0,8,32);gg.fillStyle='#6d7276';for(let y=0;y<32;y+=3)gg.fillRect(0,y,8,1);});
   padShutter=new THREE.Mesh(new THREE.PlaneGeometry(10,3),new THREE.MeshLambertMaterial({map:rib}));padShutter.position.set(cx,1.5,z0-0.03);padShutter.rotation.y=Math.PI;g.add(padShutter);
   // obstáculos separados: o padeiro trabalha lá dentro; o freguês fica do lado de fora do balcão

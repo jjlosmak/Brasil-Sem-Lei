@@ -1,0 +1,382 @@
+[
+  {
+    "build": "baseline",
+    "errors": [],
+    "map": "porto",
+    "vehicles": 57,
+    "peds": 162,
+    "colliders": 1992,
+    "canvas": [
+      960,
+      600
+    ],
+    "shots": [
+      {
+        "yaw": 0,
+        "camera": [
+          131.45,
+          2.688387379247738,
+          6.696359032121603
+        ],
+        "player": [
+          131,
+          0.15,
+          2.5
+        ],
+        "raw": {
+          "frame": 1,
+          "calls": 1467,
+          "triangles": 308364,
+          "points": 900,
+          "lines": 30
+        },
+        "sum": 1467,
+        "by": {
+          "world": {
+            "calls": 276,
+            "triangles": 38204
+          },
+          "portoGroup": {
+            "calls": 489,
+            "triangles": 263128
+          },
+          "player": {
+            "calls": 27,
+            "triangles": 204
+          },
+          "ped": {
+            "calls": 185,
+            "triangles": 1380
+          },
+          "vehicle": {
+            "calls": 490,
+            "triangles": 5768
+          }
+        },
+        "pngHash": "9c18deaf4befa560f00a7b419b55a54b9dfa403b76c6c87d66afb98c94bf4d08"
+      },
+      {
+        "yaw": 1.5707963267948966,
+        "camera": [
+          135.1963590321216,
+          2.688387379247738,
+          2.0500000000000003
+        ],
+        "player": [
+          131,
+          0.15,
+          2.5
+        ],
+        "raw": {
+          "frame": 2,
+          "calls": 1879,
+          "triangles": 279744,
+          "points": 900,
+          "lines": 30
+        },
+        "sum": 1879,
+        "by": {
+          "world": {
+            "calls": 553,
+            "triangles": 42068
+          },
+          "portoGroup": {
+            "calls": 639,
+            "triangles": 230649.99999999997
+          },
+          "player": {
+            "calls": 27,
+            "triangles": 204
+          },
+          "vehicle": {
+            "calls": 538,
+            "triangles": 6278
+          },
+          "ped": {
+            "calls": 122,
+            "triangles": 864
+          }
+        },
+        "pngHash": "b90fc8e99e161e712bc560c6eb3b140018b91124345dbc4b7f075c68cbbac4af"
+      },
+      {
+        "yaw": 3.141592653589793,
+        "camera": [
+          130.55,
+          2.688387379247738,
+          -1.6963590321216033
+        ],
+        "player": [
+          131,
+          0.15,
+          2.5
+        ],
+        "raw": {
+          "frame": 3,
+          "calls": 756,
+          "triangles": 241595,
+          "points": 900,
+          "lines": 30
+        },
+        "sum": 756,
+        "by": {
+          "world": {
+            "calls": 151,
+            "triangles": 36070
+          },
+          "portoGroup": {
+            "calls": 355,
+            "triangles": 203420.99999999997
+          },
+          "player": {
+            "calls": 27,
+            "triangles": 204
+          },
+          "ped": {
+            "calls": 73,
+            "triangles": 516
+          },
+          "vehicle": {
+            "calls": 150,
+            "triangles": 1704
+          }
+        },
+        "pngHash": "4cf397713569fd8c96f4f1082cdf9d11ec13ff791ad5031967d5fb7a7868b440"
+      },
+      {
+        "yaw": 4.71238898038469,
+        "camera": [
+          128.29276923479918,
+          2.3553893776317913,
+          2.9499999999999997
+        ],
+        "player": [
+          131,
+          0.15,
+          2.5
+        ],
+        "raw": {
+          "frame": 4,
+          "calls": 528,
+          "triangles": 236602,
+          "points": 900,
+          "lines": 30
+        },
+        "sum": 528,
+        "by": {
+          "world": {
+            "calls": 94,
+            "triangles": 35464
+          },
+          "portoGroup": {
+            "calls": 261,
+            "triangles": 199757.99999999997
+          },
+          "player": {
+            "calls": 27,
+            "triangles": 204
+          },
+          "ped": {
+            "calls": 47,
+            "triangles": 324
+          },
+          "vehicle": {
+            "calls": 99,
+            "triangles": 1172
+          }
+        },
+        "pngHash": "6aa9c63daa63df9bfab339b6d8e0ee5739802540a0c8c23901e159930100c25d"
+      }
+    ]
+  },
+  {
+    "build": "pilot",
+    "errors": [],
+    "map": "porto",
+    "vehicles": 57,
+    "peds": 162,
+    "colliders": 1992,
+    "canvas": [
+      960,
+      600
+    ],
+    "shots": [
+      {
+        "yaw": 0,
+        "camera": [
+          131.45,
+          2.688387379247738,
+          6.696359032121603
+        ],
+        "player": [
+          131,
+          0.15,
+          2.5
+        ],
+        "raw": {
+          "frame": 1,
+          "calls": 1328,
+          "triangles": 308364,
+          "points": 900,
+          "lines": 30
+        },
+        "sum": 1328,
+        "by": {
+          "world": {
+            "calls": 276,
+            "triangles": 38204
+          },
+          "portoGroup": {
+            "calls": 489,
+            "triangles": 263128
+          },
+          "player": {
+            "calls": 27,
+            "triangles": 204
+          },
+          "ped": {
+            "calls": 185,
+            "triangles": 1380
+          },
+          "vehicle": {
+            "calls": 351,
+            "triangles": 5768
+          }
+        },
+        "pngHash": "9c18deaf4befa560f00a7b419b55a54b9dfa403b76c6c87d66afb98c94bf4d08"
+      },
+      {
+        "yaw": 1.5707963267948966,
+        "camera": [
+          135.1963590321216,
+          2.688387379247738,
+          2.0500000000000003
+        ],
+        "player": [
+          131,
+          0.15,
+          2.5
+        ],
+        "raw": {
+          "frame": 2,
+          "calls": 1739,
+          "triangles": 279744,
+          "points": 900,
+          "lines": 30
+        },
+        "sum": 1739,
+        "by": {
+          "world": {
+            "calls": 553,
+            "triangles": 42068
+          },
+          "portoGroup": {
+            "calls": 639,
+            "triangles": 230649.99999999997
+          },
+          "player": {
+            "calls": 27,
+            "triangles": 204
+          },
+          "vehicle": {
+            "calls": 398,
+            "triangles": 6278
+          },
+          "ped": {
+            "calls": 122,
+            "triangles": 864
+          }
+        },
+        "pngHash": "b90fc8e99e161e712bc560c6eb3b140018b91124345dbc4b7f075c68cbbac4af"
+      },
+      {
+        "yaw": 3.141592653589793,
+        "camera": [
+          130.55,
+          2.688387379247738,
+          -1.6963590321216033
+        ],
+        "player": [
+          131,
+          0.15,
+          2.5
+        ],
+        "raw": {
+          "frame": 3,
+          "calls": 711,
+          "triangles": 241595,
+          "points": 900,
+          "lines": 30
+        },
+        "sum": 711,
+        "by": {
+          "world": {
+            "calls": 151,
+            "triangles": 36070
+          },
+          "portoGroup": {
+            "calls": 355,
+            "triangles": 203420.99999999997
+          },
+          "player": {
+            "calls": 27,
+            "triangles": 204
+          },
+          "ped": {
+            "calls": 73,
+            "triangles": 516
+          },
+          "vehicle": {
+            "calls": 105,
+            "triangles": 1704
+          }
+        },
+        "pngHash": "4cf397713569fd8c96f4f1082cdf9d11ec13ff791ad5031967d5fb7a7868b440"
+      },
+      {
+        "yaw": 4.71238898038469,
+        "camera": [
+          128.29276923479918,
+          2.3553893776317913,
+          2.9499999999999997
+        ],
+        "player": [
+          131,
+          0.15,
+          2.5
+        ],
+        "raw": {
+          "frame": 4,
+          "calls": 510,
+          "triangles": 236602,
+          "points": 900,
+          "lines": 30
+        },
+        "sum": 510,
+        "by": {
+          "world": {
+            "calls": 94,
+            "triangles": 35464
+          },
+          "portoGroup": {
+            "calls": 261,
+            "triangles": 199757.99999999997
+          },
+          "player": {
+            "calls": 27,
+            "triangles": 204
+          },
+          "ped": {
+            "calls": 47,
+            "triangles": 324
+          },
+          "vehicle": {
+            "calls": 81,
+            "triangles": 1172
+          }
+        },
+        "pngHash": "6aa9c63daa63df9bfab339b6d8e0ee5739802540a0c8c23901e159930100c25d"
+      }
+    ]
+  }
+]

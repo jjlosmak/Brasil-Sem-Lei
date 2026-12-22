@@ -1,0 +1,106 @@
+{
+  "seed": 20261207,
+  "scope": "CPU updateVehicles fixed ticks, software renderer paused; not FPS or RTX",
+  "results": [
+    {
+      "mode": "baseline",
+      "before": "bb4f6b131ee8c8e8529fc69871679275e8ec3936a9f882d14c75fb2bafcb13b7",
+      "after": "df2ad2f2beb1d1b1fdca00e96b46517ae56fb3912030fbcdc4f5d228a5d455c2",
+      "initialActors": [
+        57,
+        162
+      ],
+      "colliders": 1992,
+      "n": 0,
+      "indexed": 0,
+      "full": 0,
+      "resolveCalls": 41040,
+      "resolveMs": 2797.9999999987194,
+      "moveCalls": 21426,
+      "moveMs": 245.29999999783468,
+      "ms": 4495,
+      "directed": 0,
+      "owner": true,
+      "acquired": 1,
+      "returned": 0,
+      "released": 0,
+      "saved": "{\"story\":5,\"money\":1234,\"st\":{\"intro\":true},\"tod\":14,\"map\":\"porto\"}",
+      "errors": []
+    },
+    {
+      "mode": "pilot",
+      "before": "bb4f6b131ee8c8e8529fc69871679275e8ec3936a9f882d14c75fb2bafcb13b7",
+      "after": "df2ad2f2beb1d1b1fdca00e96b46517ae56fb3912030fbcdc4f5d228a5d455c2",
+      "initialActors": [
+        57,
+        162
+      ],
+      "colliders": 1992,
+      "n": 142735,
+      "indexed": 568270,
+      "full": 284328120,
+      "resolveCalls": 41040,
+      "resolveMs": 72.59999999869615,
+      "moveCalls": 21426,
+      "moveMs": 85.50000000221189,
+      "ms": 1111.1000000002095,
+      "directed": 4275,
+      "owner": true,
+      "acquired": 1,
+      "returned": 0,
+      "released": 0,
+      "saved": "{\"story\":5,\"money\":1234,\"st\":{\"intro\":true},\"tod\":14,\"map\":\"porto\"}",
+      "errors": []
+    },
+    {
+      "mode": "pilot",
+      "before": "bb4f6b131ee8c8e8529fc69871679275e8ec3936a9f882d14c75fb2bafcb13b7",
+      "after": "df2ad2f2beb1d1b1fdca00e96b46517ae56fb3912030fbcdc4f5d228a5d455c2",
+      "initialActors": [
+        57,
+        162
+      ],
+      "colliders": 1992,
+      "n": 142735,
+      "indexed": 568270,
+      "full": 284328120,
+      "resolveCalls": 41040,
+      "resolveMs": 73.59999999997672,
+      "moveCalls": 21426,
+      "moveMs": 119.59999999997672,
+      "ms": 1255.7000000001863,
+      "directed": 4275,
+      "owner": true,
+      "acquired": 1,
+      "returned": 0,
+      "released": 0,
+      "saved": "{\"story\":5,\"money\":1234,\"st\":{\"intro\":true},\"tod\":14,\"map\":\"porto\"}",
+      "errors": []
+    },
+    {
+      "mode": "baseline",
+      "before": "bb4f6b131ee8c8e8529fc69871679275e8ec3936a9f882d14c75fb2bafcb13b7",
+      "after": "df2ad2f2beb1d1b1fdca00e96b46517ae56fb3912030fbcdc4f5d228a5d455c2",
+      "initialActors": [
+        57,
+        162
+      ],
+      "colliders": 1992,
+      "n": 0,
+      "indexed": 0,
+      "full": 0,
+      "resolveCalls": 41040,
+      "resolveMs": 1933.6999999994878,
+      "moveCalls": 21426,
+      "moveMs": 184.39999999874271,
+      "ms": 2992.599999999744,
+      "directed": 0,
+      "owner": true,
+      "acquired": 1,
+      "returned": 0,
+      "released": 0,
+      "saved": "{\"story\":5,\"money\":1234,\"st\":{\"intro\":true},\"tod\":14,\"map\":\"porto\"}",
+      "errors": []
+    }
+  ]
+}

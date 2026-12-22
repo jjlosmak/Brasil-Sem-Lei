@@ -253,7 +253,7 @@ function updateHUD(dt){
   st.classList.toggle('flash',wanted>0&&evade>1);
   const hb=$('heat');hb.style.display=wanted>0?'block':'none';$('heatfill').style.width=(wanted>=5?100:clamp(heat/STAR_TIME[wanted]*100,0,100))+'%';
   const w=WEAPONS[player.weapon];$('weapon').textContent=player.car?'':w.icon+' '+w.name+(w.clipSize?'  '+player.clip[player.weapon]+' / '+player.ammo[player.weapon]:w.throw?'  x'+player.ammo[player.weapon]:'')+(player.reload>0?'  ⟳':'');
-  const cr=$('cross');cr.style.display=!player.car&&!w.melee&&!w.throw&&started&&!uiMode?'block':'none';cr.className=aiming?'aim':'';
+  const cr=$('cross');cr.style.display=!player.car&&!w.melee&&!w.throw&&started&&!uiMode?'block':'none';const crossClass=aiming?'aim':'';if(cr.getAttribute('class')!==crossClass)cr.className=crossClass;
   const mp=$('mission');if(mission&&!uiMode){mp.style.display='block';$('mt').textContent='MISSÃO: '+mission.def.name.toUpperCase();$('mo').textContent=stripEmoji(mission.obj||'');
     const tm=$('mtm');if(mission.timed){const sec=Math.max(0,Math.ceil(mission.timer));tm.textContent='⏱ '+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');tm.style.color=sec<=10?'#ff5040':'#fff';}else tm.textContent='';}
   else mp.style.display='none';
@@ -380,7 +380,7 @@ function init(){
   for(let i=0;i<14;i++)addPickup('cash');
   addPickup('weapon',{x:131,z:14},3);addPickup('weapon',{x:-6,z:46},1);addPickup('weapon',{x:73.6,z:73.6},5);addPickup('weapon',{x:-73.6,z:-17.6},2);
   addPickup('health',{x:152,z:-60});addPickup('health',{x:-73.6,z:17.6});addPickup('health',{x:17.6,z:73.6});addPickup('health',{x:56,z:-38.4});
-  respawnHome();updateEnv();
+  respawnHome();updateEnv();acabamentoCasaMarta();
   if(readSave())$('btnCont').style.display='inline-block';
   $('btnNew').onclick=()=>startGame(false);$('btnCont').onclick=()=>startGame(true);$('btnLab').onclick=()=>navigateLaboratory(true);$('btnCityTraffic').onclick=()=>navigateLaboratory(true,'transito');$('loading').style.display='none';$('titleBtns').style.display='flex';}
 function step(dt){updateInteriors(dt);updateMaps(dt);updateTrafficLights(dt);updatePlayer(dt);updateVehicles(dt);updatePeds(dt);updateProps(dt);updateGrenades(dt);updatePickups(dt);updateWanted(dt);if(typeof updateCops==='function')updateCops(dt);if(typeof updatePhone==='function')updatePhone(dt);if(typeof updateDealers==='function')updateDealers(dt);updateMission(dt);updateStory(dt);updatePSub(dt);updateCarsExtra(dt);updateHeavyExtra(dt);updateLife(dt);updateNPCs();updateFX(dt);}
@@ -396,7 +396,8 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(0.05,(now-last)
   TEX.water.offset.x+=dt*0.004;TEX.water.offset.y+=dt*0.002;clouds.forEach(c=>{c.position.x+=dt*2.5;if(c.position.x>850)c.position.x=-750;});
   boat.position.z-=dt*3;if(boat.position.z<-340)boat.position.z=300;
   if(stage.active){updateStage(dt);renderer.render(stage.scene,stage.cam);}else renderizarMundo(renderCam);drawMinimap();}
-if(cityTrafficLabMode) addEventListener('DOMContentLoaded', () => CityTrafficLab.start(init), { once: true });
+if(typeof line230TrainingMode!=='undefined'&&line230TrainingMode){ /* inicia pelo módulo do treino */ }
+else if(cityTrafficLabMode) addEventListener('DOMContentLoaded', () => CityTrafficLab.start(init), { once: true });
 else if(labMode){initLaboratory();requestAnimationFrame(loopLaboratory);}
 else{init();requestAnimationFrame(loop);}
 function tick(n){for(let i=0;i<n;i++){const dt=1/60;T+=dt;step(dt);updateDialog(dt);if(uiMode==='cutscene')updateCutscene(dt);else updateCamera(dt);}placeSky();glowT=0;updateLampGlow(0.016);const renderCam=atualizarCameraTraçada();updateHUD(0.016);renderizarMundo(renderCam);}

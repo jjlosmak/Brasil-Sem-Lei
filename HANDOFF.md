@@ -2,6 +2,16 @@
 
 Tarefa/issue; responsável; SHA base; branch; arquivos reservados; objetivo e critérios de aceite; decisões e alternativas; mudanças; testes executados e pendentes; evidências; riscos e conflitos; commit/PR; status de main; próximos passos. Nunca invente resultados. Consulte o estado remoto antes de retomar.
 
+## Dot em 04/12/2026 — checkpoint da missão de trânsito
+
+Base de campanha `b80c7f1`, branch `ai/dot/marco8-validacao-carga`.
+Os ensaios do corredor em dois cruzamentos tiveram 96 chegadas na rodada
+de resistência (24 por repetição, pico de seis), 27,6 minutos simulados
+e nenhum contato ou saída da pista. [Matriz, memória, limites e sonda
+renderizada](MARCO8_CARGA.md). Sem mudança no jogo ou nos saves. Encerrar
+o Marco 8 e abrir o próximo recorte somente após a validação restante;
+não misturar o PR de traçado com esta branch.
+
 ## Dot em 03/12/2026 — direção e câmera da demonstração urbana
 
 Base `d31a620`, branch `ai/dot/transito-demonstracao-visual`. O mapa do laboratório já vem do mesmo construtor da cidade, mas a física manual deixava esse modo fora da compensação do traçado de Porto Dourado. Em trecho curvo, acelerar sem esterçar desviava 6,22 m no espaço exibido e o rumo visual mudava 20,71°. Não era o planejador dos NPCs tomando o volante. A vista aérea também enquadrava nós no espaço anterior à projeção.
@@ -276,3 +286,14 @@ Base `ad53309`. Branch `ai/codex/bar-do-zeca-voxel`. Objetivo: testar a combina�
 - `js/maps.js` desenha a fachada original do piloto em Canvas, com reboco creme, faixa verde-petróleo, tijolo exposto e letreiro pintado. A composição inclui um toldo curto e uma luminária. `js/env.js` sincroniza a luz com o ciclo ambiental. `index.html` atualiza as versões dos dois scripts.
 - A opção `?arte-zeca=original` recupera a apresentação anterior na mesma build para comparação. O ponto do boteco e seu colisor são os mesmos nas duas versões.
 - Comparação renderizada em Chrome de dia, à noite e à distância. Validação do colisor, posição, número total de colisores e intensidade da luz. Restam teste em hardware alvo e aprovação do visual antes de ampliar para outras fachadas.
+
+## Dot em 15/12/2026 — consolidação anterior à Fundação
+
+Diretor pediu consolidar entregas aprovadas antes da Fundação. Issue #18 analisada; base `b80c7f1`, rota `ca7039d`, candidato composto em validação. Ver [auditoria de consolidação](AUDITORIA_CONSOLIDACAO_MAIN.md), com evidências, escopo, limites e próximos passos. Decisão: continuar testes, manter main intacta até regressões e comparação nativa no alvo. Porto é o único piloto de ativação padrão.
+
+14h18: auditoria comparativa ampla documentada; lote da Ladeira reconciliado (0,7 m, demais 42 imóveis intactos), teste original 10/10 e Linha 230 aprovados. Ré da fila é reproduzível na main sob o mesmo sinal verde, não resolvida; diagnóstico controlado e conflito de expectativa com recuperação por obstáculo documentados. Não importar o guard experimental, nem antecipar a Fundação. Candidata permanece em validação; falta RTX 5060 e revisão final do diretor.
+
+
+## 22/12/2026 — piloto desempenho integrado (não mesclado)
+
+Base 2546881 preservada. Leia PILOTO_DESEMPENHO_20261222.md. Renderização de carros agrupada sem alterar triângulos, raios ou capturas; física indexada conservadora sem alteração de trajetória; mira HUD sem mutação redundante. Validações integradas software passaram, incluindo Linha 230, viagens, transições e rollback. **Medição A/B nativa Intel/RTX pendente**; usar tests/performance-native-ab.cjs para candidata congelada versus piloto (não confundir com medição anterior main vs candidata), preservar main e candidata até revisão do gate. Não começar Fundação nem ampliar escopo; outros pilotos seguem separados.

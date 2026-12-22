@@ -141,9 +141,48 @@ let ride=null;   // {kind,dest,v,state:'coming'|'waiting'|'riding',fare,t}
 const DRIVER_NAMES=['Cícero','Josiane','Wellington','Patrícia','Edvaldo','Luana','Raimundo','Kelly'];
 function rideFare(k,dest){const d=dest?Math.hypot(dest.x-focusPos().x,dest.z-focusPos().z):500;return Math.max(6,Math.round((6+d*0.045)*RIDE_KINDS[k].mult));}
 function rideStatus(){if(!ride)return'';const n=ride.driver;return ride.state==='coming'?n+' está a caminho ('+Math.round(focusDist(ride.v.pos.x,ride.v.pos.z))+' m)':ride.state==='waiting'?n+' chegou! Entre no carro (E)':'Em viagem para '+ride.dest.name;}
+// Porto: a rota de um serviço que já está em uma faixa deve sair na direção
+// em que está orientado, sem tentar retornar à interseção que acabou de deixar.
+function portoServiceRoute(from,heading,to){
+  const fx=-Math.sin(heading),fz=-Math.cos(heading),edges=[],byFrom=new Map();
+  for(let A=0;A<NODES.length;A++)for(const B of NODES[A].n){
+    const a=NODES[A],b=NODES[B],len=Math.hypot(b.x-a.x,b.z-a.z),dx=(b.x-a.x)/len,dz=(b.z-a.z)/len;
+    if(len<=2*SEG_OFF+4)continue;
+    const e={A,B,len,dx,dz,x:a.x-dz*LANE,z:a.z+dx*LANE,key:A+':'+B};edges.push(e);
+    if(!byFrom.has(A))byFrom.set(A,[]);byFrom.get(A).push(e);
+  }
+  const along=(e,p)=>(p.x-e.x)*e.dx+(p.z-e.z)*e.dz;
+  const side=(e,p)=>Math.abs((p.x-e.x)*e.dz-(p.z-e.z)*e.dx);
+  const start=edges.map(e=>({e,t:along(e,from),l:side(e,from),dir:e.dx*fx+e.dz*fz}))
+    .filter(a=>a.dir>.8&&a.t>=-2&&a.t<=a.e.len+2&&a.l<4.5)
+    .sort((a,b)=>(a.l+4*(1-a.dir))-(b.l+4*(1-b.dir)))[0];
+  if(!start)return null; // chamadas fora de faixa ainda usam a rota legada
+  // Dijkstra sobre arestas direcionadas: nenhuma inversão de marcha no cruzamento;
+  // se o destino fica para trás, o motorista contorna pelo grafo de ruas.
+  const dist=new Map([[start.e.key,0]]),prev=new Map(),open=[start.e],done=new Set();
+  while(open.length){open.sort((a,b)=>dist.get(a.key)-dist.get(b.key));const e=open.shift();if(done.has(e.key))continue;done.add(e.key);
+    for(const n of byFrom.get(e.B)||[]){if(n.B===e.A)continue;const d=dist.get(e.key)+(e===start.e?Math.max(0,e.len-start.t):e.len);
+      if(!dist.has(n.key)||d<dist.get(n.key)){dist.set(n.key,d);prev.set(n.key,e);open.push(n);}}
+  }
+  let goal=null;
+  for(const e of edges){if(!dist.has(e.key))continue;const t=clamp(along(e,to),SEG_OFF+2,e.len-SEG_OFF-2);
+    if(e===start.e&&t<start.t-2)continue;
+    const x=e.x+e.dx*t,z=e.z+e.dz*t,off=Math.hypot(to.x-x,to.z-z),cost=dist.get(e.key)+(e===start.e?Math.max(0,t-start.t):t);
+    if(!goal||off<goal.off-1e-6||Math.abs(off-goal.off)<1e-6&&cost<goal.cost)goal={e,t,x,z,off,cost};
+  }
+  if(!goal)return null;
+  const route=[goal.e];while(route[0]!==start.e){const p=prev.get(route[0].key);if(!p)return null;route.unshift(p);}
+  const pts=[];
+  for(let i=0;i<route.length;i++){const e=route[i],last=i===route.length-1;
+    if(i>0)pts.push(segPt(e.A,e.B,LANE,false));
+    if(last){pts.push({x:goal.x,z:goal.z,stop:true});break;}
+    if(i>0||start.t<e.len-SEG_OFF-1)pts.push(segPt(e.A,e.B,LANE,true));
+  }
+  return pts;
+}
 // rota de carro pelas ruas (pontos na faixa da direita)
 function laneRoute(fromPt,heading,to){const map=regionOf(fromPt.x,fromPt.z);
-  if(map==='porto'){const fx=-Math.sin(heading),fz=-Math.cos(heading);let A=nearestNode(fromPt.x+fx*12,fromPt.z+fz*12);const B=nearestNode(to.x,to.z),nodes=roadPath(A,B),pts=[];
+  if(map==='porto'){const directed=portoServiceRoute(fromPt,heading,to);if(directed)return directed;const fx=-Math.sin(heading),fz=-Math.cos(heading);let A=nearestNode(fromPt.x+fx*12,fromPt.z+fz*12);const B=nearestNode(to.x,to.z),nodes=roadPath(A,B),pts=[];
     for(let i=0;i<nodes.length-1;i++){pts.push(segPt(nodes[i],nodes[i+1],LANE,false),segPt(nodes[i],nodes[i+1],LANE,true));}
     const last=nodes[nodes.length-1];let nb=NODES[last].n.reduce((b,n)=>{const d=distToSeg(to,NODES[last],NODES[n]);return d<b.d?{n,d}:b;},{n:NODES[last].n[0],d:1e9}).n;
     const a=NODES[last],b=NODES[nb],dx=Math.sign(b.x-a.x),dz=Math.sign(b.z-a.z),t=clamp(((to.x-a.x)*dx+(to.z-a.z)*dz),SEG_OFF+2,Math.hypot(b.x-a.x,b.z-a.z)-SEG_OFF-2);
