@@ -315,7 +315,8 @@ const DEMO_A={n:'D03A',ch:1,name:'A casa da tia',at:'martaDoor',steps:[
   GO('demoTia','Visite sua tia',{foot:true,r:1.3}),
   SC([A('tia','demoTia',1.15,0,-Math.PI/2)],[['tia','Oxe, Lucas! Tu chegou? Tua vó me contou da conta dela. Aqui também tá apertado.','concern'],['lucas','Eu queria poder ajudar as duas.','sad'],['tia','Não precisa me dar dinheiro. O Seu Jorge separou um saco de pão pra mim. Tu pode buscar?','calm']]),
   {t:'collect',items:[{at:'demoAjuda',label:'Pedido da tia recolhido',col:0xb89b6d}],obj:'Busque o pão já separado na padaria'},
-  SC([],[['narrador','O pedido já estava separado. Lucas pega o pão.','']]),
+  // A confirmação do collect já avisa que pegou o pão; não abrir
+  // diálogo aqui, pois o palco reutiliza a tia que está em outra rua.
   GO('demoTia','Leve o pão à sua tia',{foot:true,r:1.3}),
   SC([A('tia','demoTia',1.15,0,-Math.PI/2)],[['tia','Obrigada, meu filho. Uma preocupação a menos.','happy'],['tia','O Antônio tá procurando ajuda na oficina. Pergunta pra ele.','calm'],['lucas','Vou passar lá.','calm']])],reward:0};
 const DEMO_B={n:'D03B',ch:1,name:'Confusão na esquina',at:'demoEsquina',steps:[

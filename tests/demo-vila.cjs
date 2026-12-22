@@ -85,10 +85,19 @@ const server=http.createServer((req,res)=>{
           if(colliders.some(b=>circleAABB(q.x,q.z,.36,b)))throw Error('destination blocked '+JSON.stringify(q));
           player.pos.set(q.x,groundY(q.x,q.z),q.z);tick(2);
         };
-        const trace=[];
+        const trace=[];let collectProbe=null;
         while(mission?.def.src.n==='D03A'){
           const s=mission.def.src.steps[mission.data.i];trace.push(s.t);
-          if(s.t==='scene'){tick(1);finish();}else if(s.t==='collect'){const q=P(s.items[0]);player.pos.set(q.x,groundY(q.x,q.z),q.z);tick(3);}else go();
+          if(s.t==='scene'){tick(1);finish();}else if(s.t==='collect'){
+            const q=P(s.items[0]); // posição de chegada observada no QA com input real
+            const x=q.x+.93,z=q.z-1.12;
+            player.pos.set(x,groundY(x,z),z);
+            const before=player.pos.clone(),pickup=Math.hypot(x-q.x,z-q.z);tick(6);
+            const next=mission.def.src.steps[mission.data.i],target=mission.target;
+            collectProbe={before:before.toArray(),after:player.pos.toArray(),pickup,displacement:Math.hypot(player.pos.x-before.x,player.pos.z-before.z),
+              next:next.t,returnDistance:target?Math.hypot(target.x-player.pos.x,target.z-player.pos.z):0,dialog:!!dlg,hasNotice:$('msg').textContent.includes('Pedido da tia recolhido')};
+            if(collectProbe.displacement>=2||collectProbe.next!=='goto'||collectProbe.returnDistance<35||collectProbe.dialog||!collectProbe.hasNotice)throw Error('coleta reposicionou o jogador: '+JSON.stringify(collectProbe));
+          }else go();
           if(trace.length>15)throw Error('A looping');
         }
         const A={story,money,save:readSave()?.story,finishedBadge:$('big').classList.contains('demoBadge'),emptyReward:$('msg').textContent.includes('Recompensa: +$0')};if(A.story!==3||A.money!==100||A.finishedBadge||A.emptyReward)throw Error('A not completed');
@@ -120,9 +129,9 @@ const server=http.createServer((req,res)=>{
         const terminal={story,money,mission:!!mission,done:ST.demoFinished,slot:readSave()?.story,visible:document.querySelector('#demoFinish')?.style.display,mode:uiMode};
         const before=curMap;document.querySelector('#demoExplore').click();travelTo('porto',false);const blocked=curMap===before&&!uiMode;
         const campaign=[localStorage.getItem('santaesperanca_save_v1'),localStorage.getItem('santaesperanca_save_v1_backup'),localStorage.getItem('santaesperanca_save_v1_damaged')];
-        return {trace,A,B,terminal,blocked,campaign};
+        return {trace,A,B,terminal,blocked,campaign,collectProbe};
       },seed);
-      console.log('result',seed,results);
+      console.log('result',seed,results);assert(results.collectProbe&&results.collectProbe.displacement<2&&results.collectProbe.returnDistance>35);
       assert(results.B.story===4&&results.B.money===100&&results.B.reply&&results.B.canon===2&&results.B.discount===100&&!results.B.side&&!results.B.emptyReward);assert(results.B.routeProbe.distance>15&&results.B.routeProbe.frames>100&&!results.B.routeProbe.blocked&&!results.B.routeProbe.onRoad);assert(results.B.badge.cls&&results.B.badge.visible&&results.B.badge.witness&&results.B.badge.bottom<=results.B.badge.letterbox);
       assert.deepEqual(results.terminal,{story:6,money:100,mission:false,done:true,slot:6,visible:'flex',mode:'demo-finished'});
       assert(results.blocked);assert.deepEqual(results.campaign,Object.values(campaigns));
