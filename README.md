@@ -2,11 +2,11 @@
 
 *(nome provisório: Brasil: Sem Lei — começou como "Bloco City")*
 
-Jogo de mundo aberto no estilo GTA com gráficos em blocos (estilo Minecraft), ambientado num Brasil fictício. Feito em HTML + JavaScript com Three.js (r128, via CDN).
+Jogo de mundo aberto no estilo GTA com gráficos em blocos (estilo Minecraft), ambientado num Brasil fictício. Feito em HTML + JavaScript com Three.js (r128, em `assets/vendor/`).
 
 ## Como jogar
 
-Dê dois cliques em `index.html` (precisa de internet para carregar o Three.js).
+Dê dois cliques em `index.html` (funciona sem internet).
 Se o navegador bloquear, rode um servidor local na pasta:
 
 ```

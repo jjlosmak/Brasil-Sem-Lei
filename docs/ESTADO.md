@@ -35,7 +35,6 @@ Como anotar: [AGENTS.md](../AGENTS.md), seção "Como anotar erro, pedido e feed
 - **O título da missão mostra o código interno**, como "D03B · Confusão no caminho". O código faz parte do próprio nome da missão, em js/story.js, e a tela mostra o nome inteiro. Correção proposta: separar código e título na peça Missão.
 - **O botão ADM aparece para o jogador** e cobre parte do quadro da missão. js/admin.js cria o botão sempre, sem conferir se é teste. Correção proposta: mostrar só em modo de teste, no degrau 4.
 - **O menu inicial mostra laboratórios de teste** ao lado de Novo Jogo. Os botões estão fixos no index.html. Mesma correção do botão ADM.
-- **O jogo não abre sem internet.** O index.html baixa o Three.js de outro site. Está no degrau atual.
 
 ## Resolvido em 22/12/2026: os 9 testes que falhavam
 

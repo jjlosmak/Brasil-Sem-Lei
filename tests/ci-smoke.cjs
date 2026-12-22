@@ -19,7 +19,6 @@ const server=http.createServer((req,res)=>{
     const context=await browser.newContext({viewport:{width:960,height:540}});
     await context.route('**/*',route=>{
       const url=route.request().url();
-      if(url==='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js')return route.fulfill({path:require.resolve('three/build/three.min.js'),contentType:'text/javascript'});
       return url.startsWith(origin+'/')||url.startsWith('data:')||url.startsWith('blob:')?route.continue():route.abort();
     });
     const p=await context.newPage(),errors=[];p.on('pageerror',e=>errors.push(String(e)));
