@@ -38,7 +38,8 @@ function policeCarShot(v){if(!v.driver||v.dead||v===player.car||v.dismountT>0)re
 const _ejectDriverCiv=ejectDriver;
 ejectDriver=function(v,opt){if(v&&v.police&&v.driver&&!v.dead&&v!==player.car){const p=dismountPolice(v);if(p)return p;}return _ejectDriverCiv(v,opt);};
 function remountCar(v){v.crewOut=null;v.driver=true;v.dismountT=0;const map=regionOf(v.pos.x,v.pos.z);
-  if(map==='porto')setCivRoute(v);else{v.mode='route';v.route=MAPS[map].route;v.ri=0;v.routeSpeed=10;}}
+  if(map==='porto'){setCivRoute(v);if(v.mode==='parked'){/* a viatura para torta na abordagem; sem isso ficava largada na avenida */setCivRoute(v,true);
+    const fx=-Math.sin(v.heading),fz=-Math.cos(v.heading);if(v.mode==='civ'&&!trafficCanMove(v,v.pos.x+fx*3,v.pos.z+fz*3,v.heading))v.recRev=3;/* de frente para o meio-fio: dá ré antes de sair */}}else{v.mode='route';v.route=MAPS[map].route;v.ri=0;v.routeSpeed=10;}}
 // ---------- comportamento ----------
 function copHostile(p){const c=p.cop;return c.map===curMap&&!indoor&&player.hp>0&&player.down<=0&&uiMode!=='cutscene'&&(wanted>0||T<policeAlertUntil||c.provoked>T);}
 function copArmed(p){return wanted>=2||T<policeAlertUntil||p.cop.provoked>T;}
