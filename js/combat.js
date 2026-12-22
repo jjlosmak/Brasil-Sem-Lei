@@ -140,7 +140,7 @@ function explode(x,z,byPlayer){if(T<crimeAmnestyUntil)byPlayer=false;shakeAt(x,z
 function damageCar(v,n,byPlayer){if(v.dead||n<=0)return;v.hp-=n/(1+0.35*(v.up.armor||0));if(byPlayer)v.byPlayer=true;
   if(v.mode==='civ'&&byPlayer&&v.driver)v.panic=8;
   if(v.hp<=0&&v.burn<=0){v.burn=3.5;if(v===player.car)showMsg('🔥 O carro vai explodir! Saia já (F)!');else if(v.driver){ejectDriver(v);v.mode='parked';}}}
-function ejectDriver(v,opt){const lx=-Math.cos(v.heading),lz=Math.sin(v.heading);const p=spawnPed(v.pos.x+lx*2,v.pos.z+lz*2,Object.assign({flee:8,nextCorner:true},opt||{}));v.driver=false;return p;}
+function ejectDriver(v,opt){const lx=-Math.cos(v.heading),lz=Math.sin(v.heading);const p=spawnPed(v.pos.x+lx*2,v.pos.z+lz*2,Object.assign({flee:8,nextCorner:true},opt||{},{identity:vehicleDriverIdentity(v)}));v.driver=false;return p;}
 function damagePlayer(n){if(labMode||n<=0||knockT>0||uiMode==='cutscene')return;if(player.car){damageCar(player.car,n*0.9,false);n*=isMoto(player.car.type)?0.8:0.25/(1+0.6*(player.car.up.armor||0));}
   else{if(player.gear.helmet)n*=0.85;if(player.gear.vest&&player.armor>0){const a=Math.min(player.armor*2,n*0.85);player.armor-=a/2;n-=a;if(a>0)sparks(player.pos.x,player.pos.y+1.2,player.pos.z,3);}}
   player.hp-=n;player.lastHit=T;$('hurt').style.opacity=Math.min(1,0.35+n/25);hurtFade=0.5;if(player.hp<=0)knockout();}

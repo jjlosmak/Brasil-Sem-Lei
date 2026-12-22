@@ -13,7 +13,7 @@ const HEAVY2={
   tanque:{name:'Tanque 24',cat:'Caminhão-tanque',L:8.4,col:0xe8e8e8,speed:22,mass:16000,seats:2},
   frigorifico:{name:'Frio 13',cat:'Caminhão frigorífico',L:7.8,col:0xf6f6f6,speed:22,mass:9000,seats:2}};
 for(const t in HEAVY2){const h=HEAVY2[t];CATALOG[t]={maker:'titan',model:h.name,cat:h.cat,price:0,speed:h.speed,accel:0.42,mass:h.mass,seats:h.seats,drive:'truck'};BASE_SPEED[t]=h.speed;}
-function signTex(txt,bg,fg,w,h){return canvasTex(w||96,h||16,g=>{g.fillStyle=bg;g.fillRect(0,0,w||96,h||16);g.fillStyle=fg;g.font='bold '+Math.round((h||16)*0.68)+'px Arial';g.textAlign='center';g.fillText(txt,(w||96)/2,(h||16)*0.76);},true);}
+function signTex(txt,bg,fg,w,h){return canvasTex(w||96,h||16,g=>{g.fillStyle=bg;g.fillRect(0,0,w||96,h||16);g.fillStyle=fg;fitSignText(g,txt,w||96,h||16,(h||16)*.68,Math.max(2,(w||96)*.025),2,'bold','Arial');},true);}
 function makeHeavy2(type,color){const H=HEAVY2[type],g=new THREE.Group(),bg=new THREE.Group(),det=new THREE.Group();g.add(bg);bg.add(det);const body=M(color!=null&&type!=='bombeiros'&&type!=='lixo'?color:H.col),bodyMeshes=[];
   const add=(w,h,d,m,x,y,z,par,cast)=>{const me=new THREE.Mesh(G(+w.toFixed(3),+h.toFixed(3),+d.toFixed(3)),m);me.position.set(x,y,z);me.castShadow=!!cast;(par||bg).add(me);if(m===body)bodyMeshes.push(me);return me;};
   const plane=(w,h,m,x,y,z,ry,par)=>{const me=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);me.position.set(x,y,z);me.rotation.y=ry||0;(par||det).add(me);return me;};

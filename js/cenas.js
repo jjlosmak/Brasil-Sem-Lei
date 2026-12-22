@@ -42,6 +42,7 @@ function cenaSpacing(ents,main){const all=[player].concat(ents).filter(e=>e&&e.p
 // ---------- diálogo: posicionar, segurar e liberar espaço ----------
 function cenaStage(){if(!dlg||player.car)return;const ents=dlgEnts().filter(e=>e&&e.pos&&e!==player);if(!ents.length)return;const main=dlg.npc&&dlg.npc!==player?dlg.npc:ents[0];
   // Lucas longe de quem vai falar com ele: entra na frente do interlocutor, a uma distância natural de conversa
+  for(const e of ents){if(e.seat&&!e.seatOff)cenaSeatPose(e,1/60);else if(e.group)e.group.position.copy(e.pos);}
   const d=Math.hypot(player.pos.x-main.pos.x,player.pos.z-main.pos.z);
   if(d>2.6&&!main.seat){const base=main.home&&main.home.face!=null?main.home.face:main.group.rotation.y;
     for(const off of [0,0.5,-0.5,1,-1,1.6,-1.6,Math.PI]){const a=base+off,x=main.pos.x-Math.sin(a)*1.35,z=main.pos.z-Math.cos(a)*1.35;
@@ -51,9 +52,26 @@ function cenaStage(){if(!dlg||player.car)return;const ents=dlgEnts().filter(e=>e
   ents.forEach((e,i)=>{if(e===main||e.seat)return;if(Math.hypot(e.pos.x-player.pos.x,e.pos.z-player.pos.z)<3.6)return;
     const ux=main.pos.x-player.pos.x,uz=main.pos.z-player.pos.z,l=Math.hypot(ux,uz)||1,s=i%2?1:-1,x=main.pos.x+(-uz/l)*1.1*s,z=main.pos.z+(ux/l)*1.1*s;
     if(cenaFree(x,z,0.35))e.pos.set(x,groundY(x,z),z);});
+  // Corrige marcações antigas de palco que passaram a intersectar móveis após redesign.
+  for(const e of [player,...ents]){
+    if(e.seat&&!e.seatOff||e.storyMotion||cenaFree(e.pos.x,e.pos.z,0.37))continue;
+    const p=e.pos.clone();let placed=false;
+    for(const radius of [0.45,0.8,1.2,1.7,2.2]){
+      for(let i=0;i<16;i++){
+        const a=i*Math.PI/8,x=p.x+radius*Math.cos(a),z=p.z+radius*Math.sin(a);
+        if(!cenaFree(x,z,0.4)||[player,...ents].some(o=>o!==e&&Math.hypot(x-o.pos.x,z-o.pos.z)<1.1))continue;
+        // Limites físicos do interior: nunca reposicionar para fora do quarto.
+        if(indoor){const R=INTERIORS[indoor];if(R&&(Math.abs(x-R.ox)>R.w/2-0.45||Math.abs(z-R.oz)>R.d/2-0.45))continue;}
+        e.pos.set(x,indoor?0.15:groundY(x,z),z);e.group.position.copy(e.pos);placed=true;break;
+      }
+      if(placed)break;
+    }
+  }
   cenaSpacing(ents,main);
+  for(const e of ents){if(e.seat&&!e.seatOff)cenaSeatPose(e,1/60);else {e.group.position.copy(e.pos);e.faceOverride=faceTo(e,player.pos);e.group.rotation.y=e.faceOverride;}}
+  player.group.position.copy(player.pos);
   // ninguém anda no meio da fala: guarda a posição de cada ator (o abraço continua controlando quando precisa)
-  CENA.held.clear();ents.forEach(e=>{if(!e.seat)CENA.held.set(e,{x:e.pos.x,z:e.pos.z});});
+  CENA.held.clear();ents.forEach(e=>{if(!e.seat||e.seatOff)CENA.held.set(e,{x:e.pos.x,z:e.pos.z});});
   // figurantes perto da conversa saem andando
   const mx=(player.pos.x+main.pos.x)/2,mz=(player.pos.z+main.pos.z)/2;
   for(const p of peds){if(ents.includes(p)||p.down>0||p.inCar||!p.group.visible||p.storyMotion)continue;const dx=p.pos.x-mx,dz=p.pos.z-mz,dd=Math.hypot(dx,dz);
@@ -72,12 +90,28 @@ function cenaStage(){if(!dlg||player.car)return;const ents=dlgEnts().filter(e=>e
     if(dlg)for(const p of CENA.away){if(p.tgt&&Math.hypot(p.pos.x-p.tgt.x,p.pos.z-p.tgt.z)>1)p.state='walk';}
     return r;};}
 // ---------- direção por fala: levantar, sentar, olhar para um ponto ----------
-{const ud0=updateDialog;updateDialog=function(dt){const r=ud0.apply(this,arguments);if(!dlg)return r;const pg=dlg.pages[dlg.i],a=pg&&pg.acting;if(!a)return r;
+{const ud0=updateDialog;updateDialog=function(dt){if(!dlg)return ud0.apply(this,arguments);const pg=dlg.pages[dlg.i],a=pg&&pg.acting||{};
     const who=id=>id==='lucas'||id==='player'?player:dlgEnt(id);
     if(a.stand){const e=who(a.stand);if(e&&e.seat&&!e.seatOff){e.seatOff=true;e.pos.set(e.seatStand.x,groundY(e.seatStand.x,e.seatStand.z),e.seatStand.z);CENA.held.set(e,{x:e.pos.x,z:e.pos.z});}}
     if(a.sit){const e=who(a.sit);if(e&&e.seat&&e.seatOff&&!(dlg.hugBeat)){e.seatOff=false;CENA.held.delete(e);}}
+    const r=ud0.apply(this,arguments);if(!dlg)return r;
     if(a.lookAt){const sp=who(pg.who);if(sp){const room=a.lookAt.room||(indoor||null),q=cenaPt(room,a.lookAt);const ry=Math.atan2(-(q.x-sp.pos.x),-(q.z-sp.pos.z));
         if(sp===player)player.group.rotation.y=ry;else sp.faceOverride=ry;}}
+    // Não espere um frame de animação para atualizar a posição usada pela lente.
+    // Abraços mantêm a própria coreografia e enquadramento.
+    if(!player.car&&!dlg.hugBeat){
+      for(const e of dlgEnts()){
+        if(e.seat&&!e.seatOff)cenaSeatPose(e,dt);
+        else if(e.faceOverride!=null){e.group.rotation.y=e.faceOverride;e.group.position.copy(e.pos);if(e._daily&&e._daily.kind){animPerson(e,dt,{pose:emoPose(e.emo,e.talking)});}}
+      }
+      player.group.position.copy(player.pos);
+      if(dlg._posePage!==dlg.i){
+        dlg._posePage=dlg.i;
+        for(const e of [player,...dlgEnts()]){
+          if(!e.seat||e.seatOff)animPerson(e,dt,{pose:emoPose(e.emo,e.talking)});
+        }
+      }
+    }
     return r;};}
 // ---------- plano de detalhe (insert) ----------
 {const dc0=dialogCamera;dialogCamera=function(dt){const pg=dlg&&dlg.pages[dlg.i],ins=pg&&pg.acting&&pg.acting.insert;

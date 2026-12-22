@@ -21,10 +21,10 @@ function dcamGather(a,b){// tudo que é visível e está perto da conversa (pare
     if(r>400)return;// céu, chão inteiro, mar
     if(Math.hypot(c.x-mx,c.z-mz)-r<14)DCAM_OCC.push(o);});}
 function dcamClear(from,to){// distância livre de 'from' até 'to' (Infinity se nada no caminho)
-  const d=DCAM.v.copy(to).sub(from),len=d.length();if(len<0.01)return Infinity;DCAM.ray.set(from,d.divideScalar(len));DCAM.ray.near=0.25;DCAM.ray.far=len;
+  const d=DCAM.v.copy(to).sub(from),len=d.length();if(len<0.01)return Infinity;DCAM.ray.set(from,d.divideScalar(len));DCAM.ray.near=0.045;DCAM.ray.far=len;
   const h=DCAM.ray.intersectObjects(DCAM_OCC.length?DCAM_OCC:solid,false);return h.length?h[0].distance:Infinity;}
 function dcamClearWalls(from,to){// só paredes de verdade (malhas grandes); postes, colunas e árvores (instanciados) podem passar na frente
-  const d=DCAM.v.copy(to).sub(from),len=d.length();if(len<0.01)return Infinity;DCAM.ray.set(from,d.divideScalar(len));DCAM.ray.near=0.25;DCAM.ray.far=len;
+  const d=DCAM.v.copy(to).sub(from),len=d.length();if(len<0.01)return Infinity;DCAM.ray.set(from,d.divideScalar(len));DCAM.ray.near=0.045;DCAM.ray.far=len;
   const h=DCAM.ray.intersectObjects(DCAM_OCC.length?DCAM_OCC:solid,false).filter(x=>!x.object.isInstancedMesh);return h.length?h[0].distance:Infinity;}
 function dcamPair(){// a = Lucas, b = interlocutor (ou o próprio Lucas se for monólogo)
   const fc=dlgFocus();const other=fc.se===player?fc.le:fc.se;return{fc,a:player,b:other&&other!==player?other:null};}
@@ -36,19 +36,22 @@ function dcamPickSide(a,b){// lado do eixo com mais espaço livre
 function dcamShot(kind,fc,a,b,side,k){
   if(!b){// monólogo: meio primeiro plano de 3/4 na frente do Lucas
     const ry=a.group.rotation.y,fx=-Math.sin(ry),fz=-Math.cos(ry),c=Math.cos(0.6*side),s=Math.sin(0.6*side),dx=fx*c-fz*s,dz=fz*c+fx*s;
-    return{pos:new THREE.Vector3(a.pos.x+dx*2.4*k,(a.pos.y||0)+1.72,a.pos.z+dz*2.6*k),look:dcamHead(a,1.56),fov:40};}
+    return{pos:new THREE.Vector3(a.pos.x+dx*2.4*k,(a.pos.y||0)+1.72,a.pos.z+dz*2.6*k),look:dcamHead(a,1.56),fov:43};}
   const ux0=b.pos.x-a.pos.x,uz0=b.pos.z-a.pos.z,l=Math.hypot(ux0,uz0)||1,ux=ux0/l,uz=uz0/l,nx=-uz*side,nz=ux*side;// n = lado da câmera
   if(kind==='wide'){// plano de conjunto: perpendicular ao eixo, os dois inteiros no quadro
-    const mx=(a.pos.x+b.pos.x)/2,mz=(a.pos.z+b.pos.z)/2,D=(l*0.9+3.4)*k,y=(a.pos.y||0);
+    const mx=(a.pos.x+b.pos.x)/2,mz=(a.pos.z+b.pos.z)/2,y=(a.pos.y||0);
+    // Recuperação semântica do 8417fa2: conserva a escala do plano durante a aproximação do abraço dirigido.
+    const h=fc.holdWide,spread=h?Math.max(l,Math.hypot(h.bx-h.ax,h.bz-h.az)):l;
+    const D=(spread*0.9+3.4)*k;
     return{pos:new THREE.Vector3(mx+nx*D,y+1.75,mz+nz*D),look:new THREE.Vector3(mx,y+1.15,mz),fov:46};}
   const S=kind==='react'?fc.le:fc.se,F=S===a?b:a;// S = quem está no quadro, F = quem está de costas/fora
   const sx=F.pos.x-S.pos.x,sz=F.pos.z-S.pos.z,sl=Math.hypot(sx,sz)||1,dx=sx/sl,dz=sz/sl;// direção S→F
   if(kind==='ots'||kind==='ots2'){// por cima do ombro de F, no lado da câmera; S no terço oposto (ots2: câmera mais atrás e mais para o lado, a cabeça de F não cobre o rosto de S)
     const back=(kind==='ots2'?2.3:1.9)*k,sh=kind==='ots2'?2.1:1.3;
-    return{pos:new THREE.Vector3(F.pos.x+dx*back+nx*sh,(F.pos.y||0)+1.98,F.pos.z+dz*back+nz*sh),look:new THREE.Vector3(S.pos.x-nx*0.25,(S.pos.y||0)+1.62,S.pos.z-nz*0.25),fov:44};}
+    return{pos:new THREE.Vector3(F.pos.x+dx*back+nx*sh,(F.pos.y||0)+1.98,F.pos.z+dz*back+nz*sh),look:new THREE.Vector3(S.pos.x-nx*0.25,(S.pos.y||0)+1.63,S.pos.z-nz*0.25),fov:44};}
   // close / react: meio primeiro plano de 3/4, girado ~40° para fora do eixo no lado da câmera, lente fechada
-  const ang=kind==='close2'?1.08:0.72,c=Math.cos(ang),s=Math.sin(ang),px=dx*c+nx*s,pz=dz*c+nz*s,D=2.7*k;
-  return{pos:new THREE.Vector3(S.pos.x+px*D,(S.pos.y||0)+1.72,S.pos.z+pz*D),look:new THREE.Vector3(S.pos.x,(S.pos.y||0)+1.58,S.pos.z),fov:36};}
+  const ang=kind==='close2'?1.08:kind==='close3'?0.48:0.72,c=Math.cos(ang),s=Math.sin(ang),px=dx*c+nx*s,pz=dz*c+nz*s,D=2.8*k;
+  return{pos:new THREE.Vector3(S.pos.x+px*D,(S.pos.y||0)+1.72,S.pos.z+pz*D),look:new THREE.Vector3(S.pos.x,(S.pos.y||0)+1.58,S.pos.z),fov:43};}
 function dcamFits(sh){// visão livre do alvo até a câmera e um respiro de 0,45 m atrás dela (lente não encosta em parede/poste)
   const ext=DCAM.w.copy(sh.pos).sub(sh.look);ext.setLength(ext.length()+0.45).add(sh.look);return dcamClear(sh.look,ext.clone())===Infinity;}
 function dcamSolve(kind,fc,a,b){// escolhe lado e distância uma vez por plano (no corte)
@@ -92,20 +95,30 @@ function cineActorBlocked(target,from,to,actors){
   }return false;
 }
 function cineVisible(e,pos,actors){
-  const h=dcamHead(e,1.55);
-  return dcamSeen(h,pos)&&!cineActorBlocked(e,h,pos,actors)&&!cineActorBlocked(e,dcamHead(e,1.05),pos,actors);
+  const h=dcamHead(e,1.76);
+  // testa testa, queixo, laterais e peito: uma verga, balcão ou marco de porta não pode cobrir o rosto.
+  const vx=pos.x-h.x,vz=pos.z-h.z,l=Math.hypot(vx,vz)||1,sx=-vz/l*0.23,sz=vx/l*0.23;
+  for(const [ox,oy,oz] of [[0,0,0],[sx,0,sz],[-sx,0,-sz],[0,.23,0],[0,-.23,0],[0,-.60,0]]){
+    const p=new THREE.Vector3(h.x+ox,h.y+oy,h.z+oz);
+    if(dcamClear(p,pos)!==Infinity||cineActorBlocked(e,p,pos,actors))return false;
+  }return true;
 }
 function cineFramed(e,sh,full){
   const c=new THREE.PerspectiveCamera(sh.fov,Math.max(0.3,camera.aspect),0.05,1000);
   c.position.copy(sh.pos);c.lookAt(sh.look);c.updateMatrixWorld(true);
-  for(const y of full?[0.05,1.05,1.95]:[1.05,1.95]){
+  for(const y of full?[0.05,1.05,2.08]:[1.05,2.08]){
     const p=dcamHead(e,y).project(c);
     if(!Number.isFinite(p.x)||Math.abs(p.x)>0.88||Math.abs(p.y)>0.72||p.z< -1||p.z>1)return false;
   }return true;
 }
 // Um enquadramento é descrito por {type,side,k,up}; cineShotFor monta o plano atual a partir dele (acompanha os atores se mexerem).
 function cineShotFor(c,fc,a,b){
-  const sh=dcamShot(c.type,fc,a,b,c.side,c.k);
+  let sh;
+  if(c.type==='face'){
+    const e=c.react?(fc.le||a):(fc.se||a),ry=e.group.rotation.y+c.angle;
+    const d=c.k*2.45;
+    sh={pos:new THREE.Vector3(e.pos.x-Math.sin(ry)*d,(e.pos.y||0)+1.73,e.pos.z-Math.cos(ry)*d),look:dcamHead(e,1.55),fov:Math.min(65,44/c.k)};
+  }else sh=dcamShot(c.type,fc,a,b,c.side,c.k);
   if(b&&c.type==='wide')sh.look.y=(a.pos.y+b.pos.y)/2+1.05;
   if(c.k<1)sh.fov=Math.min(55,sh.fov+5);
   if(c.up)sh.pos.y+=0.65;
@@ -119,18 +132,18 @@ function cineRect(c,e,hw,y0,y1){let x0=9,x1=-9,ya=9,yb=-9;const by=e.pos.y||0;
   for(const sx of[-hw,hw])for(const sz of[-hw,hw])for(const yy of[y0,y1]){CINE_V.set(e.pos.x+sx,by+yy,e.pos.z+sz).project(c);x0=Math.min(x0,CINE_V.x);x1=Math.max(x1,CINE_V.x);ya=Math.min(ya,CINE_V.y);yb=Math.max(yb,CINE_V.y);}
   return{x0:x0*c.aspect,x1:x1*c.aspect,y0:ya,y1:yb};}
 function cineQuality(S,sh,actors){// {occ: fração da cabeça de S coberta por quem está mais perto, fore: maior área de primeiro plano, face: S de frente para a câmera (-1..1)}
-  const c=cineProj(sh),Rs=cineRect(c,S,0.26,1.32,1.82),aS=Math.max(1e-6,(Rs.x1-Rs.x0)*(Rs.y1-Rs.y0)),dS=sh.pos.distanceTo(CINE_V.set(S.pos.x,(S.pos.y||0)+1.55,S.pos.z));
+  const c=cineProj(sh),Rs=cineRect(c,S,0.26,1.50,2.04),aS=Math.max(1e-6,(Rs.x1-Rs.x0)*(Rs.y1-Rs.y0)),dS=sh.pos.distanceTo(CINE_V.set(S.pos.x,(S.pos.y||0)+1.55,S.pos.z));
   let occ=0,fore=0,near=9;
   for(const O of actors){if(O===S||!O||!O.group||!O.group.visible)continue;near=Math.min(near,Math.hypot(sh.pos.x-O.pos.x,sh.pos.z-O.pos.z));const dO=sh.pos.distanceTo(CINE_V.set(O.pos.x,(O.pos.y||0)+1.5,O.pos.z));if(dO>=dS-0.2)continue;
-    const Ro=cineRect(c,O,0.3,0.7,1.84),w=Math.max(0,Math.min(Rs.x1,Ro.x1)-Math.max(Rs.x0,Ro.x0)),h=Math.max(0,Math.min(Rs.y1,Ro.y1)-Math.max(Rs.y0,Ro.y0));
+    const Ro=cineRect(c,O,0.3,0.7,2.08),w=Math.max(0,Math.min(Rs.x1,Ro.x1)-Math.max(Rs.x0,Ro.x0)),h=Math.max(0,Math.min(Rs.y1,Ro.y1)-Math.max(Rs.y0,Ro.y0));
     occ=Math.max(occ,w*h/aS);fore=Math.max(fore,(Ro.x1-Ro.x0)*(Ro.y1-Ro.y0)/(4*c.aspect));}
   const ry=S.group.rotation.y,vx=sh.pos.x-S.pos.x,vz=sh.pos.z-S.pos.z,vl=Math.hypot(vx,vz)||1;// para onde o corpo está virado de verdade (sentado, o giro é limitado)
   return{occ,fore,near,face:(-Math.sin(ry)*vx-Math.cos(ry)*vz)/vl};}
 function cineCandidates(fc,a,b,kind,actors){
   const S=kind==='react'?(fc.le||a):(fc.se||a);
   const focus=b?(kind==='wide'?[a,b]:[S,b===S?a:b]):[a];
-  const base=t=>t.replace(/2$/,'');
-  const extra=kind==='ots'?['ots2','close','close2']:kind==='close'||kind==='react'?['close2']:[];
+  const base=t=>t.replace(/[23]$/,'');
+  const extra=kind==='ots'?['ots2','close','close3','close2']:kind==='close'||kind==='react'?['close3','close2']:[];
   const types=[...new Set([kind,...extra,'wide','close'])].filter(t=>b||t!=='wide');
   let best=null;const ruins=[];
   // Ordem de preferência: lado atual, depois o outro; distância 1 primeiro; o tipo pedido primeiro; sem elevação antes de elevado.
@@ -138,17 +151,30 @@ function cineCandidates(fc,a,b,kind,actors){
     const c={type,side,k,up},sh=cineShotFor(c,fc,a,b);
     if(sh.pos.distanceTo(sh.look)<1.15)continue;
     const q=cineQuality(focus[0],sh,actors);
-    if(q.occ>0.14||q.near<0.9||q.fore>0.45||(type!=='wide'&&q.face<0.05)){ruins.push({c,sh,q});continue;}// cabeça de quem fala coberta ou rosto de costas: só se não houver nada melhor
+    if(q.occ>0.14||q.near<0.9||q.fore>0.45||(kind!=='wide'&&q.face<0.28)){ruins.push({c,sh,q});continue;}// cabeça de quem fala coberta ou rosto de costas: só se não houver nada melhor
     if(!dcamFits(sh))continue;
     const seen=focus.filter(e=>cineVisible(e,sh.pos,actors)&&cineFramed(e,sh,type==='wide'));
     if(!seen.includes(focus[0]))continue;
     const score=seen.length*20+(side===DCAM.side?5:0)+(base(type)===kind?3:0)-Math.abs(sh.fov-42)*0.025-q.occ*40-Math.max(0,q.fore-0.24)*60+q.face*3;
-    if(!best||score>best.score)best={...c,sh,score};
+    if(!best||score>best.score)best={...c,sh,score,face:q.face};
     if(seen.length===focus.length&&side===DCAM.side&&base(type)===kind&&!up&&k===1&&q.occ<0.04&&q.fore<0.2)break;
+  }
+  if((!best||best.face<0.6)&&kind!=='wide'){
+    // Em cômodos apertados o eixo OTS pode passar por uma cadeira/parede. Corte para o rosto no espaço livre.
+    let front=null;
+    for(const side of [DCAM.side,-DCAM.side])for(const k of [1,.85,.7,.55])for(const angle of [.35,-.35,.65,-.65,0]){
+      const c={type:'face',side,k,angle,react:kind==='react'},sh=cineShotFor(c,fc,a,b),q=cineQuality(focus[0],sh,actors);
+      if(q.occ>.08||q.near<.8||q.face<.60||!dcamFits(sh)||!cineVisible(focus[0],sh.pos,actors)||!cineFramed(focus[0],sh,false))continue;
+      const visibleOther=focus.length===2&&cineVisible(focus[1],sh.pos,actors)&&cineFramed(focus[1],sh,false);
+      if(b){const dx=b.pos.x-a.pos.x,dz=b.pos.z-a.pos.z;const cross=dx*(sh.pos.z-a.pos.z)-dz*(sh.pos.x-a.pos.x);if(Math.abs(cross)>0.1&&Math.sign(cross)!==side)continue;}
+      const score=(visibleOther?20:0)+(side===DCAM.side?5:0)+q.face*4+k*4-Math.abs(Math.abs(angle)-.48)*2;
+      if(!front||score>front.score)front={...c,sh,score,face:q.face};
+    }
+    if(front)best=front;
   }
   if(!best){// nenhum plano limpo: o menos pior (menos cobertura primeiro), ainda respeitando parede e visão
     ruins.sort((x,y)=>(x.q.occ+Math.max(0,x.q.fore-0.3)+(x.q.near<0.9?1:0)-x.q.face*0.1)-(y.q.occ+Math.max(0,y.q.fore-0.3)+(y.q.near<0.9?1:0)-y.q.face*0.1));
-    for(const r of ruins.slice(0,8)){if(!dcamFits(r.sh))continue;if(!cineVisible(focus[0],r.sh.pos,actors)||!cineFramed(focus[0],r.sh,r.c.type==='wide'))continue;best={...r.c,sh:r.sh,score:0};break;}
+    for(const r of ruins){if(r.q.face<0.28&&kind!=='wide'||!dcamFits(r.sh))continue;if(!cineVisible(focus[0],r.sh.pos,actors)||!cineFramed(focus[0],r.sh,r.c.type==='wide'))continue;best={...r.c,sh:r.sh,score:0};break;}
   }
   return best;
 }
@@ -168,7 +194,7 @@ function dialogCamera(dt){
     DCAM.refresh=0;
     if(DCAM.desc){const tgt=cineShotFor(DCAM.desc,fc,a,b),S=kind==='react'?(fc.le||a):(fc.se||a),f0=b?(kind==='wide'?a:S):a;
       if(DCAM.gatherAge>1.2){scene.updateMatrixWorld(true);dcamGather(a,b);DCAM.gatherAge=0;}
-      if(!dcamFits(tgt)||!cineVisible(f0,tgt.pos,actors))solve(false);}
+      if(!dcamFits(tgt)||!cineVisible(f0,tgt.pos,actors)||!cineFramed(f0,tgt,DCAM.desc.type==='wide'))solve(false);}
     else solve(false);}
   // enquadramento atual: o mesmo plano escolhido, recalculado com as posições de agora e suavizado (a câmera acompanha quem anda, sem pular)
   if(DCAM.desc&&DCAM.safeKey===key){

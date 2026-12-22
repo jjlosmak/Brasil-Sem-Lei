@@ -162,3 +162,164 @@ function renderFachadasVila(group, originZ, lots) {
   add('Vila: fachadas pintadas',positions,normal,[['uv',uv,2]],new THREE.MeshLambertMaterial({map:tex})).userData.lots=metadata;
   add('Vila: peitoris e coroamentos',detailPositions,detailNormals,[['color',detailColors,3]],new THREE.MeshLambertMaterial({vertexColors:true}));
 }
+
+// Casario comum: novas superfícies sobre a volumetria original. O atlas é compartilhado
+// por estilo/pavimentos; nenhuma alteração de colisores, lotes, portas ou RNG do jogo.
+function renderCasarioVila(group,O,houses,approved) {
+  const lots=houses.filter(l=>!approved.some(a=>l.y===0&&l.x===a.x&&Math.abs(l.z-(O+a.z-a.face*l.d/2))<1e-6));
+  if(!lots.length)return;
+  const originalRandom=Math.random;
+  let uuidRandom=0x9ef132d1;
+  Math.random=()=>((uuidRandom=(Math.imul(uuidRandom,1664525)+1013904223)>>>0)/4294967296);
+  try {
+    const palettes=[
+      ['#be9296','#835b60','#dfb4b1','#716052'],
+      ['#cbb575','#927645','#e4d1a1','#776849'],
+      ['#86a9b6','#516e79','#bed3d8','#56676d'],
+      ['#8fa98a','#576e58','#c2d0ad','#5e6857'],
+      ['#ce9566','#935f43','#e6b78f','#7d6455'],
+      ['#cec8bb','#8e877b','#e3dac8','#796c5d'],
+      ['#ad95b5','#786b85','#ccb7ce','#715f79'],
+      ['#be8171','#885349','#d9a590','#785e4c'],
+      ['#ac785b','#784b3c','#c89576','#715740'],
+      ['#a16e57','#73473d','#bd9074','#695646']
+    ];
+    const W=128,H=192,P=2,C=8,R=8,CW=W+P*2,CH=H+P*2;
+    const atlas=makeCanvas(C*CW,R*CH),ctx=atlas.getContext('2d');
+    // 3 alturas e 2 tipos de parede por paleta (60 células, 1,66 MP).
+    const styles=new Map(),positions=[],normals=[],uv=[],dp=[],dn=[],dc=[];
+    const color=new THREE.Color(),box=G(1,1,1);
+    function relief(x,y,z,w,h,d,hex) {
+      color.set(hex);
+      const p=box.attributes.position,n=box.attributes.normal;
+      for(const i of box.index.array){
+        dp.push(x+p.getX(i)*w,y+p.getY(i)*h,z+p.getZ(i)*d);
+        dn.push(n.getX(i),n.getY(i),n.getZ(i));
+        dc.push(color.r,color.g,color.b);
+      }
+    }
+    function getStyle(mi,floors,side){
+      const key=mi*6+(floors-1)*2+Number(side);
+      if(styles.has(key))return styles.get(key);
+      const ox=key%C*CW+P,oy=Math.floor(key/C)*CH+P;
+      const [paint,dark,light,base]=palettes[mi];
+      const r=(u,v,w,h,fill)=>{ctx.fillStyle=fill;ctx.fillRect(ox+Math.round(u*W),oy+Math.round((1-v-h)*H),Math.max(1,Math.round(w*W)),Math.max(1,Math.round(h*H)));};
+      ctx.save();ctx.beginPath();ctx.rect(ox,oy,W,H);ctx.clip();
+      r(0,0,1,1,paint);
+      let state=(0xc322+key*11939)>>>0;
+      for(let i=0;i<220;i++){
+        state=(Math.imul(state,1664525)+1013904223)>>>0;
+        ctx.globalAlpha=i%3===0?.17:.12;
+        r((state&255)/255,(state>>>24)/255,.012+(state>>>20&3)*.009,.006+(state>>>18&3)*.004,i%2?dark:light);
+      }
+      ctx.globalAlpha=1;
+      // Tijolo aparente em lotes característicos, em escala de alvenaria.
+      if(mi>=8){
+        ctx.globalAlpha=.38;
+        for(let row=0;row<floors*10;row++){
+          const y=row/(floors*10);
+          r(0,y,1,.005,dark);
+          for(let col=0;col<=11;col++)r((col+(row%2)*.5)/11,y,.007,1/(floors*10),dark);
+        }
+        ctx.globalAlpha=1;
+      }
+      r(0,0,1,.085/floors,base);r(0,1-.06/floors,1,.06/floors,dark);
+      const opening=(u,v,w,h,door=false,grille=false)=>{
+        r(u-.018,v-.014/floors,w+.036,h+.028/floors,light);
+        r(u,v,w,h,'#3b4948');
+        r(u+.011,v+.012/floors,w-.022,h-.028/floors,door?dark:'#52666a');
+        if(door){r(u+.027,v+.07/floors,w-.054,h-.14/floors,base);r(u+w-.033,v+.31/floors,.012,.02/floors,light);}
+        else{
+          r(u+.018,v+h*.73,w*.64,.035/floors,'#9ab0af');
+          r(u+.016,v+h*.46,w-.032,.016/floors,light);
+          if(grille){for(let b=.025;b<w-.012;b+=.041)r(u+b,v+.015/floors,.009,h-.03/floors,'#303d40');}
+          else r(u+w*.5,v+.015/floors,.010,h-.03/floors,light);
+        }
+      };
+      const door=mi%2?.70:.12;
+      const windows=[];
+      for(let level=0;level<floors;level++){
+        const floor=level/floors;
+        if(level>0)r(0,floor-.028/floors,1,.045/floors,dark);
+        if(!side&&level===0){
+          opening(door,0,.16,.71/floors,true);
+          const u=mi%2?.20:.55;opening(u,.35/floors,.23,.40/floors,false,mi%3===0);
+          windows.push([u+.115,(level+.335)/floors,.27]);
+        } else if(!side){
+          const arr=mi%3===1?[.18,.64]:[.12,.61];
+          for(const u of arr){opening(u,floor+.35/floors,.21,.41/floors,false,mi%3===2);windows.push([u+.105,(level+.335)/floors,.25]);}
+        } else if(level>0||mi%3===0){
+          opening(.56,floor+.48/floors,.18,.25/floors,false,true);
+        }
+      }
+      ctx.restore();
+      // Margem de textura preenchida pela borda da própria célula.
+      const s=(x,y,w,h,tx,ty,tw,th)=>ctx.drawImage(atlas,x,y,w,h,tx,ty,tw,th);
+      s(ox,oy,1,H,ox-P,oy,P,H);s(ox+W-1,oy,1,H,ox+W,oy,P,H);
+      s(ox-P,oy,W+P*2,1,ox-P,oy-P,W+P*2,P);s(ox-P,oy+H-1,W+P*2,1,ox-P,oy+H,W+P*2,P);
+      const style={u0:(ox+.5)/atlas.width,u1:(ox+W-.5)/atlas.width,v0:1-(oy+H-.5)/atlas.height,v1:1-(oy+.5)/atlas.height,windows};
+      styles.set(key,style);return style;
+    }
+    function quad(ax,az,bx,bz,y,h,nx,nz,s){
+      positions.push(ax,y,az,bx,y,bz,bx,y+h,bz,ax,y,az,bx,y+h,bz,ax,y+h,az);
+      uv.push(s.u0,s.v0,s.u1,s.v0,s.u1,s.v1,s.u0,s.v0,s.u1,s.v1,s.u0,s.v1);
+      for(let i=0;i<6;i++)normals.push(nx,0,nz);
+    }
+    for(const l of lots){
+      const {x,w,d,y,h,mi,floors,face}=l,z=l.z-O;
+      const a=getStyle(mi,floors,false),b=getStyle(mi,floors,true);
+      const left=x-w/2-.014,right=x+w/2+.014,near=z-d/2-.014,far=z+d/2+.014;
+      quad(left,far,right,far,y,h,0,1,face===1?a:b);
+      quad(right,near,left,near,y,h,0,-1,face===-1?a:b);
+      quad(left,near,left,far,y,h,-1,0,b);quad(right,far,right,near,y,h,1,0,b);
+      if(!l.annex)for(const [u,t,ww] of a.windows){
+        // Relevo só nos peitoris da frente, raso e dentro do beiral existente.
+        relief(x+face*(u-.5)*w,y+t*h,z+face*(d/2+.04),ww*w,.065,.10,palettes[mi][3]);
+      }
+    }
+    const add=(name,p,n,attrs,mat)=>{
+      const g=new THREE.BufferGeometry();
+      g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));
+      for(const [key,v,arity] of attrs)g.setAttribute(key,new THREE.Float32BufferAttribute(v,arity));
+      g.computeBoundingBox();g.computeBoundingSphere();
+      const mesh=new THREE.Mesh(g,mat);mesh.position.z=O;mesh.name=name;
+      mesh.receiveShadow=true;group.add(mesh);return mesh;
+    };
+    const tex=toTex(atlas);tex.wrapS=tex.wrapT=THREE.ClampToEdgeWrapping;
+    tex.minFilter=THREE.NearestFilter;tex.generateMipmaps=false;tex.needsUpdate=true;
+    add('Vila: casario comum pintado',positions,normals,[['uv',uv,2]],new THREE.MeshLambertMaterial({map:tex})).userData.lots=lots;
+    if(dp.length)add('Vila: peitoris do casario',dp,dn,[['color',dc,3]],new THREE.MeshLambertMaterial({vertexColors:true}));
+  } finally {Math.random=originalRandom;}
+}
+
+// Continuação do estabelecimento aprovado: reboco, faixa verde e basculante
+// nos lados/costas, com a própria casca sólida e sem novas chamadas de desenho.
+function paintZecaShell(shell,x,z,width,height,depth){
+  const random=Math.random;
+  let state=0x98e73219;
+  Math.random=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
+  try {
+    const c=makeCanvas(256,128),ctx=c.getContext('2d');
+    const r=(x,y,w,h,color)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h);};
+    r(0,0,256,128,'#dec7a2');r(0,86,256,42,'#346964');
+    r(0,0,256,4,'#a78c6e');r(0,122,256,6,'#284f4c');
+    for(let i=0;i<450;i++){
+      const x=Math.random()*256|0,y=Math.random()*128|0;
+      r(x,y,2+(i%4),1+i%2,y>=86?['#3d736b','#305f5a','#48766b'][i%3]:['#dbc19a','#e5cda9','#d4ba93'][i%3]);
+    }
+    for(const [x,y] of [[15,98],[178,112],[224,58]])for(let row=0;row<3;row++)for(let t=0;t<3;t++){
+      r(x+t*8+(row%2)*4,y+row*4,7,3,(row+t)%2?'#b76645':'#a95038');
+    }
+    r(126,37,52,24,'#ded0ae');r(129,40,46,18,'#514a40');r(132,43,40,12,'#65645c');
+    for(let i=0;i<3;i++)r(133,45+i*4,38,1,'#292e2c');
+    r(123,61,58,2,'#9f8a73');
+    const p=shell.geometry.attributes.position,n=shell.geometry.attributes.normal,uv=shell.geometry.attributes.uv;
+    // Grupo 0 corresponde às quatro elevações. Não reescrever UV do telhado.
+    for(let i=0;i<shell.geometry.groups[0].count;i++){
+      const u=Math.abs(n.getX(i))>.5?(p.getZ(i)-z)/depth+.5:(p.getX(i)-x)/width+.5;
+      uv.setXY(i,u,p.getY(i)/height);
+    }
+    const tex=toTex(c);tex.wrapS=tex.wrapT=THREE.ClampToEdgeWrapping;tex.needsUpdate=true;
+    shell.material[0]=new THREE.MeshLambertMaterial({map:tex});
+  }finally{Math.random=random;}
+}

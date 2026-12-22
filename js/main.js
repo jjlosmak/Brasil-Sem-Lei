@@ -361,11 +361,16 @@ let carCamInt=false;$('btnCam').addEventListener('click',e=>{e.stopPropagation()
 try{if(localStorage.getItem('bc_gfx')==='1')setGfx(true);}catch(e){}
 
 // ---------- início ----------
-function startGame(cont){if(labMode||started)return;$('title').classList.add('hide');setTimeout(()=>{$('title').style.display='none';},900);if(!AC)initAudio();started=true;
-  if(cont){const d=readSave();if(d){applySave(d);if(story>=5&&npcEnt.dante){removePed(npcEnt.dante);delete npcEnt.dante;}}respawnHome();requestLock();showMsg('Bem-vindo de volta, Lucas!');}
+function showSaveNotice(slot){
+  $('btnCont').style.display=slot.data?'inline-block':'none';
+  const el=$('saveNotice');el.textContent=slot.source==='backup'?'Save principal indisponível. Continuar recupera a última cópia válida.':slot.problem?'Não foi possível ler o save anterior. Nenhum arquivo foi apagado.':'';
+  el.style.display=el.textContent?'block':'none';
+}
+function startGame(cont){if(labMode||started)return;const slot=cont?readSaveSlot():null;if(cont&&!slot.data){showSaveNotice(slot);return;}$('title').classList.add('hide');setTimeout(()=>{$('title').style.display='none';},900);if(!AC)initAudio();started=true;
+  if(cont){applySave(slot.data);if(story>=5&&npcEnt.dante){removePed(npcEnt.dante);delete npcEnt.dante;}respawnHome();requestLock();showMsg(slot.source==='backup'?'Cópia de segurança carregada.':'Bem-vindo de volta, Lucas!');}
   else{ST=JSON.parse(JSON.stringify(ST0));LIFE=JSON.parse(JSON.stringify(LIFE0));story=0;player.pos.set(MAPS.porto.rodov.x,0.15,MAPS.porto.rodov.z);tod=17.6;}}
 function init(){
-  instalarTraçado();ruasPlan();buildWorld();buildPortoTravel();buildPortoBrasil();buildVila();if(typeof buildSertao==='function')buildSertao();ruasBuild();terrPlanLocal();terrBuild();buildChargers();buildDeliveryPoints();installCarHooks();MMX0=MAP_X0;MMZ0=MAP_Z0;buildMinimap();buildMapCanvases();construirMapaTraçado();
+  instalarTraçado();ruasPlan();buildWorld();buildPortoTravel();buildPortoBrasil();buildVila();if(typeof buildSertao==='function')buildSertao();ruasBuild();terrPlanLocal();terrBuild();buildChargers();buildDeliveryPoints();addCompactPortoDealers();installCarHooks();MMX0=MAP_X0;MMZ0=MAP_Z0;buildMinimap();buildMapCanvases();construirMapaTraçado();
   for(const hd of HOTDOGS)if(!hd.vendor)hd.ent=spawnPed(hd.vend.x,hd.vend.z,{role:'vendor',home:{x:hd.vend.x,z:hd.vend.z,face:hd.ry}});
   for(const t in SHOPS_AT){const s=SHOPS_AT[t];if(t==='house'||!s.clerk)continue;s.clerkEnt=spawnPed(s.clerk.x,s.clerk.z,{role:'clerk',home:{x:s.clerk.x,z:s.clerk.z,face:s.face}});}
   buildInteriors();buildStoryInteriors();for(const t in INTERIORS){if(SHOPS_AT[t]&&INTERIORS[t].clerk)SHOPS_AT[t].clerkEnt=INTERIORS[t].clerk;}
@@ -381,9 +386,9 @@ function init(){
   addPickup('weapon',{x:131,z:14},3);addPickup('weapon',{x:-6,z:46},1);addPickup('weapon',{x:73.6,z:73.6},5);addPickup('weapon',{x:-73.6,z:-17.6},2);
   addPickup('health',{x:152,z:-60});addPickup('health',{x:-73.6,z:17.6});addPickup('health',{x:17.6,z:73.6});addPickup('health',{x:56,z:-38.4});
   respawnHome();updateEnv();acabamentoCasaMarta();
-  if(readSave())$('btnCont').style.display='inline-block';
+  showSaveNotice(readSaveSlot());
   $('btnNew').onclick=()=>startGame(false);$('btnCont').onclick=()=>startGame(true);$('btnLab').onclick=()=>navigateLaboratory(true);$('btnCityTraffic').onclick=()=>navigateLaboratory(true,'transito');$('loading').style.display='none';$('titleBtns').style.display='flex';}
-function step(dt){updateInteriors(dt);updateMaps(dt);updateTrafficLights(dt);updatePlayer(dt);updateVehicles(dt);updatePeds(dt);updateProps(dt);updateGrenades(dt);updatePickups(dt);updateWanted(dt);if(typeof updateCops==='function')updateCops(dt);if(typeof updatePhone==='function')updatePhone(dt);if(typeof updateDealers==='function')updateDealers(dt);updateMission(dt);updateStory(dt);updatePSub(dt);updateCarsExtra(dt);updateHeavyExtra(dt);updateLife(dt);updateNPCs();updateFX(dt);}
+function step(dt){updateInteriors(dt);updateMaps(dt);updateTrafficLights(dt);const roadFrom=vilaRoadStart();updatePlayer(dt);updateVehicles(dt);vilaRoadFinish(roadFrom,dt);updatePeds(dt);updateProps(dt);updateGrenades(dt);updatePickups(dt);updateWanted(dt);if(typeof updateCops==='function')updateCops(dt);if(typeof updatePhone==='function')updatePhone(dt);if(typeof updateDealers==='function')updateDealers(dt);updateMission(dt);updateStory(dt);updatePSub(dt);updateCarsExtra(dt);updateHeavyExtra(dt);updateLife(dt);updateNPCs();updateFX(dt);}
 let last=performance.now();
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(0.05,(now-last)/1000);last=now;T+=dt;
   if(started&&!paused&&uiMode!=='cutscene')tod=(tod+dt*24/DAY_LEN*(keys.KeyT&&!uiMode?40:1))%24;

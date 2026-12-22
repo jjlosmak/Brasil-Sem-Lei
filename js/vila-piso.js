@@ -58,7 +58,7 @@ function buildVilaPiso(g,originZ,poles){
   const walk=new THREE.MeshLambertMaterial({map:pavers});
   walk.color=MAT.sidewalk.color;
   floor('Vila piso: asfalto',asp,VILA_PISO_TRECHOS.map(([a,b])=>[a,b,14,26,.043,2.7,2.7]));
-  floor('Vila piso: calçadas',walk,VILA_PISO_TRECHOS.flatMap(([a,b])=>[[a,b,12,14,.032,1.9,1.4],[a,b,26,28,.032,1.9,1.4]]));
+  floor('Vila piso: calçadas',walk,[[-116,-5.9],[5.9,116]].flatMap(([a,b])=>[[a,b,12,14,.032,1.9,1.4],[a,b,26,28,.032,1.9,1.4]]));
 
   const p=[],n=[],c=[],color=new THREE.Color();
   const cube=(x,y,z,w,h,d,hex)=>{
@@ -85,7 +85,6 @@ function buildVilaPiso(g,originZ,poles){
   // A forração só envolve o poste original. Posição da lâmpada, sombras,
   // colisores e registro de cobertura continuam no construtor antigo.
   for(const [x,worldZ] of poles){
-    if(!VILA_PISO_TRECHOS.some(([a,b])=>x>=a&&x<=b))continue;
     const z=worldZ-originZ;
     cube(x,2.97,z,.268,5.94,.268,0x8a8780);
     cube(x,.21,z,.326,.42,.326,0x817973);
@@ -110,7 +109,7 @@ function buildVilaPiso(g,originZ,poles){
 
 // Mesmo princípio de altura/tonalidade do setor E do treino, sem aro grosso,
 // pedras soltas ou uma textura preta no fundo. É só o desenho do buraco.
-function vilaPocoMaterial(){
+function vilaPocoMaterial(surface=MAT.asphalt,dirt=false){
   const n=64,c=makeCanvas(n,n),ctx=c.getContext('2d'),pix=ctx.createImageData(n,n);
   for(let i=0;i<n*n;i++){
     const x=(i%n+.5-n/2)/(n/2),z=(Math.floor(i/n)+.5-n/2)/(n/2);
@@ -121,13 +120,19 @@ function vilaPocoMaterial(){
     const lit=(.55*z-.24*x)*Math.min(.35,(1-q)*2);
     const noise=((Math.imul(i+53,49999)>>>8)&3)-1.5;
     const tone=67-26*depth+27*lit+noise;
-    pix.data.set([tone,tone+1,tone+3,Math.min(255,(1-q)*1260)],i*4);
+    // Terra: depressão e borda difusa na paleta da própria estrada (sem aro preto).
+    const soil=150-54*depth+32*lit+noise;
+    pix.data.set(dirt?[soil,soil*.575,soil*.35,Math.min(255,(1-q)*950)]:
+      [tone,tone+1,tone+3,Math.min(255,(1-q)*1260)],i*4);
   }
   ctx.putImageData(pix,0,0);
   const tex=toTex(c);tex.minFilter=THREE.LinearFilter;
   tex.wrapS=tex.wrapT=THREE.ClampToEdgeWrapping;
-  const mat=new THREE.MeshPhongMaterial({map:tex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,
-    shininess:MAT.asphalt.shininess});
-  mat.color=MAT.asphalt.color;mat.specular=MAT.asphalt.specular;
+  const opts={map:tex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2};
+  const mat=surface.isMeshPhongMaterial
+    ?new THREE.MeshPhongMaterial({...opts,shininess:surface.shininess})
+    :new THREE.MeshLambertMaterial(opts);
+  mat.color=surface.color;
+  if(surface.isMeshPhongMaterial)mat.specular=surface.specular;
   return mat;
 }

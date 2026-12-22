@@ -97,7 +97,7 @@ function addAnimal(kind,col,map,x,z,r,o){const a=makeAnimal(kind,col);a.map=map;
 function pickTgt(a){const ang=Math.random()*Math.PI*2,d=Math.random()*a.r;a.tgt={x:a.home.x+Math.cos(ang)*d,z:a.home.z+Math.sin(ang)*d};}
 let lastPP=null;
 function updateAnimals(dt){const f=focusPos(),cx=camera.position.x,cz=camera.position.z;const ps=lastPP?Math.min(15,Math.hypot(player.pos.x-lastPP.x,player.pos.z-lastPP.z)/Math.max(dt,1e-3)):0;lastPP={x:player.pos.x,z:player.pos.z};const run=!player.car&&(ps>4.2||Math.hypot(player.vel.x,player.vel.z)>4);
-  for(const a of ANIMALS){const near=Math.abs(a.pos.x-cx)<130&&Math.abs(a.pos.z-cz)<130||Math.abs(a.pos.x-f.x)<130&&Math.abs(a.pos.z-f.z)<130,vis=a.map===curMap&&!indoor&&near&&(!a.hours||tod>=a.hours[0]&&tod<a.hours[1]);a.group.visible=vis;if(!vis)continue;a.t-=dt;
+  for(const a of ANIMALS){const near=Math.abs(a.pos.x-cx)<130&&Math.abs(a.pos.z-cz)<130||Math.abs(a.pos.x-f.x)<130&&Math.abs(a.pos.z-f.z)<130,vis=a.map===curMap&&!indoor&&near&&(!a.hours||tod>=a.hours[0]&&tod<a.hours[1]);a.group.visible=vis;if(!vis)continue;if(a.vilaStreetCat)continue;a.t-=dt;
     const pd=Math.hypot(a.pos.x-f.x,a.pos.z-f.z);
     if(a.kind==='bird'){a.ang=(a.ang||Math.random()*6)+dt*(a.spin||0.35);const R=a.r;a.pos.set(a.home.x+Math.cos(a.ang)*R,a.alt+Math.sin(T*0.7+a.ang)*1.5,a.home.z+Math.sin(a.ang)*R);a.group.rotation.y=-a.ang;a.wings.forEach((w,i)=>w.rotation.z=(i?-1:1)*Math.sin(T*14+a.ang*3)*0.7);continue;}
     if(a.kind==='pigeon'&&a.state!=='fly'&&pd<4.5){a.state='fly';a.vy=3;a.flyT=3;a.dir=Math.atan2(a.pos.x-f.x,a.pos.z-f.z);}
@@ -116,6 +116,111 @@ function updateAnimals(dt){const f=focusPos(),cx=camera.position.x,cz=camera.pos
     if(a.wings)a.wings.forEach((w,i)=>w.rotation.z=a.state==='flee'?(i?-1:1)*Math.sin(T*25)*0.8:0);
     if(a.state==='sit'&&a.legs.length===4){a.legs[2].rotation.x=-1.2;a.legs[3].rotation.x=-1.2;}
     if(a.rooster&&tod>=5&&tod<6.5&&T-(a.crowT||-99)>40&&pd<60){a.crowT=T;say(a,'Cocoricóóó!',2.4);if(pd<35){beep(700,0.12,'sawtooth',0.03);setTimeout(()=>beep(900,0.25,'sawtooth',0.03),140);}}}}
+// Gatos da Vila: um animal existente na rua, um só rig decorativo na laje.
+// Nenhum deles participa de colisão/trânsito ou recebe ações que causem acidente.
+const VILA_CATS={street:null,roof:null,roofPath:null,side:1,phase:'idle',nearT:0,checkT:0,doneDay:-1,progress:0,witness:null,reactions:0};
+const CAT_CROSS={x:-40,south:29.3,north:12.9};
+function catStreetPosition(z){const S=VILA_CATS,a=S.street;a.pos.set(CAT_CROSS.x,groundY(CAT_CROSS.x,VZ+z),VZ+z);}
+function catWalkClear(){
+  // Trajeto integral deve estar livre, incluindo as duas calçadas.
+  for(let z=CAT_CROSS.north;z<=CAT_CROSS.south+.04;z+=.2){
+    if(colliders.some(c=>circleAABB(CAT_CROSS.x,VZ+z,.20,c)))return false;
+  }
+  return !trafficRoad(CAT_CROSS.x,VZ+CAT_CROSS.south)&&!trafficRoad(CAT_CROSS.x,VZ+CAT_CROSS.north);
+}
+function catCrossTrafficSafe(){
+  // Janela conservadora de aproximadamente 5 s; qualquer veículo na faixa
+  // potencialmente alcançável impede o início. Nunca controla/freia o veículo.
+  for(const v of vehicles){
+    if(v.display||v.dead||regionOf(v.pos.x,v.pos.z)!=='vila')continue;
+    if(Math.abs(v.pos.z-(VZ+20))>9)continue;
+    const reach=Math.max(25,Math.abs(v.speed||0)*5+12);
+    if(Math.abs(v.pos.x-CAT_CROSS.x)<reach)return false;
+  }
+  return true;
+}
+function catWitness(){
+  return peds.find(p=>p.group?.visible&&p.role!=='guard'&&p.role!=='thug'&&p.role!=='cop'&&p.down<=0&&!p.inside&&!p.eventBusy&&!p.talking&&
+    regionOf(p.pos.x,p.pos.z)==='vila'&&!trafficRoad(p.pos.x,p.pos.z)&&Math.hypot(p.pos.x-CAT_CROSS.x,p.pos.z-(VZ+20))<16)||null;
+}
+function catRest(){
+  const S=VILA_CATS,a=S.street;
+  catStreetPosition(S.side===1?CAT_CROSS.south:CAT_CROSS.north);
+  a.group.rotation.y=S.side===1?0:Math.PI;a.legs.forEach(l=>l.rotation.x=0);
+  S.phase='idle';S.progress=0;S.witness=null;
+}
+function updateVilaStreetCat(dt){
+  const S=VILA_CATS,a=S.street;if(!a)return;
+  const show=curMap==='vila'&&!indoor&&focusDist(CAT_CROSS.x,VZ+20)<70;a.group.visible=show;
+  if(!show){if(S.phase!=='idle')catRest();return;}
+  const near=focusDist(CAT_CROSS.x,VZ+20)<23;
+  const allowed=near&&!mission&&!uiMode&&!player.car&&tod>=6.5&&tod<18&&(typeof Wc==='undefined'||Wc.rain<.3);
+  if(S.phase==='idle'){
+    const z=S.side===1?CAT_CROSS.south:CAT_CROSS.north;
+    catStreetPosition(z);a.group.rotation.y=S.side===1?0:Math.PI;
+    a.tail.rotation.z=Math.sin(T*3)*.22;a.head.rotation.y=Math.sin(T*1.2)*.24;
+    if(!allowed)return;S.nearT+=dt;
+    if(S.doneDay===LIFE.day||S.nearT<55+(LIFE.day*19%55))return;
+    S.checkT-=dt;if(S.checkT>0)return;S.checkT=1.5;
+    if(!catCrossTrafficSafe())return;const witness=catWitness();
+    if(!witness||!catWalkClear())return;
+    S.phase='cross';S.progress=0;S.witness=witness;S.doneDay=LIFE.day;S.nearT=0;
+  }
+  if(S.phase==='cross'&&(!allowed||!catCrossTrafficSafe())){
+    // A rua ficou ocupada depois do início: escolhe calçada mais próxima,
+    // sem colisão ou reação de veículos; deixa o cenário visível em segurança.
+    const z=a.pos.z-VZ;S.phase='retreat';S.side=Math.abs(z-CAT_CROSS.south)<=Math.abs(z-CAT_CROSS.north)?1:-1;
+  }
+  const target=S.phase==='retreat'?(S.side===1?CAT_CROSS.south:CAT_CROSS.north):(S.side===1?CAT_CROSS.north:CAT_CROSS.south);
+  const z=a.pos.z-VZ,d=target-z,step=Math.min(Math.abs(d),(S.phase==='retreat'?7:6.5)*dt);
+  catStreetPosition(z+Math.sign(d)*step);a.group.rotation.y=d<0?0:Math.PI;
+  a.legs.forEach((l,i)=>l.rotation.x=Math.sin(T*28+(i%2?Math.PI:0))*.72);
+  a.tail.rotation.z=Math.sin(T*9)*.33;a.head.rotation.y=0;
+  S.progress+=step;
+  if(S.phase==='cross'&&S.witness&&S.progress>4&&S.witness.group.visible){
+    say(S.witness,'Olha o bichano atravessando! Ainda bem que a rua tá livre.',3);S.witness=null;S.reactions++;
+  }
+  if(Math.abs(d)<=step+.001){if(S.phase==='cross')S.side*=-1;catRest();}
+}
+function buildVilaRoofCat(){
+  const S=VILA_CATS,g=mapGroups.vila;
+  // Escolha da laje pelo cadastro real da construção e raycast para confirmar
+  // superfície horizontal contínua, sem caixa-d’água, antena, beiral ou anexos.
+  const lots=casarioVila.filter(l=>!l.annex&&l.y===0&&l.floors<=2&&l.w>=5.5&&l.d>=5&&l.z>VZ+1&&l.z<VZ+11&&l.x>-65&&l.x<-35)
+    .sort((a,b)=>Math.abs(a.x+45)-Math.abs(b.x+45));
+  g.updateMatrixWorld(true);const ray=new THREE.Raycaster(new THREE.Vector3(),new THREE.Vector3(0,-1,0),0,25);
+  let chosen=null;
+  for(const l of lots){
+    const expected=l.y+l.h+.2;
+    for(const dz of[1.1,.3,-.6]){
+      const z=l.z+dz;
+      if(z>l.z+l.d/2-.9||z<l.z-l.d/2+.9)continue;
+      let valid=true,y=0;
+      for(let dx=-1.0;dx<=1.01;dx+=.5)for(const offset of[-.24,0,.24]){
+        ray.ray.origin.set(l.x+dx,expected+2.7,z+offset);
+        const hit=ray.intersectObjects(g.children,true).find(h=>h.object.visible);
+        if(!hit||Math.abs(hit.point.y-expected)>.08||Math.abs((hit.face?.normal.y||0)-1)>.03){valid=false;break;}y=hit.point.y;
+      }
+      if(valid){chosen={x:l.x,z,y,half:1,lot:{x:l.x,z:l.z,w:l.w,d:l.d,h:l.h}};break;}
+    }
+    if(chosen)break;
+  }
+  if(!chosen)return;
+  vilaDetailRandom(26122027,()=>{
+    S.roof=makeAnimal('cat',0xe4a45f);S.roof.group.name='Gato da laje';
+    S.roofPath=chosen;S.roof.pos.set(chosen.x,chosen.y+.013,chosen.z);S.roof.group.visible=false;
+  });
+}
+function updateVilaRoofCat(dt){
+  const S=VILA_CATS,a=S.roof,r=S.roofPath;if(!a||!r)return;
+  const vis=curMap==='vila'&&!indoor&&tod>=7&&tod<18&&focusDist(r.x,r.z)<45&&(typeof Wc==='undefined'||Wc.rain<.3);a.group.visible=vis;if(!vis)return;
+  // Brinca com a própria cauda: passeia dois metros na zona certificada,
+  // vira, toca a cauda e se estica sem se aproximar da borda.
+  const q=1.0*Math.sin(T*.55),speed=Math.abs(Math.cos(T*.55));
+  a.pos.set(r.x+q,r.y+.013,r.z);a.group.rotation.y=Math.cos(T*.55)>=0?-Math.PI/2:Math.PI/2;
+  a.legs.forEach((l,i)=>l.rotation.x=Math.sin(T*11+(i%2?Math.PI:0))*.28*speed);
+  a.tail.rotation.y=Math.sin(T*4)*.6;a.head.rotation.y=Math.sin(T*1.4)*.6;a.head.rotation.x=Math.max(0,Math.sin(T*.9))*.28;
+}
 // ---------------------------------------------------------------- figurantes com cena (vendedores, dominó, jornal, corrida, bola)
 const EXTRAS=[];
 function makeExtra(look,map,x,z,face,o){const p=makePerson(look||randomLook());p.group.position.set(x,groundY(x,z),z);p.group.rotation.y=face||0;p.pos=p.group.position;scene.add(p.group);
@@ -129,26 +234,171 @@ function cart(g,x,z,col,top,ry){const c=new THREE.Group();registrarModeloRígido
   if(top==='tapioca'){bxs(c,[[0.5,0.08,0.5,-0.3,1.2,0]],M(0x333333));bxs(c,[[0.4,0.25,0.3,0.35,1.28,0]],M(0xf4f0e0));}g.add(c);return c;}
 const VENDORS=[];
 function addVendor(o){const g=mapGroups[o.map]||(o.map==='porto'?portoGroup:scene);const c=cart(g,o.x,o.z,o.col,o.top,o.ry);const e=makeExtra(o.look,o.map,o.x+(o.vx||0),o.z+(o.vz||0.9),o.face||0,{hours:o.hours,vendor:o,cartM:c});o.e=e;VENDORS.push(o);}
+// Ponto de espetinho noturno, recuado da pista e da calçada da padaria.
+const VILA_GRILL={cartX:-14.5,cartZ:30,tableX:-10.55,tableZ:32.4,furniture:null,tables:[],clients:[],dog:null,skewer:null,light:null,vendor:null,cols:[],open:false,t:0,elapsed:0,doneDay:-1,phase:'idle'};
+function grillProps(){
+  const v=VENDORS.find(v=>v.map==='vila'&&v.top==='grill'),S=VILA_GRILL;
+  if(!v)return;S.vendor=v;
+  vilaDetailRandom(26122026,()=>{
+    const g=new THREE.Group();g.name='Espetinho da esquina – mesas e cadeiras';mapGroups.vila.add(g);S.furniture=g;
+    const col=(x,z,w,d)=>S.cols.push({minX:x-w/2,maxX:x+w/2,minZ:VZ+z-d/2,maxZ:VZ+z+d/2});
+    const red=M(0xae3230,'paint'),white=M(0xeae6d8),metal=M(0x3b4142),orange=M(0x9a522e),wood=M(0xb58952,'trunk');
+    // Carrinho com identificação e uma luz quente de curto alcance, sem sombra.
+    const grill=v.e.cartM;
+    signPlane(grill,'ESPETINHO',1.38,.35,0,.94,-.42,Math.PI,'#7c3022','#f6dfad');
+    bxs(grill,[[1.23,.08,.62,0,1.24,0]],metal);
+    for(let i=0;i<4;i++)bxs(grill,[[.05,.05,.6,-.42+.25*i,1.30,0]],wood);
+    bxs(grill,[[.08,1.15,.08,-.64,1.76,.32]],metal);
+    bxs(grill,[[.36,.12,.30,-.64,2.32,.32]],M(0xffdc99,'paint',{emissive:0xffa744,emissiveIntensity:.75}));
+    S.light=new THREE.PointLight(0xffce83,1.5,9,2);S.light.position.set(-.64,2.24,.32);S.light.castShadow=false;S.light.visible=false;grill.add(S.light);
+    col(S.cartX,S.cartZ,1.6,.95);
+    // Três mesas de capacidade 3 / 2 / 1. Mobiliário estável a noite toda;
+    // apenas os seis clientes do pool alternam presença, sem regeneração de rigs.
+    const configs=[
+      {x:S.tableX,z:S.tableZ,seats:[[-.98,0,-Math.PI/2],[.98,0,Math.PI/2],[0,1,0]]},
+      {x:-10.55,z:35.75,seats:[[-.98,0,-Math.PI/2],[.98,0,Math.PI/2]]},
+      {x:-13.65,z:35.5,seats:[[-.98,0,-Math.PI/2]]}
+    ];
+    // Lotes estáticos por material: seis cadeiras e três mesas custam poucos draw calls.
+    const pieces=new Map();
+    const batch=(x,y,z,w,h,d,mat)=>{if(!pieces.has(mat))pieces.set(mat,[]);pieces.get(mat).push([w,h,d,x,y,VZ+z]);};
+    const shirts=[0x435e76,0xa77950,0x647950,0x994d4b,0x47616b,0xb39861];
+    for(let ti=0;ti<configs.length;ti++){
+      const {x,z,seats}=configs[ti],chairMat=ti===1?M(0x446b68,'paint'):red;S.tables.push({x,z,capacity:seats.length});
+      batch(x,.88,z,1.28,.10,1.02,white);for(const dx of[-.50,.5])for(const dz of[-.35,.35])batch(x+dx,.44,z+dz,.075,.86,.075,metal);
+      col(x,z,1.28,1.02);
+      for(let si=0;si<seats.length;si++){
+        const [dx,dz,face]=seats[si],px=x+dx,pz=z+dz,c=Math.cos(face),sn=Math.sin(face);
+        const chair=(w,h,d,u,y,v,m)=>batch(px+c*u+sn*v,y,pz-sn*u+c*v,Math.abs(sn)>.5?d:w,h,Math.abs(sn)>.5?w:d,m);
+        chair(.48,.1,.47,0,.49,0,chairMat);chair(.48,.46,.08,0,.79,.22,chairMat);
+        for(const aa of[-.18,.18])for(const bb of[-.17,.17])chair(.065,.46,.065,aa,.23,bb,metal);
+        col(px,pz,.55,.55);
+        const ex=x+dx*.38,ez=z+dz*.32;
+        batch(ex,.956,ez,.27,.025,.23,white);batch(ex,.983,ez,.22,.045,.047,orange);batch(ex,.99,ez+.1,.24,.018,.018,wood);
+        const e=makeExtra({...randomLook(),shirt:shirts[S.clients.length],hat:null},'vila',px,VZ+pz,face,{pose:'sit',hours:[18,23.5],grillClient:true,grillTable:ti,grillSeat:si});
+        const food=new THREE.Group();food.position.set(0,-.02,-.08);e.p.hand.add(food);bxs(food,[[.03,.02,.28,0,0,0]],wood);bxs(food,[[.08,.07,.2,0,0,-.035]],orange);
+        e.p.group.position.y=.02;S.clients.push(e);
+      }
+      batch(x,.97,z-.28,.12,.06,.12,M(0xe4ac4d));batch(x+.28,1.03,z-.28,.1,.20,.10,M(0x637b51));
+    }
+    for(const [mat,list] of pieces){const mesh=v6boxes(list,mat,g,false,VZ);mesh.geometry.clearGroups();mesh.material=mat;}
+    // Um único cão cenográfico reutiliza o rig existente; nunca participa de trânsito,
+    // combate ou da memória do Caramelo.
+    S.dog=makeAnimal('dog',0xbd8e56);S.dog.group.name='Cão do espetinho';
+    S.skewer=new THREE.Group();S.skewer.position.set(.03,-.09,-.27);S.dog.head.add(S.skewer);
+    bxs(S.skewer,[[.39,.025,.025,0,0,0]],wood);bxs(S.skewer,[[.24,.09,.08,0,0,0]],orange);
+    S.dog.group.visible=false;S.skewer.visible=false;g.visible=false;S.clients.forEach(e=>e.p.group.visible=false);grillRestore();
+  });
+}
+// LIFE.day % 7: 0 domingo, 1 segunda, ..., 6 sábado (mesma convenção das rotinas).
+// Sexta mantém a capacidade cheia por mais tempo; segunda também lota no pico.
+function grillCounts(day,t){
+  if(t<18||t>=23.5)return [0,0,0];
+  const weekday=day%7;
+  const full=[[2,1,0],[3,2,1],[2,1,1],[1+Math.floor(day/7)%2,0,0],[2,2,1],[3,2,1],[3,1,1]][weekday];
+  const begin=weekday===5?18.2:19,end=weekday===5?22.65:weekday===6?22.2:21.65;
+  if(t<begin||t>=end)return full.map((n,i)=>Math.max(0,n-(i===0&&n===1?0:1)));
+  return full;
+}
+function grillSetOpen(open){
+  const S=VILA_GRILL;if(open===S.open)return;S.open=open;
+  S.furniture.visible=open;
+  for(const c of S.cols){const i=colliders.indexOf(c);if(open&&i<0)colliders.push(c);else if(!open&&i>=0)colliders.splice(i,1);}
+  if(typeof invalidateColliderQuery==='function')invalidateColliderQuery();
+}
+function grillRestore(){
+  const S=VILA_GRILL;if(!S.vendor)return;
+  const p=S.vendor.e.p,pos=S.vendor.e.pos;pos.set(S.cartX,groundY(S.cartX,VZ+S.cartZ+.9),VZ+S.cartZ+.9);p.group.rotation.y=0;
+  S.dog.pos.set(-16.15,groundY(-16.15,VZ+34.35),VZ+34.35);S.dog.group.rotation.y=Math.PI*.05;
+  S.dog.legs.forEach(l=>l.rotation.x=0);S.skewer.visible=false;S.phase='idle';S.t=0;
+}
+function updateGrillScene(dt){
+  const S=VILA_GRILL;if(!S.vendor)return;
+  const vis=S.vendor.e.p.group.visible;grillSetOpen(vis);
+  const nearby=vis&&focusDist(S.cartX,VZ+S.cartZ)<26;S.light.visible=nearby;
+  if(!nearby||mission||uiMode||player.car||focusDist(S.cartX,VZ+S.cartZ)<2.75){
+    if(S.phase!=='idle')grillRestore();S.dog.group.visible=nearby;return;
+  }
+  S.dog.group.visible=true;
+  for(let i=0;i<S.clients.length;i++){
+    if(!S.clients[i].p.group.visible)continue;const p=S.clients[i].p,q=Math.max(0,Math.sin(T*.9+i*1.8)),a=q*q;
+    p.armR.rotation.x=.45+.75*a;p.elbowR.rotation.x=.3+.9*a;p.neck.rotation.x=.12*a;
+  }
+  if(S.phase==='idle'){
+    grillRestore();S.dog.tail.rotation.z=Math.sin(T*6)*.22;S.elapsed+=dt;
+    if(S.doneDay!==LIFE.day&&S.elapsed>90+(LIFE.day*17%65)){S.phase='approach';S.t=0;S.doneDay=LIFE.day;S.elapsed=0;}
+    return;
+  }
+  S.t+=dt;const t=S.t,p=S.vendor.e.p,start=[S.cartX,S.cartZ+.9],dog=S.dog;
+  const move=(group,x,z,f,dx,dz)=>{const px=lerp(x,dx,f),pz=lerp(z,dz,f);group.position.set(px,groundY(px,VZ+pz),VZ+pz);group.rotation.y=Math.atan2(x-dx,z-dz);};
+  const rest=[-16.15,34.35],pick=[-15.57,30.4],chase=[-16.15,33.35];
+  if(t<1.65){move(dog.group,...rest,t/1.65,...pick);}
+  else if(t<3.4){if(S.phase==='approach'){S.phase='chase';S.skewer.visible=true;say(S.vendor.e,'Ei, danado! Meu espetinho!',2.2);}
+    move(dog.group,...pick,clamp((t-1.65)/1.75,0,1),...rest);
+    move(p.group,...start,clamp((t-1.65)/1.75,0,1),...chase);animPerson(p,dt,{speed:2.3,run:false});}
+  else if(t<4.2){dog.group.rotation.y=Math.PI;S.skewer.visible=false;dog.legs.forEach(l=>l.rotation.x=0);}
+  else if(t<6){if(S.phase==='chase'){S.phase='return';say(S.vendor.e,'Ó o danado… ganhou a janta.',2.3);}
+    move(p.group,...chase,(t-4.2)/1.8,...start);animPerson(p,dt,{speed:1.7});}
+  else{grillRestore();return;}
+  dog.tail.rotation.z=Math.sin(T*13)*.45;
+  if(t<3.4)dog.legs.forEach((l,i)=>l.rotation.x=Math.sin(T*17+(i%2?Math.PI:0))*.45);
+}
 function vendorInteraction(){const f=focusPos();if(player.car||indoor)return null;for(const v of VENDORS){if(v.map!==curMap||!v.e.p.group.visible)continue;if(Math.hypot(v.x-f.x,v.z-f.z)>2.6)continue;
-    return{label:'E — '+v.buy+' ($'+v.price+')',fn:()=>{if(money<v.price){showMsg('Dinheiro insuficiente.');return;}money-=v.price;player.hp=Math.min(100,player.hp+v.hp);say(v.e,mpick(v.thanks),2.2);beep(760,0.06,'triangle',0.06);showMsg(v.icon+' '+v.buy.replace(/^Comprar /,'')+': +'+v.hp+' de vida');}};}return null;}
+    return{label:'E — '+v.buy+' ($'+v.price+')',fn:()=>{if(money<v.price){showMsg('Dinheiro insuficiente.');return;}if(v===VILA_GRILL.vendor&&VILA_GRILL.phase!=='idle')grillRestore();money-=v.price;player.hp=Math.min(100,player.hp+v.hp);say(v.e,mpick(v.thanks),2.2);if(v!==VILA_GRILL.vendor)beep(760,0.06,'triangle',0.06);showMsg(v.icon+' '+v.buy.replace(/^Comprar /,'')+': +'+v.hp+' de vida');}};}return null;}
 const DOMINO=[];let domT=4;
-function updateExtras(dt){const cx=camera.position.x,cz=camera.position.z;
-  for(const e of EXTRAS){const inTime=!e.hours||tod>=e.hours[0]&&tod<e.hours[1],vis=e.map===curMap&&!indoor&&inTime&&(!e.weekend||lifeCtx().weekend)&&!(e.noRain&&lifeCtx().rain);e.p.group.visible=vis;if(e.cartM)e.cartM.visible=vis;
+function updateExtras(dt){const cx=camera.position.x,cz=camera.position.z,counts=grillCounts(LIFE.day,tod),grillNear=focusDist(VILA_GRILL.cartX,VZ+VILA_GRILL.cartZ)<42;
+  for(const e of EXTRAS){const inTime=!e.hours||tod>=e.hours[0]&&tod<e.hours[1],vis=e.map===curMap&&!indoor&&inTime&&(!e.weekend||lifeCtx().weekend)&&!(e.noRain&&lifeCtx().rain)&&(!e.grillClient||(grillNear&&e.grillSeat<counts[e.grillTable]));e.p.group.visible=vis;if(e.cartM)e.cartM.visible=vis;
     if(!vis||(Math.abs(e.pos.x-cx)>110||Math.abs(e.pos.z-cz)>110)&&focusDist(e.pos.x,e.pos.z)>110)continue;
     if(e.path){const P=e.path,L=P.length;if(!e.segL){e.segL=P.map((a,i)=>Math.hypot(P[(i+1)%L].x-a.x,P[(i+1)%L].z-a.z));e.tot=e.segL.reduce((x,y)=>x+y,0);e.d=(e.s||0)*e.tot;}
       e.d=(e.d+dt*e.mps)%e.tot;let k=0,d=e.d;while(d>e.segL[k]){d-=e.segL[k];k++;}const a=P[k],b=P[(k+1)%L],t=d/e.segL[k];const nx=a.x+(b.x-a.x)*t,nz=a.z+(b.z-a.z)*t;e.p.group.rotation.y=Math.atan2(-(b.x-a.x),-(b.z-a.z));e.pos.set(nx,groundY(nx,nz),nz);
       animPerson(e.p,dt,{speed:e.run?4.2:1.3,run:!!e.run});continue;}
-    if(e.kidBall){animPerson(e.p,dt,{speed:e.mv||0});continue;}
+    if(e.kidBall)continue;
     animPerson(e.p,dt,{speed:0,pose:e.pose,daily:e.daily||null});
     if(e.vendor&&focusDist(e.pos.x,e.pos.z)<22&&T-(e.shoutT||-99)>16+Math.random()*6){e.shoutT=T;say(e,mpick(e.vendor.shout),2.6);if(e.vendor.bell)beep(1320,0.08,'triangle',0.04);}}
   // dominó: falas e barulho das pedras
   domT-=dt;if(domT<=0){domT=3+Math.random()*4;const d=DOMINO.filter(e=>e.p.group.visible);if(d.length&&focusDist(d[0].pos.x,d[0].pos.z)<25){const e=mpick(d);say(e,mpick(['Passo.','Bati!','Ô, carroça! Lá vem ele…','Essa é minha!','Embaralha aí, compadre.','Seis e seis! Toma!','Tá roubando, rapaz?']),2);beep(1800,0.03,'square',0.03);}}
-  // bola das crianças
-  const kb=KIDBALL;if(kb.kids.length&&kb.kids[0].p.group.visible){kb.t+=dt;if(kb.t>=kb.dur){kb.from=kb.to;kb.to=(kb.to+1+Math.floor(Math.random()*(kb.kids.length-1)))%kb.kids.length;kb.t=0;kb.dur=1+Math.random()*0.6;}
-    const a=kb.kids[kb.from].pos,b=kb.kids[kb.to].pos,t=kb.t/kb.dur;kb.ball.position.set(a.x+(b.x-a.x)*t,0.2+Math.sin(t*Math.PI)*1.6,a.z+(b.z-a.z)*t);kb.ball.visible=true;
-    kb.kids.forEach((k,i)=>{const tg=i===kb.to?b:k.home;const yaw=Math.atan2(-(kb.ball.position.x-k.pos.x),-(kb.ball.position.z-k.pos.z));k.p.group.rotation.y+=wrapAng(yaw-k.p.group.rotation.y)*Math.min(1,dt*6);k.mv=0;});}
-  else if(kb.ball)kb.ball.visible=false;}
-const KIDBALL={kids:[],t:0,dur:1.2,from:0,to:1,ball:null};
+  updateVilaFootball(dt);}
+const KIDBALL={kids:[],t:0,dur:30,goals:[0,0],ball:null};
+// Partida de bairro 2x2, sem IA/física/atores persistentes. Dois ataques espelhados
+// de 30s, corrida e passe encenados, bola cruza a baliza e reinício no centro.
+function updateVilaFootball(dt){
+  const kb=KIDBALL;
+  if(!kb.ball||!kb.kids.length)return;
+  const visible=kb.kids[0].p.group.visible&&focusDist(79,VZ-15)<110;
+  kb.ball.visible=visible;
+  for(const k of kb.kids)k.p.group.visible=visible;
+  if(!visible)return;
+  kb.t+=dt;
+  const round=Math.floor(kb.t/30),t=kb.t%30,dir=round%2===0?1:-1,team=round%2;
+  if(Math.floor((kb.t-dt)/30)===round&&(kb.t-dt)%30<18&&t>=18)kb.goals[team]++;
+  // Bola e jogadores percorrem as mesmas fases, em caminhos contínuos.
+  const times=[0,5,9,13,17,18,20,30];
+  const routes=[
+    [[0,0],[9,-3],[0,5],[13,0],[21,1],[28.9,0],[28.9,0],[0,0]], // bola
+    [[-1,0],[8,-3],[4,-6],[10,-4],[20,1],[21,1],[21,1],[-5,-5]], // atacante
+    [[-4,6],[0,5],[0,5],[12,0],[14,4],[20,3],[21,3],[-23,3]],   // apoio
+    [[5,-5],[12,-5],[6,0],[17,1],[24,1],[25,0],[24,0],[1,0]],   // marcador
+    [[23,3],[21,4],[18,4],[24,3],[27,1],[27,-1],[26,1],[4,6]]  // defesa
+  ];
+  let seg=0;while(seg<times.length-2&&t>=times[seg+1])seg++;
+  const u=clamp((t-times[seg])/(times[seg+1]-times[seg]),0,1);
+  const point=(route)=>{
+    const a=route[seg],b=route[seg+1];
+    return {x:79+dir*lerp(a[0],b[0],u),z:VZ-15+lerp(a[1],b[1],u)};
+  };
+  const b=point(routes[0]);
+  const air=seg===1||seg===4?Math.sin(u*Math.PI)*(seg===4?1.1:.6):0;
+  kb.ball.position.set(b.x,.18+air,b.z);kb.ball.rotation.z=kb.t*5*dir;
+  for(let i=0;i<kb.kids.length;i++){
+    const k=kb.kids[i],role=(i+(team?2:0))%4,route=routes[role+1],p=point(route);
+    const a=route[seg],c=route[seg+1],dx=dir*(c[0]-a[0]),dz=c[1]-a[1],sp=Math.hypot(dx,dz)/(times[seg+1]-times[seg]);
+    let yaw=sp>.15?Math.atan2(-dx,-dz):Math.atan2(-(b.x-p.x),-(b.z-p.z));
+    k.pos.set(p.x,groundY(p.x,p.z),p.z);k.p.group.rotation.y+=wrapAng(yaw-k.p.group.rotation.y)*Math.min(1,dt*8);
+    k.mv=sp;animPerson(k.p,dt,{speed:Math.min(sp,5),run:sp>2.4});
+    if(t>=17.5&&t<20&&role<2){const up=.8+.1*Math.sin(t*7);k.p.armL.rotation.x=up;k.p.armR.rotation.x=up;}
+    if(seg===4&&role===0)k.p.legR.rotation.x=-1.1*Math.sin(u*Math.PI);
+  }
+}
 // ---------------------------------------------------------------- varais e detalhes do sítio
 const CLOTHES=[];
 function clothesLine(g,x,z,len,ry){const grp=new THREE.Group();grp.position.set(x,0,z);grp.rotation.y=ry||0;bxs(grp,[[0.08,2,0.08,-len/2,1,0],[0.08,2,0.08,len/2,1,0],[len,0.02,0.02,0,1.85,0]],M(0x6b4423,'trunk'));
@@ -183,7 +433,7 @@ function life2Build(){const O=SZ,V=VZ;
   // pombos nas praças
   for(const [map,x,z] of[['porto',4,60],['porto',-52,-52],['vila',-10,V+19],['sertao',4,O-26]])for(let i=0;i<6;i++)addAnimal('pigeon',mpick([0x8a8e96,0x6f737a,0xa0a4ac]),map,x+(Math.random()-0.5)*5,z+(Math.random()-0.5)*5,3);
   // cachorros e gatos de rua
-  addAnimal('dog',0xc8a060,'porto',30,-30,14,{name:'Pirata'});addAnimal('dog',0x2a2a2a,'porto',-30,84,12);addAnimal('cat',0xe8a050,'porto',58,30,8);addAnimal('cat',0x333333,'porto',-84,0,8);addAnimal('cat',0xf4f4f4,'vila',-40,V+30,7);
+  addAnimal('dog',0xc8a060,'porto',30,-30,14,{name:'Pirata'});addAnimal('dog',0x2a2a2a,'porto',-30,84,12);addAnimal('cat',0xe8a050,'porto',58,30,8);addAnimal('cat',0x333333,'porto',-84,0,8);VILA_CATS.street=addAnimal('cat',0xf4f4f4,'vila',-40,V+29.3,1.0,{vilaStreetCat:true});catRest();buildVilaRoofCat();
   addAnimal('dog',0x9a7048,'sertao',-30,O-12,15);addAnimal('dog',0xe8dcc0,'sertao',40,O+4,12);
   // sítio: galinhas, galo, cabras e a cachorra Pipoca
   for(let i=0;i<6;i++)addAnimal('chicken',i===0?0xb5651d:mpick([0xf4f4f4,0xd8b080,0x8a5a33]),'sertao',18+Math.random()*4,O+38+Math.random()*4,4,i===0?{rooster:true}:{});
@@ -194,10 +444,11 @@ function life2Build(){const O=SZ,V=VZ;
     shout:['Olha a pipoca quentinha!','Pipoca doce e salgada!','Saindo agora, pipoca!'],thanks:['Valeu, freguês!','Volte sempre!']});
   addVendor({map:'porto',x:162,z:18,col:0x2e86de,top:'umbrella',hours:[9,17],noRain:1,bell:1,buy:'Comprar picolé',price:2,hp:6,icon:'🍦',vz:1,look:{skin:0x8d5a3b,shirt:0xf2c230,pants:0xf4f4f4,shoes:0xf4f4f4,hair:0x111111,hairStyle:'careca',hat:'chapeu',hatColor:0xf4f4f4,beard:null},
     shout:['Olha o picolé! Tem de coco, de uva, de limão!','Picolé geladinho!','Sorvete! Sorvete!'],thanks:['Bom proveito!','Esse de coco é o melhor!']});
-  addVendor({map:'vila',x:-14,z:V+20.5,col:0x7f8c8d,top:'grill',hours:[18,23.5],buy:'Comprar espetinho',price:5,hp:15,icon:'🍢',look:{skin:0x5e3b26,shirt:0xc0392b,pants:0x2c3e50,shoes:0x262626,hair:0x111111,hairStyle:'curto',hat:null,beard:'cheia'},
+  addVendor({map:'vila',x:VILA_GRILL.cartX,z:V+VILA_GRILL.cartZ,col:0x7f8c8d,top:'grill',hours:[18,23.5],buy:'Comprar espetinho',price:5,hp:15,icon:'🍢',look:{skin:0x8f6147,shirt:0x9d4131,pants:0x354747,shoes:0x262626,hair:0xa7a5a0,hairStyle:'curto',hat:'bone',hatColor:0x514636,beard:'cheia'},
     shout:['Espetinho no capricho!','Carne, frango e coração!','Tá saindo quentinho!'],thanks:['Com farofa, do jeito certo!','Valeu, parceiro!']});
   addVendor({map:'sertao',x:8.5,z:O-21,col:0xe67e22,top:'tapioca',hours:[6,11],buy:'Comprar tapioca',price:4,hp:12,icon:'🫓',look:{skin:0xb98058,shirt:0xe84393,pants:0x6b4f3a,shoes:0x262626,hair:0x222222,hairStyle:'rabo',hat:null,beard:null},
     shout:['Tapioca de queijo coalho!','Olha o cuscuz e a tapioca!','Café passado na hora!'],thanks:['Deus abençoe, meu filho.','Volte amanhã, viu?']});
+  grillProps();
   // smoke do espetinho
   // dominó na praça de São Bento
   const tg=mapGroups.sertao,tx=-9,tz=O-22;addMesh(G(1.2,0.08,1.2),M(0x8a5a33,'trunk'),tx,0.8,tz,true,false,tg);addMesh(G(0.15,0.8,0.15),M(0x5a3a22,'trunk'),tx,0.4,tz,true,false,tg);
@@ -211,9 +462,12 @@ function life2Build(){const O=SZ,V=VZ;
     const e=makeExtra(OLD(),'porto',x,z+(f?-0.05:0.05),f,{pose:'sit',hours:[7,18],noRain:1});e.p.group.position.y=0.02;e.daily='book';}
   // corredores na orla (manhã e fim de tarde)
   const orla=[{x:163,z:-140},{x:163,z:140}];for(const [h,s0] of[[[5.5,9],0],[[5.5,9],0.5],[[16.5,19],0.2]]){const e=makeExtra(Object.assign(randomLook(),{shirt:mpick([0xff6b6b,0x2ecc71,0x3498db,0xf1c40f]),pants:0x222222,shoes:0xffffff,hat:null}),'porto',163,0,0,{path:orla.concat([{x:164.5,z:140},{x:164.5,z:-140}]),mps:3.4,run:true,hours:h,noRain:1});e.s=s0;}
-  // crianças jogando bola no campo da Vila (fim de semana à tarde)
+  // crianças jogando bola no campo da Vila (dia seco)
   const C=MAPS.vila.campo;KIDBALL.ball=new THREE.Mesh(new THREE.SphereGeometry(0.16,8,6),M(0xf4f4f4));scene.add(KIDBALL.ball);
-  for(const [dx,dz] of[[-4,0],[3,-3],[3,3],[0,5]]){const k=makeExtra(Object.assign(randomLook(),{hat:null,beard:null}),'vila',C.x+dx,C.z+dz,0,{kid:true,kidBall:true,hours:[14,18],weekend:true,noRain:1});k.home={x:C.x+dx,z:C.z+dz};KIDBALL.kids.push(k);}
+  let i=0;for(const [dx,dz] of[[-1,0],[-4,6],[5,-5],[23,3]]){
+    const k=makeExtra(Object.assign(randomLook(),{hat:null,beard:null,shirt:i<2?0xe7b530:0x2d67a1,pants:i<2?0x303b36:0xe3e1da,shirtPat:'liso'}),'vila',C.x+dx,VZ-15+dz,0,{kid:true,kidBall:true,hours:[8,18],noRain:1});
+    k.home={x:C.x+dx,z:VZ-15+dz};KIDBALL.kids.push(k);i++;
+  }
   // varais na Vila e em São Bento
   for(const x of[-77,-41,32,50])clothesLine(mapGroups.sertao,x,O-13.4,3.2,0);
   farmDetails();}
@@ -221,6 +475,6 @@ const _deliveryInteractionL=deliveryInteraction;
 deliveryInteraction=function(){return vendorInteraction()||_deliveryInteractionL();};
 const _updatePhoneL=updatePhone;
 updatePhone=function(dt){_updatePhoneL(dt);if(!started)return;if(!life2Ready&&typeof farmReady!=='undefined'&&farmReady){life2Ready=true;life2Build();}if(!life2Ready)return;
-  if(wanted>0)window.lastSirenT=T;updateTalks(dt);updateResidentTalks(dt);updateReactions(dt);updateAnimals(dt);updateExtras(dt);updateFarmLife(dt);
+  if(wanted>0)window.lastSirenT=T;updateTalks(dt);updateResidentTalks(dt);updateReactions(dt);updateAnimals(dt);updateVilaStreetCat(dt);updateVilaRoofCat(dt);updateExtras(dt);updateGrillScene(dt);updateFarmLife(dt);
   for(const c of CLOTHES)c.c.rotation.x=Math.sin(T*1.8+c.ph)*(0.12+(typeof Wc!=='undefined'?Wc.rain*0.25:0));
   const gv=VENDORS.find(v=>v.top==='grill');if(gv&&gv.e.p.group.visible&&Math.random()<0.2&&focusDist(gv.x,gv.z)<40)spawnFx('smoke',gv.x+(Math.random()-0.5)*0.6,1.5,gv.z,(Math.random()-0.5)*0.3,0.9,(Math.random()-0.5)*0.3,2,0.35,1.2,0);};
