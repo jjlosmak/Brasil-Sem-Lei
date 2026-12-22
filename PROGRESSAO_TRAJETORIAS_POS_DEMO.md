@@ -31,6 +31,8 @@ Regra comum: experiência → habilitação → investimento → capacidade → 
 - Reinvestimento e salários agregados por dia/semente, com simulação distante leve, sem precisar renderizar funcionários fora do raio. Não cobrar manutenção ilimitadamente enquanto jogador está ausente; permitir recuperação de crise. Limites claros e feedback sobre risco. Nenhuma rota deve fazer softlock, perder progresso irrecuperável ou obrigar ação ilícita para desbloquear profissão.
 - Consequências narrativas por estados e eventos explícitos, não por um sistema obscuro de pontuação universal. Se houver legalidade em jogo, não demonstrar técnicas praticáveis de crime; a penalidade deve ser legível e a possibilidade de mudança do personagem deve existir.
 
+**Estados de dinheiro no jogo (esclarecimento do diretor):** distinguir carteira, saldo bancário protegido e recursos ilícitos marcados/indisponíveis para investimento. Morte ou prisão pode fazer perder a carteira; valores marcados não devem virar patrimônio imediatamente. Uma mecânica ficcional de regularização/conversão abstrata, com custos, tempo e consequências, permite liberar parte dos recursos para a economia do jogo; pode associar-se a um empreendimento fictício como evento narrativo, sem reproduzir procedimentos reais ou oferecer instruções de ocultação. A rota lícita pode investir renda normalmente, de modo que a diferença de prêmio bruto não garanta superioridade financeira da rota criminal. Os detalhes da interface, proteção, perdas e conversão serão balanceados em playtest.
+
 ## 4. Reservas de terreno — o que cabe pensar agora
 
 Antes da demo, somente **ficha de reserva**, sem novo mapa, interior ou sistema: no mapa existente, designer de mundo identifica áreas candidatas e registra coordenadas/contorno (após verificar mapa real), acesso viário e pedestres, inclinação/calçada, conexões, limites, interferência com missões/trânsito/colliders, uso atual e capacidade por fase. Não escolher lote às cegas.
@@ -40,6 +42,16 @@ Antes da demo, somente **ficha de reserva**, sem novo mapa, interior ou sistema:
 3. Pizzaria: fachada/lote comercial já compatível com calçada/retirada; estacionamento e espaço de serviço futuro, sem construir interior até M2.
 
 Registrar como `reserve-only`, desenho simples e dependências; sem collider/trigger novo, sem tirar casa aprovada, sem mostrar placa promessa de negócio disponível. Se não houver lote seguro, reservar intenção no backlog e pesquisar depois. Arte de um conjunto não exige construir todas as fases de crescimento hoje.
+
+### Candidatos de reserva em Vila Aurora (22/12/2026; leitura estática do mapa)
+
+| Negócio | Região candidata (coordenadas x/z do jogo) | Observação |
+|---|---|---|
+| Oficina própria abandonada | Oeste, lado sul da Rua principal: x −145 a −127, z 6029 a 6048 (~18 × 19 m) | Distante da oficina narrativa; prever acesso/área de manobra fora da faixa. |
+| Central de motofrete e aluguel | Leste da Rua Escadaria: x 8 a 27, z 5967 a 5980 (~19 × 13 m) | Acesso oeste; preservar calçada e separar da oficina Antônio. |
+| Pizzaria | Oeste da Rua Escadaria: x −21 a −8, z 5967 a 5980 (~13 × 13 m) | Acesso leste, possível expansão posterior; preservar terraço e vizinhança. |
+
+São sugestões documentais, **não lotes certificados ou construídos**. O desenho estático não demonstra colisores, ocupações dinâmicas, inclinação, visibilidade/entrada ou fluxo de tráfego em execução. Antes de construir, revisar o render/colisores em duas sementes, simular acesso e manobra, preservar terreno, rotas e habitantes aprovados e ajustar o lote se houver conflito.
 
 ## 5. Marcos de execução após demo
 
