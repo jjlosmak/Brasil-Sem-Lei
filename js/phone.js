@@ -266,5 +266,7 @@ function updatePhone(dt){updateCall(dt);updateGps(dt);updateRide(dt);
   const P=LIFE.phone,h=gameHours();if(!P.nextCallH||P.nextCallH<h-30)P.nextCallH=h+3+Math.random()*6;
   if(h>=P.nextCallH&&tod>=8.5&&tod<21&&!mission&&!uiMode&&!call&&!indoor){if(P.lastCallDay!==LIFE.day&&ambientCall())P.lastCallDay=LIFE.day;P.nextCallH=h+10+Math.random()*10;}}
 
+registrarSistema('celular',updatePhone);
+
 // ---------- Lucas segurando o celular: olhando a tela (app aberto) ou no ouvido (ligação) ----------
 function phoneArm(dt){if(typeof animateDailyAction!=='function')return;const mode=player.car||player.down>0?null:call&&call.state==='talk'?'call':cell.open?(cell.app==='msgs'?'text':'phone'):null;animateDailyAction(player,dt,{daily:mode,phoneOverride:true});}

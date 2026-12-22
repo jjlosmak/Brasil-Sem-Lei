@@ -79,5 +79,5 @@ function pedBodies(dt){const R=0.36,list=peds.filter(p=>p.group.visible&&!p.insi
   for(const p of list)if(!fixed(p))p.group.position.x=p.pos.x,p.group.position.z=p.pos.z;}
 addEventListener('DOMContentLoaded',()=>{
   if(typeof fillStop==='function')fillStop=fillStopLive;
-  const up=updatePhone;updatePhone=function(dt){updateWaiters(dt);pedBodies(dt);return up.apply(this,arguments);};
 });
+registrarSistema('pontos-de-onibus',dt=>{updateWaiters(dt);pedBodies(dt);});

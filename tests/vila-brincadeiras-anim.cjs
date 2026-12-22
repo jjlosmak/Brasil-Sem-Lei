@@ -24,7 +24,7 @@ try{
    await page.locator('#btnCont').click();
    const data=await page.evaluate(capturePhases=>{
     __game.setTime(13);__game.setWeather(0);wanted=0;player.pos.set(69,0,VZ-23);
-    camera.position.set(69,4,VZ-23);updatePhone(1/60);
+    camera.position.set(69,4,VZ-23);atualizarSomente(['fazenda','vida-de-bairro'],1/60);
     const s=VilaBrincadeiras.state;if(!life2Ready||!s.site||s.actors.length!==2||!s.roof)throw Error('Laje segura/figurantes não montados '+JSON.stringify(s.roofDebug));
     const save=localStorage.getItem(SAVE_KEY),population=[peds.length,vehicles.length,solid.length,colliders.length,COVER_ITEMS.length];
     const actors=()=>[...s.actors,...KIDBALL.kids],points=()=>actors().map(a=>[a.pos.x,a.pos.y,a.pos.z]);

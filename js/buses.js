@@ -88,5 +88,4 @@ function busInteraction(){if(curMap!=='porto'||indoor)return null;
   return null;}
 const _deliveryInteractionB=deliveryInteraction;
 deliveryInteraction=function(){return busInteraction()||_deliveryInteractionB();};
-const _updatePhoneB=updatePhone;
-updatePhone=function(dt){_updatePhoneB(dt);updateBuses(dt);};
+registrarSistema('onibus',dt=>{updateBuses(dt);});

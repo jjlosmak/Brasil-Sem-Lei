@@ -30,7 +30,5 @@ function updateWatchUI(){const u=WATCH.ui;if(!u)return;u.querySelector('.t').tex
 function toggleWatch(on){if(on===undefined)on=!WATCH.on;if(on&&(uiMode||!started))return;WATCH.on=on;WATCH.t=0;buildWatchUI();WATCH.ui.classList.toggle('on',on);
   if(!player.car){if(on){player.acting={gesture:'watch'};player.watchPose=true;}else if(player.watchPose){player.acting=null;player.watchPose=false;}}}
 addEventListener('keydown',e=>{if(e.code==='KeyG'&&!e.repeat&&started&&!uiMode){toggleWatch();}});
-addEventListener('DOMContentLoaded',()=>{
-  const up=updatePhone;updatePhone=function(dt){buildWatch();const mm=Math.floor(tod*60);if(WATCH.tex&&mm!==WATCH.lastMin){WATCH.lastMin=mm;drawWatchFace();}
-    if(WATCH.on){WATCH.t+=dt;updateWatchUI();if(uiMode||player.down>0||(player.moving&&WATCH.t>1.2)||WATCH.t>8)toggleWatch(false);}
-    return up.apply(this,arguments);};});
+registrarSistema('relogio',dt=>{buildWatch();const mm=Math.floor(tod*60);if(WATCH.tex&&mm!==WATCH.lastMin){WATCH.lastMin=mm;drawWatchFace();}
+    if(WATCH.on){WATCH.t+=dt;updateWatchUI();if(uiMode||player.down>0||(player.moving&&WATCH.t>1.2)||WATCH.t>8)toggleWatch(false);}});

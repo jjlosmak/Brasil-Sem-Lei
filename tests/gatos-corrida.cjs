@@ -7,7 +7,7 @@ for(const seed of [20261215,20261216]){
 const page=await browser.newPage({viewport:{width:960,height:540}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.addInitScript(seed=>{Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);requestAnimationFrame=()=>0;localStorage.setItem('bc_gfx','1');localStorage.setItem('santaesperanca_save_v1',JSON.stringify({map:'vila',story:20,money:150,tod:13,st:{intro:true}}));},seed);
 await page.route('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',r=>r.fulfill({path:require.resolve('three/build/three.min.js'),contentType:'text/javascript'}));await page.goto('http://127.0.0.1:'+server.address().port+'/1/',{waitUntil:'domcontentloaded',timeout:90000});await page.waitForFunction(()=>window.__game,null,{timeout:90000});await page.evaluate(()=>{HTMLCanvasElement.prototype.requestPointerLock=()=>Promise.resolve();});await page.locator('#btnCont').click();await page.waitForTimeout(1000);
 const report=await page.evaluate(()=>{
- setMap('vila');player.pos.set(-37,0,VZ+27.8);tod=13;for(let i=0;i<3;i++)updatePhone(.016);
+ setMap('vila');player.pos.set(-37,0,VZ+27.8);tod=13;for(let i=0;i<3;i++)atualizarSomente(['fazenda','vida-de-bairro'],.016);
  const S=VILA_CATS;mission=null;uiMode=null;const streetCount=ANIMALS.filter(a=>a.kind==='cat'&&a.map==='vila').length;
  const witness=resEnt.jorge||peds.find(p=>p.role==='civ');if(!witness)throw Error('no witness');
  witness.pos.set(-39.5,0,VZ+28.1);witness.inside=false;witness.eventBusy=false;witness.talking=false;witness.down=0;witness.group.visible=true;

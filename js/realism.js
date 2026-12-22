@@ -64,6 +64,5 @@ updateRainLife=function(dt){rainT-=dt;if(rainT>0)return;rainT=0.5;const raining=
 function holdPastaArms(){for(const p of peds){if(!p.pasta||!p.pasta.visible||!p.group.visible)continue;for(const a of[p.armL,p.armR])if(a){a.rotation.x=-2.75;a.rotation.z=0;}if(p.armL)p.armL.rotation.z=-0.25;if(p.armR)p.armR.rotation.z=0.25;
     for(const f of[p.elbowL,p.elbowR])if(f){f.rotation.x=-0.5;f.rotation.z=0;}}}
 // ---------- atualização ----------
-const _updatePhoneR=updatePhone;
-updatePhone=function(dt){_updatePhoneR(dt);if(!started)return;for(const v of BUS.buses){setBusDoors(v,v.bus&&v.bus.state==='dwell'&&Math.abs(v.speed)<0.5,dt);if(v.paxCount==null){v.paxCount=3+Math.floor(Math.random()*6);setBusPax(v,v.paxCount);}}
-  updateRiderSeat();updateBusExit(dt);holdPastaArms();};
+registrarSistema('passageiros',dt=>{if(!started)return;for(const v of BUS.buses){setBusDoors(v,v.bus&&v.bus.state==='dwell'&&Math.abs(v.speed)<0.5,dt);if(v.paxCount==null){v.paxCount=3+Math.floor(Math.random()*6);setBusPax(v,v.paxCount);}}
+  updateRiderSeat();updateBusExit(dt);holdPastaArms();});

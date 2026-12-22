@@ -58,5 +58,5 @@ function koCleanup(){for(const b of peds.slice()){if(!(isBandit(b)||b.copKO)||!b
 addEventListener('DOMContentLoaded',()=>{
   const kp=knockPed;knockPed=function(p){const r=kp.apply(this,arguments);if(p&&(p.role==='guard'||p.role==='thug'))koBandit(p);if(p&&p.copKO){p.down=1e9;p.neutral=true;}return r;};
   const uc=updateCop;updateCop=function(p,dt,near){const b=copBandit(p);if(b)return copVsBandit(p,b,dt,near);return uc.apply(this,arguments);};
-  const up=updatePhone;updatePhone=function(dt){carsVsBandits();koCleanup();poseArrested();return up.apply(this,arguments);};
 });
+registrarSistema('bandidos',()=>{carsVsBandits();koCleanup();poseArrested();});
