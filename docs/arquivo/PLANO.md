@@ -1,7 +1,7 @@
 # Plano dos próximos passos — Santa Esperança
 
 Este é o mapa para continuar o projeto (em casa ou em outra sessão).
-- **Todos os pedidos:** [PEDIDOS.md](PEDIDOS.md)
+- **Todos os pedidos:** [PEDIDOS.md](../referencia/PEDIDOS.md)
 - **O que já está pronto e testado:** [FEITO.md](FEITO.md)
 - **Este arquivo:** o que fazer a seguir, em que ordem, onde mexer e como saber que ficou pronto.
 
@@ -226,7 +226,7 @@ Falta. É uma reforma grande do gerador do mundo; fazer em blocos e commitar cad
 
 ### Medição de desempenho
 
-[traffic-baseline.cjs](tests/traffic-baseline.cjs) executa uma sessão com semente `20261201`, nas três cidades, à luz do dia e sem chuva. Usa 60 passos de aquecimento e 240 amostras por cidade a `dt = 1/30 s`, com posição inicial no ponto de chegada. O navegador é Chromium 156 headless com Three.js local, em Xeon Platinum 8573C com três CPUs lógicas disponíveis. Os valores medem CPU da simulação, inclusive a instrumentação de tempo. A renderização fica fora da medição. Cada revisão tem uma execução, com ganhos entre revisões ainda por medir.
+[traffic-baseline.cjs](../../tests/traffic-baseline.cjs) executa uma sessão com semente `20261201`, nas três cidades, à luz do dia e sem chuva. Usa 60 passos de aquecimento e 240 amostras por cidade a `dt = 1/30 s`, com posição inicial no ponto de chegada. O navegador é Chromium 156 headless com Three.js local, em Xeon Platinum 8573C com três CPUs lógicas disponíveis. Os valores medem CPU da simulação, inclusive a instrumentação de tempo. A renderização fica fora da medição. Cada revisão tem uma execução, com ganhos entre revisões ainda por medir.
 
 | Revisão | Cidade | Veículos locais / totais | Simulação média / p95 (ms) | Veículos média / p95 (ms) | Colisão estática média (ms) |
 |---|---|---:|---:|---:|---:|
@@ -269,9 +269,9 @@ Considerei substituir todos os grafos e controladores juntos ou ampliar os camin
 
 **Decisão.** Considerei cadastrar o piloto à mão e converter toda a malha de uma vez. Escolhi derivar os seis trechos das ruas existentes. Assim, o validador usa os mesmos pontos de `ruaFrame`, a altura de `groundY` e os obstáculos do jogo. A seleção da Travessa é específica do diagnóstico. `LaneNetwork.build(roads, { surfaceAt, obstacles })` recebe dados de qualquer mapa, com o piso resolvido pelo nível informado.
 
-- [`js/lane-network.js`](js/lane-network.js) cria trajetórias 3D dirigidas, com largura, superfície, nível, extensão, inclinação máxima, limite de velocidade e classes permitidas. Conecta extremos compartilhados no mesmo mapa e nível, com diferença nominal de altura de até 0,35 m. As curvas de ligação partem da tangente das faixas. O validador verifica o centro e a largura de 2,10 m de um carro de referência em amostras com até 0,50 m de intervalo e testa os segmentos contra caixas de obstáculos.
-- [`js/lane-network-debug.js`](js/lane-network-debug.js) exibe a rede com `?lane-debug=1`. O painel desenha as setas e conexões sobre o mesmo mapa projetado usado no jogo. [`index.html`](index.html) carrega os módulos. O piloto só é construído ao abrir o diagnóstico e serve como fonte de validação para o próximo marco.
-- [`tests/lane-network.cjs`](tests/lane-network.cjs) testa o painel e a rede com a semente `20261201`. `npm run test:lane-network` reutiliza o servidor e o navegador de `tests/player-feedback.cjs`.
+- [`js/lane-network.js`](../../js/lane-network.js) cria trajetórias 3D dirigidas, com largura, superfície, nível, extensão, inclinação máxima, limite de velocidade e classes permitidas. Conecta extremos compartilhados no mesmo mapa e nível, com diferença nominal de altura de até 0,35 m. As curvas de ligação partem da tangente das faixas. O validador verifica o centro e a largura de 2,10 m de um carro de referência em amostras com até 0,50 m de intervalo e testa os segmentos contra caixas de obstáculos.
+- [`js/lane-network-debug.js`](../../js/lane-network-debug.js) exibe a rede com `?lane-debug=1`. O painel desenha as setas e conexões sobre o mesmo mapa projetado usado no jogo. [`index.html`](../../index.html) carrega os módulos. O piloto só é construído ao abrir o diagnóstico e serve como fonte de validação para o próximo marco.
+- [`tests/lane-network.cjs`](../../tests/lane-network.cjs) testa o painel e a rede com a semente `20261201`. `npm run test:lane-network` reutiliza o servidor e o navegador de `tests/player-feedback.cjs`.
 
 **Evidências do piloto.** Foram validados 6 trechos, 10 faixas, 11 conexões e 2 interseções, com zero alertas. A faixa da Travessa tem 6,20 m de largura cadastrada e 0,56 m de variação de altura. Foi confirmada a ligação que vem da Rua das Oficinas e a saída sul, em `x = 137,8`, voltada para o sentido correto. A construção da rede levou cerca de 25 ms em uma execução no Chromium headless. O ensaio cobriu a largura útil, a contramão, a continuidade da ligação, um obstáculo fino entre amostras e a rejeição de conexões entre mapas e níveis distintos. As capturas do painel em desktop e celular estão em `tests/artifacts/` no ambiente de teste.
 

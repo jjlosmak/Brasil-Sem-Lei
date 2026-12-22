@@ -1,7 +1,7 @@
 # O que realmente foi feito — Santa Esperança
 
 Este arquivo registra só o que está **implementado, integrado e testado** no jogo.
-Os pedidos completos estão em [PEDIDOS.md](PEDIDOS.md). Os números entre colchetes indicam o item de lá.
+Os pedidos completos estão em [PEDIDOS.md](../referencia/PEDIDOS.md). Os números entre colchetes indicam o item de lá.
 
 Legenda: ✅ feito e testado · 🟡 feito em parte / versão provisória · ⬜ ainda não feito
 
@@ -671,9 +671,9 @@ Pedido do diretor: nas missões dos carros dos capangas, os tiros atravessavam p
 
 ## QA da versão 0.12.1 — 01/12/2026
 
-O Codex testou `9e4dbef0ebd4a04b525b85f6717d75c3cf3ee797` (`main` no momento da execução) no Codex Cloud. A [matriz completa](tests/qa-results/2026-12-01-9e4dbef.json) registra os nomes e resultados de todos os cenários e as mensagens das falhas.
+O Codex testou `9e4dbef0ebd4a04b525b85f6717d75c3cf3ee797` (`main` no momento da execução) no Codex Cloud. A [matriz completa](../../tests/qa-results/2026-12-01-9e4dbef.json) registra os nomes e resultados de todos os cenários e as mensagens das falhas.
 
-- **Abertura normal no Chrome compartilhado — bloqueador.** O servidor estático respondeu HTTP 200, mas a tela permaneceu em “Construindo a cidade…”. O menu jogável não apareceu. O console repetiu `ReferenceError: Cannot access 'mission' before initialization` em [`js/opening.js:7`](js/opening.js#L7). A causa do travamento ainda precisa ser confirmada.
+- **Abertura normal no Chrome compartilhado — bloqueador.** O servidor estático respondeu HTTP 200, mas a tela permaneceu em “Construindo a cidade…”. O menu jogável não apareceu. O console repetiu `ReferenceError: Cannot access 'mission' before initialization` em [`js/opening.js:7`](../../js/opening.js#L7). A causa do travamento ainda precisa ser confirmada.
 - **Suíte geral — 250 de 263 cenários aprovados.** As 13 falhas envolveram concessionárias e garagem (7), fluxo policial (2), acerto na cabeça e marcas de projéteis no jogo (2), chegada do VaiJá elétrico (1) e bloqueios na Rua da Cerâmica, em São Bento do Sertão (1). Os 10 cenários de capangas passaram. A suíte registrou zero erros de página.
 - **Cinematografia — 8 de 8 cenários aprovados.** Passaram o avanço manual, as articulações e expressões, os abraços, a chegada e o desembarque, a sequência na casa da Dona Marta e a câmera com um ator ocultando outro. A execução gerou capturas da chegada do ônibus, de Lucas como passageiro, do desembarque e do abraço com Rafael. A suíte registrou zero erros de página.
 - **Como repetir.** Rode `BROWSER_PATH=/usr/bin/chromium npm test` e `BROWSER_PATH=/usr/bin/chromium npm run test:cinematics`. O Chromium no cache padrão estava ausente e o download retornou HTTP 403. As duas suítes usaram o Chromium do sistema em modo headless, com viewport de 1280 × 800, a dependência Three.js servida localmente e `requestAnimationFrame` desativado. Os oito cenários cinematográficos também fazem parte da suíte geral.

@@ -8,7 +8,7 @@ description: Transformar solicitações da direção em tarefas rastreáveis, ro
 Coordenar o fluxo operacional entre a Lia (interface com o diretor criativo), produtor executivo, especialistas, QA e integração. Cada solicitação recebe objetivo, responsável, limite, critério e estado rastreável. Não é um novo estúdio de agentes simultâneos.
 
 ## Antes de agir
-Leia AGENTS, CATALOGO, METODO_PRODUCAO, ROADMAP, PLANO, PEDIDOS/FEITO, HANDOFF, Kanban/issue #18 e regras específicas. Confirme SHA, branch, conflitos, aprovações, evidências e trabalho em andamento. Procure tarefa equivalente ou aprovadas pendentes antes de criar outra.
+Leia AGENTS, CATALOGO, METODO_PRODUCAO, docs/ESTADO.md, docs/PROXIMOS.md, docs/referencia/PEDIDOS.md, Kanban/issue #18 e regras específicas. Confirme SHA, branch, conflitos, aprovações, evidências e trabalho em andamento. Procure tarefa equivalente ou aprovadas pendentes antes de criar outra.
 
 ## Procedimento
 1. Decomponha o pedido em resultado para o jogador e recorte verificável; registre o que não está incluído. Classifique P0-P3, fase, dependências, risco, restrição de hardware, estimativa e autorização. Nova prioridade substitui equivalente ou vai ao backlog; mudança importante de escopo vai ao produtor/diretor.
