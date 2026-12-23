@@ -53,9 +53,11 @@ function buildVilaPiso(g,originZ,poles){
     const mesh=new THREE.Mesh(geo,mat);
     mesh.name=name;mesh.position.z=originZ;mesh.receiveShadow=true;g.add(mesh);
   };
-  const asp=new THREE.MeshPhongMaterial({map:asphalt,shininess:MAT.asphalt.shininess});
+  // Fica 3 mm acima do asfalto antigo: de longe a placa de vídeo empata os dois. O desvio garante que este ganha.
+  const frente={polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1};
+  const asp=new THREE.MeshPhongMaterial({map:asphalt,shininess:MAT.asphalt.shininess,...frente});
   asp.color=MAT.asphalt.color;asp.specular=MAT.asphalt.specular;
-  const walk=new THREE.MeshLambertMaterial({map:pavers});
+  const walk=new THREE.MeshLambertMaterial({map:pavers,...frente});
   walk.color=MAT.sidewalk.color;
   floor('Vila piso: asfalto',asp,VILA_PISO_TRECHOS.map(([a,b])=>[a,b,14,26,.043,2.7,2.7]));
   floor('Vila piso: calçadas',walk,[[-116,-5.9],[5.9,116]].flatMap(([a,b])=>[[a,b,12,14,.032,1.9,1.4],[a,b,26,28,.032,1.9,1.4]]));
