@@ -14,13 +14,16 @@
 //       {vira:'lucas',para:'policial'},
 //       {pose:'lucas',como:'confront',tempo:1},        // qualquer pose de animPerson
 //       ['policial','Esse carro é teu?','confront'],   // fala: igual às missões; falas seguidas viram um diálogo só
-//       {some:'policial'},                             // sai de cena
+//       {entra:'policial',em:'viatura'},               // entra no carro e assume o volante (ande até a porta antes)
+//       {dirige:'viatura',ate:{x,z,h},ritmo:'arranca'},// 'arranca' sai acelerando, 'segue' mantém o ritmo; sem ritmo, o carro para no fim
+//       {some:'policial'},                             // sai de cena (pessoa ou carro)
 //       {faz:()=>{ ... }},                             // qualquer outra coisa
 //     ],
 //     fim:()=>{ ... }
 //   });
 //
 // plano:{de,para} filma "para" por cima do ombro de "de"; plano:{segue:'x'} acompanha x; plano:{junta:['a','b']} mostra os dois.
+// rosto:'relief' em qualquer passo muda a expressão de quem age (nomes em faces.js). Na fala, {reaction:'fear'} no fim é o rosto de quem escuta.
 // Sem plano, a câmera acompanha quem está agindo. Espaço ou clique adianta o passo.
 const ROT={cena:null,i:-1,t:0,passo:null,cam:null,fila:0};
 const roteiroAtivo=()=>!!ROT.cena;
@@ -29,6 +32,7 @@ function rotLugar(p){if(typeof p!=='string')return p;const e=rotQuem(p);return e
 function encenar(cena){
   if(ROT.cena||uiMode)return false;
   ROT.cena=Object.assign({elenco:{},marcas:{},fim:null},cena);ROT.i=-1;ROT.passo=null;ROT.cam=null;
+  for(const e of Object.values(ROT.cena.elenco))if(e.group)ensureFace(e);
   exitLock();mouseL=mouseR=false;rotModo(true);rotProximo();return true;}
 // entre uma fala e outra o modo é 'cena'; durante a fala, é o diálogo de sempre
 function rotModo(on){uiMode=on?'cena':null;player.storyMotion=on;player.vel.set(0,0,0);document.body.classList.toggle('cena',on);letterbox(on);
@@ -44,14 +48,16 @@ function rotProximo(){
     const outro=falas.map(f=>rotQuem(f[0])).find(e=>e&&e!==player)||player;
     rotModo(false);const atores={};for(const n in c.elenco)if(c.elenco[n].group&&c.elenco[n].group.visible)atores[n]=c.elenco[n];
     openDialog(outro,falas,null,atores);c.dialogo=dlg;return;}
-  const e=ROT.ator=rotQuem(p.anda||p.dirige||p.vira||p.pose||p.desce||p.some||p.grita);
+  const e=ROT.ator=rotQuem(p.anda||p.dirige||p.vira||p.pose||p.desce||p.some||p.grita||p.entra);
+  if(p.rosto&&e.group)e.emo=p.rosto;
   if(p.desce){const v=e.car;if(v){v.speed=0;player.storyMotion=false;exitCar();player.storyMotion=true;player.vel.set(0,0,0);player.group.position.copy(player.pos);}}
-  if(p.some){removePed(e);delete c.elenco[p.some];}
+  if(p.some){if(e.group)removePed(e);else{e.giroflex=false;removeVehicle(e);}delete c.elenco[p.some];}
+  if(p.entra){const v=rotQuem(p.em);v.sozinho=true;assignDriverFromPed(v,e);v.driver=true;removePed(e);delete c.elenco[p.entra];}
   if(p.grita)sayLine(e.name||'',null,p.texto,'#8fb4ff');
   if(p.faz)p.faz();
-  if(p.dirige){const v=e,a=p.ate;ROT.curva={x0:v.pos.x,z0:v.pos.z,h0:v.heading,d:Math.max(1,Math.hypot(a.x-v.pos.x,a.z-v.pos.z)),ate:a};ROT.dur=clamp(ROT.curva.d/4.2,1.2,6);}
+  if(p.dirige){const v=e,a=p.ate;ROT.curva={x0:v.pos.x,z0:v.pos.z,h0:v.heading,d:Math.max(1,Math.hypot(a.x-v.pos.x,a.z-v.pos.z)),ate:a};ROT.dur=p.ritmo==='arranca'?clamp(ROT.curva.d/6,1.2,5):p.ritmo?ROT.curva.d/Math.max(6,v.speed):clamp(ROT.curva.d/4.2,1.2,6);}
   else if(p.anda){const a=rotLugar(p.ate),d=Math.max(0,Math.hypot(a.x-e.pos.x,a.z-e.pos.z)-(p.dist||0));ROT.vel=p.vel||(p.corre?5:1.5);ROT.dur=d/ROT.vel+4;ROT.preso=0;}
-  else ROT.dur=p.tempo!=null?p.tempo:p.grita?1.4:p.vira?.45:p.pose?1:p.desce?.5:0;
+  else ROT.dur=p.tempo!=null?p.tempo:p.grita?1.4:p.vira?.45:p.pose?1:p.desce?.5:p.entra?.6:0;
   if(p.plano||p.anda||p.dirige||p.desce)rotFilmar(p.plano||{segue:p.anda||p.dirige||p.desce});
   if(!ROT.dur&&!p.anda)rotProximo();}
 const rotVirar=(e,ry,dt,v)=>{e.group.rotation.y+=wrapAng(ry-e.group.rotation.y)*Math.min(1,dt*(v||8));};
@@ -62,10 +68,10 @@ function rotAndar(e,a,dist,vel,dt,corre){
   if(!cenaFree(e.pos.x+ux*.5,e.pos.z+uz*.5,.3))for(const g of [.5,-.5,1,-1,1.5,-1.5]){const c=Math.cos(g),s=Math.sin(g),vx=ux*c-uz*s,vz=ux*s+uz*c;if(cenaFree(e.pos.x+vx*.6,e.pos.z+vz*.6,.3)){ux=vx;uz=vz;break;}}
   e.pos.x+=ux*anda;e.pos.z+=uz*anda;e.pos.y=groundY(e.pos.x,e.pos.z);rotVirar(e,Math.atan2(-ux,-uz),dt);e.group.position.copy(e.pos);
   animPerson(e,dt,{speed:vel,run:!!corre});return false;}
-function rotDirigir(v,dt){const c=ROT.curva,a=c.ate,t=Math.min(1,ROT.t/ROT.dur),k=1-(1-t)*(1-t),L=c.d*.9,f0=[-Math.sin(c.h0),-Math.cos(c.h0)],f1=[-Math.sin(a.h),-Math.cos(a.h)];
+function rotDirigir(v,dt){const c=ROT.curva,a=c.ate,t=Math.min(1,ROT.t/ROT.dur),ritmo=ROT.passo.ritmo,k=ritmo==='arranca'?t*t:ritmo?t:1-(1-t)*(1-t),L=c.d*.9,f0=[-Math.sin(c.h0),-Math.cos(c.h0)],f1=[-Math.sin(a.h),-Math.cos(a.h)];
   const h1=2*k*k*k-3*k*k+1,h2=k*k*k-2*k*k+k,h3=-2*k*k*k+3*k*k,h4=k*k*k-k*k,x=h1*c.x0+h2*L*f0[0]+h3*a.x+h4*L*f1[0],z=h1*c.z0+h2*L*f0[1]+h3*a.z+h4*L*f1[1];
   const dx=x-v.pos.x,dz=z-v.pos.z,d=Math.hypot(dx,dz);if(d>.004)v.heading+=wrapAng(Math.atan2(-dx,-dz)-v.heading)*Math.min(1,dt*10);if(t>.85)v.heading+=wrapAng(a.h-v.heading)*Math.min(1,dt*8);
-  v.speed=t<1?d/Math.max(dt,1e-3):0;v.pos.set(x,groundY(x,z),z);if(t>=1)v.heading=a.h;v.mesh.rotation.y=v.heading;if(player.car===v)player.pos.copy(v.pos);return t>=1;}
+  v.speed=t<1||ritmo?d/Math.max(dt,1e-3):0;v.pos.set(x,groundY(x,z),z);if(t>=1)v.heading=a.h;v.mesh.rotation.y=v.heading;if(player.car===v)player.pos.copy(v.pos);return t>=1;}
 function rotAtualizar(dt){
   const c=ROT.cena;if(!c)return;
   if(c.dialogo){if(dlg===c.dialogo)return;c.dialogo=null;if(uiMode)return;rotModo(true);ROT.cam=null;rotProximo();return;}

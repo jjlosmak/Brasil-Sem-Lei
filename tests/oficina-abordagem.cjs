@@ -135,17 +135,18 @@ const server=http.createServer((req,res)=>{
             if(q.kind==='fault')v.heading=q.h;else if(q.kind==='return')v.heading=0;
             player.pos.copy(v.pos);advance(1);
             if(roteiroAtivo()){
-              const moneyBefore=money,saveBefore=localStorage.getItem(SAVE_KEY),actor=beat.actor,falas=[],semAngulo=[];let perto=9,foto=!capture;
+              const moneyBefore=money,saveBefore=localStorage.getItem(SAVE_KEY),actor=beat.actor,viatura=beat.viatura,falas=[],semAngulo=[];let perto=9,foto=!capture;
               ok(d.i===2&&wanted===0&&!m.target&&actor.role==='npc'&&actor.group.visible,'narrative scope');
+              ok(v.type==='sports'&&vehicles.includes(viatura)&&viatura.police&&dwEntryBlocked(d,viatura),'luxury car and locked patrol car');let correu=false,dirigiu=0;const vaga=viatura.pos.clone();
               for(let n=0;roteiroAtivo()&&n<4000;n++){
                 if(dlg){const f=dlg.pages[dlg.i];if(falas[falas.length-1]!==f.text)falas.push(f.text);perto=Math.min(perto,Math.hypot(actor.pos.x-player.pos.x,actor.pos.z-player.pos.z));
                   if(!foto&&falas.length===3){foto=true;dlg.shown=f.text.length;__game.tick(8);await window.captureBeat();}dialogAdvance();}
-                advance(1);updateCamera(1/60);if(ROT.cam?.falhou)semAngulo.push(ROT.i);
+                advance(1);updateCamera(1/60);if(viatura.driver&&!peds.includes(actor))correu=true;if(correu&&vehicles.includes(viatura))dirigiu=Math.max(dirigiu,Math.hypot(viatura.pos.x-vaga.x,viatura.pos.z-vaga.z));if(ROT.cam?.falhou)semAngulo.push(ROT.i);
               }
               ok(!roteiroAtivo()&&!dlg&&!uiMode&&!player.storyMotion&&!document.body.classList.contains('cena'),'control returned');
               ok(falas.some(t=>t.includes('COPOM informa'))&&falas.some(t=>t.includes('Da próxima, eu te pego')),'radio and threat');
               ok(falas[falas.length-1]==='Eu só tava trabalhando.','last line');ok(perto>1&&perto<2.6,'talking distance '+perto);
-              ok(!peds.includes(actor),'officer left');ok(!semAngulo.length,'camera without angle at '+semAngulo);
+              ok(!peds.includes(actor),'officer left');ok(correu&&dirigiu>35&&!vehicles.includes(viatura),'officer drove away '+dirigiu);ok(!semAngulo.length,'camera without angle at '+semAngulo);
               ok(d.phase==='faultFix'&&d.point===beat.point&&d.ticket.v===v&&wanted===0&&money===moneyBefore&&localStorage.getItem(SAVE_KEY)===saveBefore,'narrative continuity');
               ok(dwParked(v,r.path[beat.point])&&!player.car&&dwDist(player.pos,v.pos)<3.5&&dwClear(player.pos.x,player.pos.z,.3),'car parked and Lucas beside it');
               beatProof.push({point:d.point,actor:actor.name,falas:falas.length,perto,wanted});continue;
@@ -196,7 +197,7 @@ const server=http.createServer((req,res)=>{
       dialogue();advance(4);
       const expected=accept?600:400;
       ok(story===5&&money===expected&&readSave().money===expected&&ST.demoWashed===accept&&!$('big').classList.contains('demoBadge'),'payment/save and completion standard title');
-      ok(SHOP.lifts.every(l=>!l.car)&&d.rep.every(r=>!vehicles.includes(r.v))&&!peds.includes(beat.actor),'cleanup including story actor');
+      ok(SHOP.lifts.every(l=>!l.car)&&d.rep.every(r=>!vehicles.includes(r.v))&&!peds.includes(beat.actor),'cleanup including story actor');ok(!vehicles.includes(beat.viatura),'patrol car cleaned');
       // No second payout at the bar, and the actual conditional line is present.
       player.pos.set(-28,groundY(-28,VZ+13.6),VZ+13.6);startMission(STORY[story],'story');advance(2);
       const bar=dlg.pages.map(p=>p.text).join(' ');

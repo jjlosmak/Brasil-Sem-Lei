@@ -65,7 +65,8 @@ function updateLifts(dt){for(const L of SHOP.lifts){L.y+=clamp(L.target-L.y,-dt*
 const _repairStartW=STEP.repair.start;
 STEP.repair.start=function(m,s){if(s.at!=='oficina'||!SHOP.lifts.length)return _repairStartW(m,s);m.data.rep=[];
   for(let i=0;i<Math.min(s.n,SHOP.lifts.length);i++){const L=SHOP.lifts[i],x=L.x,z=VZ+L.z;for(const o of vehicles.slice())if(o!==player.car&&Math.hypot(o.pos.x-x,o.pos.z-z)<3)removeVehicle(o);
-    const v=spawnVehicle({x,z,heading:Math.PI,mode:'parked',type:pick(['sedan','fusca','kombi','pickup']),fixed:true});v.hp=v.maxHp*0.2;v.driver=false;v.onLift=L;L.car=v;L.y=L.target=SHOP.liftUp;v.liftY=SHOP.liftUp;v.pos.y=SHOP.liftUp;
+    const comum=pick(['sedan','fusca','kombi','pickup']),pedido=s.carros&&s.carros[i]||{};// carros:{2:{type,color}} escolhe o carro de um box
+    const v=spawnVehicle({x,z,heading:Math.PI,mode:'parked',type:comum,...pedido,fixed:true});v.hp=v.maxHp*0.2;v.driver=false;v.onLift=L;L.car=v;L.y=L.target=SHOP.liftUp;v.liftY=SHOP.liftUp;v.pos.y=SHOP.liftUp;
     m.data.rep.push({v,p:0,lift:L});m.data.cars['rep'+i]=v;}};
 // consertado: o elevador desce o carro
 const _rmgCloseW=rmgClose;

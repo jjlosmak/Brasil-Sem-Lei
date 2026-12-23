@@ -2,6 +2,8 @@
 // Piloto exclusivo da demo. Os carros/lifts e minigame são os mesmos da
 // oficina; checkpoints só orientam, não deslocam carro, jogador ou trânsito.
 // Grupos de recuos comprovados na Baixada, prioridade por ritmo.
+// O terceiro carro é sempre de luxo: é ele que faz o policial desconfiar do Lucas.
+const DW_CARRO_DE_LUXO={type:'sports',color:0x7a1220};
 const DW_FAULTS=[[[101,110,34]],[[34,32,30],[110,111,101]],[[8,9,10],[34,33,32],[101,22,20],[110,111]]];
 const DW_FAULT_TEXT=[
   ['Uma braçadeira vibrou. Pare no recuo.','Reaperte a braçadeira'],
@@ -77,11 +79,16 @@ function dwBeatFree(p,ignorePed,ignoreCar){
     !peds.some(a=>a!==ignorePed&&!a.inside&&!a.inCar&&dwDist(a.pos,p)<1.05)&&
     !vehicles.some(v=>v!==ignoreCar&&carCircles(v).some(c=>dwDist(c,p)<1.65));
 }
+// A viatura cabe inteira no recuo, fora da pista e sem encostar em nada?
+function dwVagaLivre(x,z,h){const fx=-Math.sin(h),fz=-Math.cos(h);
+  for(let u=-2.7;u<=2.7;u+=.9)for(const w of [-1.1,0,1.1])if(!dwBeatFree({x:x+fx*u-fz*w,z:z+fz*u+fx*w}))return false;
+  return true;}
 function dwPrepareBeat(m){
   const d=m.data.dw,r=d.rep[2];
   for(const [point,q] of r.path.entries()){
     if(q.kind!=='fault'||focusDist(q.x,q.z)<82)continue;
     const fx=-Math.sin(q.h),fz=-Math.cos(q.h),lx=-Math.cos(q.h),lz=Math.sin(q.h);
+    const vaga=[11,12,13,14,15].find(k=>dwVagaLivre(q.x+fx*k,q.z+fz*k,q.h)&&Math.abs(groundY(q.x+fx*k,q.z+fz*k)-groundY(q.x,q.z))<.45);if(!vaga)continue;
     for(const along of [3.4,-3.4,3.8,-3.8]){
       const p={x:q.x+lx*2.1+fx*along,z:q.z+lz*2.1+fz*along};
       if(!dwBeatFree(p)||Math.abs(groundY(p.x,p.z)-groundY(q.x,q.z))>.45||
@@ -90,49 +97,56 @@ function dwPrepareBeat(m){
       const a=spawnPed(p.x,p.z,{role:'npc',look:{...POLICE_LOOK,shirtPat:'liso'},home:{...p,face}});
       a.npcId='demoOficinaPolicial';a.name='Policial';a.group.visible=false;
       m.data.actors.demoOficinaPolicial=a;
-      d.policeBeat={actor:a,point,attempted:false,dialog:false,played:false};return;
+      const viatura=spawnVehicle({x:q.x+fx*vaga,z:q.z+fz*vaga,heading:q.h,mode:'parked',type:'police'});viatura.pos.y=groundY(viatura.pos.x,viatura.pos.z);
+      d.policeBeat={actor:a,viatura,vaga,point,attempted:false,dialog:false,played:false};return;
     }
   }
 }
 // A abordagem no terceiro carro, versão oficial em docs/PROXIMOS.md. Para mudar a cena, mude os passos.
 function dwAbordagem(m){
-  const d=m.data.dw,b=d.policeBeat,a=b.actor,r=d.rep[2],v=r.v,q=r.path[b.point],fx=-Math.sin(q.h),fz=-Math.cos(q.h),lx=-Math.cos(q.h),lz=Math.sin(q.h);
-  const capo={x:q.x+fx*1.35+lx*1.35,z:q.z+fz*1.35+lz*1.35},longe=[34,26,18,12].map(k=>({x:a.pos.x+fx*k,z:a.pos.z+fz*k})).find(p=>dwClear(p.x,p.z,.4))||{x:a.pos.x+fx*8,z:a.pos.z+fz*8};
+  const d=m.data.dw,b=d.policeBeat,a=b.actor,viatura=b.viatura,r=d.rep[2],v=r.v,q=r.path[b.point],fx=-Math.sin(q.h),fz=-Math.cos(q.h),lx=-Math.cos(q.h),lz=Math.sin(q.h);
+  const em=(frente,lado)=>({x:q.x+fx*frente+lx*lado,z:q.z+fz*frente+lz*lado,h:q.h});
+  const capo=em(1.35,1.35),porta={x:viatura.pos.x+lx*1.45,z:viatura.pos.z+lz*1.45};
   b.attempted=true;m.target=null;arrow.visible=false;destBeacon.visible=false;a.group.visible=true;
-  b.dialog=b.played=encenar({elenco:{policial:a,carro:v},marcas:{capo,longe,frente:{x:q.x,z:q.z,y:groundY(q.x,q.z)}},passos:[
-    {vira:'policial',para:'carro',tempo:.2,plano:{de:'policial',para:'carro'}},
+  b.dialog=b.played=encenar({elenco:{policial:a,carro:v,viatura},marcas:{capo,porta,frente:{x:q.x,z:q.z,y:groundY(q.x,q.z)}},passos:[
+    {vira:'policial',para:'carro',tempo:.2,rosto:'suspicion',plano:{de:'policial',para:'carro'}},
     {grita:'policial',texto:'Ei! Para o carro!',como:'pare',tempo:1},
     {dirige:'carro',ate:q,plano:{de:'policial',para:'carro'}},
     {pose:'policial',como:'none',tempo:.2},
-    {desce:'lucas',plano:{junta:['lucas','policial']}},
-    {anda:'policial',ate:'lucas',dist:1.8,plano:{junta:['lucas','policial']}},
-    ['policial','Encosta aí. Esse carro é teu?','confront'],
-    ['lucas','É de cliente. Trabalho na oficina do Seu Antônio, tô fazendo o teste que ele pediu.','calm'],
-    ['policial','E tu mora onde?','confront'],
-    ['lucas','Aqui mesmo, em Vila Aurora.','calm'],
-    ['policial','Vila Aurora… Um cara daqui, num carro desse. Quer que eu acredite?','confront'],
-    ['lucas','Tenho a ordem de serviço aqui. Pode ligar pro Seu Antônio.','concern'],
-    ['policial','Papel qualquer um faz. Mão no capô. Tu vai comigo.','threat'],
-    {anda:'lucas',ate:'capo',vel:1.1,plano:{junta:['lucas','policial']}},
+    {desce:'lucas',rosto:'anxious',plano:{junta:['lucas','policial']}},
+    {anda:'policial',ate:'lucas',dist:1.8,rosto:'confront',plano:{junta:['lucas','policial']}},
+    ['policial','Encosta aí. Esse carro é teu?','confront',{reaction:'anxious'}],
+    ['lucas','É de cliente. Trabalho na oficina do Seu Antônio, tô fazendo o teste que ele pediu.','calm',{reaction:'distrust'}],
+    ['policial','E tu mora onde?','suspicion',{reaction:'confused'}],
+    ['lucas','Aqui mesmo, em Vila Aurora.','calm',{reaction:'contempt'}],
+    ['policial','Vila Aurora… Um cara daqui, num carro desse. Quer que eu acredite?','contempt',{reaction:'disappointment'}],
+    ['lucas','Tenho a ordem de serviço aqui. Pode ligar pro Seu Antônio.','concern',{reaction:'smug'}],
+    ['policial','Papel qualquer um faz. Mão no capô. Tu vai comigo.','threat',{reaction:'shock'}],
+    {anda:'lucas',ate:'capo',vel:1.1,rosto:'holdback',plano:{junta:['lucas','policial']}},
     {vira:'lucas',para:'frente',tempo:.5},
     {pose:'lucas',como:'capo',tempo:1.4},
     ['narrador','[Rádio] Atenção, viaturas. COPOM informa: assalto à mão armada em andamento, suspeito armado na área. Apoio imediato.',''],
-    ['policial','O COPOM chamou. Foi isso que te salvou, não foi esse papel. Da próxima, eu te pego.','threat'],
-    {pose:'lucas',como:'none',tempo:.1},
-    {anda:'policial',ate:'longe',corre:true,plano:{de:'lucas',para:'policial'}},
-    {some:'policial'},
-    ['lucas','Eu só tava trabalhando.','sad']
+    ['policial','O COPOM chamou. Foi isso que te salvou, não foi esse papel. Da próxima, eu te pego.','threat',{reaction:'fear'}],
+    {pose:'lucas',como:'none',tempo:.1,rosto:'holdback'},
+    {anda:'policial',ate:'porta',corre:true,rosto:'determined',plano:{junta:['policial','viatura']}},
+    {faz:()=>{viatura.giroflex=true;}},
+    {entra:'policial',em:'viatura',plano:{segue:'viatura'}},
+    {dirige:'viatura',ate:em(b.vaga+16,4.9),ritmo:'arranca',plano:{de:'lucas',para:'viatura'}},
+    {dirige:'viatura',ate:em(b.vaga+44,4.9),ritmo:'segue',plano:{de:'lucas',para:'viatura'}},
+    {some:'viatura'},
+    ['lucas','Eu só tava trabalhando.','holdback']
   ],fim:()=>{delete m.data.actors.demoOficinaPolicial;b.dialog=false;d.point=b.point;dwAbrirAjuste(d,r);}});
 }
 // Terceiro carro chegando ao recuo onde o policial espera. Procurado de verdade, a polícia real tem prioridade.
 function dwHoraDaAbordagem(d,v){const b=d.policeBeat,a=b?.actor;if(d.i!==2||!b||b.attempted||d.point<b.point-1)return false;
-  if(!peds.includes(a)||a.down>0||a.getup>0){b.attempted=true;return false;}
+  if(!peds.includes(a)||a.down>0||a.getup>0||!vehicles.includes(b.viatura)||b.viatura.dead){b.attempted=true;return false;}
   return wanted===0&&!uiMode&&dwDist(v.pos,d.rep[2].path[b.point])<24;}
 function dwAbrirAjuste(d,r){const n=r.path.slice(0,d.point).filter(p=>p.kind==='fault').length;
   d.ticket={v:r.v,p:0,phases:['bolt'],boltHits:1,demoTask:'fault',demoLabel:DW_FAULT_TEXT[n%4][1]};d.phase='faultFix';}
 function dwReleaseAll(m){
   const d=m.data.dw;if(!d)return;
   if(d.policeBeat?.dialog)roteiroCancelar();
+  if(vehicles.includes(d.policeBeat?.viatura))removeVehicle(d.policeBeat.viatura);
   if(RMG.on&&d.rep.some(r=>RMG.r?.v===r.v))rmgClose(false);
   for(const r of d.rep){
     if(player.car===r.v)exitCar();
@@ -145,6 +159,7 @@ function dwHint(m,text,target){m.obj=text;m.target=target;}
 function dwNear(p,r=3){return dwDist(player.pos,p)<r;}
 function dwKeyE(d){const rising=!!keys.KeyE&&!d.e;d.e=!!keys.KeyE;return rising;}
 function dwEntryBlocked(d,v){
+  if(d&&v&&v===d.policeBeat?.viatura)return true;
   return !!(d&&v&&d.rep.some(r=>r.v===v)&&(v!==d.rep[d.i]?.v||v.onLift||!['drive','faultReenter'].includes(d.phase)));
 }
 if(demoMode){
@@ -187,7 +202,7 @@ if(demoMode){
   };
   STEP.demoWorkshop={start(m,s){
     if(!shopReady||SHOP.lifts.length!==3){missionFail('Elevadores indisponíveis. Tente novamente.');return;}
-    STEP.repair.start(m,s);const rep=m.data.rep||[];
+    STEP.repair.start(m,{...s,carros:{2:DW_CARRO_DE_LUXO}});const rep=m.data.rep||[];
     m.data.dw={rep,i:0,phase:'repair',point:0,ticket:null,e:false,thought:false,washed:false,choice:null,done:0};
     if(rep.length!==3||rep.some((r,i)=>!r.lift||!(r.path=dwPlan(r,i)))){missionFail('O percurso de teste não está disponível. Tente novamente.');return;}
     dwPrepareBeat(m);

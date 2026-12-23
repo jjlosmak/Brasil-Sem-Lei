@@ -146,5 +146,6 @@ function animPerson(p,dt,o){
 }
 
 // emoções das falas -> poses (usadas nos diálogos da história)
-const EMO_POSE={sad:'sad',guilt:'sad',shame:'sad',cry:'sad',tired:'sad',angry:'angry',confront:'confront',furious:'angry',cross:'cross',distrust:'cross',point:'point',threat:'point',scared:'scared',fear:'scared',hug:'hug',doubt:'doubt',confused:'doubt',concern:'inspect',remorse:'sad',grief:'sad',disappointment:'sad',anxious:'scared',shock:'scared',relief:'relief',determined:'assertive',suspicion:'cross'};
+const EMO_POSE={sad:'sad',guilt:'sad',shame:'sad',cry:'sad',tired:'sad',angry:'angry',confront:'confront',furious:'angry',cross:'cross',distrust:'cross',point:'point',threat:'point',scared:'scared',fear:'scared',hug:'hug',doubt:'doubt',confused:'doubt',concern:'inspect',remorse:'sad',grief:'sad',disappointment:'sad',anxious:'scared',shock:'scared',relief:'relief',determined:'assertive',suspicion:'cross',
+  holdback:'sad',pain:'sad',contempt:'cross',smug:'cross',proud:'assertive',grit:'angry',panic:'scared',thinking:'doubt',pleading:'inspect'};
 function emoPose(emo,talking){return EMO_POSE[emo]||(talking?'talk':'none');}

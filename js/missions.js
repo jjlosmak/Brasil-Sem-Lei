@@ -49,7 +49,8 @@ function splitSeg(t,max){max=max||88;if(t.length<=max)return [t];const out=[];le
   const parts=t.match(/[^.!?…]+[.!?…]+["”]?\s*|[^.!?…]+$/g)||[t];
   const push=x=>{x=x.trim();if(!x)return;if(x.length<=max){out.push(x);return;}let mid=x.lastIndexOf(', ',Math.floor(x.length*0.6));if(mid<x.length*0.3)mid=x.lastIndexOf(' ',Math.floor(x.length/2));out.push(x.slice(0,mid+1).trim());push(x.slice(mid+1));};
   for(const pt of parts){if((cur+pt).length<=max)cur+=pt;else{push(cur);cur=pt;}}push(cur);return out;}
-const STRONG_EMO={sad:1,cry:1,angry:1,furious:1,scared:1,fear:1,shame:1,guilt:1,hug:1,threat:1};
+const STRONG_EMO={sad:1,cry:1,angry:1,furious:1,scared:1,fear:1,shame:1,guilt:1,hug:1,threat:1,
+  grief:1,holdback:1,panic:1,shock:1,pain:1,grit:1,laugh:1,pleading:1};
 function openDialog(npc,pages,choices,actors){if(uiMode)return;uiMode='dialog';exitLock();mouseL=mouseR=false;
   const segs=[];pages.forEach(p=>{const txt=typeof resolveLine==='function'?resolveLine(p[1]):p[1];splitSeg(String(txt)).forEach((t,k)=>segs.push({who:p[0],text:t,emo:p[2]||null,tag:typeof p[3]==='string'?p[3]:null,acting:typeof p[3]==='object'&&p[3]?p[3]:null,cont:k>0}));});
   dlg={npc,actors:actors||null,pages:segs,i:0,shown:0,hold:0,choices:choices||null,choiceOn:false,last:npc,shot:'ots'};
