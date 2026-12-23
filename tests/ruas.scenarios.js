@@ -82,5 +82,29 @@
       assert(TERR.puddles.length===3&&TERR.puddles.every(m=>m.visible)&&TERR.puddleMat.opacity>.1,'a chuva não aparece em todos os pisos');
     }finally{Wc.rain=rain;TERR.wet=previous;terrWeather(0);}
   });
+  check('Pista não afunda sob a laje do bairro nem empata com outra rua no cruzamento',()=>{
+    for(const map of ['vila','sertao'])for(const r of RUAS[map])assert(Math.min(...r.points.map(p=>p.y))>=-1e-6,r.name+' afunda '+Math.min(...r.points.map(p=>p.y)).toFixed(3)+' m');
+    mapGroups.vila.updateMatrixWorld(true);
+    const pisos=[],ray=new THREE.Raycaster(),baixo=new THREE.Vector3(0,-1,0);
+    mapGroups.vila.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&!Array.isArray(o.material)&&o.geometry.index)pisos.push(o);});
+    for(const [x,z] of [[125.3,16],[125.3,22],[126,8],[122,32]]){
+      ray.set(new THREE.Vector3(x,1.5,VZ+z),baixo);ray.far=2;
+      const h=ray.intersectObjects(pisos,false).filter((a,i,l)=>l.findIndex(b=>b.object===a.object)===i);// aresta comum conta uma vez só
+      assert(h.length>1&&h[1].distance-h[0].distance>.003,'camadas empatadas em '+x+','+z+': '+h.slice(0,2).map(a=>a.point.y.toFixed(4)).join(' e '));
+    }
+  });
+  check('Piso pintado da avenida não empata com o asfalto antigo e deixa ver as faixas',()=>{
+    const pintado=[];mapGroups.vila.updateMatrixWorld(true);
+    mapGroups.vila.traverse(o=>{if(o.isMesh&&o.name==='Vila piso: asfalto')pintado.push(o);});
+    assert(pintado.length===1&&!pintado[0].material.polygonOffset,'desvio de profundidade no piso esconde as faixas amarelas');
+    const lisos=[],ray=new THREE.Raycaster(),baixo=new THREE.Vector3(0,-1,0);
+    mapGroups.vila.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&!Array.isArray(o.material))lisos.push(o);});
+    for(const [a,b] of VILA_PISO_TRECHOS)for(let x=a+1.3;x<b-1;x+=4.7)for(const z of [16,18.6,23]){
+      ray.set(new THREE.Vector3(x,.3,VZ+z),baixo);ray.far=.6;
+      const h=ray.intersectObjects(lisos,false),topo=h.findIndex(k=>k.object===pintado[0]);
+      assert(topo>=0,'falta piso em '+x+','+z);
+      assert(!h.some((k,i)=>k.object!==pintado[0]&&Math.abs(k.distance-h[topo].distance)<.008),'camadas empatadas em '+x.toFixed(1)+','+z);
+    }
+  });
   return results;
 })()

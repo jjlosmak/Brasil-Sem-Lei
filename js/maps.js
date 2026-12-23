@@ -316,7 +316,10 @@ function cow(g,x,z,ry){const c=new THREE.Group();const w=M(0xf4f0e6),b=M(0x2a242
 // ---------- VILA AURORA ----------
 function buildVila(){const g=mapGroups.vila,O=VZ;
   addMesh(worldBox(390,0.2,220,4),M(0xffffff,'chaoVila'),-18,-0.1,O,false,true,g);
-  addMesh(worldBox(250,0.04,12,4),MAT.asphalt,0,0.02,O+20,false,true,g);addMesh(worldBox(10,0.04,108,4),MAT.asphalt,0,0.022,O+16,false,true,g);
+  // Só fora dos trechos do piso pintado (vila-piso.js), que ficaria 3 mm acima deste asfalto e piscaria de longe.
+  // Entra 20 cm por baixo dele, para a emenda não mostrar o chão.
+  let ini=-125;for(const [a,b] of [...VILA_PISO_TRECHOS,[125,125]]){const fim=Math.min(a+.2,125);addMesh(worldBox(fim-ini,0.04,12,4),MAT.asphalt,(ini+fim)/2,0.02,O+20,false,true,g);ini=b-.2;}
+  addMesh(worldBox(10,0.04,108,4),MAT.asphalt,0,0.022,O+16,false,true,g);
   for(let x=-116;x<116;x+=6)inst(MAT.yellow,x,0.045,O+20,2.6,0.02,0.15,false);
   // morro em terraços + escadaria
   const wallM=M(0xffffff,'morro'),grafP=GRAFFITI.map(()=>[]);
