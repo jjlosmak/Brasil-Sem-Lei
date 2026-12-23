@@ -396,7 +396,7 @@ function init(){
   for(let i=0;i<14;i++)addPickup('cash');
   addPickup('weapon',{x:131,z:14},3);addPickup('weapon',{x:-6,z:46},1);addPickup('weapon',{x:73.6,z:73.6},5);addPickup('weapon',{x:-73.6,z:-17.6},2);
   addPickup('health',{x:152,z:-60});addPickup('health',{x:-73.6,z:17.6});addPickup('health',{x:17.6,z:73.6});addPickup('health',{x:56,z:-38.4});
-  respawnHome();updateEnv();acabamentoCasaMarta();
+  respawnHome();updateEnv();acabamentoCasaMarta();texturizarVila();
   showSaveNotice(readSaveSlot());
   $('btnNew').onclick=()=>startGame(false);$('btnCont').onclick=()=>startGame(true);$('btnDemo').onclick=()=>navigateDemo(!demoMode);if(demoMode){document.querySelector('.tagline').textContent='DEMO — VILA AURORA';$('btnNew').textContent='▶ NOVA DEMO';$('btnCont').textContent='⟳ CONTINUAR DEMO';$('btnDemo').textContent='VOLTAR À CAMPANHA';for(const id of ['btnLab','btnCityTraffic','btnCitySimulator'])$(id).style.display='none';}$('btnLab').onclick=()=>navigateLaboratory(true);$('btnCityTraffic').onclick=()=>navigateLaboratory(true,'transito');$('loading').style.display='none';$('titleBtns').style.display='flex';}
 // A ordem está em js/sistemas.js. As setas buscam a função na hora de rodar, porque alguns arquivos ainda a substituem depois.

@@ -141,3 +141,10 @@ Escopo desta entrega: câmera compartilhada de diálogos a pé. A seleção aval
 - [HANDOFF_DEMO_20261222.md](HANDOFF_DEMO_20261222.md) é o registro consolidado dos pedidos do diretor nesta rodada, com status real, evidências, branches e próximos passos. Prioridade: fechar demo local sem ampliar escopo; M01–M03, tia, vizinho, oficina test-drives/reapertos/lavagem, abordagem policial ficcional sem procura indevida, faces/identidade/rotinas, melhorias de casas/escadas/ruas/postes/placas/calçadas e vida cotidiana, áudio contextual licenciado/espacial, otimizações e QA no PC modesto.
 - Visão futura aprovada: [PROGRESSAO_TRAJETORIAS_POS_DEMO.md](PROGRESSAO_TRAJETORIAS_POS_DEMO.md). Não começar negócios, outros mapas ou sistemas econômicos novos antes dos gates de demo.
 - Regras permanentes em [AGENTS.md](../../AGENTS.md). Pilotos em PRs #20–22 não equivalem à main de runtime; estado verificável no Git, não assumir que código de rascunho foi integrado.
+
+## Direção de 22/12/2026 — texturas em todos os mapas
+- **Pedido do Je:** "tudo texturado, com aspecto de realidade, meio blocado", em todos os mapas, com a estética do Bar do Zeca e o impacto de um pacote de texturas caprichado de Minecraft.
+- **A régua é o Bar do Zeca** (registro de 01/12/2026 em docs/arquivo/HANDOFF.md): pixel visível, reboco com passadas, faixa escura embaixo, tijolo aparecendo onde o reboco caiu, relevo pintado e luz quente.
+- **Como se aplica:** os materiais ficam em js/materiais.js e as peças de casa (janelas, portas, relevo) em js/casario.js. Um mapa novo usa os mesmos, sem desenhar tudo outra vez.
+- **Ordem combinada:** Vila Aurora primeiro. Porto Dourado e São Bento só depois que o Je aprovar o estilo no antes e depois.
+- **Pronto quando:** os três mapas usarem os mesmos materiais, sem mudar colisão, missões ou save, e com desempenho medido no PC de referência.

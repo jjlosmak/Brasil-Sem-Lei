@@ -23,7 +23,7 @@ const VilaBrincadeiras=(()=>{
   // A criança permanece fora dela e espera atrás do volume quando há perigo.
   function roofPlan(){
     const g=mapGroups.vila;
-    const slabs=g.children.filter(m=>m.isInstancedMesh&&m.material===MAT.cornice);
+    const slabs=g.children.filter(m=>m.isInstancedMesh&&(m.userData.materialDeOrigem||m.material)===MAT.cornice);
     state.roofDebug={slabs:slabs.length,candidates:0,missingSlab:0,annex:0,blockedHut:0,unsafePath:0,rayFail:0};
     if(!slabs.length)return null;
     g.updateMatrixWorld(true);

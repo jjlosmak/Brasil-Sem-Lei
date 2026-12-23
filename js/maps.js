@@ -333,13 +333,11 @@ function buildVila(){const g=mapGroups.vila,O=VZ;
   for(let n=1;n<=6;n++){const north=O-40-10*n,base=2*n;let x=-114;
     while(x<112){const w=ri(5,8),d=ri(4,6);const cx=x+w/2;if(Math.abs(cx)>5+w/2)vHouse(cx,north+d/2+0.3,w,d,ri(1,2),ri(0,9),base);x+=w+rr(0.2,1.5);}}
   // fileira sul (casas na frente da rua) e fundos
-  const fachadas=[];
   for(const zs of[28,46]){let x=-116;while(x<114){const w=ri(6,9),d=ri(8,12),cx=x+w/2;x+=w+rr(0,1);
     if(Math.abs(cx)<6+w/2)continue;if(zs===28&&cx>-74&&cx<-36)continue;if(zs===28&&cx>9&&cx<25)continue;
     if(zs===28&&cx+w/2>-35&&cx-w/2<-17)continue;if(zs===28&&cx+w/2>48.5&&cx-w/2<71.5)continue;
     const floors=ri(1,3),mi=ri(0,9);
     vHouse(cx,O+zs+d/2,w,d,floors,mi,0,-1);
-    if(zs===28&&cx>-49&&cx<48)fachadas.push({x:cx,z:zs,w,d,floors,face:-1});
   }}
 
   // casa da Dona Marta
@@ -350,7 +348,6 @@ function buildVila(){const g=mapGroups.vila,O=VZ;
   {let x=-116;while(x<112){const w=ri(6,9),d=ri(8,10),cx=x+w/2;x+=w+rr(0,1);if(skipN.some(([a,b])=>cx+w/2>a&&cx-w/2<b)||Math.abs(cx)<6+w/2)continue;
     const floors=ri(1,3),mi=ri(0,9);
     vHouse(cx,O+12-d/2,w,d,floors,mi,0);
-    if(cx>-49&&cx<48)fachadas.push({x:cx,z:12,w,d,floors,face:1});
   }}
   {let x=-116;while(x<44){const w=ri(6,9),d=8,cx=x+w/2;x+=w+rr(0,1);if(Math.abs(cx)<6+w/2||(cx>-106&&cx<-84)||(cx>12&&cx<34))continue;vHouse(cx,O-14,w,d,ri(1,3),ri(0,9),0);}}
   // Bar do Zeca
@@ -369,7 +366,7 @@ function buildVila(){const g=mapGroups.vila,O=VZ;
   colliders.push({minX:14,maxX:32,minZ:O-14,maxZ:O-2});addMesh(worldBox(18,0.06,13,2),MAT.stone,23,0.03,O+5,false,true,g);
   for(let i=0;i<5;i++)inst(M(0x1a1a1a),15.2,0.25+i*0.42,O+0.5,0.9,0.4,0.9);MAPS.vila.oficina={x:23,z:O+7};
   // igreja
-  const white=M(0xf4f2ec,'stone');solidAdd(g,worldBox(16,7,12,4),white,-95,3.5,O+4);inst(white,-95,7.6,O+9.4,10,1.2,1.2);inst(white,-95,8.6,O+9.4,6,1,1.2);
+  const white=M(0xf4f2ec,'w_white');solidAdd(g,worldBox(16,7,12,4),white,-95,3.5,O+4);inst(white,-95,7.6,O+9.4,10,1.2,1.2);inst(white,-95,8.6,O+9.4,6,1,1.2);
   inst(white,-89,6,O+8.5,3,12,3);inst(M(0xd4af37),-89,13,O+8.5,0.3,2,0.3);inst(M(0xd4af37),-89,13.4,O+8.5,1.2,0.3,0.3);
   plane(g,2.4,3.4,M(0x6b4423,'trunk'),-95,1.7,O+10.03,0);signPlane(g,'IGREJA DA VILA',6,0.9,-95,5,O+10.06,0,'#2a4a8a');colliders.push({minX:-103,maxX:-87,minZ:O-2,maxZ:O+10});
   // campo de futebol abandonado
@@ -408,16 +405,14 @@ function buildVila(){const g=mapGroups.vila,O=VZ;
   favParts.forEach((boxes,i)=>{
     if(!boxes.length)return;
     const geometry=mergeBoxes(boxes).translate(0,0,-O);
-    const mesh=new THREE.Mesh(geometry,[FAVMATS[i],LAJE]);
+    const mesh=new THREE.Mesh(geometry,[PAREDE_COBERTA,LAJE]);
     mesh.position.z=O;
     mesh.castShadow=mesh.receiveShadow=true;
     g.add(mesh);solid.push(mesh);
   });
   buildVilaPiso(g,O,poles);
   buildVilaHorizonte(g,O);
-  renderFachadasVila(g,O,fachadas);
   flushInst(g);
-  renderCasarioVila(g,O,casarioVila,fachadas);
   buildVilaMotoTaxi(g,O);
 }
 function solidAdd(g,geo,mat,x,y,z){const m=addMesh(geo,mat,x,y,z,true,true,g);solid.push(m);return m;}

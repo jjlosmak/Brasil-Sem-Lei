@@ -230,51 +230,8 @@ function ruaCircle(group,road,material){
     colliders.push(aabb(x,z,.17));
   }
 }
-// Casas das ruas locais de Vila usam um atlas de dois pavimentos/um pavimento
-// por paleta. O acesso real (a placa de madeira já existente) não recebe janela
-// nem porta falsa sobreposta. Mesma malha, mesmos vértices e um só material.
-const ruaVilaPinturas=new Map();
-function ruaVilaCasaArte(geo,mi,w,h,d,fx,fz){
-  const two=h>3,key=mi+':'+Number(two);
-  let mat=ruaVilaPinturas.get(key);
-  if(!mat){
-    const old=Math.random;let sr=(0x52d483+mi*1337+(two?47:0))>>>0;
-    const R=()=>((sr=(Math.imul(sr,1664525)+1013904223)>>>0)/4294967296);
-    Math.random=R;
-    try {
-      const C=64,H=128,canvas=makeCanvas(C*2,H),g=canvas.getContext('2d');
-      const colors=[['#be9296','#835b60','#dfb4b1'],['#cbb575','#927645','#e4d1a1'],['#86a9b6','#516e79','#bed3d8'],['#8fa98a','#576e58','#c2d0ad'],['#ce9566','#935f43','#e6b78f'],['#cec8bb','#8e877b','#e3dac8'],['#ad95b5','#786b85','#ccb7ce'],['#be8171','#885349','#d9a590'],['#ac785b','#784b3c','#c89576'],['#a16e57','#73473d','#bd9074']];
-      const [paint,dark,light]=colors[mi],floor=two?64:128;
-      for(let side=0;side<2;side++){
-        const ox=side*C,rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(ox+x,y,w,h);};
-        g.save();g.beginPath();g.rect(ox,0,C,H);g.clip();rect(0,0,C,H,paint);
-        for(let i=0;i<180;i++){g.globalAlpha=.15;rect(R()*C|0,R()*H|0,1+(R()*3|0),1+(R()*2|0),i%2?light:dark);}
-        g.globalAlpha=1;
-        if(mi>=8){g.globalAlpha=.38;for(let y=0;y<H;y+=two?6:12){rect(0,y,C,1,dark);for(let x=(y%(two?12:24)?0:5);x<C;x+=10)rect(x,y,1,two?6:12,dark);}g.globalAlpha=1;}
-        rect(0,0,C,3,dark);rect(0,H-5,C,5,dark);if(two)rect(0,64,C,3,dark);
-        const win=(x,y,width,height)=>{rect(x-1,y-1,width+2,height+2,light);rect(x,y,width,height,'#354646');rect(x+1,y+2,width-2,height-4,'#536b6e');rect(x+2,y+5,width-4,2,'#a4b9b6');rect(x+Math.floor(width/2),y+2,1,height-4,light);rect(x-2,y+height+1,width+4,2,dark);if(mi%3===0)for(let xx=x+4;xx<x+width-1;xx+=4)rect(xx,y+2,1,height-3,'#293a3c');};
-        for(let j=0;j<(two?2:1);j++){
-          const y=j*floor+Math.floor(floor*.27),height=Math.round(floor*.36);
-          // A faixa central inferior na frente é reboco livre para a porta real.
-          if(side===0&&j===(two?1:0)){win(5,y,16,height);win(43,y,16,height);}
-          else if(side===0){win(8,y,19,height);win(37,y,19,height);}
-          else {win(22,y,20,height);}
-        }
-        g.restore();
-      }
-      const tex=toTex(canvas);tex.wrapS=tex.wrapT=THREE.ClampToEdgeWrapping;tex.minFilter=THREE.NearestMipmapLinearFilter;tex.anisotropy=1;
-      mat=new THREE.MeshLambertMaterial({map:tex});ruaVilaPinturas.set(key,mat);
-    }finally{Math.random=old;}
-  }
-  const p=geo.attributes.position,n=geo.attributes.normal,uv=geo.attributes.uv;
-  for(let i=0;i<p.count;i++){
-    const nx=n.getX(i),ny=n.getY(i),nz=n.getZ(i),front=nx*fx+nz*fz>.99;
-    const u=Math.abs(nx)>.5?(p.getZ(i)/d+.5):p.getX(i)/w+.5,v=Math.abs(ny)>.5?(p.getZ(i)/d+.5):p.getY(i)/h+.5;
-    // Meio pixel de margem evita amostrar a célula vizinha na borda.
-    uv.setXY(i,((front?0:64)+.5+u*63)/128,(.5+v*127)/128);
-  }
-  return mat;
-}
+// Casas das ruas locais da Vila: a frente fica com o casario (js/casario.js).
+const ruaVilaCasas=[];
 // O açude (js/sea.js) só é construído depois das ruas, então ainda não há colisão dele aqui.
 function ruaNoAcude(box){
   const x=clamp(ACUDE.x,box.minX,box.maxX),z=clamp(ACZ(),box.minZ,box.maxZ);
@@ -306,8 +263,11 @@ function ruaHouses(road,group){
       const geo=worldBox(w,height,d,3);
       const facing=Math.abs(tx)>Math.abs(tz)?[0,-Math.sign(tx)*side]:[Math.sign(tz)*side,0];
       const [fx,fz]=facing,yaw=Math.atan2(fx,fz);
-      const wall=solidAdd(group,geo,road.map==='vila'?ruaVilaCasaArte(geo,mi,w,height,d,fx,fz):mats[mi],x,floor+height/2,z);
-      if(road.map==='vila')wall.name='Vila: casa de rua pintada';
+      const wall=solidAdd(group,geo,road.map==='vila'?PAREDE_COBERTA:mats[mi],x,floor+height/2,z);
+      if(road.map==='vila'){
+        wall.name='Vila: casa de rua pintada';
+        ruaVilaCasas.push({x,z,w,d,y:floor,h:height,floors:height>3?2:1,mi,frente:facing,portaReal:true});
+      }
       if(floor-foot>.08)addMesh(G(w,floor-foot,d),MAT.stone,x,(floor+foot)/2,z,false,true,group);
       const roof=road.map==='vila'&&random()<.4?LAJE:M(0xa74e38,'telha');
       inst(roof,x,floor+height+.14,z,w+.38,.28,d+.38);
