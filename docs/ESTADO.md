@@ -6,7 +6,7 @@ Atualizado em 22/12/2026.
 
 ## Foco
 
-**Degrau 3 de 6: engine do jogo, peça Personagem.** O andar, a troca de poses e o jeito de cada pessoa ficam em js/movimento.js e valem para todos os personagens. Para mudar o jeito de alguém, basta mudar os números dele em `PERFIS`. Depois vêm a cena e a conferência.
+**Degrau 3 de 6: engine do jogo, peças Personagem e Cena.** O andar, a troca de poses e o jeito de cada pessoa ficam em js/movimento.js e valem para todos os personagens. Para mudar o jeito de alguém, basta mudar os números dele em `PERFIS`. O rosto fica em js/faces.js: uma tabela de expressões, com variações da mesma emoção para ninguém repetir a mesma cara, e `FORCA_DO_ROSTO` para subir ou descer tudo de uma vez. A cena é escrita como roteiro em js/roteiro.js: uma lista de passos que diz quem anda, dirige, fala ou sai. A primeira feita assim é a abordagem policial no terceiro carro da oficina. As outras cenas ainda usam o formato antigo. Depois vem a conferência.
 
 A base do código foi concluída em 22/12/2026. O jogo já abre sem internet, a ordem dos sistemas fica num arquivo só (js/sistemas.js) e há comandos para montar, conferir e comparar versões ([README](../README.md)). Ainda restam 155 funções substituídas por outros arquivos; elas saem junto com cada peça da engine, e a conferência automática não deixa entrar nenhuma nova. A demo da Vila Aurora vem depois, já no padrão novo. A escada está em [PROXIMOS.md](PROXIMOS.md).
 

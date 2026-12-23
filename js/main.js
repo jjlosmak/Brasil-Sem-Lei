@@ -188,6 +188,7 @@ function cineCam(dt,k){if(!cineOn){cineOn=true;camera.getWorldDirection(V1);look
   const t=1-Math.exp(-dt*k);camera.position.lerp(camGoal,t);lookCur.lerp(lookGoal,t);olharCidade(lookCur);if(Math.abs(camera.fov-55)>0.1){camera.fov=lerp(camera.fov,55,t);camera.updateProjectionMatrix();}camInit=false;}
 function updateCamera(dt){
   if(uiMode==='cutscene')return;
+  if(uiMode==='cena'){cenaCamera(dt);return;}
   if(!started){const a=T*0.03;camera.position.set(30+Math.sin(a)*260,140,Math.cos(a)*260);olharCidade(camGoal.set(30,0,0));if(camera.fov!==60){camera.fov=60;camera.updateProjectionMatrix();}return;}
   if(uiMode==='dialog'&&dlg){const fc=dlgFocus(),S=fc.s,L=player.car?focusPos():fc.l,dx=S.x-L.x,dz=S.z-L.z,l=Math.hypot(dx,dz)||1,ux=dx/l,uz=dz/l;
     if(player.car){camGoal.set(L.x-uz*6-ux*2,3.2,L.z+ux*6-uz*2);lookGoal.set((S.x+L.x)/2,1.4,(S.z+L.z)/2);}
@@ -336,6 +337,7 @@ addEventListener('keydown',e=>{keys[e.code]=true;
   if(uiMode==='cutscene'){if(['Enter','Space'].includes(e.code)){keys[e.code]=false;advanceCutscene();}return;}
   if(e.code==='KeyV'&&!uiMode&&player.car){carCamInt=!carCamInt;if(carCamInt){camYaw=player.car.heading;camPitch=0.03;}$('btnCam').textContent='🎥 Câmera do carro: '+(carCamInt?'Interna':'Externa');return;}
   if(uiMode==='dialog'){if(['Space','Enter','KeyE'].includes(e.code)){keys[e.code]=false;dialogAdvance();}const n=['Digit1','Digit2','Digit3','Digit4'].indexOf(e.code);if(n>=0&&dlg&&dlg.choiceOn&&dlg.choices[n])closeDialog(dlg.choices[n].fn);return;}
+  if(uiMode==='cena'){if(['Space','Enter','KeyE'].includes(e.code)){keys[e.code]=false;roteiroAdiantar();}return;}
   if(uiMode==='menu'){if(['Escape','KeyE','Backspace'].includes(e.code))closeShop();else if(e.code==='Enter')buySelected();return;}
   if(!started||paused)return;
   if(e.code==='KeyF')interact();if(e.code==='KeyE'){const it=getInteraction();if(it&&it.fn)it.fn();}
@@ -346,7 +348,7 @@ addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mouseL=mouseR=fal
 function look(dx,dy){if(player.car||uiMode)return;const s=aiming?0.0016:0.0026;camYaw-=dx*s;camPitch=clamp(camPitch+dy*s*0.85,-0.35,1.25);lastMouse=T;}
 document.addEventListener('mousemove',e=>{if(stage.active){stageDragMove(e.clientX,e.clientY);return;}if(!started||paused)return;if(locked||dragging)look(e.movementX||0,e.movementY||0);});
 cvs.addEventListener('contextmenu',e=>e.preventDefault());
-cvs.addEventListener('mousedown',e=>{if(!started)return;if(stage.active){stageDragStart(e.clientX,e.clientY);return;}if(uiMode==='dialog'){dialogAdvance();return;}if(uiMode)return;if(paused){resume();return;}if(!locked)dragging=true;
+cvs.addEventListener('mousedown',e=>{if(!started)return;if(stage.active){stageDragStart(e.clientX,e.clientY);return;}if(uiMode==='dialog'){dialogAdvance();return;}if(uiMode==='cena'){roteiroAdiantar();return;}if(uiMode)return;if(paused){resume();return;}if(!locked)dragging=true;
   if(e.button===0){mouseL=true;attack();}if(e.button===2)mouseR=true;});
 addEventListener('mouseup',e=>{if(stage.drag)stageDragEnd();dragging=false;if(e.button===0)mouseL=false;if(e.button===2)mouseR=false;});
 cvs.addEventListener('wheel',e=>{if(stage.active){stageZoom(e.deltaY);return;}if(started&&!paused&&!uiMode)cycleWeapon(e.deltaY>0?1:-1);},{passive:true});

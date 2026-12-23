@@ -147,8 +147,8 @@ const POLICIA={crimesAmbiente:false};
       if(vehicles.includes(c)&&!c.dead&&c!==player.car){c.target=null;setCivRoute(c);}
       if(vehicles.includes(f)&&!f.dead&&f!==player.car){f.fleeing=false;if(f.mode==='parked'&&f.driver)f.mode='civ';setCivRoute(f);}
       ev=null;}};}
-// luzes giratórias só em perseguição de verdade (material compartilhado: antes todas as viaturas piscavam o tempo todo, até em ronda)
+// luzes giratórias só em perseguição de verdade, ou quando uma cena liga (v.giroflex) (material compartilhado: antes todas as viaturas piscavam o tempo todo, até em ronda)
 {const uv=updateVehicles;
   updateVehicles=function(dt){const r=uv.apply(this,arguments);if(!TR2.parkedDone&&typeof BUS!=='undefined'&&BUS.stops&&BUS.stops.length)tr2ClearParked();
-    if(!(wanted>0)&&!vehicles.some(v=>v.police&&v.mode==='chase'&&!v.dead)){MAT_RED.emissiveIntensity=0.1;MAT_BLUE.emissiveIntensity=0.1;}
+    if(!(wanted>0)&&!vehicles.some(v=>v.police&&(v.mode==='chase'||v.giroflex)&&!v.dead)){MAT_RED.emissiveIntensity=0.1;MAT_BLUE.emissiveIntensity=0.1;}
     return r;};}

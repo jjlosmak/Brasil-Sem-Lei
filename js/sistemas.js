@@ -13,7 +13,7 @@ const ORDEM_DOS_SISTEMAS=Object.freeze([
   'procurado','policiais',
   'relogio','adm','bandidos','pontos-de-onibus',
   'celular','aplicativos','onibus','mar','fazenda','vida-de-bairro','passageiros','elevadores-da-oficina',
-  'traficantes','missao','historia','legendas','detalhes-dos-carros','veiculos-pesados','vida','personagens','efeitos'
+  'traficantes','missao','roteiro','historia','legendas','detalhes-dos-carros','veiculos-pesados','vida','personagens','efeitos'
 ]);
 // Só existem em alguns modos do jogo; a falta deles não é erro.
 const SISTEMAS_OPCIONAIS=Object.freeze(['adm']);

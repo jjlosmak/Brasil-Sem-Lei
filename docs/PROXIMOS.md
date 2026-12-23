@@ -6,7 +6,7 @@ A escada do projeto. **Só se trabalha em um degrau por vez.** Um degrau termina
 | --- | --- | --- |
 | 1. Arrumação leve (concluída em 22/12/2026) | Três documentos vivos, lista de branches e PRs, teste que abre o jogo em toda mudança, PRs #20 a #23 juntados | O Je abre um documento só e sabe o que está sendo feito |
 | 2. Base do código (concluída em 22/12/2026) | Three.js junto do jogo, ferramenta de montagem, laço principal com registro de sistemas | O jogo se comporta igual a antes, com os mesmos testes passando |
-| **3. Engine do jogo** (agora: Personagem) | Seis peças, uma por vez: personagem, cena, conferência, missão, interação e mundo. A ordem está abaixo | A missão da oficina, com a abordagem policial, roda inteira na engine e passa na conferência automática |
+| **3. Engine do jogo** (agora: Personagem e Cena) | Seis peças, uma por vez: personagem, cena, conferência, missão, interação e mundo. A ordem está abaixo | A missão da oficina, com a abordagem policial, roda inteira na engine e passa na conferência automática |
 | 4. Demo fechada | Percurso completo da demo na base nova, transição entre poses, braços cruzados, menu e botão ADM | Três pessoas completam a demo sem ajuda |
 | 5. Piloto do Blender | Lucas com cinco clipes: parado, andar, correr, conversar e sentar | Encaixa roupas e armas, troca sem salto, não perde desempenho e atualiza só com a exportação |
 | 6. Produção | Elenco principal, abraços, carro, móveis e áudio | A Vila Aurora inteira usa o padrão novo |
@@ -46,7 +46,7 @@ Em 22/12/2026 o Je avisou que as missões vão mudar conforme ele achar necessá
 - **O que isso pede da base:** trocar, acrescentar ou tirar uma missão não pode quebrar as outras nem o save. Hoje o save guarda a posição da missão na lista, então a peça Missão, no degrau 3, precisa passar a usar um identificador fixo.
 - **A abordagem do policial na oficina é intencional.** Ela nasceu de um bug, em que a polícia parava o personagem no meio da missão, e o Je decidiu manter como situação da vida real. Não "corrigir" ao reorganizar.
 - **Versão oficial da abordagem, contada pelo Je em 22/12/2026:** no terceiro carro, a polícia para o Lucas no meio da volta e o questiona. A cena mostra o preconceito contra quem é de favela. Ele só não vai preso porque o rádio chama o policial para um criminoso mais perigoso, e o policial deixa claro que foi isso que o salvou e que da próxima o pega. Lucas volta e termina o serviço.
-- **O que a cena ainda não faz:** o policial espera parado no recuo, em vez de mandar o carro encostar no meio da volta. Ele também não vai embora correndo depois do rádio. Se o Lucas estiver procurado ou parar longe, a cena não acontece. Essa encenação será montada na engine, para não ser feita duas vezes.
+- **Como ficou na engine:** o policial manda parar, o carro encosta sozinho no recuo, Lucas desce, põe as mãos no capô, o rádio chama e o policial corre até a viatura parada no recuo e sai dirigindo. O terceiro carro é sempre de luxo (`DW_CARRO_DE_LUXO`), porque é ele que faz o policial desconfiar. Se o Lucas estiver procurado, a cena espera ele despistar a polícia. O roteiro está em `dwAbordagem`, em js/demo-oficina.js.
 
 ## Quando aparece uma ideia nova
 
