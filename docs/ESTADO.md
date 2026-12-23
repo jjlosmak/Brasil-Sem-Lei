@@ -55,11 +55,12 @@ Outro teste falhava só de vez em quando: a **dupla de policiais a pé**. O segu
 
 ## Resolvido em 22/12/2026: o chão piscando na Vila Aurora
 
-Relato do Je: "no chão eu vi que tava flicando a imagem". O chão é feito de camadas sobrepostas, e em três situações duas delas ficavam quase na mesma altura. A placa de vídeo troca de camada a cada quadro, e o chão pisca.
+Relato do Je: "no chão eu vi que tava flicando a imagem". O chão é feito de camadas sobrepostas, e em quatro situações duas delas ficavam quase na mesma altura. A placa de vídeo troca de camada a cada quadro, e o chão pisca.
 
 - **A rua afundava sob a laje do bairro.** Exemplo: na Rua do Campo, perto do cruzamento com a Rua principal, o asfalto ficava 2,6 cm abaixo da laje. A curva suave de `ruaAdd`, em js/ruas.js, passava do ponto mais baixo. Agora ela nunca desce além dele.
 - **Duas ruas se cruzavam na mesma altura**, e o acostamento de uma atravessava o asfalto da outra. Cada tipo de rua ganhou sua altura, e o acostamento passa por baixo.
 - **Havia uma fresta de 1,8 cm entre a pista e o acostamento.** As duas bordas agora se encostam.
+- **O asfalto antigo da avenida passava 3 mm abaixo do piso pintado.** Ele agora só existe fora dos trechos pintados. A primeira tentativa, puxar o piso para a frente com `polygonOffset`, escondia as faixas amarelas entre x = -48 e x = 48.
 
 Falta conferir Porto Dourado, que monta o chão de outro jeito.
 

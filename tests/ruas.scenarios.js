@@ -93,5 +93,18 @@
       assert(h.length>1&&h[1].distance-h[0].distance>.003,'camadas empatadas em '+x+','+z+': '+h.slice(0,2).map(a=>a.point.y.toFixed(4)).join(' e '));
     }
   });
+  check('Piso pintado da avenida não empata com o asfalto antigo e deixa ver as faixas',()=>{
+    const pintado=[];mapGroups.vila.updateMatrixWorld(true);
+    mapGroups.vila.traverse(o=>{if(o.isMesh&&o.name==='Vila piso: asfalto')pintado.push(o);});
+    assert(pintado.length===1&&!pintado[0].material.polygonOffset,'desvio de profundidade no piso esconde as faixas amarelas');
+    const lisos=[],ray=new THREE.Raycaster(),baixo=new THREE.Vector3(0,-1,0);
+    mapGroups.vila.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&!Array.isArray(o.material))lisos.push(o);});
+    for(const [a,b] of VILA_PISO_TRECHOS)for(let x=a+1.3;x<b-1;x+=4.7)for(const z of [16,18.6,23]){
+      ray.set(new THREE.Vector3(x,.3,VZ+z),baixo);ray.far=.6;
+      const h=ray.intersectObjects(lisos,false),topo=h.findIndex(k=>k.object===pintado[0]);
+      assert(topo>=0,'falta piso em '+x+','+z);
+      assert(!h.some((k,i)=>k.object!==pintado[0]&&Math.abs(k.distance-h[topo].distance)<.008),'camadas empatadas em '+x.toFixed(1)+','+z);
+    }
+  });
   return results;
 })()
