@@ -44,6 +44,7 @@ A ordem do que roda a cada quadro está em `js/sistemas.js`.
 | `js/env.js` | Céu, dia/noite, clima |
 | `js/characters.js` | Personagens, roupas, equipamento tático, animações e **poses de emoção** |
 | `js/movimento.js` | Andar comum a todos, **jeito de cada pessoa** (`PERFIS`) e transição entre poses |
+| `js/roteiro.js` | Cena escrita como **lista de passos**: andar, dirigir, falar, enquadrar e devolver o controle |
 | `js/vehicles.js` | Carros (incl. Fusca e Kombi), física, tuning, IA de trânsito, modo `hunt` (capangas) |
 | `js/carmodels.js` | Fabricantes fictícios, catálogo e modelos semirrealistas de carros, elétricos e Eon Charge |
 | `js/faces.js` | Animação facial procedural (sobrancelhas, pálpebras, olhar, boca, piscadas) |

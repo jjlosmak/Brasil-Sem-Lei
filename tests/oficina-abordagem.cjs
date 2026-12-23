@@ -75,17 +75,16 @@ const server=http.createServer((req,res)=>{
       const rows=[],hintProof=[],gpsProof=[],beatProof=[];const beat=d.policeBeat;ok(!!beat,'safe narrative site missing');
       const skipProof=[];
       if(skip){
-        const tryOriginal=dwTryBeat;
-        dwTryBeat=function(m,q){
-          if(m.data.dw.i!==2||m.data.dw.point!==beat.point)return tryOriginal(m,q);
-          const prior=wanted,officer=beat.actor,slot=localStorage.getItem(SAVE_KEY);
-          let occupant=null;if(skip==='wanted')wanted=1;else occupant=spawnPed(officer.pos.x,officer.pos.z,{role:'npc',home:{x:officer.pos.x,z:officer.pos.z,face:0}});
-          tryOriginal(m,q);
-          ok(beat.attempted&&!beat.played&&!dlg&&d.phase==='faultFix'&&localStorage.getItem(SAVE_KEY)===slot,'unsafe scene skipped');
-          if(skip==='wanted')ok(wanted===1,'wanted not erased');
+        // Procurado de verdade: a cena espera. Policial fora de combate: a cena não acontece e o serviço segue.
+        const horaOriginal=dwHoraDaAbordagem;
+        dwHoraDaAbordagem=function(d,v){
+          if(d.i!==2||d.point<beat.point-1||beat.attempted||skipProof.length)return horaOriginal(d,v);
+          const prior=wanted,slot=localStorage.getItem(SAVE_KEY);
+          if(skip==='wanted'){wanted=1;const r=horaOriginal(d,v);ok(!r&&!beat.attempted&&!roteiroAtivo()&&wanted===1,'wanted waits');wanted=prior;}
+          else{beat.actor.down=5;const r=horaOriginal(d,v);ok(!r&&beat.attempted&&!beat.played,'officer down skips');}
+          ok(localStorage.getItem(SAVE_KEY)===slot,'save untouched');
           skipProof.push({skip,attempted:beat.attempted,played:beat.played,wanted,phase:d.phase});
-          // Restore ONLY injected probe state; production has no such branch.
-          wanted=prior;if(occupant)removePed(occupant);
+          return horaOriginal(d,v);
         };
       }
       for(let j=0;j<3;j++){
@@ -135,6 +134,22 @@ const server=http.createServer((req,res)=>{
             v.pos.set(q.x,groundY(q.x,q.z),q.z);v.speed=0;
             if(q.kind==='fault')v.heading=q.h;else if(q.kind==='return')v.heading=0;
             player.pos.copy(v.pos);advance(1);
+            if(roteiroAtivo()){
+              const moneyBefore=money,saveBefore=localStorage.getItem(SAVE_KEY),actor=beat.actor,falas=[],semAngulo=[];let perto=9,foto=!capture;
+              ok(d.i===2&&wanted===0&&!m.target&&actor.role==='npc'&&actor.group.visible,'narrative scope');
+              for(let n=0;roteiroAtivo()&&n<4000;n++){
+                if(dlg){const f=dlg.pages[dlg.i];if(falas[falas.length-1]!==f.text)falas.push(f.text);perto=Math.min(perto,Math.hypot(actor.pos.x-player.pos.x,actor.pos.z-player.pos.z));
+                  if(!foto&&falas.length===3){foto=true;dlg.shown=f.text.length;__game.tick(8);await window.captureBeat();}dialogAdvance();}
+                advance(1);updateCamera(1/60);if(ROT.cam?.falhou)semAngulo.push(ROT.i);
+              }
+              ok(!roteiroAtivo()&&!dlg&&!uiMode&&!player.storyMotion&&!document.body.classList.contains('cena'),'control returned');
+              ok(falas.some(t=>t.includes('COPOM informa'))&&falas.some(t=>t.includes('Da próxima, eu te pego')),'radio and threat');
+              ok(falas[falas.length-1]==='Eu só tava trabalhando.','last line');ok(perto>1&&perto<2.6,'talking distance '+perto);
+              ok(!peds.includes(actor),'officer left');ok(!semAngulo.length,'camera without angle at '+semAngulo);
+              ok(d.phase==='faultFix'&&d.point===beat.point&&d.ticket.v===v&&wanted===0&&money===moneyBefore&&localStorage.getItem(SAVE_KEY)===saveBefore,'narrative continuity');
+              ok(dwParked(v,r.path[beat.point])&&!player.car&&dwDist(player.pos,v.pos)<3.5&&dwClear(player.pos.x,player.pos.z,.3),'car parked and Lucas beside it');
+              beatProof.push({point:d.point,actor:actor.name,falas:falas.length,perto,wanted});continue;
+            }
             if(q.kind==='drive')continue;
             ok(d.phase==='faultExit'||d.phase==='returnExit','park gate '+q.kind);
           }else if(d.phase==='faultExit'||d.phase==='returnExit'){
@@ -146,17 +161,6 @@ const server=http.createServer((req,res)=>{
             if(dwEntryBlocked(d,v)&&nearestCar(3.8)===v)ok(!$('prompt').textContent.startsWith('F — Entrar'),'blocked entry prompt hidden');
             gpsProof.push(parkingPhase);
           }else if(d.phase==='faultFix'){
-            if(d.policeBeat?.dialog){
-              const playerBefore=player.pos.clone(),carBefore=v.pos.clone(),point=d.point,moneyBefore=money,saveBefore=localStorage.getItem(SAVE_KEY),actor=d.policeBeat.actor;
-              ok(d.i===2&&wanted===0&&!m.target&&dlg.npc===actor&&actor.role==='npc','narrative scope');
-              updateCamera(1/60);updatePeds(1/60);ok(actor.group.visible&&player.group.visible,'actors visible');
-              if(capture){__game.tick(8);dlg.shown=dlg.pages[dlg.i].text.length;__game.tick(1);await window.captureBeat();}
-              ok(dlg.pages.some(p=>p.text.includes('COPOM informa')),'radio text');
-              dialogue();advance(1);
-              ok(!d.policeBeat.dialog&&d.phase==='faultFix'&&d.point===point&&d.ticket.v===v&&wanted===0&&money===moneyBefore&&localStorage.getItem(SAVE_KEY)===saveBefore,'narrative continuity');
-              ok(player.pos.distanceTo(playerBefore)<.5&&v.pos.distanceTo(carBefore)<.5,'no narrative teleport');
-              beatProof.push({point,actor:actor.name,playerDelta:player.pos.distanceTo(playerBefore),carDelta:v.pos.distanceTo(carBefore),wanted});
-            }
             const hp=v.hp;pressE();ok(RMG.on&&RMG.r===d.ticket,'fault starts');solve();advance(2);
             ok(d.phase==='faultReenter'&&v.hp===hp,'fault not heal');faults++;
           }else if(d.phase==='faultReenter'){
@@ -170,7 +174,7 @@ const server=http.createServer((req,res)=>{
         rows.push({j,physicalExitFrames:frames,faults,returned:true,hp:v.hp});
       }
       ok(d.phase==='offerWalk'&&d.done===3&&money===100,'before offer/reward');
-      ok(skip?skipProof.length===1&&beatProof.length===0:beatProof.length===1&&beat.attempted&&beat.played,'exactly one attempt or skipped');
+      ok(skip==='wanted'?skipProof.length===1&&beatProof.length===1:skip?skipProof.length===1&&beatProof.length===0:beatProof.length===1&&beat.attempted&&beat.played,'exactly one attempt or skipped');
       const a=m.data.actors.antonio;
       player.pos.set(a.pos.x-4,groundY(a.pos.x-4,a.pos.z),a.pos.z);advance(2);
       ok(d.phase==='offerWalk'&&m.target?.r===2&&destBeacon.visible,'offer walking beacon');

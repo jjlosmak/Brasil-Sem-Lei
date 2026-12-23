@@ -94,37 +94,45 @@ function dwPrepareBeat(m){
     }
   }
 }
-function dwTryBeat(m,q){
-  const d=m.data.dw,b=d.policeBeat,a=b?.actor;
-  if(d.i!==2||!b||b.attempted||d.point!==b.point)return;
-  b.attempted=true;
-  // Não requisitar, prender, apagar busca ou pausar infrações reais.
-  const distance=a?dwDist(a.pos,player.pos):Infinity;
-  if(wanted!==0||uiMode||player.car||!peds.includes(a)||a.down>0||a.getup>0||
-    distance<1.2||distance>4.7||!dwBeatFree(a.pos,a)||
-    !dwBeatFree(player.pos,player,d.rep[2].v))return;
-  for(let t=0;t<=1;t+=.125){
-    const x=lerp(player.pos.x,a.pos.x,t),z=lerp(player.pos.z,a.pos.z,t);
-    if(trafficRoad(x,z)||!dwClear(x,z,.35))return;
-  }
-  m.target=null;arrow.visible=false;destBeacon.visible=false;
-  openDialog(a,[
-    ['npc','Encosta aí. Esse carro é teu?','confront'],
+// A abordagem no terceiro carro, versão oficial em docs/PROXIMOS.md. Para mudar a cena, mude os passos.
+function dwAbordagem(m){
+  const d=m.data.dw,b=d.policeBeat,a=b.actor,r=d.rep[2],v=r.v,q=r.path[b.point],fx=-Math.sin(q.h),fz=-Math.cos(q.h),lx=-Math.cos(q.h),lz=Math.sin(q.h);
+  const capo={x:q.x+fx*1.35+lx*1.35,z:q.z+fz*1.35+lz*1.35},longe=[34,26,18,12].map(k=>({x:a.pos.x+fx*k,z:a.pos.z+fz*k})).find(p=>dwClear(p.x,p.z,.4))||{x:a.pos.x+fx*8,z:a.pos.z+fz*8};
+  b.attempted=true;m.target=null;arrow.visible=false;destBeacon.visible=false;a.group.visible=true;
+  b.dialog=b.played=encenar({elenco:{policial:a,carro:v},marcas:{capo,longe,frente:{x:q.x,z:q.z,y:groundY(q.x,q.z)}},passos:[
+    {vira:'policial',para:'carro',tempo:.2,plano:{de:'policial',para:'carro'}},
+    {grita:'policial',texto:'Ei! Para o carro!',como:'pare',tempo:1},
+    {dirige:'carro',ate:q,plano:{de:'policial',para:'carro'}},
+    {pose:'policial',como:'none',tempo:.2},
+    {desce:'lucas',plano:{junta:['lucas','policial']}},
+    {anda:'policial',ate:'lucas',dist:1.8,plano:{junta:['lucas','policial']}},
+    ['policial','Encosta aí. Esse carro é teu?','confront'],
     ['lucas','É de cliente. Trabalho na oficina do Seu Antônio, tô fazendo o teste que ele pediu.','calm'],
-    ['npc','E tu mora onde?','confront'],
+    ['policial','E tu mora onde?','confront'],
     ['lucas','Aqui mesmo, em Vila Aurora.','calm'],
-    ['npc','Vila Aurora… Um cara daqui, num carro desse. Quer que eu acredite?','confront'],
+    ['policial','Vila Aurora… Um cara daqui, num carro desse. Quer que eu acredite?','confront'],
     ['lucas','Tenho a ordem de serviço aqui. Pode ligar pro Seu Antônio.','concern'],
-    ['npc','Papel qualquer um faz. Mão no capô. Tu vai comigo.','threat'],
+    ['policial','Papel qualquer um faz. Mão no capô. Tu vai comigo.','threat'],
+    {anda:'lucas',ate:'capo',vel:1.1,plano:{junta:['lucas','policial']}},
+    {vira:'lucas',para:'frente',tempo:.5},
+    {pose:'lucas',como:'capo',tempo:1.4},
     ['narrador','[Rádio] Atenção, viaturas. COPOM informa: assalto à mão armada em andamento, suspeito armado na área. Apoio imediato.',''],
-    ['npc','O COPOM chamou. Foi isso que te salvou, não foi esse papel. Da próxima, eu te pego.','threat'],
+    ['policial','O COPOM chamou. Foi isso que te salvou, não foi esse papel. Da próxima, eu te pego.','threat'],
+    {pose:'lucas',como:'none',tempo:.1},
+    {anda:'policial',ate:'longe',corre:true,plano:{de:'lucas',para:'policial'}},
+    {some:'policial'},
     ['lucas','Eu só tava trabalhando.','sad']
-  ],null,{demoOficinaPolicial:a});
-  b.dialog=b.played=!!dlg;
+  ],fim:()=>{delete m.data.actors.demoOficinaPolicial;b.dialog=false;d.point=b.point;dwAbrirAjuste(d,r);}});
 }
+// Terceiro carro chegando ao recuo onde o policial espera. Procurado de verdade, a polícia real tem prioridade.
+function dwHoraDaAbordagem(d,v){const b=d.policeBeat,a=b?.actor;if(d.i!==2||!b||b.attempted||d.point<b.point-1)return false;
+  if(!peds.includes(a)||a.down>0||a.getup>0){b.attempted=true;return false;}
+  return wanted===0&&!uiMode&&dwDist(v.pos,d.rep[2].path[b.point])<24;}
+function dwAbrirAjuste(d,r){const n=r.path.slice(0,d.point).filter(p=>p.kind==='fault').length;
+  d.ticket={v:r.v,p:0,phases:['bolt'],boltHits:1,demoTask:'fault',demoLabel:DW_FAULT_TEXT[n%4][1]};d.phase='faultFix';}
 function dwReleaseAll(m){
   const d=m.data.dw;if(!d)return;
-  if(d.policeBeat?.dialog&&dlg?.npc===d.policeBeat.actor)closeDialog(null);
+  if(d.policeBeat?.dialog)roteiroCancelar();
   if(RMG.on&&d.rep.some(r=>RMG.r?.v===r.v))rmgClose(false);
   for(const r of d.rep){
     if(player.car===r.v)exitCar();
@@ -185,6 +193,7 @@ if(demoMode){
     dwPrepareBeat(m);
   },update(m,s,dt){
     const d=m.data.dw;if(!d)return false;rmgUpdate(dt);
+    if(d.policeBeat?.dialog){m.target=null;return false;}
     const edge=dwKeyE(d),r=d.rep[Math.min(d.i,2)],v=r.v,base='Carro '+(Math.min(d.i,2)+1)+'/3 — ';
     if(!r||!vehicles.includes(v)||v.dead||v.burn>0){missionFail('Carro danificado. Recomece o serviço.');return false;}
     if(d.phase==='repair'){
@@ -197,6 +206,8 @@ if(demoMode){
     }else if(d.phase==='drive'){
       const q=r.path[d.point];
       if(player.car!==v){dwHint(m,base+'entre no carro correto (F)',{car:v});return false;}
+      if(dwHoraDaAbordagem(d,v)){dwAbordagem(m);return false;}
+      if(q.kind==='fault'&&d.i===2&&d.policeBeat&&!d.policeBeat.attempted&&wanted>0){dwHint(m,base+'despiste a polícia antes de parar',null);return false;}
       let instruction=q.approach?'alinhe o carro no pátio e avance reto':q.kind==='fault'?'pare no recuo marcado':q.kind==='return'?'avance reto até o centro do box':'siga o percurso de teste';
       if(q.kind!=='drive'&&dwDist(v.pos,q)<4&&!dwParked(v,q)){
         if(q.kind==='return'&&Math.abs(Math.sin(v.heading))>.15)instruction='recue ao pátio e alinhe o carro';
@@ -217,13 +228,11 @@ if(demoMode){
       if(player.car===v){if(!dwParked(v,q))d.phase='drive';return false;}
       if(!dwParked(v,q)){d.phase='drive';return false;}
       if(isFault){
-        const faultI=r.path.slice(0,d.point).filter(p=>p.kind==='fault').length;
-        d.ticket={v,p:0,phases:['bolt'],boltHits:1,demoTask:'fault',demoLabel:DW_FAULT_TEXT[faultI%4][1]};d.phase='faultFix';dwTryBeat(m,q);
+        dwAbrirAjuste(d,r);
       }else{
         d.done++;d.i++;d.point=0;d.phase=d.done===3?'offerWalk':'repair';
       }
     }else if(d.phase==='faultFix'){
-      if(d.policeBeat?.dialog){if(dlg){m.target=null;return false;}d.policeBeat.dialog=false;}
       dwHint(m,base+'faça o ajuste (E)',{car:v});
       if(d.ticket.p>=2.5&&!RMG.on){d.phase='faultReenter';return false;}
       if(edge&&!player.car&&dwNear(v.pos)&&!uiMode&&!RMG.on)rmgOpen(d.ticket);

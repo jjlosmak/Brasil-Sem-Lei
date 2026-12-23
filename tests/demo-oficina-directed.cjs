@@ -119,6 +119,8 @@ const server=http.createServer((req,res)=>{
             v.pos.set(q.x,groundY(q.x,q.z),q.z);v.speed=0;
             if(q.kind==='fault')v.heading=q.h;else if(q.kind==='return')v.heading=0;
             player.pos.copy(v.pos);advance(1);
+            // A abordagem do terceiro carro; tests/oficina-abordagem.cjs valida a cena em si.
+            if(roteiroAtivo()){for(let n=0;roteiroAtivo()&&n<4000;n++){if(dlg)dialogAdvance();advance(1);}ok(!roteiroAtivo()&&d.phase==='faultFix'&&!player.car,'police scene returns to the adjustment');continue;}
             if(q.kind==='drive')continue;
             ok(d.phase==='faultExit'||d.phase==='returnExit','park gate '+q.kind);
           }else if(d.phase==='faultExit'||d.phase==='returnExit'){
@@ -130,9 +132,6 @@ const server=http.createServer((req,res)=>{
             if(dwEntryBlocked(d,v)&&nearestCar(3.8)===v)ok(!$('prompt').textContent.startsWith('F — Entrar'),'blocked entry prompt hidden');
             gpsProof.push(parkingPhase);
           }else if(d.phase==='faultFix'){
-            // A abordagem do terceiro carro abre um diálogo antes do reaperto;
-            // tests/oficina-abordagem.cjs valida a cena em si.
-            if(d.policeBeat?.dialog){dialogue();advance(1);ok(!dlg&&d.phase==='faultFix','narrative returns to repair');}
             const hp=v.hp;pressE();ok(RMG.on&&RMG.r===d.ticket,'fault starts');solve();advance(2);
             ok(d.phase==='faultReenter'&&v.hp===hp,'fault not heal');faults++;
           }else if(d.phase==='faultReenter'){
