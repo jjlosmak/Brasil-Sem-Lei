@@ -95,6 +95,14 @@ canvas{display:block}
 #pause{position:fixed;inset:0;background:rgba(5,5,15,.6);display:none;align-items:center;justify-content:center;flex-direction:column;color:#fff;z-index:9;cursor:pointer}
 #pause h2{font:900 64px Impact,"Arial Black";margin:0;color:#ffb347;text-shadow:5px 5px 0 #7a2e00}
 #pause button{margin-top:12px;font:800 16px "Segoe UI";background:#3a7bd5;color:#fff;border:3px solid #000;padding:8px 18px;cursor:pointer}
+#pauseAbas,#niveisGraficos{display:flex;gap:6px}#pauseAbas{margin-top:14px}
+#pause #pauseAbas button,#pause #niveisGraficos button{margin:0;background:#2a2f3a}#pause [aria-selected=true],#pause #niveisGraficos [aria-pressed=true]{background:#ffd000!important;color:#000}
+#abaJogo:not([hidden]){display:flex;flex-direction:column;align-items:center}
+#abaGraficos{width:min(460px,92vw);max-height:56vh;overflow-y:auto;margin-top:12px;padding:14px 16px;background:rgba(14,14,22,.92);border:2px solid #555;cursor:default;font:600 14px/1.4 "Segoe UI",Arial}
+#abaGraficos p{margin:10px 0 0;color:#c9d3e6;font-weight:500;font-size:13px}
+#listaEfeitos label{display:flex;gap:10px;align-items:flex-start;margin-top:10px;cursor:pointer}#listaEfeitos input{width:18px;height:18px;margin:1px 0 0;flex:none;accent-color:#ffd000}
+#listaEfeitos small{display:block;color:#aeb8ca;font-weight:500;font-size:12px}
+#fps{position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:20;background:rgba(0,0,0,.75);color:#7dff7a;font:700 14px Consolas,monospace;padding:4px 10px;pointer-events:none;white-space:nowrap}
 #title{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;flex-direction:column;background:linear-gradient(180deg,rgba(10,8,30,.15),rgba(10,8,30,.7));transition:opacity .8s,transform .8s}
 #title.hide{opacity:0;transform:scale(1.15);pointer-events:none}
 .logo{display:flex;gap:6px;margin-bottom:6px}
@@ -171,7 +179,18 @@ canvas{display:block}
 <div id="stageHint"></div>
 <div id="travelTxt"></div>
 <div id="fade"></div>
-<div id="pause"><h2>PAUSADO</h2><div>Clique para continuar</div><button id="btnSave">💾 Salvar jogo</button><button id="btnGfx">🖥 Gráficos: Normal</button><button id="btnSub">💬 Legendas: Média</button><button id="btnCam">🎥 Câmera do carro: Externa</button></div>
+<div id="pause"><h2>PAUSADO</h2><div>Clique para continuar</div>
+  <div id="pauseAbas" role="tablist"><button type="button" role="tab" data-aba="jogo">Jogo</button><button type="button" role="tab" data-aba="graficos">Gráficos</button></div>
+  <div id="abaJogo" role="tabpanel"><button id="btnSave">💾 Salvar jogo</button><button id="btnSub">💬 Legendas: Média</button><button id="btnCam">🎥 Câmera do carro: Externa</button></div>
+  <div id="abaGraficos" role="tabpanel" hidden>
+    <div id="niveisGraficos"><button type="button" data-nivel="leve">Leve</button><button type="button" data-nivel="medio">Médio</button><button type="button" data-nivel="alto">Alto</button></div>
+    <p>O Leve é o jogo de sempre. O Médio e o Alto ligam efeitos novos e pedem mais do computador.</p>
+    <div id="listaEfeitos"></div>
+    <button type="button" id="btnGfx">Modo econômico: Desligado</button>
+    <p>Para PC fraco: tira as sombras do sol e diminui a resolução. É o antigo "Gráficos: Leve". Aperte F3 no jogo para ver o FPS.</p>
+  </div>
+</div>
+<output id="fps" hidden aria-live="off"></output>
 <div id="title">
   <div class="logo"><span style="animation-delay:0.05s,0.0s">S</span><span style="animation-delay:0.11s,0.1s">A</span><span style="animation-delay:0.17s,0.2s">N</span><span style="animation-delay:0.23s,0.3s">T</span><span style="animation-delay:0.29s,0.4s">A</span><span class="sp"></span><span style="animation-delay:0.41s,0.6s">E</span><span style="animation-delay:0.47s,0.7s">S</span><span style="animation-delay:0.53s,0.8s">P</span><span style="animation-delay:0.59s,0.9s">E</span><span style="animation-delay:0.65s,1.0s">R</span><span style="animation-delay:0.71s,1.1s">A</span><span style="animation-delay:0.77s,1.2s">N</span><span style="animation-delay:0.83s,1.3s">Ç</span><span style="animation-delay:0.89s,1.4s">A</span></div>
   <div class="tagline">O PREÇO DO PODER</div>
@@ -278,9 +297,10 @@ canvas{display:block}
 <script src="assets/vendor/three-r128.min.js?v=9274bbce"></script>
 <script>if(!window.THREE)document.getElementById('loading').textContent='Erro: não foi possível carregar o Three.js (precisa de internet).';</script>
 <script src="js/core.js?v=cf059a81"></script>
-<script src="js/sistemas.js?v=8a01b72f"></script>
+<script src="js/sistemas.js?v=3885867b"></script>
+<script src="js/qualidade.js?v=1c6980f2"></script>
 <script src="js/textures.js?v=0b683401"></script>
-<script src="js/house.js?v=e9c5c1ae"></script>
+<script src="js/house.js?v=d80e9bdf"></script>
 <script src="js/vila-fachadas.js?v=76da8b83"></script>
 <script src="js/vila-piso.js?v=d958fe39"></script>
 <script src="js/vila-ruas-arte.js?v=225a1530"></script>
@@ -290,11 +310,11 @@ canvas{display:block}
 <script src="js/collider-query.js?v=6ee487d4"></script>
 <script src="js/sertao.js?v=65926507"></script>
 <script src="js/porto.js?v=a81df054"></script>
-<script src="js/env.js?v=d6e11184"></script>
+<script src="js/env.js?v=1a5390f1"></script>
 <script src="js/characters.js?v=e3a3da7b"></script>
 <script src="js/daily_animation.js?v=13102f4a"></script>
 <script src="js/faces.js?v=8b77d11c"></script>
-<script src="js/vehicles.js?v=58acc99b"></script>
+<script src="js/vehicles.js?v=aff9466a"></script>
 <script src="js/carmodels.js?v=68cf343b"></script>
 <script src="js/heavy.js?v=38887a72"></script>
 <script src="js/peds.js?v=d485724c"></script>
@@ -344,11 +364,11 @@ canvas{display:block}
 <script src="js/route-clearance.js?v=e78f39dd"></script>
 <script src="js/bus230.js?v=009fcb0d"></script>
 <script src="js/ruas.js?v=75bba028"></script>
-<script src="js/tracado.js?v=2f756579"></script>
+<script src="js/tracado.js?v=9a28d04f"></script>
 <script src="js/cenas.js?v=1246d139"></script>
-<script src="js/cinemateca.js?v=0b13f722"></script>
+<script src="js/cinemateca.js?v=0a3fe1da"></script>
 <script src="js/vozes_manifest.js?v=c76dbf54"></script>
-<script src="js/vozes.js?v=e3d4f275"></script>
+<script src="js/vozes.js?v=c13ba53d"></script>
 <script src="js/agentes.js?v=28b207d3"></script>
 <script src="js/transito2.js?v=9b979b97"></script>
 <script src="js/gpsnav.js?v=73e11a95"></script>
@@ -362,7 +382,14 @@ canvas{display:block}
 <script src="js/marco9-pedestrian-gap.js?v=c961c4b7"></script>
 <script src="js/marco9-ambient.js?v=a0b8b769"></script>
 <script src="js/demo-vila.js?v=dec42237"></script>
-<script src="js/main.js?v=5a6e8457"></script>
+<script src="js/trechos-shader.js?v=39d56bc3"></script>
+<script src="js/oclusao.js?v=8b27c382"></script>
+<script src="js/dispersao.js?v=ffaba071"></script>
+<script src="js/posprocesso.js?v=6e85675b"></script>
+<script src="js/cores.js?v=916b9b6e"></script>
+<script src="js/luz-volumetrica.js?v=056c7d7c"></script>
+<script src="js/particulas.js?v=54e09017"></script>
+<script src="js/main.js?v=388deded"></script>
 <script src="js/demo-oficina.js?v=e881f83b"></script>
 <script src="js/lane-network.js?v=67730e18"></script>
 <script src="js/lane-network-debug.js?v=3ba35e47"></script>
