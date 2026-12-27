@@ -5,7 +5,7 @@
   const quadras=BLOCKC.flatMap((_,i)=>BLOCKC.map((_,j)=>[i,j])),amostra=[[4,2],[1,3],[2,2],[0,3]];
   const desenhado=([x,z,w,d])=>{const b=baseDirecionalPorto(x+w/2,z+d/2),h=rumoVisualPorto(b,0);return{x:b.origin.x,z:b.origin.z,c:Math.cos(h),s:Math.sin(h),w:w/2,d:d/2};};
   // A rodoviária é um pátio aberto e as concessionárias são montadas peça a peça, acompanhando a curva da rua.
-  const predios=buildRects.concat(shopRects.filter(r=>!/^rodoviaria|^dealer_/.test(r[5]))).filter(r=>Math.abs(r[1])<200).map(desenhado);
+  const predios=buildRects.concat(shopRects.filter(r=>!/^rodoviaria|^dealer_/.test(r[5])),MUROS).filter(r=>Math.abs(r[1])<200).map(desenhado);
   // Distância até a parede que aparece na tela; negativa quando o ponto está dentro do prédio.
   const parede=(x,z)=>{const p=portoTraçado(x,z);return Math.min(...predios.map(q=>{const X=p.x-q.x,Z=p.z-q.z,a=Math.abs(X*q.c-Z*q.s)-q.w,b=Math.abs(X*q.s+Z*q.c)-q.d;
     return Math.max(a,b)>0?Math.hypot(Math.max(a,0),Math.max(b,0)):Math.max(a,b);}));};
@@ -41,6 +41,19 @@
       if(d<-.3)assert(bate,'quina sem colisão em '+x.toFixed(1)+','+z.toFixed(1));
       if(d>.3)assert(!bate,'parede invisível em '+x.toFixed(1)+','+z.toFixed(1)+' a '+d.toFixed(2)+' m do prédio');
     }
+  });
+  check('Não há fresta entre prédios onde o Lucas entre e fique apertado',()=>{
+    const P=.2,N=101,at=n=>-20+n*P;
+    for(const [i,j] of quadras){
+      if(RUAS_LOTES.has(BLOCKC[i]+','+BLOCKC[j]))continue;
+      const X=BLOCKC[i],Z=BLOCKC[j],perto=colliders.filter(b=>b.predio&&b.maxX>X-22&&b.minX<X+22&&b.maxZ>Z-22&&b.minZ<Z+22);
+      const total=2*N-1,cabe=(a,b,r)=>!perto.some(c=>circleAABB(X+at(a),Z+at(b),r,c)),visto=new Set([0]),fila=[0],folgados=[];
+      while(fila.length){const q=fila.pop(),a=q%total,b=(q-a)/total;if(cabe(a,b,.9))folgados.push([a,b]);
+        for(const [da,db] of [[1,0],[-1,0],[0,1],[0,-1]]){const u=a+da,v=b+db,k=v*total+u;if(u<0||v<0||u>=total||v>=total||visto.has(k)||!cabe(u,v,.35))continue;visto.add(k);fila.push(k);}}
+      const largo=new Set(folgados.map(([a,b])=>b*total+a));
+      for(const q of visto){const a=q%total,b=(q-a)/total;let ok=largo.has(q);
+        for(let da=-11;da<=11&&!ok;da++)for(let db=-11;db<=11&&!ok;db++)ok=da*da+db*db<=121&&a+da>=0&&a+da<total&&largo.has((b+db)*total+a+da);
+        assert(ok,'fresta em '+(X+at(a)).toFixed(1)+','+(Z+at(b)).toFixed(1));}}
   });
   check('Lucas passa andando por trás do carrinho e compra pela frente',()=>{
     const antes={p:player.pos.clone(),v:player.vel.clone(),m:curMap,u:uiMode,yaw:camYaw,peds:peds.splice(0,peds.length)};
