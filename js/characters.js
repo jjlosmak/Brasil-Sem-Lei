@@ -104,6 +104,8 @@ function animPerson(p,dt,o){
   // Confronto verbal da demo: mão expressiva na altura da cintura/peito, sem cobrir o rosto.
   else if(pose==='confront'){rx=0.55+Math.sin(T*3.2)*0.11;lx=0.13;rz=0.25;lz=-0.15;p.upper.rotation.x-=0.10;p.neck.rotation.x-=0.04;}
   else if(pose==='cross'){rx=.62;lx=.5;rz=.02;lz=-.02;p.neck.rotation.z=0.08;}   // antebraços deitados no peito (ver cotovelos)
+  else if(pose==='pare'){rx=1.62;rz=.05;lx=.12;}   // braço esticado, palma para a frente: mandando parar
+  else if(pose==='capo'){rx=1.02;lx=1.02;rz=.16;lz=-.16;p.upper.rotation.x-=.42;p.neck.rotation.x+=.1;}   // mãos no capô do carro
   else if(pose==='point'){rx=1.5;rz=0;lx=0.1;}
   else if(pose==='scared'){rx=1.1;lx=1.1;rz=0.3;lz=-0.3;p.upper.rotation.x+=0.16;p.neck.rotation.y=Math.sin(T*7)*0.25;}
   else if(pose==='watch'){lx=1.15;lz=-0.45;rx=0.5;rz=0.2;p.neck.rotation.x+=0.42;}
@@ -133,7 +135,7 @@ function animPerson(p,dt,o){
     if(pose==='assertive'){el=0.22;er=0.40;}
     if(pose==='hug'){el=er=0.2;p.armL.rotation.x=1.25;p.armR.rotation.x=1.25;p.armL.rotation.z=-0.1;p.armR.rotation.z=0.1;}
     if(pose==='hug')ez=1;
-    if(pose==='pistol'||pose==='smg'||pose==='bat'||pose==='throw'||pose==='handsup'||pose==='point'||pose==='punch'){el=er=0;}
+    if(pose==='pistol'||pose==='smg'||pose==='bat'||pose==='throw'||pose==='handsup'||pose==='pare'||pose==='capo'||pose==='point'||pose==='punch'){el=er=0;}
     p.elbowL.rotation.set(el,0,ez);p.elbowR.rotation.set(er,0,-ez);p.kneeL.rotation.x=kl;p.kneeR.rotation.x=kr;
   }
   // altura do corpo: a sola mais baixa encosta no chão; na corrida há um pequeno voo entre um pé e outro
@@ -144,5 +146,6 @@ function animPerson(p,dt,o){
 }
 
 // emoções das falas -> poses (usadas nos diálogos da história)
-const EMO_POSE={sad:'sad',guilt:'sad',shame:'sad',cry:'sad',tired:'sad',angry:'angry',confront:'confront',furious:'angry',cross:'cross',distrust:'cross',point:'point',threat:'point',scared:'scared',fear:'scared',hug:'hug',doubt:'doubt',confused:'doubt',concern:'inspect',remorse:'sad',grief:'sad',disappointment:'sad',anxious:'scared',shock:'scared',relief:'relief',determined:'assertive',suspicion:'cross'};
+const EMO_POSE={sad:'sad',guilt:'sad',shame:'sad',cry:'sad',tired:'sad',angry:'angry',confront:'confront',furious:'angry',cross:'cross',distrust:'cross',point:'point',threat:'point',scared:'scared',fear:'scared',hug:'hug',doubt:'doubt',confused:'doubt',concern:'inspect',remorse:'sad',grief:'sad',disappointment:'sad',anxious:'scared',shock:'scared',relief:'relief',determined:'assertive',suspicion:'cross',
+  holdback:'sad',pain:'sad',contempt:'cross',smug:'cross',proud:'assertive',grit:'angry',panic:'scared',thinking:'doubt',pleading:'inspect'};
 function emoPose(emo,talking){return EMO_POSE[emo]||(talking?'talk':'none');}
