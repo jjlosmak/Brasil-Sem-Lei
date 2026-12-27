@@ -135,7 +135,9 @@ function instalarTraçado(){
           vec4 anchor=vec4(0.0,0.0,0.0,1.0);
         #endif
         vec2 cityAnchor=(modelMatrix*anchor).xz;
-        if(abs(cityAnchor.x)<${number(TRACADO_LIM_X[1])}&&abs(cityAnchor.y)<${number(TRACADO_LIM_Z[1])}){
+        // Malha com vértices em coordenada de mundo tem âncora (0,0) mesmo na Vila (z=6000) ou em São Bento:
+        // o ponto também precisa estar em Porto Dourado, senão a peça é jogada para longe.
+        if(abs(cityPosition.z)<3000.0&&abs(cityAnchor.x)<${number(TRACADO_LIM_X[1])}&&abs(cityAnchor.y)<${number(TRACADO_LIM_Z[1])}){
           cityPosition.xz=portoObject(cityPosition.xz,cityAnchor);
         }
       #endif
