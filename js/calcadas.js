@@ -28,13 +28,27 @@ function prepararTravessia(p){
   p.tgt=guia(p.bi,p.bj,p.k);return true;
 }
 
+// Isopor, banco e cavalete ficam nas pontas do carrinho: o freguês chega e sai pela beira da guia, por fora deles.
+function rodearCarrinho(p,hd,destino){
+  if(!recuoDoCentro(quadraPerto(hd.x),quadraPerto(hd.z)))return;
+  const fx=-Math.sin(hd.ry),fz=-Math.cos(hd.ry),lado=(p.pos.x-hd.x+destino.x-hd.cust.x)*-fz+(p.pos.z-hd.z+destino.z-hd.cust.z)*fx<0?-1:1;
+  p.desvio=destino;p.tgt={x:hd.cust.x-fx*.55-fz*lado*3,z:hd.cust.z-fz*.55+fx*lado*3};
+}
+// Quem anda e não sai do lugar por 2,5 s (empurrado para trás de uma quina, por exemplo) volta à esquina e dá meia-volta.
+function pedestrePreso(p,dt){
+  if(p.route||p.line||p.cross||p.state!=='walk'){p.parado=null;return false;}
+  const m=p.parado;
+  if(!m||Math.hypot(p.pos.x-m.x,p.pos.z-m.z)>.6){p.parado={x:p.pos.x,z:p.pos.z,t:0};return false;}
+  if((m.t+=dt)<2.5)return false;
+  p.parado=null;p.dir*=-1;assignPedPath(p);return true;
+}
+const quadraPerto=v=>BLOCKC.reduce((a,b)=>Math.abs(b-v)<Math.abs(a-v)?b:a);
 // O prédio é desenhado reto e girado, mas a rua é curva: a caixa de colisão simples deixava a quina
 // desenhada sem parede e criava parede invisível do outro lado. Aqui a colisão segue o que se vê,
 // em fatias finas no espaço do traçado original.
 function ocuparLote(x0,z0,w,d){
   const cx=x0+w/2,cz=z0+d/2,caixa={minX:x0,maxX:x0+w,minZ:z0,maxZ:z0+d};
-  const perto=v=>BLOCKC.reduce((a,b)=>Math.abs(b-v)<Math.abs(a-v)?b:a);
-  if(!recuoDoCentro(perto(cx),perto(cz))){colliders.push(caixa);return;}
+  if(!recuoDoCentro(quadraPerto(cx),quadraPerto(cz))){colliders.push(caixa);return;}
   const base=baseDirecionalPorto(cx,cz),h=rumoVisualPorto(base,0),c=Math.cos(h),s=Math.sin(h),borda=[];
   const cantos=[[-1,-1],[1,-1],[1,1],[-1,1]];
   cantos.forEach(([a,b],i)=>{const [a2,b2]=cantos[(i+1)%4];

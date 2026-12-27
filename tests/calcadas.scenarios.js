@@ -39,8 +39,27 @@
       player.pos.set(ze.cust.x,.15,ze.cust.z);const it=getInteraction();assert(it&&/Zé/.test(it.label),'sem conversa pela frente do carrinho: '+(it&&it.label));
     }finally{peds.length=0;peds.push(...antes.peds);player.pos.copy(antes.p);player.vel.copy(antes.v);if(curMap!==antes.m)setMap(antes.m);uiMode=antes.u;camYaw=antes.yaw;}
   });
+  // Isopor, banco, engradado e cavalete do Tio Zé detalhado, mesmo quando o modelo não está ligado.
+  const pontas=()=>{const caixas=[[1.62,.2,.3],[2.13,-.2,.2],[-1.62,.12,.25],[-2.22,-.2,.25]].map(([x,z,r])=>aabb(ze.x+x*Math.cos(ze.ry)+z*Math.sin(ze.ry),ze.z-x*Math.sin(ze.ry)+z*Math.cos(ze.ry),r));colliders.push(...caixas);return caixas;};
+  check('Freguês chega e sai pelos dois lados do carrinho sem esbarrar no isopor, no banco ou no cavalete',()=>{
+    const antes={p:player.pos.clone(),m:curMap,peds:peds.splice(0,peds.length),pois:POIS.splice(0,POIS.length)},tralha=pontas();
+    try{
+      setMap('porto');player.pos.set(159,.15,0);peds.push(npcEnt.ze);POIS.push(antes.pois.find(q=>q.hd===ze));
+      for(const k of [1,2])for(const faixa of [-.7,0,.7]){
+        const [i,j]=quadras[0],c=cornerPos(i,j,k),p=spawnPed(c.x,c.z,{});p.laneOffset=faixa;assert(tryTask(p),'não foi ao carrinho');
+        let comprou=false,saiu=false,x=p.pos.x,z=p.pos.z,parado=0;
+        for(let n=0;n<60*20&&!saiu;n++){updatePeds(.05);if(p.task?.phase==='do')comprou=true;
+          const anda=p.state==='walk'||p.state==='task'&&p.task.phase==='go';
+          if(!anda||Math.hypot(p.pos.x-x,p.pos.z-z)>.25){x=p.pos.x;z=p.pos.z;parado=0;}else assert((parado+=.05)<1,'preso em '+x.toFixed(1)+','+z.toFixed(1));
+          saiu=comprou&&p.state==='walk'&&Math.abs(p.pos.z-ze.z)>6;}
+        assert(saiu,'freguês não terminou a compra pelo lado '+k);removePed(p);ze.busy=null;}
+    }finally{for(const t of tralha)colliders.splice(colliders.indexOf(t),1);POIS.length=0;POIS.push(...antes.pois);ze.busy=null;peds.length=0;peds.push(...antes.peds);player.pos.copy(antes.p);if(curMap!==antes.m)setMap(antes.m);}
+  });
   check('Pedestres contornam a quadra pela calçada, atravessam na faixa e não ficam presos',()=>{
     const antes={p:player.pos.clone(),m:curMap,car:player.car,peds:peds.splice(0,peds.length)},turma=[];
+    const tralha=pontas();
+    // Só o carrinho como destino, para a calçada dele ficar movimentada.
+    const lugares=POIS.splice(0,POIS.length);POIS.push(lugares.find(q=>q.hd===ze));
     try{
       setMap('porto');player.pos.set(159,.15,0);peds.push(npcEnt.ze);let cruzou=0;
       for(const [i,j] of quadras)for(let k=0;k<8;k++){const c=cornerPos(i,j,k%4),p=spawnPed(c.x,c.z,{});p.marca={x:c.x,z:c.z,t:0};turma.push(p);}
@@ -50,7 +69,7 @@
           if(Math.hypot(p.pos.x-p.marca.x,p.pos.z-p.marca.z)>.8||!['walk','task'].includes(p.state)||p.walkPause>0||p.task&&p.task.phase!=='go')p.marca={x:p.pos.x,z:p.pos.z,t:0};
           else assert((p.marca.t+=.05)<12,'pedestre preso em '+p.pos.x.toFixed(1)+','+p.pos.z.toFixed(1)+' estado '+p.state);}}
       assert(cruzou>=3,'só '+cruzou+' travessias');
-    }finally{for(const p of turma)removePed(p);peds.length=0;peds.push(...antes.peds);player.pos.copy(antes.p);if(curMap!==antes.m)setMap(antes.m);}
+    }finally{POIS.length=0;POIS.push(...lugares);ze.busy=null;for(const t of tralha)colliders.splice(colliders.indexOf(t),1);for(const p of turma)removePed(p);peds.length=0;peds.push(...antes.peds);player.pos.copy(antes.p);if(curMap!==antes.m)setMap(antes.m);}
   });
   return results;
 })()
