@@ -5,7 +5,7 @@
 //    escureceria a parede inteira em vez de só o canto. Nada é recalculado a cada quadro.
 // 2. Sombra de contato: um borrão no chão embaixo de carros e pessoas, tudo em uma chamada de desenho.
 //    Postes, bancos e árvores ficam parados, então já saem na textura assada.
-const OCL={passo:.25,lado:3072,alcance:1,altura:.35,regioes:null,atual:null};
+const OCL={passo:.25,lado:3072,alcance:1,altura:.35,regioes:null,atual:null,obra:undefined};
 const oclTextura=new THREE.DataTexture(new Uint8Array(4),1,1,THREE.RGBAFormat);
 oclTextura.magFilter=oclTextura.minFilter=THREE.LinearFilter;oclTextura.generateMipmaps=false;
 oclTextura.clone=()=>oclTextura;// o Three clona uniforms por material; esta textura precisa ser uma só
@@ -59,13 +59,13 @@ registrarTrecho('oclusao',{
 // Risco de cada parede no chão: onde uma face em pé cruza a altura de .35 m.
 function riscosDeParede(){
   const regioes={porto:[],vila:[],sertao:[],int:[]},a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3(),n=new THREE.Vector3();
-  const matriz=new THREE.Matrix4(),naInstancia=new THREE.Matrix4(),parados=new Set([...vehicles.map(v=>v.mesh),...peds.map(p=>p.group),...props.map(p=>p.g),player.group]);
-  const cantos=[a,b,c];
+  const matriz=new THREE.Matrix4(),naInstancia=new THREE.Matrix4(),vivos=new Set([...vehicles.map(v=>v.mesh),...peds.map(p=>p.group),...props.map(p=>p.g),player.group]);
+  const cantos=[a,b,c],mapas=new Set([portoGroup,mapGroups.vila,mapGroups.sertao,...Object.values(INTERIORS).map(r=>r.g)]);// ficam escondidos quando o Lucas está em outro lugar
   scene.updateMatrixWorld();
   const visitar=obj=>{
-    if(parados.has(obj)||raízesRígidas.has(obj)&&!raízesRígidas.get(obj))return;// quem anda não deixa marca no cenário
+    if(vivos.has(obj)||!obj.visible&&!mapas.has(obj)||raízesRígidas.has(obj)&&!raízesRígidas.get(obj))return;// quem anda não deixa marca no cenário
     const mat=[].concat(obj.material||[]);
-    if(obj.isMesh&&mat.length&&mat.some(m=>m.fog&&!m.transparent&&m.depthWrite!==false&&!m.isMeshBasicMaterial)){
+    if(obj.isMesh&&obj.geometry.attributes.position&&mat.some(m=>m.fog&&!m.transparent&&m.depthWrite!==false&&!m.isMeshBasicMaterial)){
       const pos=obj.geometry.attributes.position,indice=obj.geometry.index,total=indice?indice.count:pos.count;
       for(let k=0;k<(obj.isInstancedMesh?obj.count:1);k++){
         matriz.copy(obj.matrixWorld);if(obj.isInstancedMesh){obj.getMatrixAt(k,naInstancia);matriz.multiply(naInstancia);}
@@ -106,7 +106,9 @@ function assarRegiao(riscos){
   return {w,h,dados,area:[x0,z0,1/(w*passo),1/(h*passo)],altura:[y0,y1-y0]};
 }
 function usarOclusaoDoMapa(){
-  const regiao=indoor?'int':curMap;if(regiao===OCL.atual)return;
+  const regiao=indoor?'int':curMap;
+  if(OCL.obra!==obraG.cur){OCL.obra=obraG.cur;OCL.regioes=OCL.atual=null;}// a obra da Vila mudou de etapa: as paredes são outras
+  if(regiao===OCL.atual)return;
   OCL.regioes=OCL.regioes||riscosDeParede();OCL.atual=regiao;
   const r=OCL.regioes[regiao];
   if(!r.length)oclArea[2]=oclArea[3]=0;
@@ -140,4 +142,4 @@ function atualizarContato(){
 registrarEfeito('contato',{titulo:'Sombra de contato',ajuda:'Um escurinho no chão embaixo de carros e pessoas, para ninguém parecer flutuando.',
   padrao:{leve:false,medio:true,alto:true},aplicar:ligado=>{contatoMalha.visible=ligado;},quadro:atualizarContato});
 registrarEfeito('oclusao',{titulo:'Sombra nos cantos',ajuda:'Escurece de leve os cantos das casas e o pé das paredes.',
-  padrao:{medio:true,alto:true},aplicar:ligado=>{if(ligado)usarOclusaoDoMapa();ligarTrecho('oclusao',ligado);},quadro:usarOclusaoDoMapa});
+  padrao:{medio:true,alto:true},aplicar:ligado=>ligarTrecho('oclusao',ligado),quadro:usarOclusaoDoMapa});
