@@ -70,8 +70,8 @@ function updateFace(p,dt){const R=p.faceRig;if(!R)return;const tgt=EXPR[p.emo]||
   // respiração discreta
   p.upper.scale.y=1+Math.sin(T*1.6+p.phase)*0.008;}
 function curPlayer(){try{return player;}catch(e){return null;}}
-const _animPerson=animPerson;
-animPerson=function(p,dt,o){_animPerson(p,dt,o);
+// Chamado por animPerson (characters.js) depois do corpo.
+function atualizarRosto(p,dt){
   if(p.faceRig&&p.faceRig.head!==p.head)p.faceRig=null;
   if(!p.faceRig&&(p===curPlayer()||p.npcId))ensureFace(p);
-  if(p.faceRig&&p.group.visible)updateFace(p,dt);};
+  if(p.faceRig&&p.group.visible)updateFace(p,dt);}

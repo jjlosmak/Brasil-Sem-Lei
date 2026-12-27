@@ -5,8 +5,8 @@ A escada do projeto. **Só se trabalha em um degrau por vez.** Um degrau termina
 | Degrau | O que entra | Só sobe quando |
 | --- | --- | --- |
 | 1. Arrumação leve (concluída em 22/12/2026) | Três documentos vivos, lista de branches e PRs, teste que abre o jogo em toda mudança, PRs #20 a #23 juntados | O Je abre um documento só e sabe o que está sendo feito |
-| **2. Base do código** (agora) | Three.js junto do jogo, ferramenta de montagem, laço principal com registro de sistemas | O jogo se comporta igual a antes, com os mesmos testes passando |
-| 3. Engine do jogo | Seis peças, uma por vez: personagem, cena, conferência, missão, interação e mundo. A ordem está abaixo | A missão da oficina, com a abordagem policial, roda inteira na engine e passa na conferência automática |
+| 2. Base do código (concluída em 22/12/2026) | Three.js junto do jogo, ferramenta de montagem, laço principal com registro de sistemas | O jogo se comporta igual a antes, com os mesmos testes passando |
+| **3. Engine do jogo** (agora: Personagem) | Seis peças, uma por vez: personagem, cena, conferência, missão, interação e mundo. A ordem está abaixo | A missão da oficina, com a abordagem policial, roda inteira na engine e passa na conferência automática |
 | 4. Demo fechada | Percurso completo da demo na base nova, transição entre poses, braços cruzados, menu e botão ADM | Três pessoas completam a demo sem ajuda |
 | 5. Piloto do Blender | Lucas com cinco clipes: parado, andar, correr, conversar e sentar | Encaixa roupas e armas, troca sem salto, não perde desempenho e atualiza só com a exportação |
 | 6. Produção | Elenco principal, abraços, carro, móveis e áudio | A Vila Aurora inteira usa o padrão novo |
