@@ -15,7 +15,7 @@ function vestirTioZe(p){
   vestirCorpo(p,ZE.modelo,ZE.materiais,por=>{
     por('tronco',p.upper);por('cabeca',p.neck);vestirMembros(p,por);
     por('maoE',p.handL);por('maoD',p.hand);ZE.pegador=por('pegador',p.hand);
-    montarRosto(p,ZE.modelo,ZE.materiais,por,{olho:-.247,palpebra:[.332,-.25],sobrancelha:-.252,boca:[.094,-.272],larguraBoca:1.55});
+    montarRosto(p,ZE.modelo,ZE.materiais,por,{pele:peleLisa(p.look.skin),olhos:[.047,.014],boca:[-.158,-.274],larguraBoca:1.35});
   });
 }
 // Parado no carrinho ele acena para quem chega e volta a virar as salsichas.

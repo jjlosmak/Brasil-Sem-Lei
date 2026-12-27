@@ -43,7 +43,6 @@ def cabeca():
     for s in(-1,1):
         caixa((s*.265,.02,H-.01),(.05,.1,.13),'pele',.018,seg=2); caixa((s*.283,.01,H-.01),(.02,.055,.075),'pele_esc',.006)
         caixa((s*.252,-.03,H+.09),(.025,.3,.17),'cabelo',.008); caixa((s*.25,-.1,H-.14),(.045,.29,.26),'cabelo',.016)
-        caixa((s*.115,-.235,H+.035),(.125,.02,.085),'branco',.008); caixa((s*.115,-.241,H-.014),(.12,.025,.016),'pele_esc',.006)
         caixa((s*.165,-.236,H-.065),(.1,.03,.07),'pele',.02,seg=2)
     caixa((0,.235,H),(.46,.03,.36),'cabelo',.014)
     caixa((0,-.262,H-.02),(.085,.09,.12),'pele',.024,(-8,0,0),2,afina=(.7,.6)); caixa((0,-.27,H-.065),(.115,.08,.05),'pele',.018,seg=2)
@@ -55,7 +54,6 @@ def cabeca():
 grupo('cabeca',(0,0,1.51),cabeca)
 def pupila(): caixa((0,-.247,H+.03),(.052,.012,.068),'iris',.004); caixa((-.014,-.254,H+.048),(.016,.006,.016),'branco',0)
 grupo('pupila',(0,-.247,H+.03),pupila)
-grupo('palpebra',(0,-.25,H+.082),lambda:caixa((0,-.25,H+.037),(.136,.03,.09),'pele',.006))
 grupo('sobrancelha',(0,-.252,H+.122),lambda:caixa((0,-.252,H+.122),(.155,.045,.04),'cabelo',.012))
 
 BRILHO={'inox','ferro','ketchup','mostarda','maionese','molho','salsicha','vermelho','azul','refri'}

@@ -292,7 +292,7 @@ function updateOccupants(dt){for(const v of vehicles){
     const id=vehicleDriverIdentity(v);
     v.occupant=seatedOccupant(v,false,own?player.look:id.look);v.occupant.npcIdentity=own?null:id;
     v.occupantKey=key;
-    if(v.police){const partner=vehiclePartnerIdentity(v);v.partner=seatedOccupant(v,true,partner.look);v.partner.npcIdentity=partner;}
+    if(v.police&&!v.sozinho){const partner=vehiclePartnerIdentity(v);v.partner=seatedOccupant(v,true,partner.look);v.partner.npcIdentity=partner;}
   }
   if(!v.occupant)continue;
   if(v.occupantKey!==key){

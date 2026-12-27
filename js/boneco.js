@@ -42,7 +42,7 @@ function vestirCorpo(p,modelo,materiais,montar){
   // Tiros, câmera e efeitos ainda perguntam pelas peças antigas. Arma, celular, relógio e colete não são do corpo e ficam.
   const esconder=m=>{if(m.isMesh&&m.material!==bonecoInvisivel){v.trocadas.push([m,m.material]);m.material=bonecoInvisivel;}};
   p.body.traverse(m=>{if(m.userData.corpo)esconder(m);});
-  if(p.faceRig&&p.faceRig.head===p.head)p.head.traverse(esconder);
+  tirarRosto(p);
   const por=(nome,junta,...onde)=>{const g=montarPeca(modelo,nome,materiais,junta,...onde);v.novas.push(g);return g;};
   por.suporte=(junta,x,y,z)=>{const g=new THREE.Group();g.position.set(x,y,z);junta.add(g);v.novas.push(g);return g;};
   montar(por);
@@ -54,26 +54,25 @@ function despirCorpo(p){
   const v=p.vestido;if(!v)return;
   for(const [m,mat] of v.trocadas)m.material=mat;
   for(const g of v.novas)g.parent?.remove(g);
-  p.vestido=null;p.faceRig=null;vestidos.delete(p);
+  tirarRosto(p);p.vestido=null;vestidos.delete(p);
 }
 const LADOS=[['L','E'],['R','D']];
 function vestirMembros(p,por){
   for(const [l,lado] of LADOS){por('coxa'+lado,p['leg'+l]);por('canela'+lado,p['knee'+l]);por('braco'+lado,p['arm'+l]);por('antebraco'+lado,p['elbow'+l]);}
 }
-// updateFace move as peças em torno dos pontos do rosto comum; os suportes levam esses pontos para os do modelo.
-function montarRosto(p,modelo,materiais,por,{olho,palpebra,sobrancelha,boca,larguraBoca}){
-  const olhos=[-1,1].map(s=>({s,pup:montarPeca(modelo,'pupila',materiais,por.suporte(p.neck,s*-.01,.31,olho)),
-    lid:montarPeca(modelo,'palpebra',materiais,por.suporte(p.neck,s*.115,palpebra[0],palpebra[1])),
-    brow:montarPeca(modelo,'sobrancelha',materiais,por.suporte(p.neck,s*.115,.33,sobrancelha))}));
-  // expressão de repouso, para quem não passa por updateFace (dentro do carro)
-  for(const e of olhos){e.pup.position.set(e.s*.125,-.03,0);e.lid.scale.y=.12;e.brow.position.y=.042;}
-  const b=por.suporte(p.neck,0,boca[0],boca[1]);b.scale.setScalar(larguraBoca);
-  const caixa=(w,h,d,m,x,y,z)=>{const c=new THREE.Mesh(G(w,h,d),m);c.position.set(x,y,z);b.add(c);return c;};
-  const R=p.faceRig={head:p.head,cur:EXPR.calm.slice(),blinkT:2,blink:0,gx:0,gy:0,gT:0,nod:0,eyes:olhos,
-    mc:caixa(.1,.028,.012,F_MOUTH,0,0,0),teeth:caixa(.08,.012,.013,F_TEETH,0,.008,-.001),
-    cl:caixa(.035,.024,.012,F_MOUTH,-.06,0,0),cr:caixa(.035,.024,.012,F_MOUTH,.06,0,0)};
-  R.teeth.visible=false;
+// O rosto é o do jogo (faces.js), com todas as expressões: aqui ele só é encaixado na cabeça nova, com a pele, a pupila e a sobrancelha do modelo.
+function montarRosto(p,modelo,materiais,por,{pele,olhos,boca,larguraBoca}){
+  ensureFace(p);const R=p.faceRig,rosto=por.suporte(p.neck,0,.25+olhos[0],olhos[1]);
+  for(const m of R.pecas)rosto.add(m);
+  for(const e of R.eyes){
+    const troca=(antiga,nome)=>{const g=montarPeca(modelo,nome,materiais,rosto);g.position.copy(antiga.position);rosto.remove(antiga);return g;};
+    e.pup=troca(e.pup,'pupila');e.brow=troca(e.brow,'sobrancelha');e.pele.material=e.sob.material=pele;
+  }
+  const b=por.suporte(p.neck,0,.25+boca[0]+.152*larguraBoca,boca[1]-(F_Z-.004)*larguraBoca);b.scale.setScalar(larguraBoca);b.add(R.mc);
+  // Quem não passa por atualizarRosto (dentro do carro) fica na expressão de repouso.
+  const n=p.neck.rotation.clone(),y=p.upper.scale.y;updateFace(p,0);p.neck.rotation.copy(n);p.upper.scale.y=y;
 }
+function tirarRosto(p){const R=p.faceRig;if(!R)return;for(const m of R.pecas)m.parent?.remove(m);R.mc.geometry.dispose();p.faceRig=null;}
 
 // ---------- moradores: o boneco comum, pintado com as cores do visual de cada um ----------
 const BONECO=abrirModelo(MODELO_BONECO),bonecoTintas=new Map();
@@ -83,6 +82,8 @@ function tintaBoneco(cor){
   let m=bonecoTintas.get(cor);if(!m){m=new THREE.MeshLambertMaterial({map:BONECO.textura,vertexColors:true});if(cor!=='fixo')m.color.set(cor).multiplyScalar(255/230);bonecoTintas.set(cor,m);}
   return m;
 }
+// pálpebras são caixas do jogo, sem a textura do modelo
+function peleLisa(cor){const k='lisa'+cor;let m=bonecoTintas.get(k);if(!m){m=new THREE.MeshLambertMaterial({color:cor});m.color.multiplyScalar(.95);bonecoTintas.set(k,m);}return m;}
 const bonecoPanos=new Map();
 function panoBoneco(pat,cor,frente){
   const k=pat+'|'+cor+'|'+frente;let m=bonecoPanos.get(k);
@@ -107,7 +108,7 @@ function vestirMorador(p){
     }
     if(L.beard)por('barba_'+L.beard,p.neck);
     if(L.hat&&!capacete)por('chap_'+L.hat,p.neck);
-    montarRosto(p,BONECO,mats,por,{olho:-.238,palpebra:[.334,-.24],sobrancelha:-.243,boca:[.095,-.236],larguraBoca:1.05});
+    montarRosto(p,BONECO,mats,por,{pele:peleLisa(L.skin),olhos:[.047,.026],boca:[-.156,-.245],larguraBoca:1.05});
   });
   v.capacete=capacete;fecharMaos(p,false);
 }
