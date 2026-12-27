@@ -75,9 +75,10 @@ function updateEnv(){
   const cl=Wc.cloud;
   hor.lerp(col.copy(PAL.greyN).lerp(PAL.greyD,day),cl*0.7);zen.lerp(col.copy(PAL.greyN).lerp(PAL.greyZ,day),cl*0.85);hor.lerp(col.copy(PAL.greyN).lerp(PAL.fogD,day),Wc.fog*0.8);
   if(flash>0){hor.lerp(PAL.flash,flash*0.7);zen.lerp(PAL.flash,flash*0.6);}
-  const ca=sky.geometry.attributes.color,gk=(0.85*day+0.6*twi)*(1-cl*0.8);
+  const ca=sky.geometry.attributes.color,gk=(0.85*day+0.6*twi)*(1-cl*0.8),ar=prepararDispersao(h,twi,day,gk,cl);
   for(let i=0;i<skyDirs.length;i++){const d=skyDirs[i];
-    if(d.y<0)col.copy(hor);else{col.copy(hor).lerp(zen,Math.pow(d.y,0.55));const s=Math.max(0,d.dot(sunDir));col.lerp(PAL.horT,s*s*0.35*twi).lerp(glow,Math.pow(s,6)*gk);}
+    if(ar){corDoAr(d,col);if(d.y>0){col.lerp(zen,Math.pow(d.y,0.55));const s=Math.max(0,d.dot(sunDir));col.lerp(glow,Math.pow(s,6)*gk);}}
+    else if(d.y<0)col.copy(hor);else{col.copy(hor).lerp(zen,Math.pow(d.y,0.55));const s=Math.max(0,d.dot(sunDir));col.lerp(PAL.horT,s*s*0.35*twi).lerp(glow,Math.pow(s,6)*gk);}
     ca.setXYZ(i,col.r,col.g,col.b);}
   ca.needsUpdate=true;scene.fog.color.copy(hor);scene.background.copy(hor);
   scene.fog.far=lerp(380,560,day)*lerp(1,0.32,Wc.rain)*lerp(1,0.17,Wc.fog);scene.fog.near=lerp(90,40,Math.max(Wc.rain*0.6,Wc.fog))*lerp(1,0.25,Wc.fog);
