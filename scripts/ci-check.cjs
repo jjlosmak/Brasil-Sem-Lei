@@ -26,7 +26,7 @@ for (const f of all) new vm.Script(fs.readFileSync(path.join(root,'js',f),'utf8'
 // Carimbo de cache: sai do conteúdo, então ninguém precisa lembrar de trocar.
 if (require('./montar.cjs').carimbar(html) !== html) throw Error('index.html com carimbo velho. Rode: npm run carimbar');
 // Regra "Não empilhe funções" (AGENTS.md): o que já existe sai aos poucos, e nada novo entra.
-const LIMITE_EMPILHADAS = 157;
+const LIMITE_EMPILHADAS = 155;
 const empilhadas = all.flatMap(f=>[...fs.readFileSync(path.join(root,'js',f),'utf8').matchAll(/(?:const|let) \w+ ?= ?(\w+);\s*\1 ?= ?function/g)].map(m=>f+': '+m[1]));
 if (empilhadas.length > LIMITE_EMPILHADAS) throw Error('Função empilhada nova ('+empilhadas.length+', limite '+LIMITE_EMPILHADAS+'). Registre em js/sistemas.js ou altere a original.\n'+empilhadas.join('\n'));
 if (empilhadas.length < LIMITE_EMPILHADAS) throw Error('Boa, há menos funções empilhadas. Baixe LIMITE_EMPILHADAS para '+empilhadas.length+' em scripts/ci-check.cjs.');
