@@ -417,6 +417,7 @@ function buildWorld(){
   markings();faixasCruzamentos();construirPraçaPorto();
   BLOCKC.forEach((cx,bi)=>BLOCKC.forEach((cz,bj)=>{const key=bi+','+bj,sp=SPECIAL[key];
     if(PARKS[key])addPark(cx,cz);else if(sp&&sp.type==='mansion')addMansion(sp,cx,cz);else if(sp&&sp.type==='rodoviaria')addRodoviaria(sp,cx,cz);else if(sp)addSpecial(sp,cx,cz);else if(!RUAS_LOTES.has(cx+','+cz))layoutBlock(cx,cz);
+    if(recuoQuadra(bi,bj))fecharVaos(buildRects.concat(shopRects).filter(r=>Math.abs(r[0]+r[2]/2-cx)<16&&Math.abs(r[1]+r[3]/2-cz)<16));
     blockFurniture(cx,cz,bi,sp);
     if(rnd()<0.4&&!RUAS_LOTES.has(cx+','+cz)){const sides=['N','S','E','W'].filter(s=>{
       const [dx,dz]=SIDE_DIR[s];

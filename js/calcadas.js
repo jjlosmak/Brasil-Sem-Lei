@@ -62,3 +62,14 @@ function ocuparLote(x0,z0,w,d){
     else colliders.push(faixa={minX:a,maxX:b,minZ:z,maxZ:Math.min(z+PASSO,z2),predio:true});
   }
 }
+// Prédios vizinhos giram cada um no seu eixo e abrem uma cunha entre si, onde o Lucas entrava e ficava apertado.
+// Um muro recuado 1 m da fachada, com as pontas dentro dos dois prédios, fecha o vão no desenho e na colisão.
+const MUROS=[];
+function fecharVaos(lotes){
+  const muro=(x,z,w,d)=>{if(w<=0||d<=0)return;comAncoraPorto(x+w/2,z+d/2,()=>{inst(MAT.stone,x+w/2,1.65,z+d/2,w,3,d);ocuparLote(x,z,w,d);});MUROS.push([x,z,w,d]);};
+  for(const [ax,az,aw,ad] of lotes)for(const [bx,bz,bw,bd] of lotes){
+    const vx=bx-ax-aw,vz=bz-az-ad,x0=Math.max(ax,bx)+1,x1=Math.min(ax+aw,bx+bw)-1,z0=Math.max(az,bz)+1,z1=Math.min(az+ad,bz+bd)-1;
+    if(vx>-.1&&vx<8&&z1>z0)muro(ax+aw-2,z0,vx+4,z1-z0);
+    if(vz>-.1&&vz<8&&x1>x0)muro(x0,az+ad-2,x1-x0,vz+4);
+  }
+}
