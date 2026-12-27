@@ -136,13 +136,29 @@ Em teste no [PR 35](https://github.com/jjlosmak/Brasil-Sem-Lei/pull/35). A régu
 
 ## 7. Ruas e calçadas
 
-Em teste no [PR 40](https://github.com/jjlosmak/Brasil-Sem-Lei/pull/40), em uma quadra. As medidas ficam em `CALCADA`, em js/calcadas.js. Uma unidade do jogo é um metro.
+**Em teste, sem ok do Je.** O [PR 40](https://github.com/jjlosmak/Brasil-Sem-Lei/pull/40) tem a amostra de uma quadra de Porto Dourado. O Je pediu calçada com espaço para andar, carrinho virado para a pista e vendedor do lado de dentro, em todas as cidades. As medidas foram escolhidas pela proporção com os bonecos, **não vêm de norma técnica**.
 
-- Calçada de 6 m, com três faixas a partir da rua: serviço (poste, árvore, lixeira, carrinho), livre (só gente andando) e acesso (porta, toldo).
-- Ao lado de qualquer obstáculo sobra pelo menos 1,80 m livre.
-- O carrinho fica virado para a pista, o freguês na frente e o vendedor do lado de dentro. Ninguém trabalha em pé na pista.
-- A largura sai do lote dos prédios, **nunca da pista**, para não quebrar trânsito, GPS e missões.
-- Para refazer outra quadra, acrescente a dela em `CALCADA.QUADRAS`.
+Uma unidade do jogo é um metro. Os números ficam em `CALCADA`, em js/calcadas.js.
+
+| Medida em Porto Dourado | Valor |
+| --- | --- |
+| Pista, que nunca muda | 16 m |
+| Quadra, de guia a guia | 40 m |
+| Calçada | 6 m (era 4 m) |
+| Passagem livre ao lado de carrinho ou ponto | 1,80 m no mínimo |
+| Poste | a 0,8 m da guia |
+| Centro do carrinho | a 1,9 m da guia, de frente para a pista |
+| Freguês | 1,35 m à frente do centro do carrinho, ainda na calçada |
+| Vendedor | 1,1 m atrás do centro do carrinho, do lado dos prédios |
+
+Passo a passo, só para Porto Dourado. Vila Aurora e São Bento não têm essa malha de quadras e ainda não foram medidas.
+
+1. Meça antes, lado por lado, da guia até a parede **desenhada**. A rua de Porto é curvada na tela e o prédio é reto, então medir no mapa reto engana.
+2. Tire a largura do lote dos prédios, nunca da pista. Assim o trânsito, o GPS e as missões não quebram.
+3. Se a quina do prédio ainda invadir, corte mais o lote.
+4. Faça a colisão seguir a parede desenhada, ou nasce uma parede invisível.
+5. Ponha poste, árvore e carrinho perto da guia. Conte também isopor, banco e cavalete: freguês já ficou preso neles.
+6. Refaça o caminho dos pedestres e confira com `npm test` e com imagem de cima, antes e depois.
 
 ![Calçada do Tio Zé, antes e depois](guia/estilo-calcada.jpg)
 
