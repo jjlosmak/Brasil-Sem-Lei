@@ -53,7 +53,7 @@ function cineShow(){if(demoMode){showMsg('Cenas completas disponíveis na campan
     b.innerHTML='<span>'+d.name+'</span><small>'+n+(n===1?' cena':' cenas')+'</small>';b.onclick=e=>{e.stopPropagation();cineHide();$('pause').style.display='none';paused=false;if(typeof requestLock==='function')requestLock();cinePlay(i);};ls.appendChild(b);});
   CINE.box.classList.add('on');}
 function cineHide(){if(CINE.box)CINE.box.classList.remove('on');}
-addEventListener('DOMContentLoaded',()=>{const pz=$('pause');if(!pz)return;
+addEventListener('DOMContentLoaded',()=>{const pz=$('abaJogo');if(!pz)return;
   const b=document.createElement('button');b.id='btnCenas';b.textContent='🎬 Cenas da história';b.addEventListener('click',e=>{e.stopPropagation();cineShow();});pz.appendChild(b);
   const s=document.createElement('button');s.id='btnCenaStop';s.textContent='⏹ Encerrar prévia';s.style.display='none';s.addEventListener('click',e=>{e.stopPropagation();if(mission&&mission.kind==='preview')endMission(false);s.style.display='none';});pz.appendChild(s);
   setInterval(()=>{s.style.display=mission&&mission.kind==='preview'?'inline-block':'none';b.style.display=mission?'none':'inline-block';},300);});
