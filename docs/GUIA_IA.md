@@ -98,35 +98,20 @@ O que define o estilo:
 - Muitas peças pequenas que contam para que a coisa serve: rebite, costura, cadarço, parafuso, etiqueta.
 - Identidade brasileira no detalhe, sem caricatura e sem marca real.
 
-### Como fazer um modelo novo
+### Modelo novo e Luz de cinema
 
-**Este caminho está em teste, fora da `main`, na branch `claude/project-thread-1iugpz`.** Confira no [ESTADO.md](ESTADO.md) se já entrou.
+A receita completa é o [ESTILO-3D.md](https://github.com/jjlosmak/Brasil-Sem-Lei/blob/claude/project-thread-1iugpz/docs/referencia/ESTILO-3D.md): medidas, quinas, texturas, cores, luz, comandos, fotos para conferir e erros já cometidos. **Leia inteiro antes de fazer qualquer objeto ou personagem.**
 
-O modelo é escrito em Python e montado pelo Blender 4.5. **Não modele à mão, não baixe modelo pronto e não edite os arquivos de assets/modelos**, que são gerados.
+**Ela está em teste, na branch `claude/project-thread-1iugpz`, fora da `main`.** Os scripts citados só existem lá, então trabalhe a partir dessa branch. O que o Je aprovou está na seção 7 dela.
 
-| Passo | Onde |
-| --- | --- |
-| 1. Texturas e peças comuns (`mat`, `caixa`, `barra`, `prisma`, `texto`, `grupo`, `exportar`) | arte/ferramentas.py |
-| 2. Desenho de um objeto; o modelo é o carrinho | arte/tio-ze/carrinho.py |
-| 3. Peças de gente: corpo, cabelo, barba, chapéu, roupa | arte/boneco/exportar.py |
-| 4. Gerar o arquivo do jogo | `blender -b --factory-startup -P arte/boneco/exportar.py` |
-| 5. Vestir no jogo | js/boneco.js |
+O que não pode ser esquecido:
 
-- **Personagem novo quase nunca precisa do Blender.** Acrescente uma linha em `ELENCO`, em js/elenco.js, combinando peças que existem:
-
-```js
-beto:{queixo:'quadrado',nariz:'adunco',rugas:true,corpo:'c',barba:'bigode',peito:['gola','corrente'],pes:'social'},
-```
-
-- Só crie peça nova quando nenhuma servir. Peça de roupa sai em cinza claro (`e6e6e6`); quem pinta é o jogo, com a cor do visual da pessoa.
-- As medidas do corpo não mudam, porque a animação depende delas. No Blender, a frente é `-Y` e a unidade é o metro: quadril a 0,78, joelho a 0,405, ombro a 1,44, cotovelo a 1,14, mão a 0,82, pescoço a 1,51 e centro da cabeça a 1,76.
-- Quina: 0,03 a 0,055 nas peças grandes do corpo, 0,012 nas comuns e 0,002 a 0,008 nos detalhes.
-- O rosto é sempre o de js/faces.js, encaixado na cabeça nova. Não desenhe olho ou boca no modelo.
-- O modelo novo aparece no Médio e no Alto. **O Leve não muda.**
-
-### Luz de cinema
-
-Também em teste, na mesma branch: js/cinema.js, só no Alto e desligada de fábrica. Os números ficam em `CIN.ajuste`. Não crie outra luz para imitar o render: mude ali, um número por vez, e compare com a imagem do carrinho.
+- O modelo é um script em Python que o Blender 4.5 monta. Não modele à mão, não baixe modelo pronto e não edite assets/modelos, que é gerado.
+- Comece pelo exemplo pequeno, o banco de praça. Ele tem que dar 1.188 triângulos. Se der outro número, pare e descubra por quê.
+- Para mudar um personagem quase nunca precisa do Blender: edite a linha dele em js/elenco.js.
+- O rosto é sempre o de js/faces.js. Não desenhe olho ou boca no modelo.
+- O **Leve** não muda.
+- Sem acesso a um computador com Blender, a IA escreve o script, mas **não vê o resultado**. Diga isso e peça as fotos ao Je antes de dizer que ficou pronto.
 
 ### Texturas dos mapas
 
