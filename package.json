@@ -8,6 +8,7 @@
     "conferir": "node scripts/ci-check.cjs",
     "test": "node tests/player-feedback.cjs",
     "test:qualidade": "node tests/qualidade-visual.cjs",
+    "test:conversa": "node tests/conversa-visao.cjs",
     "test:assinatura": "node tests/assinatura.cjs",
     "test:visual": "node tests/player-feedback.cjs --screenshots",
     "test:cinematics": "node tests/cinematics.cjs",
