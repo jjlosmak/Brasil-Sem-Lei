@@ -111,7 +111,7 @@ function exitCar(){const c=player.car;if(!c)return;if(c.mode==='player')c.mode='
 function interact(){if(!started||paused||uiMode)return;if(player.car){if(Math.abs(player.car.speed)<12||player.car.burn>0)exitCar();else showMsg('Muito rápido para sair!');return;}
   if(player.down>0||player.getup>0)return;const v=nearestCar(3.8);if(v)enterCar(v);}
 function getInteraction(){if(uiMode||!started)return null;if(indoor)return interiorInteraction();const tr=travelInteraction();if(tr)return tr;const pi=propInteraction();if(pi)return pi;const food=deliveryInteraction();if(food)return food;const lf=lifeInteraction();if(lf)return lf;const f=focusPos();
-  if(!player.car)for(const id in npcEnt){const n=npcEnt[id];if(n.down>0||n.getup>0)continue;if(Math.hypot(n.pos.x-f.x,n.pos.z-f.z)<2.8)return{label:'E — Falar com '+NPCS[id].name,fn:()=>talkTo(id)};}
+  if(!player.car)for(const id in npcEnt){const n=npcEnt[id];if(n.down>0||n.getup>0)continue;if(Math.hypot(n.pos.x-f.x,n.pos.z-f.z)<(id==='ze'?3.3:2.8))return{label:'E — Falar com '+NPCS[id].name,fn:()=>talkTo(id)};}
   for(const t in SHOPS_AT){const s=SHOPS_AT[t],r=t==='mechanic'?5:2.4;if(Math.hypot(s.x-f.x,s.z-f.z)<r){
     if(t==='mechanic'&&!player.car)return{label:'🔧 Traga um carro para a Oficina Turbo',fn:null};if(t!=='mechanic'&&player.car)continue;
     if(INTERIORS[t]){if(t==='mansion'&&!(mission&&(mission.def.key==='mansion'||storyDoorOpen(t))))return{label:'🔒 '+s.name+' — portão trancado',fn:null};

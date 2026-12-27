@@ -312,7 +312,7 @@ function addHotdog(x,z,ry,vendor){const g=new THREE.Group();registrarModeloRígi
   addMesh(G(0.08,1.6,0.08),M(0x888888),0,2.0,0,false,false,g);addMesh(G(2.8,0.12,2.8),M(0xf2c230),0,2.8,0,true,false,g);addMesh(G(1.6,0.14,1.6),M(0xd0302a),0,2.9,0,false,false,g);
   const sg=new THREE.Mesh(new THREE.PlaneGeometry(1.8,0.45),new THREE.MeshLambertMaterial({map:textTex('HOT DOG',256,64,'#d0302a','#fff'),emissive:0x441111}));sg.position.set(0,0.75,-0.56);sg.rotation.y=Math.PI;g.add(sg);
   scene.add(g);colliders.push(aabb(x,z,1.0));
-  const fx=-Math.sin(ry),fz=-Math.cos(ry),hd={x,z,ry,cust:{x:x+fx*1.7,z:z+fz*1.7},vend:{x:x-fx*1.2,z:z-fz*1.2},vendor:vendor||null,ent:null,busy:null};
+  const fx=-Math.sin(ry),fz=-Math.cos(ry),hd={x,z,ry,cust:{x:x+fx*1.7,z:z+fz*1.7},vend:{x:x-fx*1.2,z:z-fz*1.2},vendor:vendor||null,ent:null,busy:null,mesh:g};
   HOTDOGS.push(hd);POIS.push({type:'hotdog',x:hd.cust.x,z:hd.cust.z,hd});}
 
 // ---------- objetos derrubáveis ----------
