@@ -16,7 +16,7 @@ function curbSpot(minD){for(let t=0;t<80;t++){const bi=Math.floor(Math.random()*
 // ---------- NPCs com nome ----------
 const NPCS={
   ze:{name:'Tio Zé',col:'#f39c12',look:{skin:0xb98058,shirt:0xffffff,pants:0x2c3e50,shoes:0x262626,hair:0x777777,hairStyle:'curto',hat:'bone',hatColor:0xd0302a,beard:'cheia'},
-    home:()=>({x:131.4,z:-8,face:Math.PI/2}),chat:['Essa cidade já foi tranquila, sabia?','Cuidado com a polícia, sobrinho.','Meu molho especial é segredo de família!']},
+    home:()=>{const hd=HOTDOGS.find(h=>h.vendor==='ze');return{x:hd.vend.x,z:hd.vend.z,face:hd.ry};},chat:['Essa cidade já foi tranquila, sabia?','Cuidado com a polícia, sobrinho.','Meu molho especial é segredo de família!']},
   jorge:{name:'Jorginho',col:'#e67e22',look:{skin:0xf1c9a5,shirt:0x2980b9,pants:0x1e1e1e,shoes:0x262626,hair:0x8a4b2a,hairStyle:'rabo',hat:null,beard:null},
     home:()=>({x:SHOPS_AT.mechanic.x+0.6,z:SHOPS_AT.mechanic.z+4.5,face:-Math.PI/2}),chat:['Traz o carro aqui na oficina que eu deixo ele um foguete.','Nitro, neon, motor... é só pagar!','Lataria amassada? Eu conserto.']},
   kiko:{name:'Kiko',col:'#27ae60',look:{skin:0xd9a77c,shirt:0x27ae60,pants:0x2c3e50,shoes:0xf1c40f,hair:0xc9a35b,hairStyle:'moicano',hat:null,beard:null},

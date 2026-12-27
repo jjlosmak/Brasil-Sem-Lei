@@ -23,7 +23,6 @@ const SHOPS_AT={};
 const aabb=(x,z,r)=>({minX:x-r,maxX:x+r,minZ:z-r,maxZ:z+r});
 function isRoad(x,z){if(praçaOcupaRua(x,z))return false;if(Math.abs(x)<=CITY&&Math.abs(z)<=CITY){for(const r of ROADS){if(Math.abs(x-r)<HRW||Math.abs(z-r)<HRW)return true;}}return false;}
 function groundY(x,z){const r=regionOf(x,z);if(r==='vila')return vilaHeight(x,z);if(r==='sertao')return 0;return isRoad(x,z)?0:0.15;}
-function cornerPos(bi,bj,k){const cx=BLOCKC[bi],cz=BLOCKC[bj],o=17.6;return{x:cx+(k===1||k===2?o:-o),z:cz+(k>=2?o:-o)};}
 
 // ---------- fachadas ----------
 function win(g,ge,x,y,w,h,glass,lit,frame){
@@ -150,7 +149,7 @@ function addBuilding(x0,z0,w,d,floors,style,exposed){
   if(exposed.length&&rnd()<0.35){const s=pick(exposed),[dx,dz]=SIDE_DIR[s],px=x0+w/2+dx*(w/2+0.55),pz=z0+d/2+dz*(d/2+0.55),L=Math.min(w,d)-3;
     inst(M(0x6b4423,'trunk'),px,0.4,pz,dx?0.6:L,0.5,dx?L:0.6);const fc=pick([0xff4f8a,0xffe14d,0xff7a2e,0xb05cff,0xffffff]);
     for(let i=-L/2+0.4;i<L/2;i+=0.8)inst(M(i%1.6<0.8?fc:0x3a9a3a),px+(dx?0:i),0.75,pz+(dx?i:0),0.4,0.3,0.4,false);}
-  colliders.push({minX:x0,maxX:x0+w,minZ:z0,maxZ:z0+d});buildRects.push([x0,z0,w,d]);});}
+  ocuparLote(x0,z0,w,d);buildRects.push([x0,z0,w,d]);});}
 // adesivos planos (grafite/outdoor) agrupados por textura numa malha só
 const graffitiParts=GRAFFITI.map(()=>[]),adParts=ADS.map(()=>[]);
 function faceQuadAt(list,x,y,z,w,h,ry){const g=new THREE.PlaneGeometry(w,h);g.rotateY(ry);g.translate(x,y,z);g.userData.portoAnchor=ancoraCenarioPorto??{x,z};list.push(g);}
@@ -162,7 +161,7 @@ function mergePlanes(list,porto=false){const P=[],N=[],U=[],A=[];for(const g of 
 const adMats=ADS.map(t=>new THREE.MeshLambertMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:0.25}));
 function exposedOf(p){const ex=[];if(p[1]===0)ex.push('N');if(p[1]+p[3]===32)ex.push('S');if(p[0]===0)ex.push('W');if(p[0]+p[2]===32)ex.push('E');return ex;}
 function placeParts(X,Z,parts){parts.forEach(p=>{const area=p[2]*p[3];const floors=area>=1024?ri(16,30):area>=512?ri(7,20):ri(3,14);
-  const style=floors>16?pick([2,3,4,7,8]):ri(0,STYLES.length-1);addBuilding(X+p[0],Z+p[1],p[2],p[3],floors,style,exposedOf(p));});}
+  const style=floors>16?pick([2,3,4,7,8]):ri(0,STYLES.length-1);const l=loteRecuado(p,recuoDoCentro(X+16,Z+16));addBuilding(X+l[0],Z+l[1],l[2],l[3],floors,style,exposedOf(p));});}
 function layoutBlock(cx,cz){const r=rnd();let parts;
   if(r<0.16)parts=[[0,0,32,32]];
   else if(r<0.42)parts=rnd()<.5?[[0,0,16,32],[16,0,16,32]]:[[0,0,32,16],[0,16,32,16]];
@@ -227,7 +226,7 @@ function shopFront(sp,fx,fz,dx,dz,tx,tz,ry,F){
   for(const u of[-F/3,F/4])box(M(0xe6e6e6),u,G0+7.2,0.25,0.9,0.6,0.5);}
 function addSpecial(sp,cx,cz){
   const big=SHOP_TYPES.has(sp.type),L=(big?BIG_LAYOUT:SPECIAL_LAYOUT)[sp.side],X=cx-16,Z=cz-16;placeParts(X,Z,L.o);
-  const [sx,sz,lw,ld]=L.s,[x0,z0,w,d]=loteLivreDaRuaPorto(X+sx,Z+sz,lw,ld,[sp.side],big?1.1:1.55);
+  const [sx,sz,lw,ld]=loteRecuado(L.s,recuoDoCentro(cx,cz)),[x0,z0,w,d]=loteLivreDaRuaPorto(X+sx,Z+sz,lw,ld,[sp.side],big?1.1:1.55);
   const bx=x0+w/2,bz=z0+d/2,[dx,dz]=SIDE_DIR[sp.side],ry=SIDE_ROT[sp.side],tx=dz,tz=dx;
   comAncoraPorto(bx,bz,()=>{
   const h=sp.type==='house'?8:sp.type==='mechanic'?7.5:sp.type==='apart'?24.6:sp.type==='ferraz'?62:sp.type==='penthouse'?44:sp.type==='police'?8:sp.type==='club'?8:big?11:9.5,low=M(sp.col,'stone'),up=sp.type==='house'?FACADES[5]:sp.type==='apart'?FACADES[6]:sp.type==='ferraz'?FACADES[2]:sp.type==='penthouse'?FACADES[7]:sp.type==='club'?FACADES[4]:FACADES[3];
@@ -245,7 +244,7 @@ function addSpecial(sp,cx,cz){
   const sc='#'+sp.col.toString(16).padStart(6,'0'),st=textTex(sp.name,640,96,sc,'#ffffff',{border:'#ffffff',bw:6,font:'900 46px "Arial Black", Arial'});
   if(!big)facePlane(sp.type==='house'?6:12,sp.type==='house'?1:1.8,new THREE.MeshLambertMaterial({map:st,emissive:0xffffff,emissiveMap:st,emissiveIntensity:0.35}),fx+dx*0.05,sp.type==='house'?4.1:5.6,fz+dz*0.05,ry);
   if(!big)inst(M(sp.col),fx+dx*0.7,3.95,fz+dz*0.7,dx?1.4:w-2,0.16,dz?1.4:w-2);
-  colliders.push({minX:x0,maxX:x0+w,minZ:z0,maxZ:z0+d});shopRects.push([x0,z0,w,d,sp.col,sp.type]);
+  ocuparLote(x0,z0,w,d);shopRects.push([x0,z0,w,d,sp.col,sp.type]);
   SHOPS_AT[sp.type]={type:sp.type,name:sp.name,x:bx+dx*(lw/2+1.8),z:bz+dz*(ld/2+1.8),face:Math.atan2(-dx,-dz),clerk:{x:bx+dx*(w/2+0.7)+tx*2.4,z:bz+dz*(d/2+0.7)+tz*2.4},col:sp.col};
   if(!['house','apart','ferraz','police','penthouse'].includes(sp.type))POIS.push({type:'shop',x:bx+dx*(w/2+0.5),z:bz+dz*(d/2+0.5),shop:sp.type});});}
 // mansão: jardim, sebes, colunas, chafariz
@@ -306,13 +305,13 @@ function bench(x,z,alongZ,face){return comAncoraPorto(x,z,()=>{const fx=-Math.si
   inst(MAT.bench,x-fx*0.32,0.98,z-fz*0.32,alongZ?0.12:2.2,0.5,alongZ?2.2:0.12);
   for(const o of[-0.9,0.9])inst(MAT.post,x+(alongZ?0:o),0.35,z+(alongZ?o:0),alongZ?0.6:0.12,0.5,alongZ?0.12:0.6);
   const b={x,z,face,used:null};BENCHES.push(b);POIS.push({type:'bench',x,z,bench:b});colliders.push(aabb(x,z,0.5));});}
-function addHotdog(x,z,ry,vendor){const g=new THREE.Group();registrarModeloRígido(g);g.position.set(x,0.15,z);g.rotation.y=ry;
+function addHotdog(x,z,ry,vendor,cliente=1.7,dono=1.2){const g=new THREE.Group();registrarModeloRígido(g);g.position.set(x,0.15,z);g.rotation.y=ry;
   addMesh(G(2.2,1,1.1),M(0xf4f4f4),0,0.75,0,true,true,g);addMesh(G(2.22,0.25,1.12),M(0xd0302a),0,1.12,0,false,false,g);
   addMesh(G(0.15,0.5,0.5),M(0x1a1a1a),-0.9,0.25,0,false,false,g);addMesh(G(0.15,0.5,0.5),M(0x1a1a1a),0.9,0.25,0,false,false,g);
   addMesh(G(0.08,1.6,0.08),M(0x888888),0,2.0,0,false,false,g);addMesh(G(2.8,0.12,2.8),M(0xf2c230),0,2.8,0,true,false,g);addMesh(G(1.6,0.14,1.6),M(0xd0302a),0,2.9,0,false,false,g);
   const sg=new THREE.Mesh(new THREE.PlaneGeometry(1.8,0.45),new THREE.MeshLambertMaterial({map:textTex('HOT DOG',256,64,'#d0302a','#fff'),emissive:0x441111}));sg.position.set(0,0.75,-0.56);sg.rotation.y=Math.PI;g.add(sg);
-  scene.add(g);colliders.push(aabb(x,z,1.0));
-  const fx=-Math.sin(ry),fz=-Math.cos(ry),hd={x,z,ry,cust:{x:x+fx*1.7,z:z+fz*1.7},vend:{x:x-fx*1.2,z:z-fz*1.2},vendor:vendor||null,ent:null,busy:null};
+  scene.add(g);const s=Math.abs(Math.sin(ry)),c=Math.abs(Math.cos(ry)),hx=1.1*c+.56*s,hz=1.1*s+.56*c;colliders.push({minX:x-hx,maxX:x+hx,minZ:z-hz,maxZ:z+hz});
+  const fx=-Math.sin(ry),fz=-Math.cos(ry),hd={x,z,ry,cust:{x:x+fx*cliente,z:z+fz*cliente},vend:{x:x-fx*dono,z:z-fz*dono},vendor:vendor||null,ent:null,busy:null,mesh:g};
   HOTDOGS.push(hd);POIS.push({type:'hotdog',x:hd.cust.x,z:hd.cust.z,hd});}
 
 // ---------- objetos derrubáveis ----------
@@ -442,7 +441,8 @@ function buildWorld(){
   // semáforos em todos os cruzamentos
   for(const x of ROADS)for(const z of ROADS)trafficMasts(x,z);
   // carrinhos de cachorro-quente
-  addHotdog(130.2,-8,Math.PI/2,'ze');addHotdog(12.5,51.5,0,null);addHotdog(151.6,70,-Math.PI/2,null);addHotdog(-48,74.8,0,null);addHotdog(-56+8,-56+18.8,0,null);
+  // Tio Zé: carrinho na faixa de serviço, virado para a pista; ele fica do lado de dentro.
+  addHotdog(130.1,-8,-Math.PI/2,'ze',1.35,1.1);addHotdog(12.5,51.5,0,null);addHotdog(151.6,70,-Math.PI/2,null);addHotdog(-48,74.8,0,null);addHotdog(-56+8,-56+18.8,0,null);
   // horizonte ao redor
   for(let x=-158;x>-275;x-=28)for(let z=-300;z<300;z+=28){if(rnd()<.12)continue;const w=4*ri(3,6),d=4*ri(3,6),fl=ri(5,16)+Math.floor((-x-150)/10);backdrop(x-28+(28-w)*rnd(),z+(28-d)*rnd(),w,d,fl*3.5,ri(0,5));}
   for(let z=-158;z>-275;z-=28)for(let x=-158;x+28<=148;x+=28){if(rnd()<.12)continue;const w=4*ri(3,6),d=4*ri(3,6),fl=ri(5,16)+Math.floor((-z-150)/10);backdrop(x+(28-w)*rnd(),z-28+(28-d)*rnd(),w,d,fl*3.5,ri(0,5));}

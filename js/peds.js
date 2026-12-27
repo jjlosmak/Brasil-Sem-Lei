@@ -77,14 +77,15 @@ function leaveTask(p){if(p.task&&p.task.poi.bench&&p.task.poi.bench.used===p)p.t
   p.task=null;p.inside=false;p.group.visible=true;p.chat=null;if(p.state!=='static'){p.group.position.y=groundY(p.pos.x,p.pos.z);if(p.route){p.state='walk';p.tgt=p.route[p.ri];}else if(!p.line)assignPedPath(p);else p.state='walk';}}
 
 // ---------- rotas ----------
-function pedArrive(p){if(p.route){p.ri=(p.ri+1)%p.route.length;p.tgt=p.route[p.ri];p.walkPause=Math.random()<0.35?1+Math.random()*3:0;return;}
+function pedArrive(p){if(p.cross?.passos?.length){p.tgt=p.cross.passos.shift();if(p.tgt.espera)p.state='waitCross';return;}
+  if(p.route){p.ri=(p.ri+1)%p.route.length;p.tgt=p.route[p.ri];p.walkPause=Math.random()<0.35?1+Math.random()*3:0;return;}
   if(p.line){p.tgt={x:p.line.x+(Math.random()-0.5),z:p.tgt.z===p.line.z1?p.line.z2:p.line.z1};if(p.role!=='cop'&&Math.random()<0.25)tryTask(p);return;}
   if(p.cross){p.bi=p.cross.bi;p.bj=p.cross.bj;p.k=p.cross.k;p.cross=null;}
   if(p.role!=='cop'&&Math.random()<0.2&&tryTask(p))return;
   if(Math.random()<0.28){const k=p.k,opts=[],sx=(k===1||k===2)?1:-1,sz=k>=2?1:-1;
     if(p.bi+sx>=0&&p.bi+sx<BLOCKC.length)opts.push({bi:p.bi+sx,bj:p.bj,k:[1,0,3,2][k],alongX:true});
     if(p.bj+sz>=0&&p.bj+sz<BLOCKC.length)opts.push({bi:p.bi,bj:p.bj+sz,k:[3,2,1,0][k],alongX:false});
-    if(opts.length){p.cross=mpick(opts);p.tgt=cornerPos(p.cross.bi,p.cross.bj,p.cross.k);p.state='waitCross';return;}}
+    if(opts.length){p.cross=mpick(opts);if(prepararTravessia(p))return;p.tgt=cornerPos(p.cross.bi,p.cross.bj,p.cross.k);p.state='waitCross';return;}}
   p.k=(p.k+p.dir+4)%4;p.tgt=pedCorner(p,p.bi,p.bj,p.k);}
 function tryTask(p){const cand=[];
   for(const poi of POIS){const dx=poi.x-p.pos.x,dz=poi.z-p.pos.z;if(dx*dx+dz*dz>26*26)continue;

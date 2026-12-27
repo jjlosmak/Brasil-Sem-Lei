@@ -1,0 +1,56 @@
+(() => {
+  // Calçadas com medida da vida real: sobra passagem, a colisão segue o desenho e ninguém anda na pista.
+  const results=[],check=(name,fn)=>{try{fn();results.push({name,ok:true});}catch(e){results.push({name,ok:false,error:e.stack});}};
+  const assert=(v,msg)=>{if(!v)throw Error(msg);};
+  const quadras=[...CALCADA.QUADRAS].map(q=>q.split(',').map(Number));
+  const desenhado=([x,z,w,d])=>{const b=baseDirecionalPorto(x+w/2,z+d/2),h=rumoVisualPorto(b,0);return{x:b.origin.x,z:b.origin.z,c:Math.cos(h),s:Math.sin(h),w:w/2,d:d/2};};
+  const predios=buildRects.concat(shopRects).map(desenhado);
+  // Distância até a parede que aparece na tela; negativa quando o ponto está dentro do prédio.
+  const parede=(x,z)=>{const p=portoTraçado(x,z);return Math.min(...predios.map(q=>{const X=p.x-q.x,Z=p.z-q.z,a=Math.abs(X*q.c-Z*q.s)-q.w,b=Math.abs(X*q.s+Z*q.c)-q.d;
+    return Math.max(a,b)>0?Math.hypot(Math.max(a,0),Math.max(b,0)):Math.max(a,b);}));};
+  const ze=HOTDOGS.find(h=>h.vendor==='ze');
+
+  check('Tio Zé fica do lado de dentro, com o carrinho virado para a pista e a calçada livre atrás',()=>{
+    const pista=ROADS.reduce((a,b)=>Math.abs(b-ze.x)<Math.abs(a-ze.x)?b:a),longe=p=>Math.abs(p.x-pista);
+    assert(longe(ze.cust)<longe(ze)&&longe(ze)<longe(ze.vend),'a ordem deve ser pista, freguês, carrinho, vendedor');
+    assert(!isRoad(ze.cust.x,ze.cust.z)&&longe(ze.cust)-HRW>=.4,'freguês em cima da guia');
+    const livre=parede(ze.vend.x,ze.vend.z)-.28;assert(livre>=CALCADA.LIVRE,'passagem livre de '+livre.toFixed(2)+' m');
+  });
+  check('Nas quadras refeitas a calçada nunca passa de estreita',()=>{
+    for(const [i,j] of quadras)for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]])for(let t=-17;t<=17;t+=.5){
+      const w=parede(BLOCKC[i]+dx*20-dz*t,BLOCKC[j]+dz*20+dx*t);assert(w>=3.4,'só '+w.toFixed(2)+' m na quadra '+i+','+j);}
+  });
+  check('A colisão da calçada é a parede que se vê, sem quina atravessável nem parede invisível',()=>{
+    for(const [i,j] of quadras)for(let u=-19.8;u<=19.8;u+=.3)for(let v=-19.8;v<=19.8;v+=.3){
+      if(Math.max(Math.abs(u),Math.abs(v))<14)continue;
+      const x=BLOCKC[i]+u,z=BLOCKC[j]+v,d=parede(x,z),bate=colliders.some(b=>b.predio&&x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ);
+      if(d<-.3)assert(bate,'quina sem colisão em '+x.toFixed(1)+','+z.toFixed(1));
+      if(d>.3)assert(!bate,'parede invisível em '+x.toFixed(1)+','+z.toFixed(1)+' a '+d.toFixed(2)+' m do prédio');
+    }
+  });
+  check('Lucas passa andando por trás do carrinho e compra pela frente',()=>{
+    const antes={p:player.pos.clone(),v:player.vel.clone(),m:curMap,u:uiMode,yaw:camYaw,peds:peds.splice(0,peds.length)};
+    try{
+      setMap('porto');uiMode=null;peds.push(npcEnt.ze);
+      const x=ze.vend.x-1.4;player.pos.set(x,.15,-1);let z=-1;
+      for(let k=0;k<200&&z>-15;k++){z-=.08;player.pos.x+=(x-player.pos.x)*.2;player.pos.z=z;
+        for(const b of colliders){const h=circleAABB(player.pos.x,player.pos.z,.35,b);if(h){player.pos.x+=h.nx*h.pen;player.pos.z+=h.nz*h.pen;}}
+        assert(Math.abs(player.pos.z-z)<.12,'travou em '+player.pos.x.toFixed(1)+','+player.pos.z.toFixed(1));}
+      player.pos.set(ze.cust.x,.15,ze.cust.z);const it=getInteraction();assert(it&&/Zé/.test(it.label),'sem conversa pela frente do carrinho: '+(it&&it.label));
+    }finally{peds.length=0;peds.push(...antes.peds);player.pos.copy(antes.p);player.vel.copy(antes.v);if(curMap!==antes.m)setMap(antes.m);uiMode=antes.u;camYaw=antes.yaw;}
+  });
+  check('Pedestres contornam a quadra pela calçada, atravessam na faixa e não ficam presos',()=>{
+    const antes={p:player.pos.clone(),m:curMap,car:player.car,peds:peds.splice(0,peds.length)},turma=[];
+    try{
+      setMap('porto');player.pos.set(159,.15,0);peds.push(npcEnt.ze);let cruzou=0;
+      for(const [i,j] of quadras)for(let k=0;k<8;k++){const c=cornerPos(i,j,k%4),p=spawnPed(c.x,c.z,{});p.marca={x:c.x,z:c.z,t:0};turma.push(p);}
+      for(let n=0;n<240*20;n++){T+=.05;if(typeof TL!=='undefined')TL.t+=.05;updatePeds(.05);
+        for(const p of turma){if(p.inside||p.down>0||!quadras.some(([i,j])=>Math.max(Math.abs(p.pos.x-BLOCKC[i]),Math.abs(p.pos.z-BLOCKC[j]))<28))continue;
+          if(isRoad(p.pos.x,p.pos.z)){assert(p.cross,'na pista sem atravessar em '+p.pos.x.toFixed(1)+','+p.pos.z.toFixed(1)+' estado '+p.state);const lado=p.cross.alongX?p.pos.z-BLOCKC[p.bj]:p.pos.x-BLOCKC[p.bi];assert(!p.cross.passos||Math.abs(lado)>17&&Math.abs(lado)<20,'fora da faixa, a '+lado.toFixed(1)+' m do centro da quadra');if(!p.nafaixa){p.nafaixa=true;cruzou++;}}else p.nafaixa=false;
+          if(Math.hypot(p.pos.x-p.marca.x,p.pos.z-p.marca.z)>.8||!['walk','task'].includes(p.state)||p.walkPause>0||p.task&&p.task.phase!=='go')p.marca={x:p.pos.x,z:p.pos.z,t:0};
+          else assert((p.marca.t+=.05)<12,'pedestre preso em '+p.pos.x.toFixed(1)+','+p.pos.z.toFixed(1)+' estado '+p.state);}}
+      assert(cruzou>=3,'só '+cruzou+' travessias');
+    }finally{for(const p of turma)removePed(p);peds.length=0;peds.push(...antes.peds);player.pos.copy(antes.p);if(curMap!==antes.m)setMap(antes.m);}
+  });
+  return results;
+})()
