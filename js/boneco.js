@@ -39,6 +39,7 @@ const vestidos=new Set();
 function vestirCorpo(p,modelo,materiais,montar){
   if(p.vestido)despirCorpo(p);
   const v=p.vestido={body:p.body,trocadas:[],novas:[]};vestidos.add(p);
+  p.capaceteMoto?.traverse(m=>{v.trocadas.push([m,m.material]);m.material=bonecoInvisivel;});
   // Tiros, câmera e efeitos ainda perguntam pelas peças antigas. Arma, celular, relógio e colete não são do corpo e ficam.
   const esconder=m=>{if(m.isMesh&&m.material!==bonecoInvisivel){v.trocadas.push([m,m.material]);m.material=bonecoInvisivel;}};
   p.body.traverse(m=>{if(m.userData.corpo)esconder(m);});
@@ -98,7 +99,7 @@ function vestirMorador(p,f=null){
   const L=p.look,F=f||{},pat=L.shirtPat||'liso',chapeu=L.hat&&(F.chapeu||L.hat),coberto=!!L.hat||capacete,st=L.hairStyle,liso=F.camisa!=null;
   const pano=frente=>liso?panoBoneco('liso',F.camisa,false):panoBoneco(pat,L.shirt,frente);
   const mats={fixo:tintaBoneco('fixo'),pele:tintaBoneco(L.skin),calca:tintaBoneco(L.pants),sapato:tintaBoneco(L.shoes||0x262626),
-    cabelo:tintaBoneco(L.hair),chapeu:tintaBoneco(L.hatColor||0xc0392b),camisa:pano(false),estampa:pano(!!FRONT_PRINTS[pat]),
+    cabelo:tintaBoneco(L.hair),chapeu:tintaBoneco(p.capaceteMoto?0x2f5fa8:L.hatColor||0xc0392b),camisa:pano(false),estampa:pano(!!FRONT_PRINTS[pat]),
     detalhe:tintaBoneco(F.paleto??F.detalhe??0xe6e6e6),detalhe2:tintaBoneco(F.detalhe2??0xe6e6e6)};
   const v=vestirCorpo(p,BONECO,mats,por=>{
     const corpo=F.corpo?'_'+F.corpo:'',canela=F.saia?'canelaNua':F.pes==='social'?'canelaSocial':F.pes==='bota'?'canelaBota':'canela';
@@ -125,7 +126,7 @@ function vestirMorador(p,f=null){
       if(st==='rabo')por('cab_rabo',p.neck);
     }
     const barba=F.barba||L.beard;if(barba)por('barba_'+barba,p.neck);
-    if(chapeu&&!capacete)por('chap_'+chapeu,p.neck);
+    if(p.capaceteMoto)por('chap_moto',p.neck);else if(chapeu&&!capacete)por('chap_'+chapeu,p.neck);
     montarRosto(p,BONECO,mats,por,{pele:peleLisa(L.skin),olhos:[.047,.026],boca:[-.156,-.245],larguraBoca:1.05});
     if(F.sobr)for(const e of p.faceRig.eyes)e.brow.scale.y=F.sobr;
   });
@@ -142,8 +143,8 @@ function fecharMaos(p,soco){
 // ---------- Lucas ----------
 function vestirLucas(p,o){if(bonecoLigado)vestirMorador(p);fecharMaos(p,o?.pose==='punch'||o?.pose==='bat');}
 const lucasVestido=p=>p.npcId!=='ze'&&!p.vestido.ficha;
-// Na moto quem aparece é parts.rider, com o capacete da própria moto.
-function lucasNoVeiculo(){const v=player.car;if(v?.parts.moto)return [v.parts.rider];return [v?.occupant,typeof busRiderModel!=='undefined'?busRiderModel:null].filter(p=>p&&v&&(p!==v.occupant||v.occupantKey?.startsWith('player:')));}
+// Na moto quem aparece é parts.rider; o capacete da moto dá lugar ao do modelo.
+function lucasNoVeiculo(){const v=player.car;if(v?.parts.moto){v.parts.rider.capaceteMoto=v.parts.helmet;return [v.parts.rider];}return [v?.occupant,typeof busRiderModel!=='undefined'?busRiderModel:null].filter(p=>p&&v&&(p!==v.occupant||v.occupantKey?.startsWith('player:')));}
 registrarEfeito('boneco',{titulo:'Lucas detalhado',ajuda:'O modelo novo do Lucas, com as roupas, os cabelos e os acessórios das lojas.',
   padrao:{medio:true,alto:true},
   aplicar:ligado=>{bonecoLigado=ligado;if(!ligado)for(const p of [...vestidos])if(lucasVestido(p))despirCorpo(p);if(typeof WATCH!=='undefined'&&WATCH.mesh)WATCH.mesh.scale.set(1,1,1);},

@@ -336,4 +336,13 @@ def lenco():
     for s in(-1,1): cx((s*.06,.3,H+.02),(.07,.03,.18),'n_chapeu',.01,(0,s*-14,0),tom=.92)
     for i in range(5): cx((-.2+i*.1,-.247,H+.24+.02*(i%2)),(.03,.01,.03),'perola',.004)
 grupo('chap_lenco',NECK,lenco)
+def capacete_moto():   # aberto na frente, para os olhos aparecerem; viseira levantada
+    A='n_chapeu'; F='faixa'
+    cx((0,.02,H+.285),(.58,.55,.1),A,.045,seg=3,afina=(.86,.86)); cx((0,-.265,H+.212),(.57,.07,.125),A,.03,seg=2); cx((0,.275,H+.02),(.57,.07,.5),A,.03,seg=2)
+    for s in(-1,1):
+        cx((s*.288,.055,H+.02),(.056,.47,.5),A,.026,seg=2); cx((s*.27,-.24,H-.19),(.075,.17,.16),A,.03,seg=2)
+        cx((s*.322,-.09,H+.11),(.022,.1,.1),F,.01); cx((s*.312,-.2,H+.185),(.02,.2,.05),F,.008,(-28,0,0)); cx((s*.288,.055,H-.236),(.062,.44,.03),F,.008)
+    cx((0,-.318,H-.19),(.48,.06,.15),A,.026,seg=2); cx((0,-.35,H-.19),(.17,.012,.045),F,.004); cx((0,.275,H-.236),(.54,.074,.03),F,.008)
+    cx((0,-.312,H+.268),(.58,.03,.12),F,.012,(-24,0,0)); cx((0,.03,H+.336),(.1,.42,.012),'n_det',.005); cx((0,.312,H+.05),(.1,.012,.36),'n_det',.005)
+grupo('chap_moto',NECK,capacete_moto)
 exportar(os.path.join(os.path.dirname(ARTE),'assets','modelos','boneco.js'),'MODELO_BONECO','arte/boneco/exportar.py',tipo,sem_atlas=('camisa','estampa'))
