@@ -2,7 +2,7 @@
 
 Onde o projeto está hoje. **Este arquivo é reescrito, não acumulado**, e cabe em uma página. O histórico fica no Git e em [arquivo/](arquivo/).
 
-Atualizado em 22/12/2026.
+Atualizado em 27/12/2026.
 
 ## Foco
 
@@ -12,7 +12,7 @@ A base do código foi concluída em 22/12/2026. O jogo já abre sem internet, a 
 
 ## Na versão principal (`main`)
 
-- O último código de jogo integrado é o conjunto da demo, PRs #20 a #23, em 22/12/2026. Antes dele, o `0f1990b`.
+- Últimos integrados, em 27/12/2026, com ok do Je depois de jogar: o conserto da travada nas falas (#38), o terreno da obra da Vila (#36) e o menu Gráficos com os efeitos visuais (#37). O jogo abre no Leve, que mantém a imagem de antes. **Falta medir os níveis Médio e Alto na Intel HD 630.**
 - Desempenho registrado na Intel HD 630, modo Leve, **antes** de entrar a demo: entre 34,89 e 65,03 quadros por segundo em quatro cenas, uma medição por cena.
 - A sequência inicial (ônibus, Rafa, Vila, missão 2 e oficina) foi percorrida com controles reais, mas parte do monólogo de abertura foi pulada.
 
@@ -69,6 +69,8 @@ Relatos que ainda não têm causa confirmada.
 
 - **Na primeira fala do vizinho, a cabeça do Lucas tapa parte do rosto dele.** Visto nas capturas da demo em 22/12/2026. Falta descobrir por que a câmera aceita esse enquadramento.
 - **A corrida de aplicativo às vezes não chega** no teste automático. Falhou em algumas execuções e passou em outras, na versão antiga e na nova. Na última falha, em 22/12/2026, o motorista Raimundo parou a 124 m do Lucas. Falta descobrir onde ele fica preso.
+
+- **O teste "Zona sem parada" falha às vezes** no `npm test`. O teste sorteia onde põe o carro. Em 150 repetições na main, em 27/12/2026, o carro parou antes de cruzar a zona em 14. Falta descobrir o que o faz parar nesses pontos.
 
 ## Ainda não verificado
 

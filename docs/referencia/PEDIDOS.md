@@ -141,3 +141,8 @@ Escopo desta entrega: câmera compartilhada de diálogos a pé. A seleção aval
 - [HANDOFF_DEMO_20261222.md](HANDOFF_DEMO_20261222.md) é o registro consolidado dos pedidos do diretor nesta rodada, com status real, evidências, branches e próximos passos. Prioridade: fechar demo local sem ampliar escopo; M01–M03, tia, vizinho, oficina test-drives/reapertos/lavagem, abordagem policial ficcional sem procura indevida, faces/identidade/rotinas, melhorias de casas/escadas/ruas/postes/placas/calçadas e vida cotidiana, áudio contextual licenciado/espacial, otimizações e QA no PC modesto.
 - Visão futura aprovada: [PROGRESSAO_TRAJETORIAS_POS_DEMO.md](PROGRESSAO_TRAJETORIAS_POS_DEMO.md). Não começar negócios, outros mapas ou sistemas econômicos novos antes dos gates de demo.
 - Regras permanentes em [AGENTS.md](../../AGENTS.md). Pilotos em PRs #20–22 não equivalem à main de runtime; estado verificável no Git, não assumir que código de rascunho foi integrado.
+
+## 27/12/2026 — Realismo visual
+- O Je pediu os passos 0, 4, 8, 12, 10 e 9, nessa ordem, do guia [12 pedidos de realismo](https://claude.ai/artifact/GVNzavJs5LvCjg2cYNts7r). Regra do guia: o Leve não muda, cada efeito tem liga e desliga, e nada entra na main antes de ele jogar e aprovar.
+- Como saber que ficou pronto: o menu de pausa tem a aba Gráficos com Leve, Médio e Alto; no Leve a imagem é igual à de antes; no Médio e no Alto cada efeito liga e desliga sozinho; e o FPS foi medido na Intel HD 630.
+- Código: js/qualidade.js (níveis e registro), js/trechos-shader.js, js/oclusao.js, js/dispersao.js, js/posprocesso.js, js/cores.js, js/luz-volumetrica.js e js/particulas.js. Teste: `npm run test:qualidade`.

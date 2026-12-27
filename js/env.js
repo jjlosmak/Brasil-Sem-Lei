@@ -74,10 +74,12 @@ function updateEnv(){
   hor.copy(PAL.horN).lerp(PAL.horD,day).lerp(PAL.horT,twi*0.9);zen.copy(PAL.zenN).lerp(PAL.zenD,day).lerp(PAL.zenT,twi*0.3);glow.copy(PAL.glowD).lerp(PAL.glowT,twi);
   const cl=Wc.cloud;
   hor.lerp(col.copy(PAL.greyN).lerp(PAL.greyD,day),cl*0.7);zen.lerp(col.copy(PAL.greyN).lerp(PAL.greyZ,day),cl*0.85);hor.lerp(col.copy(PAL.greyN).lerp(PAL.fogD,day),Wc.fog*0.8);
+  tingirCeu();
   if(flash>0){hor.lerp(PAL.flash,flash*0.7);zen.lerp(PAL.flash,flash*0.6);}
-  const ca=sky.geometry.attributes.color,gk=(0.85*day+0.6*twi)*(1-cl*0.8);
+  const ca=sky.geometry.attributes.color,gk=(0.85*day+0.6*twi)*(1-cl*0.8),ar=prepararDispersao(h,twi,day,gk,cl);
   for(let i=0;i<skyDirs.length;i++){const d=skyDirs[i];
-    if(d.y<0)col.copy(hor);else{col.copy(hor).lerp(zen,Math.pow(d.y,0.55));const s=Math.max(0,d.dot(sunDir));col.lerp(PAL.horT,s*s*0.35*twi).lerp(glow,Math.pow(s,6)*gk);}
+    if(ar){corDoAr(d,col);if(d.y>0){col.lerp(zen,Math.pow(d.y,0.55));const s=Math.max(0,d.dot(sunDir));col.lerp(glow,Math.pow(s,6)*gk);}}
+    else if(d.y<0)col.copy(hor);else{col.copy(hor).lerp(zen,Math.pow(d.y,0.55));const s=Math.max(0,d.dot(sunDir));col.lerp(PAL.horT,s*s*0.35*twi).lerp(glow,Math.pow(s,6)*gk);}
     ca.setXYZ(i,col.r,col.g,col.b);}
   ca.needsUpdate=true;scene.fog.color.copy(hor);scene.background.copy(hor);
   scene.fog.far=lerp(380,560,day)*lerp(1,0.32,Wc.rain)*lerp(1,0.17,Wc.fog);scene.fog.near=lerp(90,40,Math.max(Wc.rain*0.6,Wc.fog))*lerp(1,0.25,Wc.fog);
@@ -85,6 +87,7 @@ function updateEnv(){
   else{lightDir.copy(moonDir);sun.intensity=0.3*ss(0,0.2,moonDir.y);sun.color.copy(PAL.moon);}
   sun.intensity*=1-cl*0.72;
   hemi.intensity=lerp(0.22,0.62,day)*lerp(1,0.85,ss(0.45,0.9,h))*(1-cl*0.2)+flash*1.6;hemi.color.copy(PAL.hemiN).lerp(PAL.hemiD,day);hemi.groundColor.copy(PAL.gndN).lerp(PAL.gndD,day);
+  tingirLuzes();
   amb.intensity=lerp(0.1,0.18,day)+cl*0.08*day;
   MAT.asphalt.color.setScalar(lerp(1,0.62,wet));MAT.asphalt.specular.setScalar(wet*0.45);MAT.sidewalk.color.setScalar(lerp(1,0.78,wet));
   rainMat.color.copy(PAL.rainN).lerp(PAL.rainD,day);rainMat.opacity=0.55+0.4*Wc.rain;

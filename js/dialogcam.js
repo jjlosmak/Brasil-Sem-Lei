@@ -14,18 +14,76 @@ function dcamNearInstances(o,mx,mz){const g=o.geometry;if(!g.boundingSphere)g.co
     const r=bs.radius*DCAM_IW.getMaxScaleOnAxis();if(r>400)continue;
     if(Math.hypot(DCAM_IC.x-mx,DCAM_IC.z-mz)-r<16){const p=new THREE.Mesh(g,o.material);p.matrixAutoUpdate=false;p.matrixWorld.copy(DCAM_IW);p.isInstancedMesh=true;DCAM_OCC.push(p);}}}
 function dcamGather(a,b){// tudo que é visível e está perto da conversa (paredes, postes, colunas, carros, outras pessoas), menos os dois atores
-  DCAM_OCC=[];const mx=a.pos.x,mz=a.pos.z,skip=new Set();[a,b].forEach(e=>{if(e&&e.group)e.group.traverse(o=>skip.add(o));});
+  DCAM_OCC=[];DGRADE.feita=false;const mx=a.pos.x,mz=a.pos.z,skip=new Set();[a,b].forEach(e=>{if(e&&e.group)e.group.traverse(o=>skip.add(o));});
   if(typeof busRiderModel!=='undefined'&&busRiderModel&&busRiderModel.group)busRiderModel.group.traverse(o=>skip.add(o));
   const c=DCAM.w;scene.traverseVisible(o=>{if(!(o.isMesh)||skip.has(o))return;const g=o.geometry;if(!g)return;if(o.isInstancedMesh){dcamNearInstances(o,mx,mz);return;}const m=o.material;if(m&&(Array.isArray(m)?false:(m.transparent&&m.opacity<0.6)))return;
     if(!g.boundingSphere)g.computeBoundingSphere();const bs=g.boundingSphere;if(!bs)return;c.copy(bs.center).applyMatrix4(o.matrixWorld);const sc=o.matrixWorld.getMaxScaleOnAxis(),r=bs.radius*sc;
     if(r>400)return;// céu, chão inteiro, mar
     if(Math.hypot(c.x-mx,c.z-mz)-r<14)DCAM_OCC.push(o);});}
-function dcamClear(from,to){// distância livre de 'from' até 'to' (Infinity se nada no caminho)
-  const d=DCAM.v.copy(to).sub(from),len=d.length();if(len<0.01)return Infinity;DCAM.ray.set(from,d.divideScalar(len));DCAM.ray.near=0.045;DCAM.ray.far=len;
-  const h=DCAM.ray.intersectObjects(DCAM_OCC.length?DCAM_OCC:solid,false);return h.length?h[0].distance:Infinity;}
-function dcamClearWalls(from,to){// só paredes de verdade (malhas grandes); postes, colunas e árvores (instanciados) podem passar na frente
-  const d=DCAM.v.copy(to).sub(from),len=d.length();if(len<0.01)return Infinity;DCAM.ray.set(from,d.divideScalar(len));DCAM.ray.near=0.045;DCAM.ray.far=len;
-  const h=DCAM.ray.intersectObjects(DCAM_OCC.length?DCAM_OCC:solid,false).filter(x=>!x.object.isInstancedMesh);return h.length?h[0].distance:Infinity;}
+// Cada plano testa centenas de linhas de visão. Conferir todos os triângulos da rua em cada uma travava o jogo
+// no começo de toda fala. Aqui os triângulos perto da conversa são separados uma vez por busca em quadrados de
+// 1 m vistos de cima, e cada linha só confere os quadrados por onde passa. O resultado é o mesmo do Raycaster.
+const DGRADE={raio:24,lado:48,feita:false,x0:0,z0:0,tri:[],info:[],celas:Array.from({length:48*48},()=>[]),usadas:[],vista:new Uint32Array(0),passada:0};
+function dcamMontarGrade(){
+  const G=DGRADE,v=new THREE.Vector3(),c=new Float64Array(9);
+  for(const k of G.usadas)G.celas[k].length=0;G.usadas.length=0;G.tri.length=0;G.info.length=0;G.feita=true;
+  G.x0=Math.floor(player.pos.x)-G.raio;G.z0=Math.floor(player.pos.z)-G.raio;
+  for(const o of DCAM_OCC){
+    const g=o.geometry,pos=g.attributes.position,indice=g.index,lista=Array.isArray(o.material)?g.groups.map(k=>[k,o.material[k.materialIndex]]):[[null,o.material]];
+    if(!pos||o.raycast!==THREE.Mesh.prototype.raycast)continue;
+    const total=indice?indice.count:pos.count,dr=g.drawRange;
+    for(const [grupo,m] of lista){
+      if(!m)continue;
+      const de=Math.max(grupo?grupo.start:0,dr.start),ate=Math.min(grupo?grupo.start+grupo.count:total,dr.start+dr.count,total);
+      const lado=m.side===THREE.DoubleSide?0:m.side===THREE.BackSide?-1:1,tipo=lado+1+(o.isInstancedMesh?4:0);
+      for(let i=de;i+2<ate;i+=3){
+        for(let j=0;j<3;j++){v.fromBufferAttribute(pos,indice?indice.getX(i+j):i+j).applyMatrix4(o.matrixWorld);c[j*3]=v.x;c[j*3+1]=v.y;c[j*3+2]=v.z;}
+        const i0=Math.max(0,Math.floor(Math.min(c[0],c[3],c[6])-G.x0)),i1=Math.min(G.lado-1,Math.floor(Math.max(c[0],c[3],c[6])-G.x0));
+        const k0=Math.max(0,Math.floor(Math.min(c[2],c[5],c[8])-G.z0)),k1=Math.min(G.lado-1,Math.floor(Math.max(c[2],c[5],c[8])-G.z0));
+        if(i0>i1||k0>k1)continue;
+        const n=G.info.length;G.info.push(tipo);G.tri.push(c[0],c[1],c[2],c[3],c[4],c[5],c[6],c[7],c[8]);
+        for(let k=k0;k<=k1;k++)for(let q=i0;q<=i1;q++){const cela=G.celas[k*G.lado+q];if(!cela.length)G.usadas.push(k*G.lado+q);cela.push(n);}
+      }
+    }
+  }
+  if(G.vista.length<G.info.length)G.vista=new Uint32Array(G.info.length*2);
+}
+// Distância do raio (origem o, direção unitária d) até o triângulo n, ou Infinity. Mesma conta de Ray.intersectTriangle.
+function dcamTriangulo(n,o,d){
+  const t=DGRADE.tri,k=n*9,ax=t[k],ay=t[k+1],az=t[k+2],e1x=t[k+3]-ax,e1y=t[k+4]-ay,e1z=t[k+5]-az,e2x=t[k+6]-ax,e2y=t[k+7]-ay,e2z=t[k+8]-az;
+  const nx=e1y*e2z-e1z*e2y,ny=e1z*e2x-e1x*e2z,nz=e1x*e2y-e1y*e2x,lado=(DGRADE.info[n]&3)-1;
+  let dn=d.x*nx+d.y*ny+d.z*nz,sinal;
+  if(dn>0){if(lado===1)return Infinity;sinal=1;}else if(dn<0){if(lado===-1)return Infinity;sinal=-1;dn=-dn;}else return Infinity;
+  const qx=o.x-ax,qy=o.y-ay,qz=o.z-az;
+  const u=sinal*(d.x*(qy*e2z-qz*e2y)+d.y*(qz*e2x-qx*e2z)+d.z*(qx*e2y-qy*e2x));if(u<0)return Infinity;
+  const w=sinal*(d.x*(e1y*qz-e1z*qy)+d.y*(e1z*qx-e1x*qz)+d.z*(e1x*qy-e1y*qx));if(w<0||u+w>dn)return Infinity;
+  const q=-sinal*(qx*nx+qy*ny+qz*nz);return q<0?Infinity:q/dn;
+}
+function dcamPrimeiro(from,to,soParedes){// distância livre de 'from' até 'to' (Infinity se nada no caminho)
+  const d=DCAM.v.copy(to).sub(from),len=d.length();if(len<0.01)return Infinity;d.divideScalar(len);
+  const G=DGRADE,dentro=p=>p.x>G.x0&&p.z>G.z0&&p.x<G.x0+G.lado&&p.z<G.z0+G.lado;
+  if(DCAM_OCC.length&&!G.feita)dcamMontarGrade();
+  if(!DCAM_OCC.length||!dentro(from)||!dentro(to)){// longe demais da grade: caminho antigo
+    DCAM.ray.set(from,d);DCAM.ray.near=0.045;DCAM.ray.far=len;
+    const h=DCAM.ray.intersectObjects(DCAM_OCC.length?DCAM_OCC:solid,false).filter(x=>!soParedes||!x.object.isInstancedMesh);return h.length?h[0].distance:Infinity;
+  }
+  let perto=Infinity,x=Math.floor(from.x-G.x0),z=Math.floor(from.z-G.z0);
+  const fx=Math.floor(to.x-G.x0),fz=Math.floor(to.z-G.z0),sx=d.x>0?1:-1,sz=d.z>0?1:-1,px=Math.abs(1/d.x),pz=Math.abs(1/d.z);
+  let tx=d.x?((sx>0?x+1:x)+G.x0-from.x)/d.x:Infinity,tz=d.z?((sz>0?z+1:z)+G.z0-from.z)/d.z:Infinity;
+  const passada=++G.passada;
+  for(let volta=0;volta<=G.lado*2;volta++){
+    for(const n of G.celas[z*G.lado+x]){
+      if(G.vista[n]===passada)continue;G.vista[n]=passada;if(soParedes&&G.info[n]>=4)continue;
+      const t=dcamTriangulo(n,from,d);if(t>=0.045&&t<=len&&t<perto)perto=t;
+    }
+    const sai=Math.min(tx,tz);if(x===fx&&z===fz||perto<=sai||sai>len)break;
+    if(tx<tz){x+=sx;tx+=px;}else{z+=sz;tz+=pz;}
+    if(x<0||z<0||x>=G.lado||z>=G.lado)break;
+  }
+  return perto;
+}
+function dcamClear(from,to){return dcamPrimeiro(from,to,false);}
+function dcamClearWalls(from,to){return dcamPrimeiro(from,to,true);}// só paredes de verdade (malhas grandes); postes, colunas e árvores (instanciados) podem passar na frente
 function dcamPair(){// a = Lucas, b = interlocutor (ou o próprio Lucas se for monólogo)
   const fc=dlgFocus();const other=fc.se===player?fc.le:fc.se;return{fc,a:player,b:other&&other!==player?other:null};}
 function dcamPickSide(a,b){// lado do eixo com mais espaço livre
