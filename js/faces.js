@@ -74,5 +74,6 @@ const _animPerson=animPerson;
 animPerson=function(p,dt,o){_animPerson(p,dt,o);
   if(p.faceRig&&p.faceRig.head!==p.head)p.faceRig=null;
   if(p.npcId==='ze')atuarTioZe(p,dt,o);
+  else if(p===curPlayer()||p===stage.person)vestirLucas(p,o);
   if(!p.faceRig&&(p===curPlayer()||p.npcId))ensureFace(p);
   if(p.faceRig&&p.group.visible)updateFace(p,dt);};

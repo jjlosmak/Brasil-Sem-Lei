@@ -46,6 +46,7 @@ function makeRig(L){
     if(L.hat==='bone'){mk(G(0.55,0.14,0.55),cm,neck,0,0.55,0);mk(G(0.5,0.06,0.26),cm,neck,0,0.49,-0.37);}
     else if(L.hat==='chapeu'){mk(G(0.84,0.06,0.84),cm,neck,0,0.51,0);mk(G(0.52,0.26,0.52),cm,neck,0,0.66,0);mk(G(0.53,0.06,0.53),M(0x111111),neck,0,0.56,0);}
     else if(L.hat==='gorro'){mk(G(0.56,0.24,0.56),cm,neck,0,0.56,0);mk(G(0.14,0.12,0.14),M(0xffffff),neck,0,0.74,0);}}
+  body.traverse(m=>{if(m.isMesh)m.userData.corpo=true;});   // o que o boneco detalhado troca (boneco.js)
   compactarRigVisualVila({group:body});
   const ownFaceRender=[fr,sd,bk,tp,fr.map,sd.map,bk.map,tp.map];
   return {body,ownFaceRender,upper,legL,legR,armL,armR,elbowL:elbows[0],elbowR:elbows[1],kneeL:knees[0],kneeR:knees[1],hand,handL,neck,head,lod,lodOn:true};}

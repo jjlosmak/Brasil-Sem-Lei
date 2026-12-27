@@ -1,14 +1,11 @@
 # Exporta o carrinho e o Tio Zé em peças articuladas para o jogo.
 # blender -b --factory-startup -P arte/tio-ze/exportar.py   ->  assets/modelos/tio-ze.js
-import os,base64,json
+import os
 AQUI_=os.path.dirname(os.path.abspath(__file__)); RAIZ=os.path.dirname(os.path.dirname(AQUI_))
 fonte=open(os.path.join(AQUI_,'carrinho.py'),encoding='utf8').read().split('# ---------- TIO ZÉ ----------')[0]
-exec(compile(fonte.replace('os.path.abspath(__file__)','AQUI_'),'carrinho.py','exec'))
-from mathutils.bvhtree import BVHTree
+exec(compile(fonte.replace('os.path.abspath(__file__)','AQUI_+"/carrinho.py"'),'carrinho.py','exec'))
 
-GRUPOS={'carrinho':((0,0,0),PECAS[:])}
-def grupo(nome,pivo,fn):
-    a=len(PECAS); fn(); GRUPOS[nome]=(pivo,PECAS[a:])
+GRUPOS['carrinho']=((0,0,0),PECAS[:])
 # As juntas ficam nos mesmos lugares do makeRig do jogo. Aqui -Y é a frente; o x do jogo é o contrário deste.
 def perna(s):
     grupo('coxa'+'ED'[s<0],(s*.13,0,.78),lambda:caixa((s*.13,0,.585),(.232,.25,.42),'jeans',.03,afina=(1.04,1.03)))
@@ -61,51 +58,6 @@ grupo('pupila',(0,-.247,H+.03),pupila)
 grupo('palpebra',(0,-.25,H+.082),lambda:caixa((0,-.25,H+.037),(.136,.03,.09),'pele',.006))
 grupo('sobrancelha',(0,-.252,H+.122),lambda:caixa((0,-.252,H+.122),(.155,.045,.04),'cabelo',.012))
 
-# ---------- atlas: cada material ocupa um quadro de 64 x 64 ----------
-nomes=[n for n in MATS if n not in('vidro','lampada')]; LADO=8; assert len(nomes)<=LADO*LADO
-atlas=np.ones((LADO*64,LADO*64,4),np.float32)
-for k,n in enumerate(nomes):
-    im=next(t for t in MATS[n].node_tree.nodes if t.type=='TEX_IMAGE').image; a=np.empty(64*64*4,np.float32); im.pixels.foreach_get(a)
-    y,x=divmod(k,LADO); atlas[y*64:y*64+64,x*64:x*64+64]=a.reshape(64,64,4)
-img=bpy.data.images.new('atlas',LADO*64,LADO*64); img.pixels.foreach_set(atlas.ravel()); arq=os.path.join(bpy.app.tempdir,'atlas.png'); img.filepath_raw=arq; img.file_format='PNG'; img.save()
 BRILHO={'inox','ferro','ketchup','mostarda','maionese','molho','salsicha','vermelho','azul','refri'}
-def tipo(n,peca): return 'vidro' if n=='vidro' else 'luz' if n=='lampada' else 'brilho' if n in BRILHO and peca=='carrinho' else 'fosco'
-
-raios=[]
-for i in range(24):
-    z=math.sqrt(1-(i+.5)/24); t=i*2.39996; q=math.sqrt(1-z*z); raios.append(Vector((q*math.cos(t),q*math.sin(t),z)))
-dados=bytearray(); saida={}
-for nome,(pivo,objs) in GRUPOS.items():
-    pv=Vector(pivo); V,F=[],[]
-    for o in objs:
-        if o.data.materials[0].name in('vidro','lampada'): continue
-        b=len(V); V+=[v.co for v in o.data.vertices]; F+=[tuple(b+i for i in p.vertices) for p in o.data.polygons]
-    if nome=='carrinho': b=len(V); V+=[Vector(p) for p in((-9,-9,0),(9,-9,0),(9,9,0),(-9,9,0))]; F.append((b,b+1,b+2,b+3))
-    arv=BVHTree.FromPolygons(V,F); malhas={}
-    for o in objs:
-        me=o.data; me.calc_loop_triangles(); m=me.materials[0].name; t=tipo(m,nome); L=malhas.setdefault(t,[]); uvs=me.uv_layers[0].data
-        cel={}
-        for p in me.polygons:
-            Q=p.normal.to_track_quat('Z','Y').to_matrix(); us=np.array([uvs[l].uv for l in p.loop_indices]); mn=us.min(0); ext=(us-mn).max(0); esc=np.minimum(1,.98/np.maximum(ext,1e-6)); us=(us-mn)*esc+np.minimum(mn%1,np.maximum(0,1-ext*esc)); us=np.clip(us,.5/64,1-.5/64)
-            if t in('fosco','brilho'):
-                y,x=divmod(nomes.index(m),LADO); us=(us+np.array((x,y)))/LADO
-            for li,u in zip(p.loop_indices,us):
-                co=me.vertices[me.loops[li].vertex_index].co; ao=1
-                if t in('fosco','brilho'):
-                    q=co.lerp(p.center,.3)+p.normal*.004; s_=0
-                    for d in raios:
-                        h=arv.ray_cast(q,Q@d,.4)
-                        if h[0] is not None: s_+=1-h[3]/.4
-                    ao=.74+.26*(1-s_/len(raios))
-                c=co-pv; n=p.normal; cel[li]=(round(-c.x*1e4),round(c.z*1e4),round(c.y*1e4),round(-n.x*127),round(n.z*127),round(n.y*127),round(ao*255),round(float(u[0])*65535),round(float(u[1])*65535))
-        for tri in me.loop_triangles: L+=[cel[l] for l in tri.loops]
-    saida[nome]={}
-    for t,L in malhas.items():
-        u,inv=np.unique(np.array(L,np.int64),axis=0,return_inverse=True); inv=inv.ravel(); n=len(u); assert abs(u[:,:3]).max()<32768
-        ini=len(dados); dados+=u[:,:3].astype('<i2').tobytes()+u[:,7:9].astype('<u2').tobytes()+u[:,3:6].astype('i1').tobytes()+u[:,6].astype('u1').tobytes()
-        while len(dados)%4: dados.append(0)
-        ii=len(dados); dados+=inv.astype('<u4' if n>65535 else '<u2').tobytes()
-        while len(dados)%4: dados.append(0)
-        saida[nome][t]=[ini,n,ii,len(inv)]; print(nome,t,'vertices',n,'triangulos',len(inv)//3)
-js="'use strict';\n// Gerado por arte/tio-ze/exportar.py no Blender. Não edite à mão.\nconst MODELO_TIO_ZE="+json.dumps({'partes':saida,'atlas':'data:image/png;base64,'+base64.b64encode(open(arq,'rb').read()).decode(),'dados':base64.b64encode(bytes(dados)).decode()},separators=(',',':'))+';\n'
-open(os.path.join(RAIZ,'assets','modelos','tio-ze.js'),'w',encoding='utf8',newline='\n').write(js); print('JS',len(js),'atlas',os.path.getsize(arq))
+def tipo(n,parte,o,f): return 'vidro' if n=='vidro' else 'luz' if n=='lampada' else 'brilho' if n in BRILHO and parte=='carrinho' else 'fosco'
+exportar(os.path.join(RAIZ,'assets','modelos','tio-ze.js'),'MODELO_TIO_ZE','arte/tio-ze/exportar.py',tipo,chao=('carrinho',),sem_sombra=('vidro','lampada'))
