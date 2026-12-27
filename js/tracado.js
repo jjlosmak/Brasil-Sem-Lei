@@ -135,7 +135,9 @@ function instalarTraçado(){
           vec4 anchor=vec4(0.0,0.0,0.0,1.0);
         #endif
         vec2 cityAnchor=(modelMatrix*anchor).xz;
-        if(abs(cityAnchor.x)<${number(TRACADO_LIM_X[1])}&&abs(cityAnchor.y)<${number(TRACADO_LIM_Z[1])}){
+        // Malha com vértices em coordenada de mundo tem âncora (0,0) mesmo na Vila (z=6000) ou em São Bento:
+        // o ponto também precisa estar em Porto Dourado, senão a peça é jogada para longe.
+        if(abs(cityPosition.z)<3000.0&&abs(cityAnchor.x)<${number(TRACADO_LIM_X[1])}&&abs(cityAnchor.y)<${number(TRACADO_LIM_Z[1])}){
           cityPosition.xz=portoObject(cityPosition.xz,cityAnchor);
         }
       #endif
@@ -303,6 +305,11 @@ function malhaNoQuadroPorto(frustum,object){
   return frustum.intersectsSphere(sphere);
 }
 function renderizarMundo(renderCam,portoVisível=renderCam===cameraTraçada){
+  quadroDosEfeitos(renderCam);
+  const comPasseFinal=comecarPosprocesso();
+  try{desenharMundo(renderCam,portoVisível);}finally{if(comPasseFinal)terminarPosprocesso();}
+}
+function desenharMundo(renderCam,portoVisível){
   if(!portoVisível){renderer.render(scene,renderCam);return;}
   renderCam.updateMatrixWorld();
   const proto=THREE.Frustum.prototype,fromMatrix=proto.setFromProjectionMatrix;

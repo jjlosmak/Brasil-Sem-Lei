@@ -362,10 +362,10 @@ document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockEl
 function resume(){paused=false;$('pause').style.display='none';if(AC&&AC.state==='suspended')AC.resume();requestLock();}
 $('pause').addEventListener('click',resume);
 $('btnSave').addEventListener('click',e=>{e.stopPropagation();saveGame();});
-// modo gráfico leve: sem sombras e resolução interna menor (para placas de vídeo integradas)
+// modo econômico: sem sombras e resolução interna menor (para placas de vídeo integradas)
 let lowGfx=false;
 function setGfx(low){lowGfx=low;renderer.shadowMap.enabled=!low;renderer.setPixelRatio(low?0.75:1);renderer.setSize(innerWidth,innerHeight);
-  scene.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>m.needsUpdate=true);});$('btnGfx').textContent='🖥 Gráficos: '+(low?'Leve':'Normal');try{localStorage.setItem('bc_gfx',low?'1':'0');}catch(e){}}
+  scene.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>m.needsUpdate=true);});$('btnGfx').textContent='Modo econômico: '+(low?'Ligado':'Desligado');try{localStorage.setItem('bc_gfx',low?'1':'0');}catch(e){}}
 $('btnGfx').addEventListener('click',e=>{e.stopPropagation();setGfx(!lowGfx);});
 const SUBS=[['Pequena',0.85],['Média',1],['Grande',1.25]];let subI=+(localStorage.getItem('se_sub')||1);
 function applySub(){document.documentElement.style.setProperty('--subS',SUBS[subI][1]);$('btnSub').textContent='💬 Legendas: '+SUBS[subI][0];}applySub();
@@ -398,7 +398,7 @@ function init(){
   for(let i=0;i<14;i++)addPickup('cash');
   addPickup('weapon',{x:131,z:14},3);addPickup('weapon',{x:-6,z:46},1);addPickup('weapon',{x:73.6,z:73.6},5);addPickup('weapon',{x:-73.6,z:-17.6},2);
   addPickup('health',{x:152,z:-60});addPickup('health',{x:-73.6,z:17.6});addPickup('health',{x:17.6,z:73.6});addPickup('health',{x:56,z:-38.4});
-  respawnHome();updateEnv();acabamentoCasaMarta();
+  respawnHome();updateEnv();acabamentoCasaMarta();iniciarQualidade();
   showSaveNotice(readSaveSlot());
   $('btnNew').onclick=()=>startGame(false);$('btnCont').onclick=()=>startGame(true);$('btnDemo').onclick=()=>navigateDemo(!demoMode);if(demoMode){document.querySelector('.tagline').textContent='DEMO — VILA AURORA';$('btnNew').textContent='▶ NOVA DEMO';$('btnCont').textContent='⟳ CONTINUAR DEMO';$('btnDemo').textContent='VOLTAR À CAMPANHA';for(const id of ['btnLab','btnCityTraffic','btnCitySimulator'])$(id).style.display='none';}$('btnLab').onclick=()=>navigateLaboratory(true);$('btnCityTraffic').onclick=()=>navigateLaboratory(true,'transito');$('loading').style.display='none';$('titleBtns').style.display='flex';}
 // A ordem está em js/sistemas.js. As setas buscam a função na hora de rodar, porque alguns arquivos ainda a substituem depois.
