@@ -260,7 +260,7 @@ function updateCarSuspension(v,dt){
       if(typeof noiseHit==='function')noiseHit(0,Math.min(.27,j*.14),195,.14,.6);
     }
   }
-  if(v===player.car&&speed>6&&ruaSurface(v.pos.x,v.pos.z)==='terra'&&wet<.35&&!(v.dustT>T)){
+  if(v===player.car&&speed>6&&ruaSurface(v.pos.x,v.pos.z)==='terra'&&wet<.35&&!(v.dustT>T)&&!efeitoLigado('particulas')){// o efeito tem a poeira dele
     v.dustT=T+.09;
     const bx=v.pos.x+s*parts.L*.37,bz=v.pos.z+c*parts.L*.37;
     spawnFx('dust',bx,v.pos.y+.22,bz,s*.8,.7,c*.8,.55,.5,.5,0);
@@ -319,7 +319,7 @@ function updateVehicles(dt){
     else if(!v.dead&&v.hp<v.maxHp*0.4){v.smokeT-=dt;if(v.smokeT<=0){v.smokeT=v.hp<v.maxHp*0.2?0.08:0.2;v.parts.hood.getWorldPosition(V1);smokePuff(V1.x,V1.y,V1.z,0.3);}}
     if(v.dead){v.deadT+=dt;if(v.deadT<15&&Math.random()<0.12)smokePuff(v.pos.x,1.2,v.pos.z,0.6);}
     if(v===player.car){
-      if(keys.Space&&sp>9&&Math.random()<0.6){
+      if(keys.Space&&sp>9&&Math.random()<0.6&&!efeitoLigado('particulas')){
         const {rear,side}=tireDustOffset(v);
         const x=v.pos.x+Math.sin(v.heading)*rear+Math.cos(v.heading)*side;
         const z=v.pos.z+Math.cos(v.heading)*rear-Math.sin(v.heading)*side;
