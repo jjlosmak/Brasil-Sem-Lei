@@ -39,6 +39,6 @@ function vozPausa(){const c=VOZ.cur;if(!c||c.failed)return;const a=c.audio;
 {const ns0=nextShot;nextShot=function(){const r=ns0.apply(this,arguments);const s=cut&&cut.shots[cut.i];
     if(s&&s.voz){if(vozPlay(s.voz,'cut',cut)){const d=vozDur(s.voz);if(d)s.dur=Math.max(s.dur,d+0.5);}}else vozStop('cut');return r;};}
 {const ec0=endCutscene;endCutscene=function(){vozStop('cut');return ec0.apply(this,arguments);};}
-addEventListener('DOMContentLoaded',()=>{const pz=$('pause');if(!pz)return;
+addEventListener('DOMContentLoaded',()=>{const pz=$('abaJogo');if(!pz)return;
   const b=document.createElement('button');b.id='btnVozes';const txt=()=>{b.textContent=VOZ.on?'🔊 Vozes: ligadas':'🔇 Vozes: desligadas';};txt();
   b.addEventListener('click',e=>{e.stopPropagation();VOZ.on=!VOZ.on;if(!VOZ.on)vozStop();try{localStorage.setItem('bsl_vozes',VOZ.on?'1':'0');}catch(err){}txt();});pz.appendChild(b);});
