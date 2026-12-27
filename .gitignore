@@ -1,3 +1,9 @@
 node_modules/
 tests/artifacts/
 dist/
+arte/fotos/saida/
+arte/fotos/_tmp_*
+arte/**/*.blend
+arte/**/*.blend1
+arte/**/*.glb
+arte/tio-ze/blender-*.png
