@@ -25,7 +25,8 @@ Como fazer cada coisa: [GUIA_IA.md](GUIA_IA.md). Só o que está em "Aprovado" s
 | Andar, rosto e cena da polícia | Aprovado pelo Je | `main` (#32 e #33) |
 | Chão da Vila sem piscar | Aprovado pelo Je | `main` (#34) |
 | Menu Gráficos e efeitos | Aprovado pelo Je | `main` (#37) |
-| Tio Zé, carrinho e Luz de cinema | O Je gostou do resultado. Falta entrar na `main` | `claude/project-thread-1iugpz` |
+| Tio Zé e carrinho | O Je gostou do resultado. Falta entrar na `main` | `claude/project-thread-1iugpz` |
+| Luz de cinema | O Je pediu a cor do render no jogo. Falta ele jogar com ela ligada e aprovar | `claude/project-thread-1iugpz` |
 | Lucas e personagens da história no estilo novo | Em teste, sem ok do Je | `claude/project-thread-1iugpz` |
 | Calçada larga, só na quadra do Tio Zé | Em teste, sem ok do Je | PR #40 |
 | Texturas da Vila Aurora | Em teste, sem ok do Je | PR #35 |
