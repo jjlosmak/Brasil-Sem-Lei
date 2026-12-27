@@ -330,13 +330,18 @@ function ruaHouses(road,group){
       const geo=worldBox(w,height,d,3);
       const facing=Math.abs(tx)>Math.abs(tz)?[0,-Math.sign(tx)*side]:[Math.sign(tz)*side,0];
       const [fx,fz]=facing,yaw=Math.atan2(fx,fz);
-      const wall=solidAdd(group,geo,road.map==='vila'?ruaVilaCasaArte(geo,mi,w,height,d,fx,fz):mats[mi],x,floor+height/2,z);
-      if(road.map==='vila')wall.name='Vila: casa de rua pintada';
-      if(floor-foot>.08)addMesh(G(w,floor-foot,d),MAT.stone,x,(floor+foot)/2,z,false,true,group);
-      const roof=road.map==='vila'&&random()<.4?LAJE:M(0xa74e38,'telha');
-      inst(roof,x,floor+height+.14,z,w+.38,.28,d+.38);
-      if(road.map!=='sertao'&&random()<.6)inst(CAIXA,x+w*.22,floor+height+.62,z,1.05,.75,1.05);
-      plane(group,.95,2.05,M(0x684c3a,'trunk'),x+fx*(w/2+.025),floor+1.025,z+fz*(d/2+.025),yaw);
+      // A casa inteira gira em torno do mesmo ponto. Sem isso, a porta girava sozinha e ficava dentro da parede ou solta no ar.
+      const montar=()=>{
+        const wall=solidAdd(group,geo,road.map==='vila'?ruaVilaCasaArte(geo,mi,w,height,d,fx,fz):mats[mi],x,floor+height/2,z);
+        if(road.map==='vila')wall.name='Vila: casa de rua pintada';
+        if(floor-foot>.08)addMesh(G(w,floor-foot,d),MAT.stone,x,(floor+foot)/2,z,false,true,group);
+        const roof=road.map==='vila'&&random()<.4?LAJE:M(0xa74e38,'telha');
+        inst(roof,x,floor+height+.14,z,w+.38,.28,d+.38);
+        if(road.map!=='sertao'&&random()<.6)inst(CAIXA,x+w*.22,floor+height+.62,z,1.05,.75,1.05);
+        const porta=objetoComAncoraPorto(plane(group,.95,2.05,M(0x684c3a,'trunk'),x+fx*(w/2+.025),floor+1.025,z+fz*(d/2+.025),yaw));
+        porta.name='Porta de casa de rua';porta.userData.parede=wall;
+      };
+      if(road.map==='porto')comAncoraPorto(x,z,montar);else montar();
       if(road.map==='porto')ocuparLote(box.minX,box.minZ,w,d);else colliders.push(box);ruaRect.push([box.minX,box.minZ,w,d,floor]);
     }
   }
