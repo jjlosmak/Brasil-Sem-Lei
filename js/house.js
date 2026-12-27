@@ -107,7 +107,8 @@ function martaHouseInterior(R){
   // quarto do Lucas: guarda-roupa, mesinha, janela
   R.box(0.6,2.1,1.3,M(0x8a5a32,'trunk'),3.42,1.2,4.6,true);R.box(0.5,0.5,0.45,M(0x6b4423,'trunk'),6.62,0.4,4.3,true);
   const sky=new THREE.MeshLambertMaterial({color:0xbfe0ff,emissive:0x6a8aa8});
-  const window_=(x,y,z,ry,w)=>{R.plane(w,1.1,sky,x,y,z,ry);const fx=Math.abs(Math.sin(ry))<0.5?1:0;R.box(fx?w+0.16:0.06,0.08,fx?0.06:w+0.16,trim,x,y+0.59,z);R.box(fx?w+0.16:0.12,0.08,fx?0.12:w+0.16,trim,x,y-0.59,z);
+  R.janelas=[];// por onde o sol entra (js/luz-volumetrica.js)
+  const window_=(x,y,z,ry,w)=>{R.janelas.push({x,y,z,ry,w,h:1.1});R.plane(w,1.1,sky,x,y,z,ry);const fx=Math.abs(Math.sin(ry))<0.5?1:0;R.box(fx?w+0.16:0.06,0.08,fx?0.06:w+0.16,trim,x,y+0.59,z);R.box(fx?w+0.16:0.12,0.08,fx?0.12:w+0.16,trim,x,y-0.59,z);
     for(let i=-1;i<=1;i++)R.box(fx?0.03:0.03,1.1,fx?0.03:0.03,M(0x2b2b2b),x+(fx?i*w/4:0),y,z+(fx?0:i*w/4));};
   window_(6.78,1.7,3.2,-Math.PI/2,1.4);window_(4.8,1.9,-5.28,0,1.4);window_(-6.78,1.7,-4.0,Math.PI/2,1.0);
   // porta para a garagem (sai direto no portão, do lado da rua)
