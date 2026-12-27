@@ -7,7 +7,8 @@
 //   registrarEfeito('nome',{
 //     titulo:'Como aparece no menu',ajuda:'Uma frase simples',
 //     padrao:{leve:false,medio:true,alto:true},  // nível que não aparece aqui não oferece o efeito
-//     aplicar:ligado=>{ ... }                    // opcional: roda só quando o efeito liga ou desliga
+//     aplicar:ligado=>{ ... },                   // opcional: roda só quando o efeito liga ou desliga
+//     quadro:camera=>{ ... }                     // opcional: roda antes de cada desenho do mundo, só com o efeito ligado
 //   });
 // Durante o jogo, pergunte efeitoLigado('nome').
 const NIVEIS_GRAFICOS=Object.freeze({leve:'Leve',medio:'Médio',alto:'Alto'});
@@ -40,6 +41,9 @@ function aplicarQualidade(){
     if(ligado===efeitosAplicados.get(id))continue;
     efeitosAplicados.set(id,ligado);efeito.aplicar?.(ligado);
   }
+}
+function quadroDosEfeitos(camera){
+  for(const [id,ligado] of efeitosAplicados)if(ligado)EFEITOS_GRAFICOS.get(id).quadro?.(camera);
 }
 function iniciarQualidade(){mundoPronto=true;aplicarQualidade();}
 function escolherNivel(nivel){
