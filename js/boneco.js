@@ -142,7 +142,8 @@ function fecharMaos(p,soco){
 // ---------- Lucas ----------
 function vestirLucas(p,o){if(bonecoLigado)vestirMorador(p);fecharMaos(p,o?.pose==='punch'||o?.pose==='bat');}
 const lucasVestido=p=>p.npcId!=='ze'&&!p.vestido.ficha;
-function lucasNoVeiculo(){const v=player.car;return [v?.occupant,typeof busRiderModel!=='undefined'?busRiderModel:null].filter(p=>p&&v&&(p!==v.occupant||v.occupantKey?.startsWith('player:')));}
+// Na moto quem aparece é parts.rider, com o capacete da própria moto.
+function lucasNoVeiculo(){const v=player.car;if(v?.parts.moto)return [v.parts.rider];return [v?.occupant,typeof busRiderModel!=='undefined'?busRiderModel:null].filter(p=>p&&v&&(p!==v.occupant||v.occupantKey?.startsWith('player:')));}
 registrarEfeito('boneco',{titulo:'Lucas detalhado',ajuda:'O modelo novo do Lucas, com as roupas, os cabelos e os acessórios das lojas.',
   padrao:{medio:true,alto:true},
   aplicar:ligado=>{bonecoLigado=ligado;if(!ligado)for(const p of [...vestidos])if(lucasVestido(p))despirCorpo(p);if(typeof WATCH!=='undefined'&&WATCH.mesh)WATCH.mesh.scale.set(1,1,1);},

@@ -216,6 +216,7 @@ As falas são dele, em 27/12/2026.
 | `tio-ze.cjs Z alto 1` | Carrinho, falas, noite, compra |
 | `liga-desliga.cjs G alto 0` | Ligar e desligar oito vezes sem deixar sobra |
 | `no-carro.cjs C alto 1` | Lucas ao volante e ao sair |
+| `na-moto.cjs M alto 1` | Lucas em cada tipo de moto e ao descer |
 | `cenario.cjs saida.png '{...}'` | Uma câmera qualquer e o custo da Luz de cinema |
 | `grade.cjs saida.png colunas largura fotos...` | Junta fotos numa imagem só |
 
@@ -254,7 +255,7 @@ O `npm test` tem cenários de trânsito que falham de vez em quando, também na 
 - Saia abre como bermuda quando a pessoa corre.
 - Todos os adultos têm a mesma altura.
 - O elenco foi fotografado parado; andando e conversando, só alguns.
-- Moto, ônibus e cenas longas com os modelos novos ainda não foram conferidos.
+- Na moto, os outros motoqueiros ainda usam o boneco antigo; só o Lucas é vestido.
 
 ## 11. Pedido pronto para outra IA
 
