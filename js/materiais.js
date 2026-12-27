@@ -257,7 +257,8 @@ function materialEmBlocos(nome,origem){
       texelColor.rgb*=1.0+(nuvem-0.5)*forcaMancha;
       diffuseColor*=texelColor;`);
   };
-  mat.customProgramCacheKey=()=>'bloco'+(mistura?'-mistura':'');
+  // Os efeitos do menu Gráficos (js/trechos-shader.js) mudam o programa: a chave precisa mudar junto.
+  mat.customProgramCacheKey=()=>'bloco'+(mistura?'-mistura':'')+chaveTrechos;
   materiaisProntos.set(chave,mat);
   return mat;
 }

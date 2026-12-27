@@ -42,4 +42,3 @@ function agSeparation(p){let sx=0,sz=0;
 }
 // quem está preso para de "caminhar" no lugar: a animação de andar só toca se ele estiver mesmo andando
 function agAnimOpts(p,o){return(p&&p.agStuck>0&&o&&o.speed>0)?Object.assign({},o,{speed:0,run:false}):o;}
-{const ap0=animPerson;animPerson=function(p,dt,o){return ap0.call(this,p,dt,agAnimOpts(p,o));};}

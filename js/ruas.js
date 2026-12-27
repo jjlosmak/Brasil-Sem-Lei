@@ -14,6 +14,8 @@ function ruaAdd(map,name,kind,width,coords,options={}){
   const size=curve.getLength();
   const points=curve.getSpacedPoints(Math.max(2,Math.ceil(size/1.4)));
   points[0].copy(axis[0]);points[points.length-1].copy(axis[axis.length-1]);
+  // A curva suave passa um pouco do ponto mais baixo e afundava a rua sob a laje do bairro: as duas camadas brigavam e o chão piscava.
+  const fundo=Math.min(...axis.map(p=>p.y));for(const p of points)p.y=Math.max(p.y,fundo);
   const road={map,name,kind,width,size,points,oneway:!!options.oneway,end:!!options.end,
     backbone:!!options.backbone,hidden:!!options.hidden,seed:RUAS[map].length+1};
   if (options.lanePolicy) road.lanePolicy={...options.lanePolicy};
@@ -165,9 +167,23 @@ function ruaFrame(road,i){
   const len=Math.hypot(b.x-a.x,b.z-a.z);
   return {p,tx:(b.x-a.x)/len,tz:(b.z-a.z)/len};
 }
+// Altura da pista de outra rua neste ponto, se houver: o acostamento mergulha por baixo dela em vez de atravessar o asfalto.
+function ruaPistaDeOutra(road,x,z){
+  let y=null;
+  for(const r of RUAS[road.map]){
+    if(r===road)continue;
+    for(let i=1;i<r.points.length;i++){
+      const a=r.points[i-1],b=r.points[i],dx=b.x-a.x,dz=b.z-a.z,t=ruaProject(x,z,a,dx,dz,dx*dx+dz*dz);
+      if(Math.hypot(x-a.x-t*dx,z-a.z-t*dz)<r.width/2+.3){const h=lerp(a.y,b.y,t);y=y==null?h:Math.min(y,h);}
+    }
+  }
+  return y;
+}
 function ruaRibbon(road,group,mat,side=0,shoulder){
   const vertices=[],uv=[],index=[],outer=[],half=road.width/2,steps=road.points.length;
   const band=road.map==='porto'?1.75:6;
+  // Cada tipo de rua tem sua altura: num cruzamento, duas pistas na mesma altura piscam.
+  const nivel=road.map==='porto'||road.backbone?.026:road.kind==='asfalto'?.022:.018;
   const offsets=side<0?[-half-band,-half-.8,-half]:side>0?[half,half+.8,half+band]:[-half,-half/3,half/3,half];
   for(let i=0;i<steps;i++){
     const {p,tx,tz}=ruaFrame(road,i);
@@ -177,7 +193,8 @@ function ruaRibbon(road,group,mat,side=0,shoulder){
       const base=ruaNaturalBase(x,z,TERR.original(x,z));
       const curb=road.kind==='asfalto'?.075:0;
       const blend=clamp(edge/band,0,1);
-      const y=side?lerp(p.y+Math.min(1,edge/.8)*curb,base,blend*blend*(3-2*blend))+.008:p.y+.026;
+      let y=side?lerp(p.y+Math.min(1,edge/.8)*curb,base,blend*blend*(3-2*blend))+(edge<.01&&road.map!=='porto'?nivel:.008):p.y+nivel;   // o acostamento encosta na pista, sem fresta
+      if(side&&road.map!=='porto'){const outra=ruaPistaDeOutra(road,x,z);if(outra!=null)y=Math.min(y,outra-.03);}
       vertices.push(x,y,z);uv.push(offset/4,i*road.size/(steps-1)/5);
       if(i&&j){
         const q=i*offsets.length+j,r=q-offsets.length;
