@@ -146,3 +146,7 @@ Escopo desta entrega: câmera compartilhada de diálogos a pé. A seleção aval
 - O Je pediu os passos 0, 4, 8, 12, 10 e 9, nessa ordem, do guia [12 pedidos de realismo](https://claude.ai/artifact/GVNzavJs5LvCjg2cYNts7r). Regra do guia: o Leve não muda, cada efeito tem liga e desliga, e nada entra na main antes de ele jogar e aprovar.
 - Como saber que ficou pronto: o menu de pausa tem a aba Gráficos com Leve, Médio e Alto; no Leve a imagem é igual à de antes; no Médio e no Alto cada efeito liga e desliga sozinho; e o FPS foi medido na Intel HD 630.
 - Código: js/qualidade.js (níveis e registro), js/trechos-shader.js, js/oclusao.js, js/dispersao.js, js/posprocesso.js, js/cores.js, js/luz-volumetrica.js e js/particulas.js. Teste: `npm run test:qualidade`.
+
+## Espaçamento das cidades (Je, 27/12/2026)
+
+O espaçamento de todo o jogo, em todas as cidades, precisa condizer com a realidade. Exemplos dele: não há espaço para as pessoas andarem na calçada; o carrinho deve ficar virado para a pista, com o vendedor do lado de dentro. Pronto quando: em toda calçada duas pessoas se cruzam (1,8 m livres), mesmo ao lado de carrinho, banca ou ponto. Ordem: amostra na quadra do Tio Zé, ok do Je, depois o resto.
