@@ -2,9 +2,10 @@
   // Calçadas com medida da vida real: sobra passagem, a colisão segue o desenho e ninguém anda na pista.
   const results=[],check=(name,fn)=>{try{fn();results.push({name,ok:true});}catch(e){results.push({name,ok:false,error:e.stack});}};
   const assert=(v,msg)=>{if(!v)throw Error(msg);};
-  const quadras=[...CALCADA.QUADRAS].map(q=>q.split(',').map(Number));
+  const quadras=BLOCKC.flatMap((_,i)=>BLOCKC.map((_,j)=>[i,j])),amostra=[[4,2],[1,3],[2,2],[0,3]];
   const desenhado=([x,z,w,d])=>{const b=baseDirecionalPorto(x+w/2,z+d/2),h=rumoVisualPorto(b,0);return{x:b.origin.x,z:b.origin.z,c:Math.cos(h),s:Math.sin(h),w:w/2,d:d/2};};
-  const predios=buildRects.concat(shopRects).map(desenhado);
+  // A rodoviária é um pátio aberto e as concessionárias são montadas peça a peça, acompanhando a curva da rua.
+  const predios=buildRects.concat(shopRects.filter(r=>!/^rodoviaria|^dealer_/.test(r[5]))).filter(r=>Math.abs(r[1])<200).map(desenhado);
   // Distância até a parede que aparece na tela; negativa quando o ponto está dentro do prédio.
   const parede=(x,z)=>{const p=portoTraçado(x,z);return Math.min(...predios.map(q=>{const X=p.x-q.x,Z=p.z-q.z,a=Math.abs(X*q.c-Z*q.s)-q.w,b=Math.abs(X*q.s+Z*q.c)-q.d;
     return Math.max(a,b)>0?Math.hypot(Math.max(a,0),Math.max(b,0)):Math.max(a,b);}));};
@@ -16,7 +17,20 @@
     assert(!isRoad(ze.cust.x,ze.cust.z)&&longe(ze.cust)-HRW>=.4,'freguês em cima da guia');
     const livre=parede(ze.vend.x,ze.vend.z)-.28;assert(livre>=CALCADA.LIVRE,'passagem livre de '+livre.toFixed(2)+' m');
   });
-  check('Nas quadras refeitas a calçada nunca passa de estreita',()=>{
+  check('Todo carrinho da calçada tem o freguês do lado da pista e o vendedor do lado de dentro',()=>{
+    for(const h of HOTDOGS){const cx=quadraPerto(h.x),cz=quadraPerto(h.z);if(Math.max(Math.abs(h.x-cx),Math.abs(h.z-cz))<16)continue;// dentro do parque não há pista ao lado
+      const pista=(x,z)=>Math.min(...ROADS.map(r=>Math.min(Math.abs(x-r),Math.abs(z-r)))),f=pista(h.cust.x,h.cust.z),v=pista(h.vend.x,h.vend.z);
+      assert(f<v&&!isRoad(h.cust.x,h.cust.z),'carrinho virado ao contrário em '+h.x+','+h.z);}
+  });
+  check('Em toda a cidade sobra passagem para um pedestre em cada lado da quadra, ao lado de ponto, poste e carrinho',()=>{
+    for(const [i,j] of quadras){const c=caminhoDaQuadra(i,j);for(const k of 'NSEW'){const [dx,dz]=SIDE_DIR[k];for(let t=-17.5;t<=17.5;t+=.25){
+      const x=BLOCKC[i]+dx*c[k]+dz*t,z=BLOCKC[j]+dz*c[k]+dx*t,b=colliders.find(b=>circleAABB(x,z,.5,b));assert(!b,'passagem fechada no lado '+k+' da quadra '+i+','+j+' em '+x.toFixed(1)+','+z.toFixed(1));}}}
+  });
+  check('Ninguém sai da faixa de pedestres dando de cara com banca, poste ou árvore',()=>{
+    for(const [i,j] of quadras)for(let k=0;k<4;k++)for(const [u,v] of [[CALCADA.GUIA,CALCADA.FAIXA],[CALCADA.FAIXA,CALCADA.GUIA]]){
+      const q=pontoDaQuadra(i,j,k,u,v),b=colliders.find(b=>circleAABB(q.x,q.z,.28,b));assert(!b,'chegada tapada em '+q.x.toFixed(1)+','+q.z.toFixed(1));}
+  });
+  check('Em toda a cidade a calçada nunca passa de estreita',()=>{
     for(const [i,j] of quadras)for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]])for(let t=-17;t<=17;t+=.5){
       const w=parede(BLOCKC[i]+dx*20-dz*t,BLOCKC[j]+dz*20+dx*t);assert(w>=3.4,'só '+w.toFixed(2)+' m na quadra '+i+','+j);}
   });
@@ -47,7 +61,7 @@
     try{
       setMap('porto');player.pos.set(159,.15,0);peds.push(npcEnt.ze);POIS.push(antes.pois.find(q=>q.hd===ze));
       for(const k of [1,2])for(const faixa of [-.7,0,.7]){
-        const [i,j]=quadras[0],c=cornerPos(i,j,k),p=spawnPed(c.x,c.z,{});p.laneOffset=faixa;assert(tryTask(p),'não foi ao carrinho');
+        const [i,j]=[4,2],c=cornerPos(i,j,k),p=spawnPed(c.x,c.z,{});p.laneOffset=faixa;assert(tryTask(p),'não foi ao carrinho');
         let comprou=false,saiu=false,x=p.pos.x,z=p.pos.z,parado=0;
         for(let n=0;n<60*20&&!saiu;n++){updatePeds(.05);if(p.task?.phase==='do')comprou=true;
           const anda=p.state==='walk'||p.state==='task'&&p.task.phase==='go';
@@ -63,9 +77,9 @@
     const ocupado=ze.busy;ze.busy=null;const lugares=POIS.splice(0,POIS.length);POIS.push(lugares.find(q=>q.hd===ze));
     try{
       setMap('porto');player.pos.set(159,.15,0);peds.push(npcEnt.ze);let cruzou=0;
-      for(const [i,j] of quadras)for(let k=0;k<8;k++){const c=cornerPos(i,j,k%4),p=spawnPed(c.x,c.z,{});p.marca={x:c.x,z:c.z,t:0};turma.push(p);}
+      for(const [i,j] of amostra)for(let k=0;k<8;k++){const c=cornerPos(i,j,k%4),p=spawnPed(c.x,c.z,{});p.marca={x:c.x,z:c.z,t:0};turma.push(p);}
       for(let n=0;n<240*20;n++){T+=.05;if(typeof TL!=='undefined')TL.t+=.05;updatePeds(.05);
-        for(const p of turma){if(p.inside||p.down>0||!quadras.some(([i,j])=>Math.max(Math.abs(p.pos.x-BLOCKC[i]),Math.abs(p.pos.z-BLOCKC[j]))<28))continue;
+        for(const p of turma){if(p.inside||p.down>0||!amostra.some(([i,j])=>Math.max(Math.abs(p.pos.x-BLOCKC[i]),Math.abs(p.pos.z-BLOCKC[j]))<28))continue;
           if(isRoad(p.pos.x,p.pos.z)){assert(p.cross,'na pista sem atravessar em '+p.pos.x.toFixed(1)+','+p.pos.z.toFixed(1)+' estado '+p.state);const lado=p.cross.alongX?p.pos.z-BLOCKC[p.bj]:p.pos.x-BLOCKC[p.bi];assert(!p.cross.passos||Math.abs(lado)>17&&Math.abs(lado)<20,'fora da faixa, a '+lado.toFixed(1)+' m do centro da quadra');if(!p.nafaixa){p.nafaixa=true;cruzou++;}}else p.nafaixa=false;
           if(Math.hypot(p.pos.x-p.marca.x,p.pos.z-p.marca.z)>.8||!['walk','task'].includes(p.state)||p.walkPause>0||p.task&&p.task.phase!=='go')p.marca={x:p.pos.x,z:p.pos.z,t:0};
           else assert((p.marca.t+=.05)<12,'pedestre preso em '+p.pos.x.toFixed(1)+','+p.pos.z.toFixed(1)+' estado '+p.state);}}

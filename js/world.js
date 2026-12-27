@@ -110,9 +110,13 @@ function loteLivreDaRuaPorto(x,z,w,d,exposed=[],toldo=0){
   const cx=x+w/2,cz=z+d/2,p=portoTraçado(cx,cz),n=portoTraçado(cx,cz+.1);
   const h=Math.atan2(n.x-p.x,n.z-p.z),c=Math.cos(h),s=Math.sin(h);
   const pad=k=>exposed.includes(k)?toldo:.22;
-  function livre(inset){
-    const left=-w/2+inset-pad('W'),right=w/2-inset+pad('E');
-    const back=-d/2+inset-pad('N'),front=d/2-inset+pad('S');
+  // Distância do centro da quadra até o canto desenhado mais avançado: diz quanta calçada sobra na frente dele.
+  const qx=quadraPerto(cx),qz=quadraPerto(cz);
+  const avanço=(mx,mz)=>{let v=0;for(let t=-1;t<=1;t+=.25)for(const [a,b] of [[t,-1],[t,1],[-1,t],[1,t]]){
+    const u=a*(w/2-mx),k=b*(d/2-mz),o=portoOrigem(p.x+c*u+s*k,p.z+c*k-s*u);v=Math.max(v,Math.abs(o.x-qx),Math.abs(o.z-qz));}return v;};
+  function livre(mx,mz){
+    const left=-w/2+mx-pad('W'),right=w/2-mx+pad('E');
+    const back=-d/2+mz-pad('N'),front=d/2-mz+pad('S');
     const road=(u,v)=>{
       const a=portoOrigem(p.x+c*u+s*v,p.z+c*v-s*u);
       return trafficRoad(a.x,a.z);
@@ -123,8 +127,12 @@ function loteLivreDaRuaPorto(x,z,w,d,exposed=[],toldo=0){
     for(let i=1;i<nz;i++)if(road(left,lerp(back,front,i/nz))||road(right,lerp(back,front,i/nz)))return false;
     return !road(0,0);
   }
-  const cap=Math.min(4,(Math.min(w,d)-5)/2);
-  for(let m=0;m<=cap;m+=.25)if(livre(m))return [x+m,z+m,w-2*m,d-2*m];
+  // Do menor corte para o maior; se nenhum deixar a calçada pedida, aceita um pouco menos.
+  const cortes=[],até=v=>Math.max(0,Math.min(4,(v-5)/2));
+  for(let a=0;a<=até(w);a+=.5)for(let b=0;b<=até(d);b+=.5)cortes.push([a,b,avanço(a,b)]);
+  cortes.sort((a,b)=>(w-2*b[0])*(d-2*b[1])-(w-2*a[0])*(d-2*a[1]));
+  for(const calçada of [CALCADA.PIOR,CALCADA.PIOR-.5,CALCADA.LIVRE,-20])for(const [a,b,v] of cortes)
+    if(20-v>=calçada&&livre(a,b))return [x+a,z+b,w-2*a,d-2*b];
   return [x,z,w,d]; // não mover um marco ou apagar a fachada se não couber
 }
 function addBuilding(x0,z0,w,d,floors,style,exposed){
@@ -161,7 +169,7 @@ function mergePlanes(list,porto=false){const P=[],N=[],U=[],A=[];for(const g of 
 const adMats=ADS.map(t=>new THREE.MeshLambertMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:0.25}));
 function exposedOf(p){const ex=[];if(p[1]===0)ex.push('N');if(p[1]+p[3]===32)ex.push('S');if(p[0]===0)ex.push('W');if(p[0]+p[2]===32)ex.push('E');return ex;}
 function placeParts(X,Z,parts){parts.forEach(p=>{const area=p[2]*p[3];const floors=area>=1024?ri(16,30):area>=512?ri(7,20):ri(3,14);
-  const style=floors>16?pick([2,3,4,7,8]):ri(0,STYLES.length-1);const l=loteRecuado(p,recuoDoCentro(X+16,Z+16));addBuilding(X+l[0],Z+l[1],l[2],l[3],floors,style,exposedOf(p));});}
+  const style=floors>16?pick([2,3,4,7,8]):ri(0,STYLES.length-1);const l=loteRecuado(p);addBuilding(X+l[0],Z+l[1],l[2],l[3],floors,style,exposedOf(p));});}
 function layoutBlock(cx,cz){const r=rnd();let parts;
   if(r<0.16)parts=[[0,0,32,32]];
   else if(r<0.42)parts=rnd()<.5?[[0,0,16,32],[16,0,16,32]]:[[0,0,32,16],[0,16,32,16]];
@@ -226,7 +234,7 @@ function shopFront(sp,fx,fz,dx,dz,tx,tz,ry,F){
   for(const u of[-F/3,F/4])box(M(0xe6e6e6),u,G0+7.2,0.25,0.9,0.6,0.5);}
 function addSpecial(sp,cx,cz){
   const big=SHOP_TYPES.has(sp.type),L=(big?BIG_LAYOUT:SPECIAL_LAYOUT)[sp.side],X=cx-16,Z=cz-16;placeParts(X,Z,L.o);
-  const [sx,sz,lw,ld]=loteRecuado(L.s,recuoDoCentro(cx,cz)),[x0,z0,w,d]=loteLivreDaRuaPorto(X+sx,Z+sz,lw,ld,[sp.side],big?1.1:1.55);
+  const [sx,sz,lw,ld]=loteRecuado(L.s),[x0,z0,w,d]=loteLivreDaRuaPorto(X+sx,Z+sz,lw,ld,[sp.side],big?1.1:1.55);
   const bx=x0+w/2,bz=z0+d/2,[dx,dz]=SIDE_DIR[sp.side],ry=SIDE_ROT[sp.side],tx=dz,tz=dx;
   comAncoraPorto(bx,bz,()=>{
   const h=sp.type==='house'?8:sp.type==='mechanic'?7.5:sp.type==='apart'?24.6:sp.type==='ferraz'?62:sp.type==='penthouse'?44:sp.type==='police'?8:sp.type==='club'?8:big?11:9.5,low=M(sp.col,'stone'),up=sp.type==='house'?FACADES[5]:sp.type==='apart'?FACADES[6]:sp.type==='ferraz'?FACADES[2]:sp.type==='penthouse'?FACADES[7]:sp.type==='club'?FACADES[4]:FACADES[3];
@@ -248,12 +256,12 @@ function addSpecial(sp,cx,cz){
   SHOPS_AT[sp.type]={type:sp.type,name:sp.name,x:bx+dx*(lw/2+1.8),z:bz+dz*(ld/2+1.8),face:Math.atan2(-dx,-dz),clerk:{x:bx+dx*(w/2+0.7)+tx*2.4,z:bz+dz*(d/2+0.7)+tz*2.4},col:sp.col};
   if(!['house','apart','ferraz','police','penthouse'].includes(sp.type))POIS.push({type:'shop',x:bx+dx*(w/2+0.5),z:bz+dz*(d/2+0.5),shop:sp.type});});}
 // mansão: jardim, sebes, colunas, chafariz
-function addMansion(sp,cx,cz){
-  addSurface(worldBox(32,0.1,32,2),MAT.grass,cx,0.2,cz,false);addSurface(worldBox(3,0.12,15,2),MAT.stone,cx,0.22,cz-12.5,false);
+function addMansion(sp,cx,cz){const B=LOTE-.45;// linha das sebes
+  addSurface(worldBox(2*LOTE,0.1,2*LOTE,2),MAT.grass,cx,0.2,cz,false);addSurface(worldBox(3,0.12,LOTE-5,2),MAT.stone,cx,0.22,cz-(LOTE+5)/2,false);
   const hedge=M(0x2f6b2a,'leaves');
-  [[-9.75,-16.4,13.5,0.9],[9.75,-16.4,13.5,0.9],[0,16.4,33,0.9],[-16.4,0,0.9,33],[16.4,0,0.9,33]].forEach(([x,z,w,d])=>{inst(hedge,cx+x,0.9,cz+z,w,1.5,d);colliders.push({minX:cx+x-w/2,maxX:cx+x+w/2,minZ:cz+z-d/2,maxZ:cz+z+d/2});});
-  inst(MAT.cornice,cx-3.2,1.4,cz-16.4,0.9,2.5,0.9);inst(MAT.cornice,cx+3.2,1.4,cz-16.4,0.9,2.5,0.9);
-  const wall=M(0xf0ece2,'stone'),bz=cz+3,w=22,d=16,h=9.5;
+  [[-(B+3.1)/2,-B,B-3.1,0.9],[(B+3.1)/2,-B,B-3.1,0.9],[0,B,2*B,0.9],[-B,0,0.9,2*B],[B,0,0.9,2*B]].forEach(([x,z,w,d])=>{inst(hedge,cx+x,0.9,cz+z,w,1.5,d);colliders.push({minX:cx+x-w/2,maxX:cx+x+w/2,minZ:cz+z-d/2,maxZ:cz+z+d/2});});
+  inst(MAT.cornice,cx-3.2,1.4,cz-B,0.9,2.5,0.9);inst(MAT.cornice,cx+3.2,1.4,cz-B,0.9,2.5,0.9);
+  const wall=M(0xf0ece2,'stone'),bz=cz+4,w=22,d=16,h=9.5;
   comAncoraPorto(cx,bz,()=>{
   solid.push(addMesh(worldBox(w,h,d,4,4),[wall,wall,MAT.roof,MAT.roof,wall,wall],cx,0.15+h/2,bz));
   for(let f=0;f<2;f++)for(let i=-4;i<=4;i++){if(f===0&&Math.abs(i)<1)continue;facePlane(1.4,2.2,M(0x7fa8c8,'paint',{emissive:0x5a4a30,emissiveIntensity:0.6}),cx+i*2.3,2.4+f*4,bz-d/2-0.03,Math.PI);}
@@ -261,10 +269,10 @@ function addMansion(sp,cx,cz){
   inst(MAT.cornice,cx,h+0.5,bz,w+0.6,0.6,d+0.6);inst(MAT.cornice,cx,6.6,bz-d/2-1.6,17,0.5,3.4);
   for(let i=-3;i<=3;i++){if(i===0)continue;inst(M(0xfaf8f2,'stone'),cx+i*2.6,3.3,bz-d/2-2.8,0.6,6.4,0.6);colliders.push(aabb(cx+i*2.6,bz-d/2-2.8,0.35));}
   inst(MAT.cornice,cx,0.35,bz-d/2-1,6,0.4,2);
-  [[0,-2.8,6,0.6],[0,2.8,6,0.6],[-2.8,0,0.6,6],[2.8,0,0.6,6]].forEach(b=>inst(MAT.cornice,cx+b[0]+6,0.6,cz-11+b[1],b[2],0.9,b[3]));inst(MAT.fountainWater,cx+6,0.75,cz-11,5,0.1,5,false);inst(M(0xd4af37),cx+6,1.6,cz-11,0.7,2.2,0.7);
+  [[0,-2.8,6,0.6],[0,2.8,6,0.6],[-2.8,0,0.6,6],[2.8,0,0.6,6]].forEach(b=>inst(MAT.cornice,cx+b[0]+6,0.6,cz-9.9+b[1],b[2],0.9,b[3]));inst(MAT.fountainWater,cx+6,0.75,cz-9.9,5,0.1,5,false);inst(M(0xd4af37),cx+6,1.6,cz-9.9,0.7,2.2,0.7);
   });
-  colliders.push(aabb(cx+6,cz-11,3.2));colliders.push({minX:cx-w/2,maxX:cx+w/2,minZ:bz-d/2,maxZ:bz+d/2});shopRects.push([cx-w/2,bz-d/2,w,d,0xf0ece2,'mansion']);
-  for(let i=0;i<6;i++)palm(cx+pick([-13,-11,11,13]),cz+rr(-12,12));
+  colliders.push(aabb(cx+6,cz-9.9,3.2));ocuparLote(cx-w/2,bz-d/2,w,d);shopRects.push([cx-w/2,bz-d/2,w,d,0xf0ece2,'mansion']);
+  for(let i=0;i<6;i++)palm(cx+pick([-12.4,-11.8,11.8,12.4]),cz+rr(-12,12));
   SHOPS_AT.mansion={type:'mansion',name:'Mansão do Barão',x:cx,z:bz-d/2-1.2,face:0,clerk:null,col:0xf0ece2};}
 const SHELTERS=[];   // abrigos de chuva (pontos de ônibus, toldos)
 function busStop(cx,cz,side){// abrigo grande: 6,4 m de frente, 2,4 m de fundo, banco comprido com 4 lugares, vidro atrás e dos lados, painel iluminado
@@ -442,7 +450,7 @@ function buildWorld(){
   for(const x of ROADS)for(const z of ROADS)trafficMasts(x,z);
   // carrinhos de cachorro-quente
   // Tio Zé: carrinho na faixa de serviço, virado para a pista; ele fica do lado de dentro.
-  addHotdog(130.1,-8,-Math.PI/2,'ze',1.35,1.1);addHotdog(12.5,51.5,0,null);addHotdog(151.6,70,-Math.PI/2,null);addHotdog(-48,74.8,0,null);addHotdog(-56+8,-56+18.8,0,null);
+  addHotdog(130.1,-8,-Math.PI/2,'ze',1.35,1.1);addHotdog(12.5,51.5,0,null);addHotdog(149.9,70,Math.PI/2,null,1.35,1.1);addHotdog(-48,74.1,Math.PI,null,1.35,1.1);addHotdog(-48,-37.9,Math.PI,null,1.35,1.1);
   // horizonte ao redor
   for(let x=-158;x>-275;x-=28)for(let z=-300;z<300;z+=28){if(rnd()<.12)continue;const w=4*ri(3,6),d=4*ri(3,6),fl=ri(5,16)+Math.floor((-x-150)/10);backdrop(x-28+(28-w)*rnd(),z+(28-d)*rnd(),w,d,fl*3.5,ri(0,5));}
   for(let z=-158;z>-275;z-=28)for(let x=-158;x+28<=148;x+=28){if(rnd()<.12)continue;const w=4*ri(3,6),d=4*ri(3,6),fl=ri(5,16)+Math.floor((-z-150)/10);backdrop(x+(28-w)*rnd(),z-28+(28-d)*rnd(),w,d,fl*3.5,ri(0,5));}

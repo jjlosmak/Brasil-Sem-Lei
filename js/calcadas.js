@@ -4,33 +4,46 @@
 //   serviço (poste, árvore, lixeira, carrinho de rua) · livre (só gente andando) · acesso (porta, toldo, vaso).
 // A largura sai do lote dos prédios, nunca da pista: trânsito, GPS e missões de carro não mudam.
 const CALCADA={
-  ANTIGA:4,NOVA:6,
+  LARGURA:6,     // mude só aqui para alargar ou estreitar a calçada de Porto Dourado inteira
+  PIOR:4,        // na quina girada que mais avança, ainda sobra isto (se o lote couber)
   LIVRE:1.8,     // passagem mínima ao lado de carrinho, banca ou ponto: duas pessoas se cruzam
-  GUIA:19.3,FAIXA:17.8,// onde o pedestre espera na guia e a linha da faixa de travessia, a partir do centro da quadra
-  QUADRAS:new Set(['4,2'])// quadras já refeitas ("coluna,linha" de BLOCKC). Amostra: quadra do Tio Zé.
+  GUIA:19.3,FAIXA:17.8// onde o pedestre espera na guia e a linha da faixa de travessia, a partir do centro da quadra
 };
-const recuoQuadra=(bi,bj)=>CALCADA.QUADRAS.has(bi+','+bj)?CALCADA.NOVA-CALCADA.ANTIGA:0;
-const recuoDoCentro=(cx,cz)=>recuoQuadra(BLOCKC.indexOf(cx),BLOCKC.indexOf(cz));
+const LOTE=20-CALCADA.LARGURA,// do centro da quadra até onde o prédio pode chegar (a guia fica a 20 m)
+  RECUO=16-LOTE;              // quanto os lotes de 32 m recuam em cada borda
 // Recorta um lote [x,z,largura,fundo] da quadra de 32 m: só a borda virada para a rua recua.
-function loteRecuado([x,z,w,d],recuo){
-  const x0=Math.max(x,recuo),z0=Math.max(z,recuo);
-  return [x0,z0,Math.min(x+w,32-recuo)-x0,Math.min(z+d,32-recuo)-z0];
+function loteRecuado([x,z,w,d]){
+  const x0=Math.max(x,RECUO),z0=Math.max(z,RECUO);
+  return [x0,z0,Math.min(x+w,32-RECUO)-x0,Math.min(z+d,32-RECUO)-z0];
 }
 // Esquina por onde os pedestres contornam a quadra (0 noroeste, 1 nordeste, 2 sudeste, 3 sudoeste).
 function pontoDaQuadra(bi,bj,k,u,v){return{x:BLOCKC[bi]+(k===1||k===2?u:-u),z:BLOCKC[bj]+(k>=2?v:-v)};}
-// Nos lados leste e oeste passa entre a parede e o carrinho; ao norte e ao sul, longe das quinas dos prédios girados.
-function cornerPos(bi,bj,k){return pontoDaQuadra(bi,bj,k,recuoQuadra(bi,bj)?15.7:17.6,17.6);}
+// Em cada lado, o caminho é a linha com mais folga entre parede, abrigo de ônibus, banca, carrinho, poste e árvore.
+const CAMINHOS=new Map();
+function caminhoDaQuadra(bi,bj){
+  const key=bi+','+bj;if(CAMINHOS.has(key))return CAMINHOS.get(key);
+  const cx=BLOCKC[bi],cz=BLOCKC[bj],perto=colliders.filter(b=>b.maxX>cx-21&&b.minX<cx+21&&b.maxZ>cz-21&&b.minZ<cz+21).concat(HOTDOGS.map(h=>aabb(h.vend.x,h.vend.z,.3)));
+  const lado=([dx,dz])=>{let melhor=17.6,nota=-1;
+    for(let o=LOTE+.8;o<=18.4;o+=.2){let folga=1.2;
+      for(let t=-17.5;t<=17.5&&folga>nota;t+=.5){const x=cx+dx*o+dz*t,z=cz+dz*o+dx*t;
+        for(const b of perto)folga=Math.min(folga,Math.hypot(x-clamp(x,b.minX,b.maxX),z-clamp(z,b.minZ,b.maxZ)));}
+      if(folga>nota+.02){nota=folga;melhor=o;}}
+    return melhor;};
+  const c={E:lado(SIDE_DIR.E),W:lado(SIDE_DIR.W),S:lado(SIDE_DIR.S),N:lado(SIDE_DIR.N)};CAMINHOS.set(key,c);return c;
+}
+function cornerPos(bi,bj,k){const c=caminhoDaQuadra(bi,bj);return pontoDaQuadra(bi,bj,k,k===1||k===2?c.E:c.W,k>=2?c.S:c.N);}
 // Na calçada larga o caminho passa longe da guia. Para atravessar, a pessoa vai até a faixa, espera e só depois segue.
 function prepararTravessia(p){
-  const c=p.cross;if(!recuoQuadra(p.bi,p.bj)&&!recuoQuadra(c.bi,c.bj))return false;
+  const c=p.cross;
   const guia=(bi,bj,k)=>c.alongX?pontoDaQuadra(bi,bj,k,CALCADA.GUIA,CALCADA.FAIXA):pontoDaQuadra(bi,bj,k,CALCADA.FAIXA,CALCADA.GUIA);
   c.passos=[Object.assign(guia(c.bi,c.bj,c.k),{espera:true}),cornerPos(c.bi,c.bj,c.k)];
-  p.tgt=guia(p.bi,p.bj,p.k);return true;
+  p.tgt=guia(p.bi,p.bj,p.k);
 }
 
+// Só sai da guia com tempo de chegar do outro lado: quem pega o fim do verde espera o próximo, em vez de parar os carros no cruzamento.
+const podeAtravessar=c=>pedCanCross(c.alongX)&&TL.t%10<4;
 // Isopor, banco e cavalete ficam nas pontas do carrinho: o freguês chega e sai pela beira da guia, por fora deles.
 function rodearCarrinho(p,hd,destino){
-  if(!recuoDoCentro(quadraPerto(hd.x),quadraPerto(hd.z)))return;
   const fx=-Math.sin(hd.ry),fz=-Math.cos(hd.ry),lado=(p.pos.x-hd.x+destino.x-hd.cust.x)*-fz+(p.pos.z-hd.z+destino.z-hd.cust.z)*fx<0?-1:1;
   p.desvio=destino;p.tgt={x:hd.cust.x-fx*.55-fz*lado*3,z:hd.cust.z-fz*.55+fx*lado*3};
 }
@@ -47,8 +60,7 @@ const quadraPerto=v=>BLOCKC.reduce((a,b)=>Math.abs(b-v)<Math.abs(a-v)?b:a);
 // desenhada sem parede e criava parede invisível do outro lado. Aqui a colisão segue o que se vê,
 // em fatias finas no espaço do traçado original.
 function ocuparLote(x0,z0,w,d){
-  const cx=x0+w/2,cz=z0+d/2,caixa={minX:x0,maxX:x0+w,minZ:z0,maxZ:z0+d};
-  if(!recuoDoCentro(quadraPerto(cx),quadraPerto(cz))){colliders.push(caixa);return;}
+  const cx=x0+w/2,cz=z0+d/2;
   const base=baseDirecionalPorto(cx,cz),h=rumoVisualPorto(base,0),c=Math.cos(h),s=Math.sin(h),borda=[];
   const cantos=[[-1,-1],[1,-1],[1,1],[-1,1]];
   cantos.forEach(([a,b],i)=>{const [a2,b2]=cantos[(i+1)%4];
