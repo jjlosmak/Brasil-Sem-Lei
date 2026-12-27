@@ -211,12 +211,19 @@ function malhaComAncorasPorto(mesh){
 function antesDeDesenharRígido(...args){
   const state=estadoRígido.get(this);
   state.before.apply(this,args);
+  if(CIN.ligado){
+    // Só a posição na tela segue o traçado. A sombra é procurada no lugar de origem, onde ela foi desenhada.
+    const matriz=state.matrix,visual=state.visual||(state.visual=new THREE.Matrix4());
+    this.modelViewMatrix.multiplyMatrices=function(vista,mundo){return THREE.Matrix4.prototype.multiplyMatrices.call(this,vista,visual.multiplyMatrices(matriz,mundo));};
+    return;
+  }
   state.originalMatrix.copy(this.matrixWorld);
   this.matrixWorld.premultiply(state.matrix);
 }
 function depoisDeDesenharRígido(...args){
   const state=estadoRígido.get(this);
-  this.matrixWorld.copy(state.originalMatrix);
+  if(Object.hasOwn(this.modelViewMatrix,'multiplyMatrices'))delete this.modelViewMatrix.multiplyMatrices;
+  else this.matrixWorld.copy(state.originalMatrix);
   state.after.apply(this,args);
 }
 function prepararModelosRígidos(object){
@@ -306,8 +313,10 @@ function malhaNoQuadroPorto(frustum,object){
 }
 function renderizarMundo(renderCam,portoVisível=renderCam===cameraTraçada){
   quadroDosEfeitos(renderCam);
-  const comPasseFinal=comecarPosprocesso();
-  try{desenharMundo(renderCam,portoVisível);}finally{if(comPasseFinal)terminarPosprocesso();}
+  const cinema=CIN.ligado;
+  if(cinema)comecarCinema();
+  const comPasseFinal=!cinema&&comecarPosprocesso();
+  try{desenharMundo(renderCam,portoVisível);}finally{if(cinema)terminarCinema(renderCam);else if(comPasseFinal)terminarPosprocesso();}
 }
 function desenharMundo(renderCam,portoVisível){
   if(!portoVisível){renderer.render(scene,renderCam);return;}

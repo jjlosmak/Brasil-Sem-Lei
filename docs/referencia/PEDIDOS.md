@@ -146,3 +146,8 @@ Escopo desta entrega: câmera compartilhada de diálogos a pé. A seleção aval
 - O Je pediu os passos 0, 4, 8, 12, 10 e 9, nessa ordem, do guia [12 pedidos de realismo](https://claude.ai/artifact/GVNzavJs5LvCjg2cYNts7r). Regra do guia: o Leve não muda, cada efeito tem liga e desliga, e nada entra na main antes de ele jogar e aprovar.
 - Como saber que ficou pronto: o menu de pausa tem a aba Gráficos com Leve, Médio e Alto; no Leve a imagem é igual à de antes; no Médio e no Alto cada efeito liga e desliga sozinho; e o FPS foi medido na Intel HD 630.
 - Código: js/qualidade.js (níveis e registro), js/trechos-shader.js, js/oclusao.js, js/dispersao.js, js/posprocesso.js, js/cores.js, js/luz-volumetrica.js e js/particulas.js. Teste: `npm run test:qualidade`.
+
+## 27/12/2026 — Luz de cinema (experimento)
+- O Je viu a imagem do carrinho do Tio Zé feita no Blender e pediu aquela cor e aquela luz dentro do jogo, mesmo que pese: a luz que bate no banco e rebate no isopor, e a luz no rosto do personagem.
+- Código: js/cinema.js e um desvio pequeno em js/tracado.js. É o efeito "Luz de cinema" da aba Gráficos, só no Alto e desligado por padrão. Leve e Médio não mudam.
+- Limites: a luz só rebate a partir do que aparece na tela; não há reflexo de metal como no Blender. O custo foi medido só na RTX 5060, falta a Intel HD 630. Só entra na main se o Je jogar e aprovar.
