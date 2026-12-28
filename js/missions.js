@@ -225,7 +225,7 @@ function playIntro(){const h=SHOPS_AT.house,ze=npcEnt.ze;
   playCutscene([
     {dur:5.5,from:[330,70,-170],to:[250,48,-60],look:[120,10,0],look2:[130,6,0],title:'BLOCO CITY',text:'Uma cidade de blocos à beira-mar...'},
     {dur:4.5,from:[60,40,60],to:[110,22,30],look:[40,8,0],look2:[125,3,0],text:'Depois de anos longe, Lucas está de volta.'},
-    {dur:4,from:[140,2.6,4],to:[136,2.2,0],look:[131,1.6,-6],look2:[131,1.7,-8],text:'Tio Zé, o dono do carrinho de cachorro-quente, está esperando.',onStart(){player.pos.set(h.x+1.2,0.15,h.z-3);player.group.rotation.y=Math.PI;camYaw=Math.PI;}},
+    {dur:4,from:[140,2.6,4],to:[136,2.2,0],look:[129,1.6,-6],look2:[128,1.7,-8],text:'Tio Zé, o dono do carrinho de cachorro-quente, está esperando.',onStart(){player.pos.set(h.x+1.2,0.15,h.z-3);player.group.rotation.y=Math.PI;camYaw=Math.PI;}},
   ],()=>{camYaw=Math.PI;openDialog(ze,STORY[0].intro,[{label:'Ver a casa nova',fn:()=>startMission(STORY[0],'story')}]);});}
 function finale(){playCutscene([
   {dur:5,from:[200,90,140],to:[120,70,40],look:[0,10,0],title:'FIM DA HISTÓRIA',text:'Com o Vulto fora do caminho, Bloco City finalmente respira.'},

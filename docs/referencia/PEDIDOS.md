@@ -153,4 +153,15 @@ Escopo desta entrega: câmera compartilhada de diálogos a pé. A seleção aval
 
 ## Espaçamento das cidades (Je, 27/12/2026)
 
-O espaçamento de todo o jogo, em todas as cidades, precisa condizer com a realidade. Exemplos dele: não há espaço para as pessoas andarem na calçada; o carrinho deve ficar virado para a pista, com o vendedor do lado de dentro. Pronto quando: em toda calçada duas pessoas se cruzam (1,8 m livres), mesmo ao lado de carrinho, banca ou ponto. Ordem: amostra na quadra do Tio Zé, ok do Je, depois o resto.
+O espaçamento de todo o jogo, em todas as cidades, precisa condizer com a realidade. Exemplos dele: não há espaço para as pessoas andarem na calçada; o carrinho deve ficar virado para a pista, com o vendedor do lado de dentro. Pronto quando: em toda calçada duas pessoas se cruzam (1,8 m livres), mesmo ao lado de carrinho, banca ou ponto.
+
+**Largura aprovada (Je, 27/12/2026, 23h53):** ele gostou dos 6 m de Porto Dourado e mandou seguir para São Bento.
+
+**Vendedor do lado dos prédios (Je, 27/12/2026, 23h54):** "ele tem que estar vendendo desse lado. Não faz sentido ele estar na ponta da calçada de costas pro asfalto [...]. Ele fica do lado dos prédios e vendendo para quem está passando na calçada. E obviamente, se a calçada for grande o bastante, vai ter banquinhos na lateral".
+- O que muda: a ordem na calçada passa a ser prédio, vendedor, carrinho, freguês, passagem livre, guia. Antes o carrinho ficava perto da guia e as pessoas passavam por trás do vendedor. Vale para todo vendedor de rua, em toda cidade.
+- Pronto quando: sobra 1,8 m entre o freguês e a guia. Banquinho só na lateral do carrinho, nunca na passagem.
+
+**Calçada larga não pode ficar cheia (Je, 27/12/2026, 23h53), para corrigir quando for adequado:** "não adianta ter mais espaço se o espaço que vai precisar ser preenchido, ele estiver super preenchido [...]. Os bancos, né, de ônibus, essas coisas assim, tem que ter, mas tem que ter espaço para as pessoas que estiverem caminhando passar e não ficarem travadas".
+- Regra: carrinho, banco, ponto e banca existem, mas sempre deixam 1,8 m livres.
+- Já medido em Porto Dourado: o ponto mais apertado é o abrigo de ônibus ao norte do Edifício Aurora (coluna 0, linha 3), com cerca de 1,4 m entre ele e o prédio. Correção proposta: levar o abrigo para um trecho mais largo da mesma quadra.
+- Ainda não conferido: os outros pontos de ônibus, os bancos da orla e das praças e a Vila Aurora.
