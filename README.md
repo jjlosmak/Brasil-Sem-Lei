@@ -85,7 +85,7 @@ A ordem do que roda a cada quadro está em `js/sistemas.js`.
 
 ## Próximos passos
 
-Veja [docs/PROXIMOS.md](docs/PROXIMOS.md): a escada do projeto e o critério para subir cada degrau.
+Veja [docs/PROXIMOS.md](docs/PROXIMOS.md): a ordem de produção e o critério para avançar cada etapa.
 
 ## Atualização dos jogadores (27/11/2026)
 

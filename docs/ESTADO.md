@@ -6,9 +6,11 @@ Atualizado em 27/12/2026.
 
 ## Foco
 
-**Degrau 3 de 6: engine do jogo, peças Personagem e Cena.** O andar, a troca de poses e o jeito de cada pessoa ficam em js/movimento.js e valem para todos os personagens. Para mudar o jeito de alguém, basta mudar os números dele em `PERFIS`. O rosto fica em js/faces.js: uma tabela de expressões, com variações da mesma emoção para ninguém repetir a mesma cara, e `FORCA_DO_ROSTO` para subir ou descer tudo de uma vez. A cena é escrita como roteiro em js/roteiro.js: uma lista de passos que diz quem anda, dirige, fala ou sai. A primeira feita assim é a abordagem policial no terceiro carro da oficina. As outras cenas ainda usam o formato antigo. Depois vem a conferência.
+**Etapa 2 de 7: jogar bem.** Física, controles, câmera, salvar e desempenho vêm antes de mais visual, por pedido do Je em 28/12/2026. O que falta está em [PROXIMOS.md](PROXIMOS.md).
 
-A base do código foi concluída em 22/12/2026. O jogo já abre sem internet, a ordem dos sistemas fica num arquivo só (js/sistemas.js) e há comandos para montar, conferir e comparar versões ([README](../README.md)). Ainda restam 155 funções substituídas por outros arquivos; elas saem junto com cada peça da engine, e a conferência automática não deixa entrar nenhuma nova. A demo da Vila Aurora vem depois, já no padrão novo. A escada está em [PROXIMOS.md](PROXIMOS.md).
+Da engine, já estão prontas a peça Personagem e o começo da Cena. O andar, a troca de poses e o jeito de cada pessoa ficam em js/movimento.js e valem para todos os personagens. Para mudar o jeito de alguém, basta mudar os números dele em `PERFIS`. O rosto fica em js/faces.js: uma tabela de expressões, com variações da mesma emoção para ninguém repetir a mesma cara, e `FORCA_DO_ROSTO` para subir ou descer tudo de uma vez. A cena é escrita como roteiro em js/roteiro.js: uma lista de passos que diz quem anda, dirige, fala ou sai. A primeira feita assim é a abordagem policial no terceiro carro da oficina. As outras cenas ainda usam o formato antigo e mudam na etapa 4, junto com a conferência.
+
+A base do código foi concluída em 22/12/2026. O jogo já abre sem internet, a ordem dos sistemas fica num arquivo só (js/sistemas.js) e há comandos para montar, conferir e comparar versões ([README](../README.md)). Ainda restam 155 funções substituídas por outros arquivos; elas saem junto com cada peça da engine, e a conferência automática não deixa entrar nenhuma nova. A demo da Vila Aurora é a etapa 6.
 
 ## Na versão principal (`main`)
 
@@ -53,7 +55,7 @@ Como anotar: [AGENTS.md](../AGENTS.md), seção "Como anotar erro, pedido e feed
 - **O Bar do Sertão tapa a porteira do sítio.** A porteira fica em x 35,6 a 44,4, z 18 (`farmBuild`, em js/farm.js), e o bar, criado em 22/12/2026 por `buildBarSertao`, ocupa x 36,45 a 44,25 até z 19,2. A pé dá para entrar pela lateral; nenhum carro ou trator passa da rua para o sítio. Exemplo: levar a colheita de caminhão até a cooperativa. Sem correção ainda; proposta: mudar a porteira e o caminho de terra para o lado do bar.
 - **Sentar ainda é instantâneo.** Exemplo: no ponto de ônibus, a pessoa aparece sentada num quadro só. As outras poses já trocam aos poucos, mas quem senta é colocado no assento de uma vez pelo jogo (js/cenas.js e js/busstop.js), então `suavizarPose`, em js/movimento.js, assume a pose direto. Falta uma animação de sentar que leve o corpo até o assento, na peça Cena.
 - **O título da missão mostra o código interno**, como "D03B · Confusão no caminho". O código faz parte do próprio nome da missão, em js/story.js, e a tela mostra o nome inteiro. Correção proposta: separar código e título na peça Missão.
-- **O botão ADM aparece para o jogador** e cobre parte do quadro da missão. js/admin.js cria o botão sempre, sem conferir se é teste. Correção proposta: mostrar só em modo de teste, no degrau 4.
+- **O botão ADM aparece para o jogador** e cobre parte do quadro da missão. js/admin.js cria o botão sempre, sem conferir se é teste. Correção proposta: mostrar só em modo de teste, na etapa 6.
 - **O menu inicial mostra laboratórios de teste** ao lado de Novo Jogo. Os botões estão fixos no index.html. Mesma correção do botão ADM.
 
 ## Resolvido em 22/12/2026: o corpo dos personagens
