@@ -22,7 +22,7 @@ function pontoDaQuadra(bi,bj,k,u,v){return{x:BLOCKC[bi]+(k===1||k===2?u:-u),z:BL
 const CAMINHOS=new Map();
 function caminhoDaQuadra(bi,bj){
   const key=bi+','+bj;if(CAMINHOS.has(key))return CAMINHOS.get(key);
-  const cx=BLOCKC[bi],cz=BLOCKC[bj],perto=colliders.filter(b=>b.maxX>cx-21&&b.minX<cx+21&&b.maxZ>cz-21&&b.minZ<cz+21).concat(HOTDOGS.map(h=>aabb(h.vend.x,h.vend.z,.3)));
+  const cx=BLOCKC[bi],cz=BLOCKC[bj],perto=colliders.filter(b=>b.maxX>cx-21&&b.minX<cx+21&&b.maxZ>cz-21&&b.minZ<cz+21).concat(HOTDOGS.map(h=>aabb(h.cust.x,h.cust.z,.12)));
   const lado=([dx,dz])=>{let melhor=17.6,nota=-1;
     for(let o=LOTE+.8;o<=18.4;o+=.2){let folga=1.2;
       for(let t=-17.5;t<=17.5&&folga>nota;t+=.5){const x=cx+dx*o+dz*t,z=cz+dz*o+dx*t;
@@ -42,7 +42,7 @@ function prepararTravessia(p){
 
 // Só sai da guia com tempo de chegar do outro lado: quem pega o fim do verde espera o próximo, em vez de parar os carros no cruzamento.
 const podeAtravessar=c=>pedCanCross(c.alongX)&&TL.t%10<4;
-// Isopor, banco e cavalete ficam nas pontas do carrinho: o freguês chega e sai pela beira da guia, por fora deles.
+// Isopor, banco e cavalete ficam nas pontas do carrinho: o freguês chega e sai pela frente, por fora deles.
 function rodearCarrinho(p,hd,destino){
   const fx=-Math.sin(hd.ry),fz=-Math.cos(hd.ry),lado=(p.pos.x-hd.x+destino.x-hd.cust.x)*-fz+(p.pos.z-hd.z+destino.z-hd.cust.z)*fx<0?-1:1;
   p.desvio=destino;p.tgt={x:hd.cust.x-fx*.55-fz*lado*3,z:hd.cust.z-fz*.55+fx*lado*3};
