@@ -157,3 +157,7 @@ Escopo desta entrega: câmera compartilhada de diálogos a pé. A seleção aval
 ## 27/12/2026 — Guia para outras IAs
 - Palavras do Je: "Não tem como você deixar uma lista de detalhes onde, por exemplo, se eu pedir para o ChatGPT seguir a mesma coisa, seguir o andamento do que a gente está fazendo, ele consiga fazer exatamente da forma que você está fazendo, né? Porque isso vai muito de IA para IA".
 - Atendido por [GUIA_IA.md](../GUIA_IA.md): onde fica cada coisa, os números, as imagens de referência, como conferir e os erros já cometidos.
+
+## Espaçamento das cidades (Je, 27/12/2026)
+
+O espaçamento de todo o jogo, em todas as cidades, precisa condizer com a realidade. Exemplos dele: não há espaço para as pessoas andarem na calçada; o carrinho deve ficar virado para a pista, com o vendedor do lado de dentro. Pronto quando: em toda calçada duas pessoas se cruzam (1,8 m livres), mesmo ao lado de carrinho, banca ou ponto. Ordem: amostra na quadra do Tio Zé, ok do Je, depois o resto.

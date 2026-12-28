@@ -224,10 +224,12 @@ function ruaSidewalks(group){
   for(const key of RUAS_LOTES.keys()){
     const [x,z]=key.split(',').map(Number);
     for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
-      for(let i=-18.5;i<=18.5;i+=1){
-        const u=x+dx*18.5-dz*i,v=z+dz*18.5+dx*i;
+      const meio=20-CALCADA.LARGURA/2;
+      for(let i=-19.5;i<=19.5;i+=1){
+        if(dz&&Math.abs(i)>LOTE)continue;// a esquina já veio dos lados leste e oeste
+        const u=x+dx*meio-dz*i,v=z+dz*meio+dx*i;
         if(ruaReserva(u,v,.8))continue;
-        const w=Math.abs(dx)?3:1.01,d=Math.abs(dz)?3:1.01;
+        const w=Math.abs(dx)?CALCADA.LARGURA:1.01,d=Math.abs(dz)?CALCADA.LARGURA:1.01;
         instSurface(MAT.sidewalk,u,.078,v,w,.15,d,false);
         registrarPisoPorto(u-w/2,u+w/2,v-d/2,v+d/2,()=>.153);
       }
@@ -248,7 +250,7 @@ function ruaCircle(group,road,material){
   }
 }
 // Casas das ruas locais da Vila: a frente fica com o casario (js/casario.js).
-const ruaVilaCasas=[];
+const ruaVilaCasas=[],ruaPortoCasas=[];
 // O açude (js/sea.js) só é construído depois das ruas, então ainda não há colisão dele aqui.
 function ruaNoAcude(box){
   const x=clamp(ACUDE.x,box.minX,box.maxX),z=clamp(ACZ(),box.minZ,box.maxZ);
@@ -258,20 +260,25 @@ function ruaHouses(road,group){
   if(road.backbone)return;
   const random=terrRand(8201+road.seed*41+MAPS[road.map].oz);
   const ruaRect=road.map==='porto'?buildRects:road.map==='vila'?vilaRects:sertRects;
-  for(let i=8;i<road.points.length-7;i+=8){
+  // Em Porto as casas ficam entre uma calçada e outra da quadra: quatro por lado, a cada 7 m.
+  const porto=road.map==='porto';
+  const lojas=porto?frentesConcessionarias():[];
+  for(let i=porto?13:8;i<road.points.length-7;i+=porto?5:8){
     const {p,tx,tz}=ruaFrame(road,i);
     for(const side of [-1,1]){
       const w=4.2+random()*2.2,d=4.5+random()*2,offset=side*(road.width/2+4.1+d/2);
-      const x=p.x-tz*offset,z=p.z+tx*offset,b=boundFor(x,z);
+      let x=p.x-tz*offset,z=p.z+tx*offset;const b=boundFor(x,z);
       if(!b||x-w/2<b.minX||x+w/2>b.maxX||z-d/2<b.minZ||z+d/2>b.maxZ)continue;
       if(road.map==='porto'){
         const cx=BLOCKC[Math.round((x+112)/56)],cz=BLOCKC[Math.round((z+112)/56)];
         if(RUAS_LOTES.get(cx+','+cz)!==road||Math.abs(x-cx)+w/2>19||Math.abs(z-cz)+d/2>19)continue;
+        x=clamp(x,cx-LOTE+w/2,cx+LOTE-w/2);z=clamp(z,cz-LOTE+d/2,cz+LOTE-d/2);// a casa da ponta entra no lote e deixa a calçada livre
       }
       const box={minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2};
       if(colliders.some(c=>box.minX<c.maxX+.8&&box.maxX>c.minX-.8&&box.minZ<c.maxZ+.8&&box.maxZ>c.minZ-.8))continue;
       const corners=[[box.minX,box.minZ],[box.minX,box.maxZ],[box.maxX,box.minZ],[box.maxX,box.maxZ]];
       if(road.map==='sertao'&&ruaNoAcude(box))continue;
+      if(lojas.some(([a,b,c,e])=>box.minX<a+c+.8&&box.maxX>a-.8&&box.minZ<b+e+.8&&box.maxZ>b-2))continue;
       if(corners.some(([a,b])=>ruaReserva(a,b,1.8)||(road.map==='porto'&&isRoad(a,b))))continue;
       const levels=corners.map(([a,b])=>TERR.base(a,b)),floor=Math.max(...levels),foot=Math.min(...levels);
       if(floor-foot>2.5)continue;
@@ -280,17 +287,20 @@ function ruaHouses(road,group){
       const geo=worldBox(w,height,d,3);
       const facing=Math.abs(tx)>Math.abs(tz)?[0,-Math.sign(tx)*side]:[Math.sign(tz)*side,0];
       const [fx,fz]=facing,yaw=Math.atan2(fx,fz);
-      const wall=solidAdd(group,geo,road.map==='vila'?PAREDE_COBERTA:mats[mi],x,floor+height/2,z);
-      if(road.map==='vila'){
-        wall.name='Vila: casa de rua pintada';
-        ruaVilaCasas.push({x,z,w,d,y:floor,h:height,floors:height>3?2:1,mi,frente:facing,portaReal:true});
-      }
-      if(floor-foot>.08)addMesh(G(w,floor-foot,d),MAT.stone,x,(floor+foot)/2,z,false,true,group);
-      const roof=road.map==='vila'&&random()<.4?LAJE:M(0xa74e38,'telha');
-      inst(roof,x,floor+height+.14,z,w+.38,.28,d+.38);
-      if(road.map!=='sertao'&&random()<.6)inst(CAIXA,x+w*.22,floor+height+.62,z,1.05,.75,1.05);
-      plane(group,.95,2.05,M(0x684c3a,'trunk'),x+fx*(w/2+.025),floor+1.025,z+fz*(d/2+.025),yaw);
-      colliders.push(box);ruaRect.push([box.minX,box.minZ,w,d,floor]);
+      // A casa inteira gira em torno do mesmo ponto. Sem isso, a porta girava sozinha e ficava dentro da parede ou solta no ar.
+      const montar=()=>{
+        const wall=solidAdd(group,geo,road.map==='sertao'?mats[mi]:PAREDE_COBERTA,x,floor+height/2,z);
+        if(road.map==='vila')wall.name='Vila: casa de rua pintada';
+        if(road.map!=='sertao')(road.map==='vila'?ruaVilaCasas:ruaPortoCasas).push({x,z,w,d,y:floor,h:height,floors:height>3?2:1,mi,frente:facing,portaReal:true});
+        if(floor-foot>.08)addMesh(G(w,floor-foot,d),MAT.stone,x,(floor+foot)/2,z,false,true,group);
+        const roof=road.map==='vila'&&random()<.4?LAJE:M(0xa74e38,'telha');
+        inst(roof,x,floor+height+.14,z,w+.38,.28,d+.38);
+        if(road.map!=='sertao'&&random()<.6)inst(CAIXA,x+w*.22,floor+height+.62,z,1.05,.75,1.05);
+        const porta=objetoComAncoraPorto(plane(group,.95,2.05,M(0x684c3a,'trunk'),x+fx*(w/2+.025),floor+1.025,z+fz*(d/2+.025),yaw));
+        porta.name='Porta de casa de rua';porta.userData.parede=wall;
+      };
+      if(road.map==='porto')comAncoraPorto(x,z,montar);else montar();
+      if(road.map==='porto')ocuparLote(box.minX,box.minZ,w,d);else colliders.push(box);ruaRect.push([box.minX,box.minZ,w,d,floor]);
     }
   }
 }

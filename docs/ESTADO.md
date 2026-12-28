@@ -47,6 +47,8 @@ PRs antigos e branches: [BRANCHES.md](BRANCHES.md). Especificação aprovada da 
 
 Como anotar: [AGENTS.md](../AGENTS.md), seção "Como anotar erro, pedido e feedback".
 
+- **Falta calçada para andar em Porto Dourado.** Exemplo: na rua ao norte da quadra do Edifício Aurora (coluna 0, linha 3), a quina do prédio chegava a 1,5 m da guia, encostada no ponto de ônibus. A calçada tinha 4 m no mapa, mas `portoTraçado`, em js/tracado.js, curva a rua, e o prédio é desenhado reto: a quina avança e a colisão não acompanha. Corrigido em rascunho em toda a cidade (`CALCADA`, em js/calcadas.js): 6 m, nunca menos de 3,4 m na quina. Espera o ok do Je.
+- **Falta calçada na Rua da Matriz, em São Bento.** Exemplo: em metade da rua a parede fica a 1,25 m da pista, dos dois lados, medido em `sertRects`. Ainda sem correção. Na Vila Aurora a menor passagem medida foi 2,25 m, na Rua principal.
 - **Sentar ainda é instantâneo.** Exemplo: no ponto de ônibus, a pessoa aparece sentada num quadro só. As outras poses já trocam aos poucos, mas quem senta é colocado no assento de uma vez pelo jogo (js/cenas.js e js/busstop.js), então `suavizarPose`, em js/movimento.js, assume a pose direto. Falta uma animação de sentar que leve o corpo até o assento, na peça Cena.
 - **O título da missão mostra o código interno**, como "D03B · Confusão no caminho". O código faz parte do próprio nome da missão, em js/story.js, e a tela mostra o nome inteiro. Correção proposta: separar código e título na peça Missão.
 - **O botão ADM aparece para o jogador** e cobre parte do quadro da missão. js/admin.js cria o botão sempre, sem conferir se é teste. Correção proposta: mostrar só em modo de teste, no degrau 4.
