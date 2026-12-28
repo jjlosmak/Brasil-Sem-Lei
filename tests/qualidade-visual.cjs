@@ -33,14 +33,16 @@ const server=http.createServer((req,res)=>{
         __game.setTime(hora);__game.setWeather(clima);setMap(mapa);player.pos.set(x,groundY(x,z)+.1,z);camInit=false;__game.tick(12);
         alto[mapa]={calls:renderer.info.render.calls,erroGL:renderer.getContext().getError(),particulas:PART.vivas,postes:posteFeixes.visible?posteFeixes.count:0};
       }
+      const gl=renderer.getContext(),tela=gl.getParameter(gl.DEPTH_BITS);renderer.setRenderTarget(POS.alvo);const profundidade=[tela,gl.getParameter(gl.DEPTH_BITS)];renderer.setRenderTarget(null);
       const ligados=sobras();escolherNivel('leve');__game.tick(1);
-      return {inicio,alto,ligados,fim:{nivel:QUALIDADE.nivel,...sobras()},total:EFEITOS_GRAFICOS.size,alvo:!!POS.alvo};
+      return {inicio,alto,profundidade,ligados,fim:{nivel:QUALIDADE.nivel,...sobras()},total:EFEITOS_GRAFICOS.size,alvo:!!POS.alvo};
     });
     const vazio={nivel:'leve',trechos:0,passes:0,visiveis:0,ligados:[]};
     assert.deepEqual(r.inicio,vazio,'o Leve deve começar sem efeito');
     assert.equal(r.ligados.ligados.length,r.total,'todos os efeitos devem ligar no Alto');
     for(const [mapa,m] of Object.entries(r.alto)){assert(m.calls>50,mapa+' não desenhou o mundo');assert.equal(m.erroGL,0,mapa+' com erro de WebGL');}
     assert(r.alto.porto.particulas>0,'chuva sem respingo');assert(r.alto.porto.postes>0,'postes sem cone à noite');
+    assert(r.profundidade[1]>=r.profundidade[0],'a tela intermediária perdeu precisão de profundidade: '+r.profundidade);
     assert.deepEqual(r.fim,vazio,'voltar ao Leve deve desligar tudo');assert.equal(r.alvo,false,'a tela intermediária deve ser liberada');
     assert.deepEqual(erros,[]);console.log('PASS qualidade visual',JSON.stringify(r.alto));
   }finally{await browser?.close();server.close();}

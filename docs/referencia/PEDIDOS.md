@@ -153,3 +153,7 @@ Escopo desta entrega: câmera compartilhada de diálogos a pé. A seleção aval
 - O Je pediu os passos 0, 4, 8, 12, 10 e 9, nessa ordem, do guia [12 pedidos de realismo](https://claude.ai/artifact/GVNzavJs5LvCjg2cYNts7r). Regra do guia: o Leve não muda, cada efeito tem liga e desliga, e nada entra na main antes de ele jogar e aprovar.
 - Como saber que ficou pronto: o menu de pausa tem a aba Gráficos com Leve, Médio e Alto; no Leve a imagem é igual à de antes; no Médio e no Alto cada efeito liga e desliga sozinho; e o FPS foi medido na Intel HD 630.
 - Código: js/qualidade.js (níveis e registro), js/trechos-shader.js, js/oclusao.js, js/dispersao.js, js/posprocesso.js, js/cores.js, js/luz-volumetrica.js e js/particulas.js. Teste: `npm run test:qualidade`.
+
+## 27/12/2026 — Guia para outras IAs
+- Palavras do Je: "Não tem como você deixar uma lista de detalhes onde, por exemplo, se eu pedir para o ChatGPT seguir a mesma coisa, seguir o andamento do que a gente está fazendo, ele consiga fazer exatamente da forma que você está fazendo, né? Porque isso vai muito de IA para IA".
+- Atendido por [GUIA_IA.md](../GUIA_IA.md): onde fica cada coisa, os números, as imagens de referência, como conferir e os erros já cometidos.
