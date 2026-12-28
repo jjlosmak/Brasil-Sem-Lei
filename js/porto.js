@@ -34,6 +34,8 @@ function buildPortoBrasil(){const g=portoGroup;
   // orelhões e bancas de jornal
   const orelhoes=[[-18.6,-36],[37.4,18.6],[93.4,-74.6],[-74.6,37.4],[18.6,-93.4],[130.6,-18.6],[-130.6,74.6]];
   for(const [x,z] of orelhoes){inst(MAT.post,x,1.1,z,0.12,2.2,0.12);inst(M(0xf39c12),x,2.1,z,0.9,0.9,0.7);inst(M(0x1a5fd0),x,1.7,z+0.2,0.25,0.35,0.12);colliders.push(aabb(x,z,0.3));}
-  for(const [x,z] of[[-37.4,-18.6],[74.6,37.4],[-93.4,-74.6]]){inst(M(0x2e7a3a),x,1.3,z,2.2,2.6,1.4);inst(M(0x1e5a2a),x,2.7,z,2.6,0.2,1.8);
+  // A banca fica no meio da quadra, perto da guia: na esquina ela tapava a chegada da faixa de pedestres.
+  for(const [cx,z] of[[-56,-18.6],[56,37.4],[-112,-74.6]]){const x=cx+([-9,9,-3,3].find(t=>!ruaReserva(cx+t,z,1.5)&&!colliders.some(b=>cx+t+1.6>b.minX&&cx+t-1.6<b.maxX&&z+1.2>b.minZ&&z-1.2<b.maxZ)&&!props.some(q=>Math.hypot(q.home.x-cx-t,q.home.z-z)<1.9))??-9);
+    inst(M(0x2e7a3a),x,1.3,z,2.2,2.6,1.4);inst(M(0x1e5a2a),x,2.7,z,2.6,0.2,1.8);
     for(let i=0;i<5;i++)inst(M(pick([0xe74c3c,0xf1c40f,0x3498db,0xffffff])),x-0.8+i*0.4,1.3,z+0.71,0.3,0.4,0.02,false);colliders.push(aabb(x,z,1.2));}
   flushInst(g);}

@@ -13,7 +13,7 @@ Este guia existe para que o ChatGPT, o Claude ou outra IA cheguem ao mesmo resul
 
 ### Texto para o Je colar em outra IA
 
-> Leia no repositório jjlosmak/Brasil-Sem-Lei, nesta ordem: AGENTS.md, docs/GUIA_IA.md, docs/ESTADO.md e docs/PROXIMOS.md. Siga o guia à risca: use os arquivos, os números e as imagens de referência dele, sem criar outro sistema para a mesma coisa. Antes de mexer, me diga em poucas linhas o que entendeu, quais arquivos vai mudar e o que ainda está em teste. Trabalhe numa branch nova, rode as conferências do guia e me mostre antes e depois em imagem ou vídeo. Não junte nada na main sem o meu ok. Minha tarefa é: [escreva aqui].
+> Leia no repositório jjlosmak/Brasil-Sem-Lei, nesta ordem: AGENTS.md, docs/GUIA_IA.md, docs/ESTADO.md e docs/PROXIMOS.md. Siga o guia à risca: use os arquivos, os números e as imagens de referência dele, sem criar outro sistema para a mesma coisa. Antes de mexer, me diga em poucas linhas o que entendeu, quais arquivos vai mudar e o que ainda está em teste. Trabalhe numa branch nova, rode as conferências do guia e me mostre antes e depois em imagem ou vídeo. Se for uma ideia nova, só me mostre o plano e a etapa em que ela entra, sem fazer. Não junte nada na main sem o meu ok. Minha tarefa é: [escreva aqui].
 
 ## 2. Onde fica cada coisa
 
@@ -121,7 +121,7 @@ Em teste no [PR 35](https://github.com/jjlosmak/Brasil-Sem-Lei/pull/35). A régu
 
 ## 7. Ruas e calçadas
 
-**Em teste, sem ok do Je.** O [PR 40](https://github.com/jjlosmak/Brasil-Sem-Lei/pull/40) tem a amostra de uma quadra de Porto Dourado. O Je pediu calçada com espaço para andar, carrinho virado para a pista e vendedor do lado de dentro, em todas as cidades. As medidas foram escolhidas pela proporção com os bonecos, **não vêm de norma técnica**.
+**Aprovado pelo Je em 28/12/2026 (0h08), na `main`.** Porto Dourado tem 6 m de calçada e São Bento, 4 m (`CALCADA_SB`). O vendedor fica do lado dos prédios, de costas para a parede, e vende para quem passa na calçada, em todas as cidades. Nunca na ponta da calçada, de costas para o asfalto. As medidas foram escolhidas pela proporção com os bonecos, **não vêm de norma técnica**.
 
 Uma unidade do jogo é um metro. Os números ficam em `CALCADA`, em js/calcadas.js.
 
@@ -132,17 +132,19 @@ Uma unidade do jogo é um metro. Os números ficam em `CALCADA`, em js/calcadas.
 | Calçada | 6 m (era 4 m) |
 | Passagem livre ao lado de carrinho ou ponto | 1,80 m no mínimo |
 | Poste | a 0,8 m da guia |
-| Centro do carrinho | a 1,9 m da guia, de frente para a pista |
-| Freguês | 1,35 m à frente do centro do carrinho, ainda na calçada |
-| Vendedor | 1,1 m atrás do centro do carrinho, do lado dos prédios |
+| Ordem na calçada | prédio, vendedor, carrinho, freguês, passagem livre, guia |
+| Vendedor | a cerca de 0,5 m da parede, de costas para ela |
+| Centro do carrinho | 1,1 m à frente do vendedor, de frente para a calçada |
+| Freguês | 1,35 m à frente do centro do carrinho |
+| Banquinhos | na lateral do carrinho, só onde a calçada comporta |
 
-Passo a passo, só para Porto Dourado. Vila Aurora e São Bento não têm essa malha de quadras e ainda não foram medidas.
+Passo a passo, só para Porto Dourado. Vila Aurora e São Bento não têm essa malha de quadras. Na Vila, a menor passagem medida foi 2,25 m.
 
 1. Meça antes, lado por lado, da guia até a parede **desenhada**. A rua de Porto é curvada na tela e o prédio é reto, então medir no mapa reto engana.
 2. Tire a largura do lote dos prédios, nunca da pista. Assim o trânsito, o GPS e as missões não quebram.
 3. Se a quina do prédio ainda invadir, corte mais o lote.
 4. Faça a colisão seguir a parede desenhada, ou nasce uma parede invisível.
-5. Ponha poste, árvore e carrinho perto da guia. Conte também isopor, banco e cavalete: freguês já ficou preso neles.
+5. Ponha poste e árvore perto da guia, e carrinho perto da parede. Conte também isopor, banco e cavalete: freguês já ficou preso neles.
 6. Refaça o caminho dos pedestres e confira com `npm test` e com imagem de cima, antes e depois.
 
 ![Calçada do Tio Zé, antes e depois](guia/estilo-calcada.jpg)

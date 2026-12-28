@@ -51,7 +51,7 @@ Mundo vivo: rotinas, profissão, necessidades, percepção, memória individual 
 
 ## Padrão de organização do código e do repositório
 Aprovado para orientar a organização da base a partir de 22/12/2026. Vale para código novo e para o que for reorganizado; o legado migra um sistema por vez.
-- **Um degrau por vez.** Siga docs/PROXIMOS.md. Ideia nova passa pelas três perguntas daquele arquivo, com motivo e momento certo; a decisão final é do diretor.
+- **Uma etapa por vez.** Siga docs/PROXIMOS.md. Ideia nova do diretor não é ordem para fazer agora: mostre o plano, anote na etapa certa e só faça quando ela chegar ou quando ele disser "faz agora". As exceções estão naquele arquivo; a decisão final é do diretor.
 - **Não empilhe funções.** Não substitua uma função existente guardando a anterior em outra variável. Registre o comportamento no sistema dono dele ou altere a função original.
 - **Nome pelo conteúdo.** Não crie arquivos com número de versão, como `nome2.js`. A versão substituída sai no mesmo PR.
 - **Cada sistema cuida de si.** A atualização de um sistema não entra na função de outro. Celular não atualiza barco.
