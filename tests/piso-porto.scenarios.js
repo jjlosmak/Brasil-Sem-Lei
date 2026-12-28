@@ -9,7 +9,7 @@
   check('Altura do chão coincide com os triângulos da rua de terra e do retorno',()=>{
     scene.updateMatrixWorld(true);
     const groundMaterial=materialComTraçado(M(0xe6d1b6,'terra2'),'PORTO_SUPERFICIE');
-    const meshes=portoGroup.children.filter(m=>m.isMesh&&m.material===groundMaterial);
+    const meshes=portoGroup.children.filter(m=>m.isMesh&&(m.userData.materialDeOrigem||m.material)===groundMaterial);
     const road=RUAS.porto.find(r=>r.end&&r.kind==='terra');
     const ray=new THREE.Raycaster();
     for(const i of [5,9,13,road.points.length-1]){

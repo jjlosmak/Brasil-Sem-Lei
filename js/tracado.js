@@ -158,6 +158,7 @@ function instalarTraçado(){
 }
 
 const raízesRígidas=new WeakMap(),matrizesRígidas=new WeakMap(),estadoRígido=new WeakMap();
+const origemTraçado=new WeakMap();// cópia de desenho -> material de verdade
 const materiaisTraçado={PORTO_RIGIDO:new WeakMap(),PORTO_SUPERFICIE:new WeakMap(),PORTO_ANCORA:new WeakMap()},listaRígida=[];
 const origemRígida=new THREE.Vector3(),rotaçãoRígida=new THREE.Quaternion();
 const cameraTraçada=new THREE.PerspectiveCamera();
@@ -189,7 +190,7 @@ function materialComTraçado(material,define){
       if(['id','uuid','defines','type','_listeners'].includes(key))continue;
       Object.defineProperty(visual,key,{configurable:true,enumerable:true,get:()=>material[key]});
     }
-    cache.set(material,visual);
+    cache.set(material,visual);origemTraçado.set(visual,material);
   }
   return visual;
 }

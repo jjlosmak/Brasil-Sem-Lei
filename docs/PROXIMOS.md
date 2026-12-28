@@ -58,6 +58,7 @@ Quem responde diz o motivo e o momento certo. A decisão final é do Je.
 
 ## Ideias guardadas
 
+- Texturas de São Bento, na etapa visual, depois da base do jogo. O que falta está em [PEDIDOS.md](referencia/PEDIDOS.md), "texturas em todos os mapas".
 - Rotina de coleta do caminhão de lixo.
 - Gravar as vozes que faltam: cena do Gabriel e missões 3 a 6.
 - Carreira, negócios próprios e pizzaria: [trajetórias pós-demo](referencia/PROGRESSAO_TRAJETORIAS_POS_DEMO.md).

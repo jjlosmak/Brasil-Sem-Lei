@@ -115,9 +115,24 @@ O que não pode ser esquecido:
 
 ### Texturas dos mapas
 
-Em teste no [PR 35](https://github.com/jjlosmak/Brasil-Sem-Lei/pull/35). A régua é o Bar do Zeca. O pacote é js/materiais.js e um mapa inteiro recebe as texturas com `texturizarGrupo(grupo)`. Não pinte prédio por prédio.
+O Je aprovou o estilo na Vila em 28/12/2026 (PR 35). Porto Dourado usa o mesmo, em cima dele. **Nada disso está na `main` ainda.** A régua é o Bar do Zeca: 32 pixels por metro, relevo pintado, desgaste, luz de cima e da esquerda.
+
+| Quero mudar | Arquivo | O que editar |
+| --- | --- | --- |
+| Chão, telha, tijolo, reboco | js/materiais.js | `MATERIAIS` e o par em `MATERIAL_NOVO` |
+| Janela, porta e cor de casa | js/casario.js | `desenharPecas` e `PALETAS_CASA` |
+| Prédio e loja de Porto | js/predios.js | `ESTILOS_PREDIO` e `LOJAS_PREDIO` |
+
+- Um mapa inteiro recebe as texturas com `texturizarGrupo(grupo)`. Não pinte prédio por prédio.
+- Casas recebem janelas e reboco com `montarCasario`. Em Porto passe `porto=true`, senão a casa não acompanha a curva da rua.
+- Em Porto o material desenhado é uma cópia (js/tracado.js). `materialNovoDe` já cuida disso; não troque `mesh.material` na mão.
+- Prédio novo usa `caixaComVaos`, para nenhuma janela ou letreiro ficar cortado na quina.
+- O letreiro fica **abaixo** do toldo. Acima dele, o toldo tapa o nome para quem está na rua.
+- Desenhe dentro de `vilaVisualOnly`, para não gastar o sorteio do jogo.
 
 ![Texturas da Vila, antes e depois](guia/estilo-texturas.jpg)
+
+![Texturas de Porto Dourado, antes e depois](guia/estilo-texturas-porto.jpg)
 
 ## 7. Ruas e calçadas
 

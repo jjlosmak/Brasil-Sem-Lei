@@ -29,7 +29,7 @@ function avBuild(){if(AVB.built)return;AVB.built=true;const PG=portoGroup,rnd=la
   for(const [a,b] of segs){const L=b-a,cz=(a+b)/2;addSurface(worldBox(AVB.CE-AVB.CW,0.15,L,1),MAT.cornice,140,0.075,cz,false,true,PG);addSurface(worldBox(AVB.CE-AVB.CW-0.3,0.06,L-0.3,2),MAT.grass,140,0.18,cz,false,true,PG);
     for(let z=a+5;z<b-3;z+=12)palm(140,z);for(let z=a+11;z<b-3;z+=24)lamp(140,z);}
   // pintura: corredor de ônibus vermelho, linhas de faixa, bordas amarelas junto ao canteiro, faixas de pedestre
-  const W=MAT.white,Y=MAT.yellow,red=M(0x8e3a30);
+  const W=MAT.white,Y=MAT.yellow,red=M(0xff6a58,'roof');
   const bus=c=>{const c2=document.createElement('canvas');c2.width=128;c2.height=64;const g=c2.getContext('2d');g.fillStyle='#fff';g.font='900 34px Arial';g.textAlign='center';g.fillText('ÔNIBUS',64,44);return new THREE.CanvasTexture(c2);};
   const busMat=new THREE.MeshLambertMaterial({map:bus(),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}),busGeo=new THREE.PlaneGeometry(3.2,1.6).rotateX(-Math.PI/2);
   for(const [x0,x1,face] of[[AVB.SB,AVB.BUSW,Math.PI],[AVB.BUSE,AVB.NE,0]]){instSurface(red,(x0+x1)/2,0.012,AVB.ZS+len/2-3,x1-x0,0.02,AVB.ZE-AVB.ZS,false);
@@ -64,7 +64,7 @@ function avBuild(){if(AVB.built)return;AVB.built=true;const PG=portoGroup,rnd=la
   // prédios de frente para o mar
   const towers=STYLES.map(()=>[]),shops=SHOPMATS.map(()=>[]);let z=AVB.ZS+3;
   while(z<AVB.ZE-8){const w=rr(16,26),d=rr(24,32),fl=ri(8,22),st=ri(0,STYLES.length-1),si=ri(0,SHOPMATS.length-1),x1=AVB.XB,x0=x1-d,cx=(x0+x1)/2,cz=z+w/2,gh=4.5,th=fl*3.2;
-    shops[si].push({geo:worldBox(d,gh,w,4,4),x:cx,y:0.15+gh/2,z:cz});towers[st].push({geo:worldBox(d-1.5,th,w-1.5,32,28),x:cx-0.75,y:0.15+gh+th/2,z:cz,anchor:{x:cx,z:cz}});
+    shops[si].push({geo:caixaComVaos(d,gh,w,4,4,Math.round(cz)),x:cx,y:0.15+gh/2,z:cz});towers[st].push({geo:caixaComVaos(d-1.5,th,w-1.5,32,28,Math.round(cz)),x:cx-0.75,y:0.15+gh+th/2,z:cz,anchor:{x:cx,z:cz}});
     inst(MAT.cornice,cx,0.15+gh,cz,d+0.4,0.35,w+0.4,false);colliders.push({minX:x0,maxX:x1,minZ:z,maxZ:z+w});buildRects.push([x0,z,d,w]);z+=w+rr(2.5,5);}
   towers.forEach((l,i)=>{if(l.length){const m=malhaComAncorasPorto(new THREE.Mesh(mergeBoxes(l,true),[FACADES[i],MAT.roof]));m.castShadow=m.receiveShadow=true;PG.add(m);solid.push(m);}});
   shops.forEach((l,i)=>{if(l.length){const m=malhaComAncorasPorto(new THREE.Mesh(mergeBoxes(l,true),[SHOPMATS[i],MAT.roof]));m.castShadow=m.receiveShadow=true;PG.add(m);solid.push(m);}});

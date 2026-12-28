@@ -175,6 +175,30 @@ const MATERIAIS={
       const k=tons[l*4+c],t=.82+k*.34+(f(x,y)-.5)*.2-(graos[y*48+x]>.95?.2:0);
       return [...tomMaterial(k>.72?[206,134,98]:[190,112,80],t),py===1?.5:.3];
     });}},
+  // Piso de tijolinho vermelho das praças e calçadas de Porto Dourado.
+  paralelepipedo:{metros:2,mancha:.3,desenho(R){
+    const tons=Array.from({length:64},R),f=ruidoMaterial(R,64,2.6),g=ruidoMaterial(R,64,13),graos=Array.from({length:4096},R);
+    return texturaRelevo(64,.34,(x,y)=>{
+      // blocos de 25 x 12,5 cm em espinha: duas deitadas, duas em pé
+      const q=(Math.floor(x/8)+Math.floor(y/8))%2,a=q?x%8:y%8,m=a%4,b=q?y%8:x%8,id=(Math.floor(x/8)*8+Math.floor(y/8))%32*2+(a>3?1:0);
+      if(m===0||b===0)return g(x,y)>.7?[78,84,50,-.6]:[98,62,50,-.7];
+      return [...tomMaterial([172,84,62],.78+tons[id]*.38+(f(x,y)-.5)*.16-(graos[y*64+x]>.95?.18:0)),.3];
+    });}},
+  // Pedra portuguesa do calçadão: as ondas são feitas de pedrinhas.
+  pedraPortuguesa:{metros:4,mancha:.2,desenho(R){
+    const p=pedrasMaterial(R,128,32,32),f=ruidoMaterial(R,128,16);
+    return texturaRelevo(128,.3,(x,y)=>{
+      const q=p(x,y),u=(y+18*Math.sin(x/128*Math.PI*2)+256)%64,preta=u<24;
+      if(q.borda<.75)return preta?[34,33,34,-.5]:[158,150,136,-.6];
+      return [...tomMaterial(preta?[56,55,60]:[222,215,200],.84+q.id*.26+(f(x,y)-.5)*.12),.3];
+    });}},
+  // Chapa ondulada dos contêineres do porto.
+  chapa:{metros:2,mancha:.26,desenho(R){
+    const f=ruidoMaterial(R,64,3),g=ruidoMaterial(R,64,11);
+    return texturaRelevo(64,.2,(x,y)=>{
+      const onda=[.7,.94,1.1,1.14,1.12,1,.84,.66][x%8],t=onda*(.94+f(x,y)*.12);
+      return [...mesclaMaterial(tomMaterial([222,222,218],t),tomMaterial([150,92,60],onda),g(x,y)>.74&&f(x,y)>.45?.75:0),0];
+    });}},
   reboco:{metros:2.4,mancha:.2,desenho(R){
     const g=ruidoMaterial(R,64,15),f=ruidoMaterial(R,64,3),risco=Array.from({length:4096},()=>0),graos=Array.from({length:4096},R);
     // Passadas de desempenadeira, como no Bar do Zeca.
@@ -186,7 +210,7 @@ const MATERIAIS={
 };
 // Textura antiga (nome em TEX) -> material novo.
 const MATERIAL_NOVO={asphalt:'asfalto',sidewalk:'calcada',paver:'calcada',chaoVila:'chaoBatido',terra:'terra',terra2:'estradaTerra',campo:'campo',
-  grass:'grama',leaves:'folhas',trunk:'madeira',roof:'laje',telha:'telha',morro:'muroPedra',stone:'blocoConcreto',f_concrete:'concreto',w_brick:'tijolo',w_white:'reboco'};
+  grass:'grama',leaves:'folhas',trunk:'madeira',roof:'laje',telha:'telha',morro:'muroPedra',stone:'blocoConcreto',f_concrete:'concreto',w_brick:'tijolo',w_white:'reboco',container:'chapa'};
 
 const texturasMateriais=new Map(),materiaisProntos=new Map();
 let manchaMateriais=null;
@@ -224,8 +248,9 @@ const POSICAO_NO_MUNDO=`
 `;
 // origem: material antigo, do qual saem cor, transparência e brilho. A cor é o MESMO objeto, então
 // quem escurece o asfalto na chuva continua mandando no asfalto novo.
-function materialEmBlocos(nome,origem){
-  const chave=nome+'|'+(origem?origem.uuid:'');
+// uvEmMetros: a peça já traz a posição na parede, em metros. Serve para casa girada, que a posição no mundo esticaria.
+function materialEmBlocos(nome,origem,uvEmMetros){
+  const chave=nome+'|'+(origem?origem.uuid:'')+(uvEmMetros?'|uv':'');
   if(materiaisProntos.has(chave))return materiaisProntos.get(chave);
   const def=MATERIAIS[nome],mapa=texturaMaterial(nome);
   const mat=vilaVisualOnly(()=>{
@@ -241,7 +266,7 @@ function materialEmBlocos(nome,origem){
     Object.assign(shader.uniforms,{porMetro:{value:porMetro},mancha:{value:texturaMancha()},forcaMancha:{value:def.mancha||0}});
     if(mistura)Object.assign(shader.uniforms,{mapaMistura:{value:outro},limiarMistura:{value:mistura.limiar}});
     // Entra no fim do programa: js/tracado.js já troca os trechos do meio.
-    shader.vertexShader='uniform float porMetro;\n'+shader.vertexShader.replace(/}\s*$/,POSICAO_NO_MUNDO+'}');
+    shader.vertexShader='uniform float porMetro;\n'+shader.vertexShader.replace(/}\s*$/,(uvEmMetros?'vUv=uv*porMetro;':POSICAO_NO_MUNDO)+'}');
     shader.fragmentShader='uniform float porMetro;uniform sampler2D mancha;uniform float forcaMancha;\n'+
       (mistura?'uniform sampler2D mapaMistura;uniform float limiarMistura;\n':'')+
       shader.fragmentShader.replace('#include <map_fragment>',`
@@ -258,13 +283,18 @@ function materialEmBlocos(nome,origem){
       diffuseColor*=texelColor;`);
   };
   // Os efeitos do menu Gráficos (js/trechos-shader.js) mudam o programa: a chave precisa mudar junto.
-  mat.customProgramCacheKey=()=>'bloco'+(mistura?'-mistura':'')+chaveTrechos;
+  mat.customProgramCacheKey=()=>'bloco'+(mistura?'-mistura':'')+(uvEmMetros?'-uv':'')+chaveTrechos;
   materiaisProntos.set(chave,mat);
   return mat;
 }
 let nomesPorTextura=null;
-function materialNovoDe(m){
+// proprios: {textura antiga: material}, para um mapa usar outro desenho no lugar do padrão.
+function materialNovoDe(m,proprios){
   if(!m||!m.map||m.name.startsWith('Bloco: '))return m;
+  // Porto Dourado desenha com uma cópia do material, que carrega a curva das ruas (js/tracado.js).
+  const base=origemTraçado.get(m);
+  if(base){const novo=materialNovoDe(base,proprios);return novo===base?m:vilaVisualOnly(()=>materialComTraçado(novo,Object.keys(materiaisTraçado).find(d=>m.defines[d])));}
+  for(const k in proprios)if(TEX[k]===m.map)return materialEmBlocos(proprios[k],m);
   if(!nomesPorTextura){nomesPorTextura=new Map();for(const k in MATERIAL_NOVO)if(TEX[k])nomesPorTextura.set(TEX[k],MATERIAL_NOVO[k]);}
   // A pedra solta (escada, arquibancada, balizas) não é parede de bloco.
   // As lajes e coroamentos usavam a mesma textura do bloco: viram cimento.
@@ -272,11 +302,11 @@ function materialNovoDe(m){
   return nome?materialEmBlocos(nome,m):m;
 }
 // Troca as texturas antigas de tudo que está parado no grupo. Pode ser chamada de novo quando algo é construído depois.
-function texturizarGrupo(grupo){
+function texturizarGrupo(grupo,proprios){
   const visitar=o=>{
     if(o.userData.movel)return;
     if(o.isMesh){
-      const novo=Array.isArray(o.material)?o.material.map(materialNovoDe):materialNovoDe(o.material);
+      const novo=Array.isArray(o.material)?o.material.map(m=>materialNovoDe(m,proprios)):materialNovoDe(o.material,proprios);
       if(Array.isArray(novo)?novo.some((m,i)=>m!==o.material[i]):novo!==o.material){
         if(!o.userData.materialDeOrigem)o.userData.materialDeOrigem=o.material;
         o.material=novo;

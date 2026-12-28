@@ -250,7 +250,7 @@ function ruaCircle(group,road,material){
   }
 }
 // Casas das ruas locais da Vila: a frente fica com o casario (js/casario.js).
-const ruaVilaCasas=[];
+const ruaVilaCasas=[],ruaPortoCasas=[];
 // O açude (js/sea.js) só é construído depois das ruas, então ainda não há colisão dele aqui.
 function ruaNoAcude(box){
   const x=clamp(ACUDE.x,box.minX,box.maxX),z=clamp(ACZ(),box.minZ,box.maxZ);
@@ -291,11 +291,9 @@ function ruaHouses(road,group){
       const [fx,fz]=facing,yaw=Math.atan2(fx,fz);
       // A casa inteira gira em torno do mesmo ponto. Sem isso, a porta girava sozinha e ficava dentro da parede ou solta no ar.
       const montar=()=>{
-        const wall=solidAdd(group,geo,road.map==='vila'?PAREDE_COBERTA:mats[mi],x,floor+height/2,z);
-        if(road.map==='vila'){
-          wall.name='Vila: casa de rua pintada';
-          ruaVilaCasas.push({x,z,w,d,y:floor,h:height,floors:height>3?2:1,mi,frente:facing,portaReal:true});
-        }
+        const wall=solidAdd(group,geo,road.map==='sertao'?mats[mi]:PAREDE_COBERTA,x,floor+height/2,z);
+        if(road.map==='vila')wall.name='Vila: casa de rua pintada';
+        if(road.map!=='sertao')(road.map==='vila'?ruaVilaCasas:ruaPortoCasas).push({x,z,w,d,y:floor,h:height,floors:height>3?2:1,mi,frente:facing,portaReal:true});
         if(floor-foot>.08)addMesh(G(w,floor-foot,d),MAT.stone,x,(floor+foot)/2,z,false,true,group);
         const roof=road.map==='vila'&&random()<.4?LAJE:M(0xa74e38,'telha');
         inst(roof,x,floor+height+.14,z,w+.38,.28,d+.38);
