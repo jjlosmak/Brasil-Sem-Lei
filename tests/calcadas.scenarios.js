@@ -103,5 +103,14 @@
       assert(cruzou>=3,'só '+cruzou+' travessias');
     }finally{POIS.length=0;POIS.push(...lugares);ze.busy=ocupado;for(const t of tralha)colliders.splice(colliders.indexOf(t),1);for(const p of turma)removePed(p);peds.length=0;peds.push(...antes.peds);player.pos.copy(antes.p);if(curMap!==antes.m)setMap(antes.m);}
   });
+  check('São Bento: na Rua da Matriz sobram 4 m de calçada e quem anda não esbarra em nada',()=>{
+    for(const lado of [-1,1])for(let x=-108;x<=100;x+=.25){
+      const z=SZ+lado*CALCADA_SB.CAMINHO,b=colliders.find(b=>circleAABB(x,z,.8,b));assert(!b,'passagem fechada em '+x);
+      for(let d=CALCADA_SB.GUIA+.1;d<CALCADA_SB.PAREDE;d+=.3)assert(!sertRects.some(r=>x>r[0]&&x<r[0]+r[2]&&SZ+lado*d>r[1]&&SZ+lado*d<r[1]+r[3]),'parede a '+(d-CALCADA_SB.GUIA).toFixed(1)+' m da pista em '+x);}
+  });
+  check('São Bento: nenhuma casa invade a rua, e o vendedor da praça não dá as costas para ela',()=>{
+    for(const [x,z,w,d] of sertRects)for(let u=0;u<=1;u+=.25)for(let v=0;v<=1;v+=.25)assert(!trafficRoad(x+w*u,z+d*v),'casa na pista em '+(x+w*u).toFixed(1)+','+(z+d*v-SZ).toFixed(1));
+    const t=VENDORS.find(v=>v.map==='sertao');assert(Math.abs(t.e.home?t.e.home.z-SZ:t.z+t.vz-SZ)>Math.abs(t.z-SZ),'tapioca de costas para a rua');
+  });
   return results;
 })()

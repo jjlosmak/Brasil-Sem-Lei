@@ -9,6 +9,14 @@ const CALCADA={
   LIVRE:1.8,     // passagem mínima ao lado de carrinho, banca ou ponto: duas pessoas se cruzam
   GUIA:19.3,FAIXA:17.8// onde o pedestre espera na guia e a linha da faixa de travessia, a partir do centro da quadra
 };
+// São Bento é cidade pequena: rua reta de terra e calçada estreita de cimento, que muda só aqui.
+// Medidas a partir do meio da Rua da Matriz. A pista de 10 m não muda.
+const CALCADA_SB={
+  GUIA:5,        // onde acaba a pista
+  LARGURA:4,     // era 1 m
+  CAMINHO:7.4    // linha de quem anda: longe da placa e do ponto de ônibus, que ficam perto da pista
+};
+CALCADA_SB.PAREDE=CALCADA_SB.GUIA+CALCADA_SB.LARGURA;
 const LOTE=20-CALCADA.LARGURA,// do centro da quadra até onde o prédio pode chegar (a guia fica a 20 m)
   RECUO=16-LOTE;              // quanto os lotes de 32 m recuam em cada borda
 // Recorta um lote [x,z,largura,fundo] da quadra de 32 m: só a borda virada para a rua recua.

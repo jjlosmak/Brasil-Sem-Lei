@@ -28,7 +28,7 @@ Como fazer cada coisa: [GUIA_IA.md](GUIA_IA.md). Só o que está em "Aprovado" s
 | Tio Zé e carrinho | O Je gostou do resultado. Falta entrar na `main` | `claude/project-thread-1iugpz` |
 | Luz de cinema | O Je pediu a cor do render no jogo. Falta ele jogar com ela ligada e aprovar | `claude/project-thread-1iugpz` |
 | Lucas e personagens da história no estilo novo | Em teste, sem ok do Je | `claude/project-thread-1iugpz` |
-| Calçada larga em Porto Dourado, com vendedor do lado dos prédios | Largura aprovada pelo Je; vendedores em teste | PRs #40 e #42 |
+| Calçadas largas em Porto Dourado (6 m) e São Bento (4 m), vendedores do lado dos prédios e portas das casas de rua | Aprovado pelo Je. Falta medir na Intel HD 630 | `main` (#40, #42, #44 e #47) |
 | Texturas da Vila Aurora | Em teste, sem ok do Je | PR #35 |
 
 ## Demo da Vila Aurora
@@ -47,8 +47,10 @@ PRs antigos e branches: [BRANCHES.md](BRANCHES.md). Especificação aprovada da 
 
 Como anotar: [AGENTS.md](../AGENTS.md), seção "Como anotar erro, pedido e feedback".
 
-- **Falta calçada para andar em Porto Dourado.** Exemplo: na rua ao norte da quadra do Edifício Aurora (coluna 0, linha 3), a quina do prédio chegava a 1,5 m da guia, encostada no ponto de ônibus. A calçada tinha 4 m no mapa, mas `portoTraçado`, em js/tracado.js, curva a rua, e o prédio é desenhado reto: a quina avança e a colisão não acompanha. Corrigido em rascunho em toda a cidade (`CALCADA`, em js/calcadas.js): 6 m, nunca menos de 3,4 m na quina. Espera o ok do Je.
-- **Falta calçada na Rua da Matriz, em São Bento.** Exemplo: em metade da rua a parede fica a 1,25 m da pista, dos dois lados, medido em `sertRects`. Ainda sem correção. Na Vila Aurora a menor passagem medida foi 2,25 m, na Rua principal.
+- **Falta calçada para andar em Porto Dourado.** Exemplo: na rua ao norte da quadra do Edifício Aurora (coluna 0, linha 3), a quina do prédio chegava a 1,5 m da guia, encostada no ponto de ônibus. A calçada tinha 4 m no mapa, mas `portoTraçado`, em js/tracado.js, curva a rua, e o prédio é desenhado reto: a quina avança e a colisão não acompanha. Corrigido em toda a cidade (`CALCADA`, em js/calcadas.js): 6 m, nunca menos de 3,4 m na quina.
+- **Falta calçada na Rua da Matriz, em São Bento.** Exemplo: em metade da rua a parede ficava a 1 m da pista, dos dois lados, porque `buildSertao`, em js/sertao.js, punha as casas a 9 m do meio da rua, com 6 m de fundo. Corrigido: 4 m de calçada (`CALCADA_SB`, em js/calcadas.js), com casas, padaria e Bar do Sertão recuados. Na Vila Aurora a menor passagem medida foi 2,25 m, na Rua principal.
+- **Casa dentro da Estrada da Mina, em São Bento.** A casa em x -65, z 38 avançava 3,1 m sobre a pista. `ruaHouses`, em js/ruas.js, só conferia as ruas novas, e as antigas não estão em `ruaReserva`. Corrigido no mesmo PR.
+- **O Bar do Sertão tapa a porteira do sítio.** A porteira fica em x 35,6 a 44,4, z 18 (`farmBuild`, em js/farm.js), e o bar, criado em 22/12/2026 por `buildBarSertao`, ocupa x 36,45 a 44,25 até z 19,2. A pé dá para entrar pela lateral; nenhum carro ou trator passa da rua para o sítio. Exemplo: levar a colheita de caminhão até a cooperativa. Sem correção ainda; proposta: mudar a porteira e o caminho de terra para o lado do bar.
 - **Sentar ainda é instantâneo.** Exemplo: no ponto de ônibus, a pessoa aparece sentada num quadro só. As outras poses já trocam aos poucos, mas quem senta é colocado no assento de uma vez pelo jogo (js/cenas.js e js/busstop.js), então `suavizarPose`, em js/movimento.js, assume a pose direto. Falta uma animação de sentar que leve o corpo até o assento, na peça Cena.
 - **O título da missão mostra o código interno**, como "D03B · Confusão no caminho". O código faz parte do próprio nome da missão, em js/story.js, e a tela mostra o nome inteiro. Correção proposta: separar código e título na peça Missão.
 - **O botão ADM aparece para o jogador** e cobre parte do quadro da missão. js/admin.js cria o botão sempre, sem conferir se é teste. Correção proposta: mostrar só em modo de teste, no degrau 4.
