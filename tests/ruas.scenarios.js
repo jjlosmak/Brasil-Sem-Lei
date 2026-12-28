@@ -106,5 +106,16 @@
       assert(!h.some((k,i)=>k.object!==pintado[0]&&Math.abs(k.distance-h[topo].distance)<.008),'camadas empatadas em '+x.toFixed(1)+','+z);
     }
   });
+  check('porto: a porta de cada casa fica encostada na fachada desenhada, no meio dela',()=>{
+    const portas=[];portoGroup.updateMatrixWorld(true);portoGroup.traverse(o=>{if(o.name==='Porta de casa de rua')portas.push(o);});
+    assert(portas.length>10,'faltam casas: '+portas.length);
+    const naTela=o=>matrizModeloRígido(o).clone().multiply(o.matrixWorld);
+    for(const p of portas){
+      const parede=p.userData.parede,g=parede.geometry;g.computeBoundingBox();const {max}=g.boundingBox;
+      const v=new THREE.Vector3().setFromMatrixPosition(naTela(parede).invert().multiply(naTela(p)));
+      const fora=Math.max(Math.abs(v.x)-max.x,Math.abs(v.z)-max.z),lado=Math.min(Math.abs(v.x),Math.abs(v.z));
+      assert(fora>.01&&fora<.05&&lado<.02,'porta a '+fora.toFixed(2)+' m da fachada e '+lado.toFixed(2)+' m do meio, em '+p.position.x.toFixed(1)+','+p.position.z.toFixed(1));
+    }
+  });
   return results;
 })()
