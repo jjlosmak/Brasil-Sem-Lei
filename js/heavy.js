@@ -66,9 +66,10 @@ driveCar=function(c,thr,steer,hb,dt,boost){const P=c.phys||(c.phys=physFor(c.typ
     for(let i=1;i<=samples;i++){
       const t=i/samples;
       if(trafficCanMove(c,lerp(c.pos.x,x,t),lerp(c.pos.z,z,t),lerp(c.heading,heading,t)))continue;
-      c.speed=0;c.steer=0;c.turnRate=0;return;
+      c.speed=0;c.steer=0;c.turnRate=0;c.travado=true;return;
     }
   }
+  c.travado=false;
   c.turnRate=turn;c.heading=heading;c.pos.x=x;c.pos.z=z;
   return cameraCorrection;};
 
