@@ -24,7 +24,6 @@ Levantado no código e nos testes em 28/12/2026. O que o Je achar jogando entra 
 - Escolher a física dos carros. Existe uma mais realista em js/vehicle-physics-v2.js, mas ela só funciona no laboratório. O jogo usa a de js/heavy.js.
 - Jogar com os controles de verdade nas três cidades. Hoje quase tudo foi conferido por teste automático.
 - Medir o desempenho na Intel HD 630, no Leve e no Médio.
-- Liberar a porteira do sítio, em São Bento, tapada pelo Bar do Sertão. Nenhum carro ou trator passa.
 - Conferir salvar e continuar no meio de cada situação: a pé, no carro, dentro de casa e em missão.
 
 **3. Rua viva**

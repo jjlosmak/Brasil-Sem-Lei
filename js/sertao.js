@@ -82,10 +82,10 @@ function buildBarSertao(parent,O,sign){
   } finally {Math.random=originalRandom;}
 }
 
-// Calçada de cimento dos dois lados da Rua da Matriz, interrompida nas ruas que cruzam e na soleira do Bar do Sertão.
+// Calçada de cimento dos dois lados da Rua da Matriz, interrompida nas ruas que cruzam, na entrada do sítio e na soleira do Bar do Sertão.
 function calcadaDaMatriz(g,O){
   const {GUIA,LARGURA}=CALCADA_SB,cimento=M(0xcdbfa6,'stone');
-  for(const [lado,a,b] of [[-1,-109.5,54.5],[-1,65.5,109],[1,-109.5,-65.5],[1,-54.5,39.28],[1,42.72,101]])
+  for(const [lado,a,b] of [[-1,-109.5,54.5],[-1,65.5,109],[1,-109.5,-65.5],[1,-54.5,27.5],[1,34.5,39.28],[1,42.72,101]])
     addMesh(worldBox(b-a,.046,LARGURA,2),cimento,(a+b)/2,.023,O+lado*(GUIA+LARGURA/2),false,true,g).name='São Bento: calçada';
 }
 
@@ -109,7 +109,8 @@ function buildSertao(){const g=mapGroups.sertao,O=SZ;
   for(let i=0;i<4;i++){cHouse(-27,O-40.5+i*7,10,6,i%COLMATS.length);cHouse(27,O-40.5+i*7,10,6,(i+2)%COLMATS.length);}
   const frente=CALCADA_SB.PAREDE,casa=frente+3;calcadaDaMatriz(g,O);
   for(let x=-104;x<=104;x+=9){if(Math.abs(x)<22||Math.abs(x-60)<9)continue;cHouse(x,O-casa,7.5,6,Math.abs(Math.round(x/9))%COLMATS.length);}
-  for(let x=-104;x<=96;x+=9){if(Math.abs(x+60)<9||Math.abs(x+10)<6||Math.abs(x-40)<5)continue;cHouse(x,O+casa,7.5,6,Math.abs(Math.round(x/9)+3)%COLMATS.length);}
+  // Sem casa em x 31: ali passa a entrada do sítio (FARM.gate, em js/farm.js).
+  for(let x=-104;x<=96;x+=9){if(Math.abs(x+60)<9||Math.abs(x+10)<6||Math.abs(x-40)<5||Math.abs(x-31)<4)continue;cHouse(x,O+casa,7.5,6,Math.abs(Math.round(x/9)+3)%COLMATS.length);}
   signPlane(g,'PADARIA SÃO BENTO',6,0.8,-41,3,O+frente-.03,Math.PI,'#8a4b2a','#ffe8b0');const barSign=signPlane(g,'BAR DO SERTÃO',5,0.8,41,3,O+frente-.03,Math.PI,'#c0392b','#ffe600');buildBarSertao(g,O,barSign);
   // posto de gasolina
   inst(M(0xf4f4f4),112,5.2,O+14,15,0.5,10);inst(M(0xd62828),112,4.8,O+14,15.2,0.3,10.2);
