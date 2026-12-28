@@ -21,6 +21,19 @@
    if(!arrived||arrived>7)throw Error('não chegou no ponto: '+info);if(!back)throw Error('não seguiu para o próximo: '+info);if(wrong)throw Error('saiu do corredor de ônibus em '+wrong);if(sink>0.2)throw Error('afundou '+sink);return true;}
  check('Ônibus 230 sobe a ladeira, para no Mirante, faz a volta no balão e desce para o próximo ponto',()=>ride('hill'));
  check('Ônibus 230 desce a Beira-Mar pelo corredor, para, faz o retorno e volta pelo corredor',()=>ride('av'));
+ function onibus(x,z,heading,bus){BUS.buses.slice().forEach(b=>removeVehicle(b));BUS.buses.length=0;BUS.t=999;
+   const v=spawnVehicle({x,z,heading,type:'bus',mode:'parked',fixed:true,color:0x1a5fd0});v.driver=true;v.rideCar=true;v.busLine=true;v.routeSpeed=9;v.bus=bus;BUS.buses.push(v);return v;}
+ check('Ônibus parado bem na frente do abrigo do Mirante sai do balão sem ficar rodando',()=>{const k=BUS.stops.findIndex(s=>s.special==='hill'),st=BUS.stops[k];
+   const v=onibus(st.x,st.z,st.heading,{si:k,state:'dwell',t:0,next:(k+1)%BUS.stops.length,board:[],alight:0,pt:1});player.pos.set(161,0.15,34);
+   let saiu=false;for(let f=0;f<30*40&&!saiu;f++){T+=1/30;step(1/30);saiu=Math.hypot(v.pos.x-LAD.balao.x,v.pos.z-LAD.balao.z)>20;}
+   const info='ri '+v.ri+' em '+v.pos.x.toFixed(1)+','+v.pos.z.toFixed(1);removeVehicle(v);BUS.buses.length=0;if(!saiu)throw Error('preso no balão: '+info);return true;});
+ check('Ônibus saindo da curva passa pelo carro parado na outra faixa',()=>{const k=BUS.stops.findIndex(s=>s.special==='av'),h=-2.89;
+   vehicles.filter(o=>Math.hypot(o.pos.x-137,o.pos.z+10)<45).forEach(o=>removeVehicle(o));
+   const v=onibus(137.1,-20.9,h,{si:(k-1+BUS.stops.length)%BUS.stops.length,state:'drive',next:k,board:[],alight:0,pt:1,dt:0});
+   v.mode='route';v.route=[{x:137.1-Math.sin(h)*12,z:-20.9-Math.cos(h)*12},{x:140,z:20}];v.ri=0;
+   const fx=-Math.sin(h),fz=-Math.cos(h),carro=spawnVehicle({x:137.1+fx*9.1+fz*2.9,z:-20.9+fz*9.1-fx*2.9,heading:h+2.88,type:'taxi',mode:'parked',fixed:true,color:0xffcc00});
+   const gap=trafficGap(v,false);let andou=0;for(let f=0;f<30*20&&andou<8;f++){T+=1/30;aiRoute(v,1/30);andou=Math.hypot(v.pos.x-137.1,v.pos.z+20.9);}
+   removeVehicle(carro);removeVehicle(v);BUS.buses.length=0;if(!(gap<2.6))throw Error('cenário não montou a fila: '+gap);if(andou<8)throw Error('andou só '+andou.toFixed(1)+' m');return true;});
  check('Descer do ônibus no Mirante: Lucas desce os degraus e fica no deck, não dentro do morro',()=>{const k=BUS.stops.findIndex(s=>s.special==='hill'),st=BUS.stops[k];
    BUS.buses.slice().forEach(b=>removeVehicle(b));BUS.buses.length=0;BUS.t=999;const v=spawnVehicle({x:st.x,z:st.z,heading:st.heading,type:'bus',mode:'parked',fixed:true,color:0x1a5fd0});v.driver=true;v.rideCar=true;v.busLine=true;
    v.bus={si:k,state:'dwell',t:6,next:(k+1)%BUS.stops.length,board:[],alight:0,pt:1};BUS.buses.push(v);for(let i=0;i<20;i++){T+=1/30;step(1/30);}money=Math.max(money,10);
