@@ -121,7 +121,7 @@ Em teste no [PR 35](https://github.com/jjlosmak/Brasil-Sem-Lei/pull/35). A régu
 
 ## 7. Ruas e calçadas
 
-**Largura aprovada pelo Je em 27/12/2026; posição dos vendedores em teste.** O [PR 42](https://github.com/jjlosmak/Brasil-Sem-Lei/pull/42) tem Porto Dourado inteira. O vendedor fica do lado dos prédios, de costas para a parede, e vende para quem passa na calçada, em todas as cidades. Nunca na ponta da calçada, de costas para o asfalto. As medidas foram escolhidas pela proporção com os bonecos, **não vêm de norma técnica**.
+**Aprovado pelo Je em 28/12/2026 (0h08), na `main`.** Porto Dourado tem 6 m de calçada e São Bento, 4 m (`CALCADA_SB`). O vendedor fica do lado dos prédios, de costas para a parede, e vende para quem passa na calçada, em todas as cidades. Nunca na ponta da calçada, de costas para o asfalto. As medidas foram escolhidas pela proporção com os bonecos, **não vêm de norma técnica**.
 
 Uma unidade do jogo é um metro. Os números ficam em `CALCADA`, em js/calcadas.js.
 
@@ -138,7 +138,7 @@ Uma unidade do jogo é um metro. Os números ficam em `CALCADA`, em js/calcadas.
 | Freguês | 1,35 m à frente do centro do carrinho |
 | Banquinhos | na lateral do carrinho, só onde a calçada comporta |
 
-Passo a passo, só para Porto Dourado. Vila Aurora e São Bento não têm essa malha de quadras e ainda não foram medidas.
+Passo a passo, só para Porto Dourado. Vila Aurora e São Bento não têm essa malha de quadras. Na Vila, a menor passagem medida foi 2,25 m.
 
 1. Meça antes, lado por lado, da guia até a parede **desenhada**. A rua de Porto é curvada na tela e o prédio é reto, então medir no mapa reto engana.
 2. Tire a largura do lote dos prédios, nunca da pista. Assim o trânsito, o GPS e as missões não quebram.
