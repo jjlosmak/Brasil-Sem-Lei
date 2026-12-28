@@ -446,7 +446,7 @@ function life2Build(){const O=SZ,V=VZ;
     shout:['Olha o picolé! Tem de coco, de uva, de limão!','Picolé geladinho!','Sorvete! Sorvete!'],thanks:['Bom proveito!','Esse de coco é o melhor!']});
   addVendor({map:'vila',x:VILA_GRILL.cartX,z:V+VILA_GRILL.cartZ,col:0x7f8c8d,top:'grill',hours:[18,23.5],buy:'Comprar espetinho',price:5,hp:15,icon:'🍢',look:{skin:0x8f6147,shirt:0x9d4131,pants:0x354747,shoes:0x262626,hair:0xa7a5a0,hairStyle:'curto',hat:'bone',hatColor:0x514636,beard:'cheia'},
     shout:['Espetinho no capricho!','Carne, frango e coração!','Tá saindo quentinho!'],thanks:['Com farofa, do jeito certo!','Valeu, parceiro!']});
-  addVendor({map:'sertao',x:8.5,z:O-21,col:0xe67e22,top:'tapioca',hours:[6,11],buy:'Comprar tapioca',price:4,hp:12,icon:'🫓',look:{skin:0xb98058,shirt:0xe84393,pants:0x6b4f3a,shoes:0x262626,hair:0x222222,hairStyle:'rabo',hat:null,beard:null},
+  addVendor({map:'sertao',x:8.5,z:O-21,col:0xe67e22,top:'tapioca',ry:Math.PI,vz:-.9,face:Math.PI,hours:[6,11],buy:'Comprar tapioca',price:4,hp:12,icon:'🫓',look:{skin:0xb98058,shirt:0xe84393,pants:0x6b4f3a,shoes:0x262626,hair:0x222222,hairStyle:'rabo',hat:null,beard:null},
     shout:['Tapioca de queijo coalho!','Olha o cuscuz e a tapioca!','Café passado na hora!'],thanks:['Deus abençoe, meu filho.','Volte amanhã, viu?']});
   grillProps();
   // smoke do espetinho

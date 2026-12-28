@@ -273,11 +273,15 @@ function bench(x,z,alongZ,face){return comAncoraPorto(x,z,()=>{const fx=-Math.si
   inst(MAT.bench,x-fx*0.32,0.98,z-fz*0.32,alongZ?0.12:2.2,0.5,alongZ?2.2:0.12);
   for(const o of[-0.9,0.9])inst(MAT.post,x+(alongZ?0:o),0.35,z+(alongZ?o:0),alongZ?0.6:0.12,0.5,alongZ?0.12:0.6);
   const b={x,z,face,used:null};BENCHES.push(b);POIS.push({type:'bench',x,z,bench:b});colliders.push(aabb(x,z,0.5));});}
-function addHotdog(x,z,ry,vendor,cliente=1.7,dono=1.2){const g=new THREE.Group();registrarModeloRígido(g);g.position.set(x,0.15,z);g.rotation.y=ry;
+function addHotdog(x,z,ry,vendor,cliente=1.35,dono=1.1){const g=new THREE.Group();registrarModeloRígido(g);g.position.set(x,0.15,z);g.rotation.y=ry;
   addMesh(G(2.2,1,1.1),M(0xf4f4f4),0,0.75,0,true,true,g);addMesh(G(2.22,0.25,1.12),M(0xd0302a),0,1.12,0,false,false,g);
   addMesh(G(0.15,0.5,0.5),M(0x1a1a1a),-0.9,0.25,0,false,false,g);addMesh(G(0.15,0.5,0.5),M(0x1a1a1a),0.9,0.25,0,false,false,g);
   addMesh(G(0.08,1.6,0.08),M(0x888888),0,2.0,0,false,false,g);addMesh(G(2.8,0.12,2.8),M(0xf2c230),0,2.8,0,true,false,g);addMesh(G(1.6,0.14,1.6),M(0xd0302a),0,2.9,0,false,false,g);
   const sg=new THREE.Mesh(new THREE.PlaneGeometry(1.8,0.45),new THREE.MeshLambertMaterial({map:textTex('HOT DOG',256,64,'#d0302a','#fff'),emissive:0x441111}));sg.position.set(0,0.75,-0.56);sg.rotation.y=Math.PI;g.add(sg);
+  // dois banquinhos de plástico na lateral, fora do caminho de quem passa
+  for(const lx of[1.65,2.2]){const lz=.4;addMesh(G(.36,.05,.36),M(0xd62828),lx,.46,lz,true,true,g);
+    for(const a of[-.14,.14])for(const b of[-.14,.14])addMesh(G(.05,.44,.05),M(0xb51f1f),lx+a,.22,lz+b,false,false,g);
+    colliders.push(aabb(x+lx*Math.cos(ry)+lz*Math.sin(ry),z-lx*Math.sin(ry)+lz*Math.cos(ry),.18));}
   scene.add(g);const s=Math.abs(Math.sin(ry)),c=Math.abs(Math.cos(ry)),hx=1.1*c+.56*s,hz=1.1*s+.56*c;colliders.push({minX:x-hx,maxX:x+hx,minZ:z-hz,maxZ:z+hz});
   const fx=-Math.sin(ry),fz=-Math.cos(ry),hd={x,z,ry,cust:{x:x+fx*cliente,z:z+fz*cliente},vend:{x:x-fx*dono,z:z-fz*dono},vendor:vendor||null,ent:null,busy:null,mesh:g};
   HOTDOGS.push(hd);POIS.push({type:'hotdog',x:hd.cust.x,z:hd.cust.z,hd});}
@@ -410,8 +414,9 @@ function buildWorld(){
   // semáforos em todos os cruzamentos
   for(const x of ROADS)for(const z of ROADS)trafficMasts(x,z);
   // carrinhos de cachorro-quente
-  // Tio Zé: carrinho na faixa de serviço, virado para a pista; ele fica do lado de dentro.
-  addHotdog(130.1,-8,-Math.PI/2,'ze',1.35,1.1);addHotdog(12.5,51.5,0,null);addHotdog(149.9,70,Math.PI/2,null,1.35,1.1);addHotdog(-48,74.1,Math.PI,null,1.35,1.1);addHotdog(-48,-37.9,Math.PI,null,1.35,1.1);
+  // O vendedor fica de costas para o prédio (ou para a praça, ou para a praia) e vende para quem passa na calçada.
+  // A passagem fica livre entre o freguês e a guia.
+  addHotdog(127.8,-8,-Math.PI/2,'ze');addHotdog(14.9,50,-Math.PI/2,null);addHotdog(153,70,Math.PI/2,null);addHotdog(-46,72.2,Math.PI,null);addHotdog(-48,-40.4,Math.PI,null);
   // horizonte ao redor
   for(let x=-158;x>-275;x-=28)for(let z=-300;z<300;z+=28){if(rnd()<.12)continue;const w=4*ri(3,6),d=4*ri(3,6),fl=ri(5,16)+Math.floor((-x-150)/10);backdrop(x-28+(28-w)*rnd(),z+(28-d)*rnd(),w,d,fl*3.5,ri(0,5));}
   for(let z=-158;z>-275;z-=28)for(let x=-158;x+28<=148;x+=28){if(rnd()<.12)continue;const w=4*ri(3,6),d=4*ri(3,6),fl=ri(5,16)+Math.floor((-z-150)/10);backdrop(x+(28-w)*rnd(),z-28+(28-d)*rnd(),w,d,fl*3.5,ri(0,5));}

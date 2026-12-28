@@ -11,16 +11,20 @@
     return Math.max(a,b)>0?Math.hypot(Math.max(a,0),Math.max(b,0)):Math.max(a,b);}));};
   const ze=HOTDOGS.find(h=>h.vendor==='ze');
 
-  check('Tio Zé fica do lado de dentro, com o carrinho virado para a pista e a calçada livre atrás',()=>{
-    const pista=ROADS.reduce((a,b)=>Math.abs(b-ze.x)<Math.abs(a-ze.x)?b:a),longe=p=>Math.abs(p.x-pista);
-    assert(longe(ze.cust)<longe(ze)&&longe(ze)<longe(ze.vend),'a ordem deve ser pista, freguês, carrinho, vendedor');
-    assert(!isRoad(ze.cust.x,ze.cust.z)&&longe(ze.cust)-HRW>=.4,'freguês em cima da guia');
-    const livre=parede(ze.vend.x,ze.vend.z)-.28;assert(livre>=CALCADA.LIVRE,'passagem livre de '+livre.toFixed(2)+' m');
+  check('Tio Zé fica encostado no prédio, vendendo para a calçada, com passagem livre entre o freguês e a guia',()=>{
+    const costas=parede(ze.vend.x,ze.vend.z);assert(costas>.3&&costas<1.2,'Tio Zé a '+costas.toFixed(2)+' m da parede');
+    const pista=ROADS.reduce((a,b)=>Math.abs(b-ze.x)<Math.abs(a-ze.x)?b:a);
+    const livre=Math.abs(ze.cust.x-pista)-HRW-.28;assert(livre>=CALCADA.LIVRE,'passagem livre de '+livre.toFixed(2)+' m');
   });
-  check('Todo carrinho da calçada tem o freguês do lado da pista e o vendedor do lado de dentro',()=>{
-    for(const h of HOTDOGS){const cx=quadraPerto(h.x),cz=quadraPerto(h.z);if(Math.max(Math.abs(h.x-cx),Math.abs(h.z-cz))<16)continue;// dentro do parque não há pista ao lado
-      const pista=(x,z)=>Math.min(...ROADS.map(r=>Math.min(Math.abs(x-r),Math.abs(z-r)))),f=pista(h.cust.x,h.cust.z),v=pista(h.vend.x,h.vend.z);
-      assert(f<v&&!isRoad(h.cust.x,h.cust.z),'carrinho virado ao contrário em '+h.x+','+h.z);}
+  check('Todo carrinho da calçada tem o vendedor de costas para o lado de dentro e passagem livre na frente',()=>{
+    for(const h of HOTDOGS){
+      const pista=(x,z)=>Math.min(...ROADS.map(r=>Math.min(Math.abs(x-r),Math.abs(z-r))))-HRW,f=pista(h.cust.x,h.cust.z),v=pista(h.vend.x,h.vend.z);
+      if(v>9)continue;// dentro do parque não há pista ao lado
+      assert(f<v,'vendedor de costas para a pista em '+h.x+','+h.z);assert(f-.28>=CALCADA.LIVRE,'só '+(f-.28).toFixed(2)+' m livres em '+h.x+','+h.z);
+      // quem caminha cruza a frente do carrinho sem esbarrar em poste, árvore, banquinho ou freguês
+      const dx=h.cust.x-h.x,dz=h.cust.z-h.z,L=Math.hypot(dx,dz),ux=dx/L,uz=dz/L;
+      const passa=o=>{for(let t=-3;t<=3;t+=.2){const x=h.cust.x+ux*o-uz*t,z=h.cust.z+uz*o+ux*t;if(isRoad(x,z)||colliders.some(b=>circleAABB(x,z,.5,b)))return false;}return true;};
+      assert([.8,.9,1,1.1,1.2,1.3,1.4,1.6,1.8,2].some(passa),'frente tapada em '+h.x+','+h.z);}
   });
   check('Em toda a cidade sobra passagem para um pedestre em cada lado da quadra, ao lado de ponto, poste e carrinho',()=>{
     for(const [i,j] of quadras){const c=caminhoDaQuadra(i,j);for(const k of 'NSEW'){const [dx,dz]=SIDE_DIR[k];for(let t=-17.5;t<=17.5;t+=.25){
@@ -55,11 +59,11 @@
         for(let da=-11;da<=11&&!ok;da++)for(let db=-11;db<=11&&!ok;db++)ok=da*da+db*db<=121&&a+da>=0&&a+da<total&&largo.has((b+db)*total+a+da);
         assert(ok,'fresta em '+(X+at(a)).toFixed(1)+','+(Z+at(b)).toFixed(1));}}
   });
-  check('Lucas passa andando por trás do carrinho e compra pela frente',()=>{
+  check('Lucas passa andando pela frente do carrinho e compra ali',()=>{
     const antes={p:player.pos.clone(),v:player.vel.clone(),m:curMap,u:uiMode,yaw:camYaw,peds:peds.splice(0,peds.length)};
     try{
       setMap('porto');uiMode=null;peds.push(npcEnt.ze);
-      const x=ze.vend.x-1.4;player.pos.set(x,.15,-1);let z=-1;
+      const x=ze.cust.x+1.3;player.pos.set(x,.15,-1);let z=-1;
       for(let k=0;k<200&&z>-15;k++){z-=.08;player.pos.x+=(x-player.pos.x)*.2;player.pos.z=z;
         for(const b of colliders){const h=circleAABB(player.pos.x,player.pos.z,.35,b);if(h){player.pos.x+=h.nx*h.pen;player.pos.z+=h.nz*h.pen;}}
         assert(Math.abs(player.pos.z-z)<.12,'travou em '+player.pos.x.toFixed(1)+','+player.pos.z.toFixed(1));}
