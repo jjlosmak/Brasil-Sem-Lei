@@ -81,7 +81,7 @@ function buildObraStage(n){const g=new THREE.Group(),meshes=[],O=OV,{x0,x1,z0,z1
     if(n<=5){// guindaste
       const cr=new THREE.Group();cr.position.set(69.6,0,O+40.3);g.add(cr);const tow=[];for(const dx of[-0.45,0.45])for(const dz of[-0.45,0.45])tow.push([0.12,32,0.12,dx,16,dz]);
       for(let y=1;y<32;y+=1.6)tow.push([1.0,0.08,0.08,0,y,-0.45],[1.0,0.08,0.08,0,y,0.45],[0.08,0.08,1.0,-0.45,y,0],[0.08,0.08,1.0,0.45,y,0]);v6boxes(tow,OM.yellow,cr);
-      const jib=new THREE.Group();jib.position.set(0,32.4,0);cr.add(jib);v6boxes([[22,0.7,0.7,-7,0,0],[1.6,1.6,1.6,0,0.8,0],[2.4,1.2,1.2,4.5,-0.2,0],[1.4,2,1.4,0,1.6,0]],OM.yellow,jib);
+      const jib=new THREE.Group();jib.userData.movel=true;jib.position.set(0,32.4,0);cr.add(jib);v6boxes([[22,0.7,0.7,-7,0,0],[1.6,1.6,1.6,0,0.8,0],[2.4,1.2,1.2,4.5,-0.2,0],[1.4,2,1.4,0,1.6,0]],OM.yellow,jib);
       v6boxes([[1.8,1.4,1.4,4.6,-1,0]],M(0x777777,'f_concrete'),jib);const cab=v6boxes([[0.04,10,0.04,-14,-5.3,0]],MAT.post,jib,false);v6boxes([[0.8,0.5,0.8,-14,-10.5,0]],OM.orange,jib);obraG.crane=jib;}
     if(n>=4){// andaime na fachada
       const sc=[];for(let x=bx0;x<=bx1+0.01;x+=2)sc.push([0.06,floors*fh,0.06,x,floors*fh/2,bz0-1.1],[0.06,floors*fh,0.06,x,floors*fh/2,bz0-0.3]);
@@ -112,6 +112,7 @@ function buildObraStage(n){const g=new THREE.Group(),meshes=[],O=OV,{x0,x1,z0,z1
     if(n===8){const ig=new THREE.Group();g.add(ig);obraG.inaug=ig;// fita, balões e faixa (só no dia da inauguração)
       addMesh(G(4,0.12,0.04),M(0xd62828),60,1.1,z0-0.1,false,false,ig);for(let i=0;i<10;i++){const c=[0xd62828,0xf2c230,0x2e86de,0xffffff,0x27ae60][i%5];addMesh(G(0.45,0.55,0.45),M(c),56.4+(i%5)*0.3+(i<5?0:7.2),2.2+Math.random()*0.8,z0-0.2,false,false,ig);}
       signPlane(ig,'INAUGURAÇÃO — SEJAM BEM-VINDOS!',8,0.9,60,4.2,z0-0.15,Math.PI,'#d62828','#fff');}}
+  texturizarGrupo(g);
   return {g,meshes};}
 function obraColliders(n){v6dropCols(obraG.cols);const {x0,x1,z0,z1,bx0,bx1,bz0,bz1}=OBRA;
   if(n>=1&&n<=6){v6addCol(obraG.cols,x0-0.1,58,z0-0.15,z0+0.15);v6addCol(obraG.cols,62,x1+0.1,z0-0.15,z0+0.15);v6addCol(obraG.cols,x0-0.15,x0+0.15,z0,z1);v6addCol(obraG.cols,x1-0.15,x1+0.15,z0,z1);v6addCol(obraG.cols,x0,x1,z1-0.15,z1+0.15);

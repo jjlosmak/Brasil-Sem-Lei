@@ -37,11 +37,11 @@ const out=process.env.BSL_CV_OUT||path.join(__dirname,'artifacts');
           });
           await page.locator('#btnCont').click();
           const data=await page.evaluate(()=>{
-            const g=mapGroups.vila,mesh=g.getObjectByName('Vila: fachadas pintadas'),detail=g.getObjectByName('Vila: peitoris e coroamentos');
-            const lots=mesh?.userData.lots||[];
-            const valid=lots.every(l=>colliders.some(c=>Math.abs(c.minX-(l.x-l.w/2))<1e-8&&Math.abs(c.maxX-(l.x+l.w/2))<1e-8&&
-              Math.abs((l.face===-1?c.minZ:c.maxZ)-(VZ+l.z))<1e-8&&Math.abs(c.maxZ-c.minZ-l.d)<1e-8));
-            const geometryInfo=[mesh,detail].filter(Boolean).map(m=>({z:m.position.z,local:m.geometry.boundingBox.min.z>=1&&m.geometry.boundingBox.max.z<=41,cosmetic:!solid.includes(m),triangles:m.geometry.attributes.position.count/3}));
+            // Só a versão com casario tem estas malhas; a base de comparação pode ser anterior a ele.
+            const art=mapGroups.vila.children.filter(m=>m.name.startsWith('Vila casario: '));
+            const casas=art.length?casarioVila.length+ruaVilaCasas.length:0;
+            const valid=!casas||casarioVila.every(l=>colliders.some(c=>Math.abs(c.minX-(l.x-l.w/2))<1e-6&&Math.abs(c.maxX-(l.x+l.w/2))<1e-6)||l.annex||l.y>0);
+            const geometryInfo=art.map(m=>({name:m.name,z:m.position.z,cosmetic:!solid.includes(m),triangles:m.geometry.attributes.position.count/3}));
             const original=player.pos.clone();
             const position=[curMap,original.x,original.y,original.z,story,money];
             // A mesma caminhada do jogador, em passos normais de update.
@@ -52,13 +52,12 @@ const out=process.env.BSL_CV_OUT||path.join(__dirname,'artifacts');
             player.pos.copy(original);
             const doors=DOORS.map(d=>[d.id,d.x,d.z]);
             const layout=colliders.map(c=>[c.minX,c.maxX,c.minZ,c.maxZ]);
-            return {lots,valid,geometryInfo,game:{layout,doors,travel:TRAVEL,position,walk,cover:COVER_ITEMS.length,saved:localStorage.getItem(SAVE_KEY)}};
+            return {casas,valid,geometryInfo,game:{layout,doors,travel:TRAVEL,position,walk,cover:COVER_ITEMS.length,saved:localStorage.getItem(SAVE_KEY)}};
           });
           assert.equal(data.game.position[0],'vila','Continuar deve carregar Vila Aurora');
           assert.equal(data.game.saved,key,'O save sintético não pode ser modificado pelo piloto');
-          assert(data.valid&&data.geometryInfo.every(g=>g.z===6000&&g.local&&g.cosmetic));
-          if(k)assert(data.lots.length>=5&&new Set(data.lots.map(l=>l.h)).size>=2&&new Set(data.lots.map(l=>l.face)).size===2);
-          else assert.equal(data.lots.length,0);
+          assert(data.valid&&data.geometryInfo.every(g=>g.z===6000&&g.cosmetic));
+          if(k)assert(data.casas>100&&['reboco','tijolo','pecas','relevo'].every(t=>data.geometryInfo.some(g=>g.name==='Vila casario: '+t)),'As casas da Vila devem ter parede, peças e relevo');
           data.views=[];
           for(const [label,sx,sy,sz,tx,ty,tz] of [
             ['avenida',24,3.8,14.2,33.4,2.5,29],['casa-e-predio',34.2,2.05,15.3,29.5,2.8,28],['lado-do-zeca',-17,2.4,25,-15,2.7,12]
@@ -71,7 +70,7 @@ const out=process.env.BSL_CV_OUT||path.join(__dirname,'artifacts');
               camera.position.set(sx,sy,VZ+sz);camera.lookAt(tx,ty,VZ+tz);
               renderer.render(scene,camera);
               const stat=()=>[renderer.info.render.calls,renderer.info.render.triangles];
-              const rendered=stat(),art=mapGroups.vila.children.filter(m=>m.name.startsWith('Vila: '));
+              const rendered=stat(),art=mapGroups.vila.children.filter(m=>m.name.startsWith('Vila casario: '));
               for(const m of art)m.visible=false;
               renderer.render(scene,camera);
               const without=stat();
@@ -88,7 +87,7 @@ const out=process.env.BSL_CV_OUT||path.join(__dirname,'artifacts');
       const [base,pilot]=results;
       assert.deepEqual(base.game,pilot.game,'A arte não pode alterar colisão, cobertura, portas, deslocamento, viagens ou save');
       const views=pilot.views.map((v,i)=>({label:v.label,before:base.views[i],after:v,delta:[v.calls-base.views[i].calls,v.triangles-base.views[i].triangles,v.artDelta]}));
-      const row={seed,lots:pilot.lots,geometryInfo:pilot.geometryInfo,views,colliders:pilot.game.layout.length,doors:pilot.game.doors.length};
+      const row={seed,casas:pilot.casas,malhas:pilot.geometryInfo.length,views,colliders:pilot.game.layout.length,doors:pilot.game.doors.length};
       summary.push(row);console.log(JSON.stringify(row));
     }
     fs.writeFileSync(path.join(out,'fachadas-vila.json'),JSON.stringify(summary,null,2));

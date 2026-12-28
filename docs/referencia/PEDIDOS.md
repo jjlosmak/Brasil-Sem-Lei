@@ -142,6 +142,13 @@ Escopo desta entrega: câmera compartilhada de diálogos a pé. A seleção aval
 - Visão futura aprovada: [PROGRESSAO_TRAJETORIAS_POS_DEMO.md](PROGRESSAO_TRAJETORIAS_POS_DEMO.md). Não começar negócios, outros mapas ou sistemas econômicos novos antes dos gates de demo.
 - Regras permanentes em [AGENTS.md](../../AGENTS.md). Pilotos em PRs #20–22 não equivalem à main de runtime; estado verificável no Git, não assumir que código de rascunho foi integrado.
 
+## Direção de 22/12/2026 — texturas em todos os mapas
+- **Pedido do Je:** "tudo texturado, com aspecto de realidade, meio blocado", em todos os mapas, com a estética do Bar do Zeca e o impacto de um pacote de texturas caprichado de Minecraft.
+- **A régua é o Bar do Zeca** (registro de 01/12/2026 em docs/arquivo/HANDOFF.md): pixel visível, reboco com passadas, faixa escura embaixo, tijolo aparecendo onde o reboco caiu, relevo pintado e luz quente.
+- **Como se aplica:** os materiais ficam em js/materiais.js e as peças de casa (janelas, portas, relevo) em js/casario.js. Um mapa novo usa os mesmos, sem desenhar tudo outra vez.
+- **Ordem combinada:** Vila Aurora primeiro. Porto Dourado e São Bento só depois que o Je aprovar o estilo no antes e depois.
+- **Pronto quando:** os três mapas usarem os mesmos materiais, sem mudar colisão, missões ou save, e com desempenho medido no PC de referência.
+
 ## 27/12/2026 — Realismo visual
 - O Je pediu os passos 0, 4, 8, 12, 10 e 9, nessa ordem, do guia [12 pedidos de realismo](https://claude.ai/artifact/GVNzavJs5LvCjg2cYNts7r). Regra do guia: o Leve não muda, cada efeito tem liga e desliga, e nada entra na main antes de ele jogar e aprovar.
 - Como saber que ficou pronto: o menu de pausa tem a aba Gráficos com Leve, Médio e Alto; no Leve a imagem é igual à de antes; no Médio e no Alto cada efeito liga e desliga sozinho; e o FPS foi medido na Intel HD 630.
