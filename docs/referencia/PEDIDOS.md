@@ -165,3 +165,7 @@ O espaçamento de todo o jogo, em todas as cidades, precisa condizer com a reali
 - Regra: carrinho, banco, ponto e banca existem, mas sempre deixam 1,8 m livres.
 - Já medido em Porto Dourado: o ponto mais apertado é o abrigo de ônibus ao norte do Edifício Aurora (coluna 0, linha 3), com cerca de 1,4 m entre ele e o prédio. Correção proposta: levar o abrigo para um trecho mais largo da mesma quadra.
 - Ainda não conferido: os outros pontos de ônibus, os bancos da orla e das praças e a Vila Aurora.
+
+## Ordem de estúdio e ideias no momento certo (Je, 28/12/2026, 0h11)
+- Palavras dele: "eu posso ir dando ideias conforme eu vejo o jogo [...] mas eu quero que elas sejam encaixadas no momento onde seja propício [...]. Quando eu peço uma mudança, eu quero que seja me mostrado a mudança de como seja planejado, mas não necessariamente que essa mudança precise ser implementada, e sim que você anote que essa mudança vai ser implementada depois [...]. Tipo, a física esteja bom, as coisas principais do jogo, sabe? E a logística dos NPCs [...] antes de se pensar em estética."
+- Atendido em [PROXIMOS.md](../PROXIMOS.md): sete etapas em ordem, o que falta em cada uma e a regra para ideia nova.

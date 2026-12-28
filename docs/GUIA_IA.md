@@ -13,7 +13,7 @@ Este guia existe para que o ChatGPT, o Claude ou outra IA cheguem ao mesmo resul
 
 ### Texto para o Je colar em outra IA
 
-> Leia no repositório jjlosmak/Brasil-Sem-Lei, nesta ordem: AGENTS.md, docs/GUIA_IA.md, docs/ESTADO.md e docs/PROXIMOS.md. Siga o guia à risca: use os arquivos, os números e as imagens de referência dele, sem criar outro sistema para a mesma coisa. Antes de mexer, me diga em poucas linhas o que entendeu, quais arquivos vai mudar e o que ainda está em teste. Trabalhe numa branch nova, rode as conferências do guia e me mostre antes e depois em imagem ou vídeo. Não junte nada na main sem o meu ok. Minha tarefa é: [escreva aqui].
+> Leia no repositório jjlosmak/Brasil-Sem-Lei, nesta ordem: AGENTS.md, docs/GUIA_IA.md, docs/ESTADO.md e docs/PROXIMOS.md. Siga o guia à risca: use os arquivos, os números e as imagens de referência dele, sem criar outro sistema para a mesma coisa. Antes de mexer, me diga em poucas linhas o que entendeu, quais arquivos vai mudar e o que ainda está em teste. Trabalhe numa branch nova, rode as conferências do guia e me mostre antes e depois em imagem ou vídeo. Se for uma ideia nova, só me mostre o plano e a etapa em que ela entra, sem fazer. Não junte nada na main sem o meu ok. Minha tarefa é: [escreva aqui].
 
 ## 2. Onde fica cada coisa
 
