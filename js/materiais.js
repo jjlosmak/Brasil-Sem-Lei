@@ -293,7 +293,7 @@ function materialNovoDe(m,proprios){
   if(!m||!m.map||m.name.startsWith('Bloco: '))return m;
   // Porto Dourado desenha com uma cópia do material, que carrega a curva das ruas (js/tracado.js).
   const base=origemTraçado.get(m);
-  if(base){const novo=materialNovoDe(base,proprios);return novo===base?m:materialComTraçado(novo,Object.keys(materiaisTraçado).find(d=>m.defines[d]));}
+  if(base){const novo=materialNovoDe(base,proprios);return novo===base?m:vilaVisualOnly(()=>materialComTraçado(novo,Object.keys(materiaisTraçado).find(d=>m.defines[d])));}
   for(const k in proprios)if(TEX[k]===m.map)return materialEmBlocos(proprios[k],m);
   if(!nomesPorTextura){nomesPorTextura=new Map();for(const k in MATERIAL_NOVO)if(TEX[k])nomesPorTextura.set(TEX[k],MATERIAL_NOVO[k]);}
   // A pedra solta (escada, arquibancada, balizas) não é parede de bloco.
