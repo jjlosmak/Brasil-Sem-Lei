@@ -18,7 +18,7 @@ const copsAll=()=>peds.filter(p=>p.role==='cop');
 // rotas de calçada nas cidades menores (Porto usa a malha de quarteirões dos pedestres)
 function copPatrolRoute(map){const O=MAPS[map].oz;
   if(map==='vila'){const z=O+(Math.random()<0.5?12.4:26.5);const r=[{x:-100,z},{x:-40,z},{x:30,z},{x:100,z}];return Math.random()<0.5?r:r.reverse();}
-  if(map==='sertao'){const z=O+(Math.random()<0.5?-6.6:6.6);const r=[{x:-95,z},{x:0,z},{x:95,z}];return Math.random()<0.5?r:r.reverse();}
+  if(map==='sertao'){const z=O+(Math.random()<0.5?-1:1)*CALCADA_SB.CAMINHO;const r=[{x:-95,z},{x:0,z},{x:95,z}];return Math.random()<0.5?r:r.reverse();}
   return null;}
 function pushOut(p,r){for(const b of colliders){if(p.pos.x<b.minX-2||p.pos.x>b.maxX+2||p.pos.z<b.minZ-2||p.pos.z>b.maxZ+2)continue;const h=circleAABB(p.pos.x,p.pos.z,r||0.3,b);if(h){p.pos.x+=h.nx*h.pen;p.pos.z+=h.nz*h.pen;}}}
 function spawnCop(x,z,opt){opt=opt||{};const map=regionOf(x,z),route=opt.state==='patrol'?copPatrolRoute(map):null;
