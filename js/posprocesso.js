@@ -31,8 +31,9 @@ function comecarPosprocesso(){
   const {x,y}=renderer.getDrawingBufferSize(POS.tamanho);
   if(!POS.alvo){
     // No WebGL 2 a tela intermediária mantém o serrilhado suavizado, como a tela normal.
+    // stencilBuffer pede profundidade de 24 bits, igual à da tela. Sem ele o Three usa 16 e superfícies coladas piscam.
     const Alvo=renderer.capabilities.isWebGL2?THREE.WebGLMultisampleRenderTarget:THREE.WebGLRenderTarget;
-    POS.alvo=new Alvo(x,y,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,stencilBuffer:false});
+    POS.alvo=new Alvo(x,y,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,stencilBuffer:true});
   }else if(POS.alvo.width!==x||POS.alvo.height!==y)POS.alvo.setSize(x,y);
   renderer.setRenderTarget(POS.alvo);return true;
 }

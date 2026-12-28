@@ -75,7 +75,9 @@ function tr2Legit(v){if(v.atLight||v.mode==='parked')return true;if(v.busLine&&v
   return tr2LineAhead(v,0)!=null;}// sinal fechado logo adiante: espera de verdade
 function tr2BehindFree(v,m){const fx=-Math.sin(v.heading),fz=-Math.cos(v.heading),x=v.pos.x-fx*m,z=v.pos.z-fz*m;
   if(!trafficCanMove(v,x,z,v.heading))return false;
-  for(const o of vehicles){if(o===v||o.dead)continue;if(Math.hypot(o.pos.x-x,o.pos.z-z)<(vLen(o)+vLen(v))/2+0.7)return false;}
+  // Só conta quem está atrás. O veículo em que ele encostou de frente também fica perto,
+  // e contar com ele cancelava a ré justamente quando ela resolvia.
+  for(const o of vehicles){if(o===v||o.dead||(o.pos.x-v.pos.x)*fx+(o.pos.z-v.pos.z)*fz>0)continue;if(Math.hypot(o.pos.x-x,o.pos.z-z)<(vLen(o)+vLen(v))/2+0.7)return false;}
   if(!player.car&&!indoor&&Math.hypot(player.pos.x-x,player.pos.z-z)<1.6)return false;
   return true;}
 function tr2Replan(v){v.wait=0;if(v.mode==='civ'){v.saídaGrid=null;const d=planejarDesvio(v);if(d)v.desvioTrânsito=d;}}
@@ -88,7 +90,9 @@ function tr2Recover(v,target,dt){
   if(v.recRev>0){v.recRev-=dt;if(tr2BehindFree(v,1.0)){driveCar(v,-0.6,0,false,dt);TR2.stats.reverse=(TR2.stats.reverse||0)+1;return true;}v.recRev=0;}
   if(v.speed>1.2){v.moveT=(v.moveT||0)+dt;if(v.moveT>2){v.stuckT=0;v.recStage=0;v.moveT=0;}return false;}
   v.moveT=0;
-  const still=target<0.5&&Math.abs(v.speed)<0.5;
+  // "travado" é quem quer andar e encosta em outro veículo a cada tentativa. Sem contar esse caso,
+  // dois veículos virando juntos no cruzamento ficavam lado a lado para sempre.
+  const still=(target<0.5||v.travado)&&Math.abs(v.speed)<0.5;
   if(!still||tr2Legit(v)){v.stuckT=Math.max(0,(v.stuckT||0)-dt*2);return false;}
   v.stuckT=(v.stuckT||0)+dt;const t=v.stuckT,st=v.recStage||0,G=TR2.stage;
   if(t>G.replan&&st<1){v.recStage=1;tr2Replan(v);TR2.stats.replan=(TR2.stats.replan||0)+1;}

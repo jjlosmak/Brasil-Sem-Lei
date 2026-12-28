@@ -1,6 +1,13 @@
 (()=>{const results=[];const check=(name,fn)=>{try{fn();results.push({name,ok:true});}catch(e){results.push({name,ok:false,error:String(e.stack||e)});}};const assert=(v,m)=>{if(!v)throw Error(m);};
 check('Legenda espera confirmação',()=>{try{openDialog(player,[['lucas','Primeira fala','doubt'],['lucas','Segunda fala','joy']]);updateDialog(30);assert(dlg&&dlg.i===0,'avançou sozinha');dialogAdvance();assert(dlg.i===1,'não avançou');updateDialog(30);assert(dlg&&dlg.i===1,'fechou sozinha');dialogAdvance();assert(!dlg,'não fechou após confirmação');}finally{if(dlg)closeDialog(null);}});
 check('Cutscene espera confirmação por plano',()=>{let ended=0;try{const shot={dur:1,from:[1,2,3],to:[2,2,3],look:[0,1,0]};playCutscene([shot,shot],()=>ended++);updateCutscene(5);assert(cut&&cut.i===0&&cut.ready,'primeiro plano não esperou');advanceCutscene();assert(cut&&cut.i===1&&!cut.ready,'não avançou um plano');updateCutscene(5);assert(cut&&ended===0,'terminou sozinha');advanceCutscene();assert(!cut&&ended===1,'não terminou após confirmar');}finally{if(cut)endCutscene();}});
+check('Botão de continuar não cobre a legenda, nem quando ela quebra em várias linhas',()=>{
+ try{for(const text of ['Tomara que ela esteja bem.','Ninguém sabe que eu tô chegando. Tomara que ela esteja bem. '.repeat(4)]){
+  playCutscene([{dur:1,from:[1,2,3],to:[2,2,3],look:[0,1,0],text}],()=>{});
+  const legenda=$('sub').getBoundingClientRect(),botao=$('skip').getBoundingClientRect();
+  assert(botao.height>0,'botão escondido');assert(legenda.bottom<=botao.top,'legenda até '+legenda.bottom+', botão desde '+botao.top);
+  endCutscene();}}finally{cut=null;uiMode=null;letterbox(false);$('skip').style.display='none';}
+});
 check('A mesma emoção não repete o mesmo rosto em falas seguidas',()=>{const p=spawnPed(player.pos.x+3,player.pos.z,{role:'npc',look:CAST.rafael.look});p.npcId='rafael';ensureFace(p);const antes=dlg;try{p.emo='calm';const vistos=[];for(let i=0;i<4;i++){dlg={i};const alvo=rostoAlvo(p,p.faceRig);assert(alvo===rostoAlvo(p,p.faceRig),'trocou no meio da fala');assert(alvo!==vistos[vistos.length-1],'repetiu o rosto');vistos.push(alvo);}assert(new Set(vistos).size===4,'poucas variações');}finally{dlg=antes;removePed(p);}});
 check('Rig e expressões expandidos',()=>{assert(player.elbowL&&player.elbowR&&player.kneeL&&player.kneeR,'rig incompleto');assert(player.hand.parent===player.elbowR,'mão sem encaixe');for(const e of ['doubt','joy','grief','surprise','concern','affection'])assert(EXPR[e]&&EXPR[e].length===CANAIS.length,'expressão ausente: '+e);});
 check('Todos os humanos usam joelhos e cotovelos, inclusive depois de trocar roupa',()=>{
