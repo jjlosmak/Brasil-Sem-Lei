@@ -16,6 +16,21 @@ A base do código foi concluída em 22/12/2026. O jogo já abre sem internet, a 
 - Desempenho registrado na Intel HD 630, modo Leve, **antes** de entrar a demo: entre 34,89 e 65,03 quadros por segundo em quatro cenas, uma medição por cena.
 - A sequência inicial (ônibus, Rafa, Vila, missão 2 e oficina) foi percorrida com controles reais, mas parte do monólogo de abertura foi pulada.
 
+## Aprovado e em teste
+
+Como fazer cada coisa: [GUIA_IA.md](GUIA_IA.md). Só o que está em "Aprovado" serve de base para trabalho novo.
+
+| Trabalho | Situação em 27/12/2026 | Onde |
+| --- | --- | --- |
+| Andar, rosto e cena da polícia | Aprovado pelo Je | `main` (#32 e #33) |
+| Chão da Vila sem piscar | Aprovado pelo Je | `main` (#34) |
+| Menu Gráficos e efeitos | Aprovado pelo Je | `main` (#37) |
+| Tio Zé e carrinho | O Je gostou do resultado. Falta entrar na `main` | `claude/project-thread-1iugpz` |
+| Luz de cinema | O Je pediu a cor do render no jogo. Falta ele jogar com ela ligada e aprovar | `claude/project-thread-1iugpz` |
+| Lucas e personagens da história no estilo novo | Em teste, sem ok do Je | `claude/project-thread-1iugpz` |
+| Calçada larga, só na quadra do Tio Zé | Em teste, sem ok do Je | PR #40 |
+| Texturas da Vila Aurora | Em teste, sem ok do Je | PR #35 |
+
 ## Demo da Vila Aurora
 
 Abre pelo botão **DEMO — VILA AURORA** no menu inicial e tem save separado da campanha. Traz a casa da tia, a confusão na esquina, a oficina com três carros, test-drive e lavagem, e a proposta do Rafa como final.

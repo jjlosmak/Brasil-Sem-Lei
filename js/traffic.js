@@ -323,8 +323,12 @@ function aiRoute(v,dt){
     // Nas curvas a projeção reta da fila pode enxergar um carro na faixa ao lado.
     // Avança devagar só até a curva e com espaço real para a carroceria.
     const localTurn=v.ruaLocal&&t.turn;
-    if((v.busLine&&v.wait>2||localTurn)&&ts<.5&&Math.abs(diff)<(localTurn?1.25:.9)
-      &&faixaLivreÀFrente(v,heading,localTurn?Math.min(d,.85):2.1))ts=Math.min(intended,2.4);
+    // O ônibus mantém o avanço enquanto houver espaço: "wait" zera assim que ele se mexe,
+    // e sem isso ele andava um quadro e voltava a esperar o carro da outra faixa.
+    const avança=(v.busLine&&(v.wait>2||v.avançoNaFila)||localTurn)&&ts<.5&&Math.abs(diff)<(localTurn?1.25:.9)
+      &&faixaLivreÀFrente(v,heading,localTurn?Math.min(d,.85):2.1);
+    if(avança)ts=Math.min(intended,2.4);
+    v.avançoNaFila=avança;
     if(!panic&&ts>0.5&&trafficYield(v))ts=Math.min(ts,Math.max(0,Math.abs(v.speed)-3));
   }
   else{if(!player.car){const fx=-Math.sin(v.heading),fz=-Math.cos(v.heading),rx=player.pos.x-v.pos.x,rz=player.pos.z-v.pos.z,ah=rx*fx+rz*fz;if(ah>0&&ah<10&&Math.abs(rx*fz-rz*fx)<1.6)ts=0;}}
