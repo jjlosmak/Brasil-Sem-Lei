@@ -39,7 +39,7 @@ function aplicarQualidade(){
   for(const [id,efeito] of EFEITOS_GRAFICOS){
     const ligado=efeitoLigado(id);
     if(ligado===efeitosAplicados.get(id))continue;
-    efeitosAplicados.set(id,ligado);efeito.aplicar?.(ligado);
+    efeitosAplicados.set(id,ligado);efeito.aplicar?.(ligado);esquecerMapasProntos();
   }
 }
 function quadroDosEfeitos(camera){
