@@ -7,7 +7,7 @@
 // - Casas em degraus assentadas no terreno (base de pedra até o ponto mais baixo); colisão por caixa girada (OBB).
 // - Escadaria para pedestres (com balizadores, carro não passa), mirante no alto e balão de retorno no fim da rua sem saída.
 const LAD={GAPS:[-84,-140],roads:[],X0:-157,X1:-49,Z0:-333,ZS:-154,ZE:-148,ZN:-385,EX:-84,GAP:6.9,HW:4.4,SW:2.2,BAND:7,CURB:0.15,MAXG:0.115,STEP:0.17,CELL:8,
-  road:null,segs:[],cells:{},balao:null,stairs:[],mirante:null,houses:[],hcells:{},trees:[],lamps:[],built:false,glow:null,B:null,BG:null};
+  road:null,segs:[],cells:{},balao:null,stairs:[],mirante:null,houses:[],casario:[],hcells:{},trees:[],lamps:[],built:false,glow:null,B:null,BG:null};
 // pontos da Ladeira da Saudade (x,z): três curvas fechadas (oeste, leste, oeste), patamar do alto e balão no fim
 const LAD_PTS=[[-84,-146],[-84,-153],[-87,-159],[-96,-164],[-112,-172],[-128,-182],[-139,-191],[-145.4,-193.6],[-148,-200],[-145.4,-206.4],[-139,-209],
   [-120,-212],[-100,-219],[-82,-227],[-66,-232],[-58.9,-234.9],[-56,-242],[-58.9,-249.1],[-66,-252],[-84,-256],[-104,-263],[-122,-270],
@@ -224,9 +224,10 @@ function ladBuild(){if(LAD.built)return;LAD.built=true;const PG=portoGroup,rnd=l
   // casas em degraus
   const parts={},addPart=(fm,rm,geo,x,y,z)=>{const k=fm.uuid+'|'+rm.uuid;(parts[k]||(parts[k]={fm,rm,list:[]})).list.push({geo,x,y,z});};
   const stoneM=MAT.stone,telha=M(0xffffff,'telha'),door=M(0x5a3a22,'trunk'),garage=M(0x6c6f74),beiral=M(0xf2ede2),lw=(h,lx,lz)=>[h.x+lx*Math.cos(h.ry)+lz*Math.sin(h.ry),h.z-lx*Math.sin(h.ry)+lz*Math.cos(h.ry)];
-  for(const h of LAD.houses)comAncoraPorto(h.x,h.z,()=>{const fm=h.mat<0.55?COLMATS[Math.floor(h.mat/0.55*COLMATS.length)%COLMATS.length]:FAVMATS[Math.floor((h.mat-0.55)/0.45*8)%8],H=h.floors*3,top=h.floorY+H;
+  for(const h of LAD.houses)comAncoraPorto(h.x,h.z,()=>{const mi=h.mat<0.55?Math.floor(h.mat/0.55*COLMATS.length)%COLMATS.length:Math.floor((h.mat-0.55)/0.45*8)%8,H=h.floors*3,top=h.floorY+H;
     const base=h.floorY-(h.minY-0.5);addPart(stoneM,stoneM,worldBox(h.w,base,h.d,2,2).rotateY(h.ry),h.x,h.minY-0.5+base/2,h.z);
-    addPart(fm,LAJE,worldBox(h.w,H,h.d,4,3).rotateY(h.ry),h.x,h.floorY+H/2,h.z);
+    LAD.casario.push({x:h.x,z:h.z,w:h.w,d:h.d,y:h.floorY,h:H,floors:h.floors,mi,frente:[0,-1],ry:h.ry,portaReal:true,portaEm:-(h.door-0.5)*(h.w-2.4)});
+    addPart(PAREDE_COBERTA,LAJE,worldBox(h.w,H,h.d,4,3).rotateY(h.ry),h.x,h.floorY+H/2,h.z);
     inst(MAT.cornice,h.x,top+0.1,h.z,h.w+0.25,0.2,h.d+0.25,true,h.ry);
     const [dx,dz]=lw(h,(h.door-0.5)*(h.w-2.4),-h.hd-0.03);inst(door,dx,h.floorY+1.05,dz,1.0,2.1,0.08,true,h.ry);
     const rise=h.floorY-h.frontY,dxl=(h.door-0.5)*(h.w-2.4);

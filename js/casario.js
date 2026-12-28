@@ -6,7 +6,10 @@
 //   montarCasario(grupo, origemZ, casas, nome)
 //   casa: {x,z,w,d,y,h,floors,mi, frente:[fx,fz], annex, portaReal}
 //     mi        paleta (0 a 7 pintadas, 8 e 9 de tijolo)
-//     portaReal true quando já existe uma porta no meio da frente, que as peças não podem tapar
+//     portaReal true quando já existe uma porta na frente, que as peças não podem tapar
+//     portaEm   distância dessa porta até o meio da frente (0 se faltar)
+//     ry        giro da casa em volta do próprio centro; frente é a de antes do giro
+//   Em Porto Dourado passe porto=true: a casa acompanha a curva das ruas.
 const PALETAS_CASA=[
   // parede, barrado, detalhe
   [0xd9909c,0x8f4a5c,0xf3dcd2],[0xe3bd62,0x9c5f34,0xf6e6bd],[0x86b3c6,0x2f6478,0xe4eeec],[0x93b585,0x3f6b52,0xe6ecd0],
@@ -81,20 +84,24 @@ function desenharPecas(){
 // À noite, parte das janelas acende (chamado pelo ciclo do dia em js/env.js).
 function acenderCasario(luzes){if(PECAS.material)PECAS.material.emissiveIntensity=.95*luzes;}
 
-function montarCasario(grupo,origemZ,casas,nome){return vilaVisualOnly(()=>{
+function montarCasario(grupo,origemZ,casas,nome,porto=false){return vilaVisualOnly(()=>{
   if(!casas.length)return;
   desenharPecas();
   const CEL=130,lotes=new Map(),cor=new THREE.Color(),caixa=G(1,1,1);
-  const parede=origem=>materialEmBlocos(origem,BASE_CASARIO);
+  const parede=origem=>materialEmBlocos(origem,BASE_CASARIO,porto);
   const mats={reboco:parede('reboco'),tijolo:parede('tijolo'),pecas:PECAS.material,relevo:parede('concreto')};
   const lote=(casa,tipo)=>{const k=Math.floor((casa.x+400)/CEL)+','+Math.floor((casa.z-origemZ+400)/CEL)+'|'+tipo;
-    if(!lotes.has(k))lotes.set(k,{tipo,p:[],n:[],u:[],c:[]});return lotes.get(k);};
+    if(!lotes.has(k))lotes.set(k,{tipo,p:[],n:[],u:[],c:[],a:[]});return lotes.get(k);};
+  const ponto=(b,casa,x,y,z,nx,ny,nz)=>{
+    const k=Math.cos(casa.ry||0),j=Math.sin(casa.ry||0),dx=x-casa.x,dz=z-casa.z;
+    b.p.push(casa.x+dx*k+dz*j,y,casa.z-dx*j+dz*k-origemZ);b.n.push(nx*k+nz*j,ny,nz*k-nx*j);
+    if(porto)b.a.push(casa.x,casa.z);
+  };
   // quadro na face da casa. s: ao longo da parede; y: altura; fora: distância da parede
   const quadro=(b,F,s0,s1,y0,y1,fora,uv,hex,claro0=1,claro1=1)=>{
-    const P=(s,y)=>[F.x+F.tx*s+F.nx*fora,y,F.z+F.tz*s+F.nz*fora-origemZ];
     cor.setHex(hex);
     for(const [s,y,u,v,k] of [[s0,y0,0,0,claro0],[s1,y0,1,0,claro0],[s1,y1,1,1,claro1],[s0,y0,0,0,claro0],[s1,y1,1,1,claro1],[s0,y1,0,1,claro1]]){
-      b.p.push(...P(s,y));b.n.push(F.nx,0,F.nz);b.c.push(cor.r*k,cor.g*k,cor.b*k);
+      ponto(b,F.casa,F.x+F.tx*s+F.nx*fora,y,F.z+F.tz*s+F.nz*fora,F.nx,0,F.nz);b.c.push(cor.r*k,cor.g*k,cor.b*k);
       b.u.push(uv?lerp(uv.u0,uv.u1,u):s,uv?lerp(uv.v0,uv.v1,v):y);
     }
   };
@@ -103,8 +110,7 @@ function montarCasario(grupo,origemZ,casas,nome){return vilaVisualOnly(()=>{
     for(const i of caixa.index.array){
       if(n.getZ(i)<0)continue;// face colada na parede
       const a=s+p.getX(i)*w,o=fora+p.getZ(i)*d,nx=n.getX(i),nz=n.getZ(i);
-      b.p.push(F.x+F.tx*a+F.nx*o,y+p.getY(i)*h,F.z+F.tz*a+F.nz*o-origemZ);
-      b.n.push(F.tx*nx+F.nx*nz,n.getY(i),F.tz*nx+F.nz*nz);b.c.push(cor.r,cor.g,cor.b);b.u.push(a,y+p.getY(i)*h);
+      ponto(b,F.casa,F.x+F.tx*a+F.nx*o,y+p.getY(i)*h,F.z+F.tz*a+F.nz*o,F.tx*nx+F.nx*nz,n.getY(i),F.tz*nx+F.nz*nz);b.c.push(cor.r,cor.g,cor.b);b.u.push(a,y+p.getY(i)*h);
     }
   };
   const portasReais=DOORS.filter(d=>Math.abs(d.z-origemZ)<300);
@@ -119,7 +125,7 @@ function montarCasario(grupo,origemZ,casas,nome){return vilaVisualOnly(()=>{
     // Quem tem vizinho encostado não mostra janela daquele lado.
     const tapado=(nx,nz)=>casas.some(o=>o!==casa&&o.y<y+h&&o.y+o.h>y&&(nx?Math.abs(o.z-z)<(o.d+d)/2-.2&&(o.x-x)*nx>0&&Math.abs(o.x-x)-(o.w+w)/2<1.4:Math.abs(o.x-x)<(o.w+w)/2-.2&&(o.z-z)*nz>0&&Math.abs(o.z-z)-(o.d+d)/2<1.4));
     for(const [nx,nz] of [[0,1],[0,-1],[1,0],[-1,0]]){
-      const larg=nx?d:w,m=larg/2,F={x:x+nx*w/2,z:z+nz*d/2,nx,nz,tx:nz,tz:-nx},frente=nx===fx&&nz===fz,cego=!frente&&tapado(nx,nz);
+      const larg=nx?d:w,m=larg/2,F={x:x+nx*w/2,z:z+nz*d/2,nx,nz,tx:nz,tz:-nx,casa},frente=nx===fx&&nz===fz,cego=!frente&&!casa.ry&&tapado(nx,nz);
       for(let l=0;l<floors;l++){
         const y0=y+l*andar,y1=y0+andar,cru=semReboco(l),b=lote(casa,cru?'tijolo':'reboco'),corP=cru?(deTijolo&&mi>=8?pinta:0xffffff):pinta;
         const topo=l===floors-1?.7:.86;
@@ -137,7 +143,7 @@ function montarCasario(grupo,origemZ,casas,nome){return vilaVisualOnly(()=>{
       const cabe=(l,s,larguraPeca)=>{
         if(Math.abs(s)+larguraPeca/2>m-.3||livre.some(o=>o[0]===l&&Math.abs(o[1]-s)<(o[2]+larguraPeca)/2+.22))return false;
         if(l===0){
-          if(casa.portaReal&&frente&&Math.abs(s)<larguraPeca/2+.65)return false;
+          if(casa.portaReal&&frente&&Math.abs(s-(casa.portaEm||0))<larguraPeca/2+.65)return false;
           const px=F.x+F.tx*s,pz=F.z+F.tz*s;
           if(portasReais.some(q=>Math.hypot(q.x-px,q.z-pz)<larguraPeca/2+1.7))return false;
         }
@@ -181,9 +187,10 @@ function montarCasario(grupo,origemZ,casas,nome){return vilaVisualOnly(()=>{
     if(!b.p.length)continue;
     const geo=new THREE.BufferGeometry();
     for(const [k,v,t] of [['position',b.p,3],['normal',b.n,3],['uv',b.u,2],['color',b.c,3]])geo.setAttribute(k,new THREE.Float32BufferAttribute(v,t));
+    if(porto)geo.setAttribute('portoAnchor',new THREE.Float32BufferAttribute(b.a,2));
     geo.computeBoundingBox();geo.computeBoundingSphere();
     const m=new THREE.Mesh(geo,mats[b.tipo]);m.name=nome+': '+b.tipo;m.position.z=origemZ;
-    m.receiveShadow=true;m.castShadow=b.tipo==='reboco'||b.tipo==='tijolo';grupo.add(m);
+    m.receiveShadow=true;m.castShadow=b.tipo==='reboco'||b.tipo==='tijolo';grupo.add(porto?malhaComAncorasPorto(m):m);
   }
 });}
 // Branca e com cor por vértice: a cor de cada casa vem da paleta.
@@ -202,3 +209,14 @@ function texturizarVila(){
   }
   texturizarGrupo(g);
 }
+
+// ---------- Porto Dourado ----------
+// As torres e lojas nascem prontas, de js/predios.js. Aqui entram o chão, as casas e o resto do cenário parado.
+const MATERIAL_PORTO={paver:'paralelepipedo',calcadao:'pedraPortuguesa'};
+function texturizarPorto(){vilaVisualOnly(()=>{
+  montarCasario(portoGroup,0,ruaPortoCasas,'Porto casario',true);
+  montarCasario(portoGroup,0,LAD.casario,'Alto da Saudade casario',true);
+  texturizarGrupo(portoGroup,MATERIAL_PORTO);
+  // Parte da cidade foi montada solta na cena. Grupos soltos são carros, pessoas e objetos: ficam de fora.
+  for(const o of scene.children)if(o.isMesh)texturizarGrupo(o,MATERIAL_PORTO);
+});}
