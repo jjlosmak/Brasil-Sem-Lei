@@ -87,13 +87,15 @@ function addPortoDealer(id,cx,cz){const d=DEALERS[id],g=portoGroup,glass=new THR
   SHOPS_AT[id]={type:id,name:d.short,x:cx,z:z0-1.6,face:0,clerk:{x:cx+2.2,z:z0-1.1},col:d.col};
   d.display=[0,1,2,3].map(i=>({x:cx-12+i*8,z:cz-8,h:0}));d.podium={x:cx,z:(z0+z1)/2,h:Math.PI*0.75};d.exit={x:cx+6,z:cz-28+PLANE,h:-Math.PI/2};
   d.center={x:cx,z:cz};}
-// Lojas de Porto em frentes compactas após a construção das ruas locais.
+// Lojas de Porto em frentes compactas após a construção das ruas locais. O terreno [x,z,frente,fundo] fica reservado antes das casas.
+const TERRENOS_LOJA=[[56,56],[-56,112]],terrenoLoja=(cx,cz)=>[cx+LOTE-14,cz-LOTE,14,8];
+function frentesConcessionarias(){return TERRENOS_LOJA.filter(([x,z])=>dealerAtBlock(x,z)&&RUAS_LOTES.has(x+','+z)).map(([x,z])=>terrenoLoja(x,z));}
 function addCompactPortoDealers(){
   const g=portoGroup,glass=new THREE.MeshPhongMaterial({color:0xbfe0f0,transparent:true,opacity:.32,shininess:90,depthWrite:false});
-  for(const [cx,cz] of [[56,56],[-56,112]]){
+  for(const [cx,cz] of TERRENOS_LOJA){
     const id=dealerAtBlock(cx,cz),d=DEALERS[id];
     if(!d||SHOPS_AT[id]||!RUAS_LOTES.has(cx+','+cz))continue;
-    const x=cx+9,z=cz-10,front=z-4,w=14,depth=8,H=4.6;
+    const [x0,front,w,depth]=terrenoLoja(cx,cz),x=x0+w/2,z=front+depth/2,H=4.6;
     addMesh(worldBox(w,.12,depth,2),M(0xf2eee8,'f_concrete'),x,.085,z,false,true,g);
     addMesh(worldBox(13,.08,3.8,1),M(0xd8d4cc,'f_concrete'),x,.06,front-2,false,true,g);
     inst(M(0xf0ece1),x,H+.15,z,w+.24,.3,depth+.24);

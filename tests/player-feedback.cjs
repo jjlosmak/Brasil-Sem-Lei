@@ -225,6 +225,7 @@ const root=path.resolve(__dirname,'..'),artifacts=path.join(__dirname,'artifacts
  result=result.concat(await page.evaluate(fs.readFileSync(__dirname+'/tracado.scenarios.js','utf8')));
  result=result.concat(await page.evaluate(fs.readFileSync(__dirname+'/camera-tracado.scenarios.js','utf8')));
  result=result.concat(await page.evaluate(fs.readFileSync(__dirname+'/piso-porto.scenarios.js','utf8')));
+ result=result.concat(await page.evaluate(fs.readFileSync(__dirname+'/calcadas.scenarios.js','utf8')));
  result=result.concat(await page.evaluate(fs.readFileSync(__dirname+'/transito-pista.scenarios.js','utf8')));
  result=result.concat(await page.evaluate(fs.readFileSync(__dirname+'/capangas.scenarios.js','utf8')));
  result=result.concat(await page.evaluate(fs.readFileSync(__dirname+'/placas.scenarios.js','utf8')));
