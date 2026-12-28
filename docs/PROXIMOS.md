@@ -21,7 +21,7 @@ A ordem de produção do jogo, como num estúdio: **primeiro o jogo funciona, de
 Levantado no código e nos testes em 28/12/2026. O que o Je achar jogando entra aqui.
 
 **2. Jogar bem**
-- Escolher a física dos carros. Existe uma mais realista em js/vehicle-physics-v2.js, mas ela só funciona no laboratório. O jogo usa a de js/heavy.js.
+- Ajustar a física nova depois que o Je jogar. Escolha dele em 28/12/2026: realista, com ajuda ao jogador. Ela vale para tudo que o jogador dirige, e os ajustes ficam em `DIREÇÃO`, no começo de js/vehicle-physics-v2.js. Os carros da rua continuam na física antiga, de js/heavy.js.
 - Jogar com os controles de verdade nas três cidades. Hoje quase tudo foi conferido por teste automático.
 - Medir o desempenho na Intel HD 630, no Leve e no Médio.
 - Decidir onde o jogo continua. Hoje, salvar em qualquer lugar devolve o Lucas à casa daquela cidade, com a vida cheia e sem polícia, e a missão em andamento recomeça do início. Dinheiro, armas, hora, história e cidade voltam certos (conferido em 28/12/2026, a pé, no carro, dentro de casa, em missão e procurado).
