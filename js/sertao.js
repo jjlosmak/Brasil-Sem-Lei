@@ -144,7 +144,7 @@ function buildSertao(){const g=mapGroups.sertao,O=SZ;
   for(let i=0;i<25;i++){const x=rr(-148,148),z=O+rr(-96,76);if(okSpot(x,z))inst(M(0x9a9286,'stone'),x,0.3,z,rr(0.6,1.6),rr(0.4,1),rr(0.6,1.6));}
   // viagem: ponto de ônibus e rodovia
   // o abrigo fica na beira da pista; quem só está passando anda por trás dele
-  inst(MAT.post,-10,2.6,O+5.9,3.4,0.12,1.4);inst(M(0x9cc4dc),-10,1.4,O+6.5,3.2,2.2,0.08,false);signPlane(g,'ÔNIBUS',1.6,0.5,-7.4,2.4,O+5.6,Math.PI,'#1a5fd0');
+  inst(MAT.post,-10,2.6,O+5.9,3.4,0.12,1.4);inst(M(0x9cc4dc),-10,1.4,O+6.5,3.2,2.2,0.08,false);for(const x of[-11.55,-8.45])inst(MAT.post,x,1.3,O+6.45,0.1,2.6,0.1);signPlane(g,'ÔNIBUS',1.6,0.5,-7.4,2.4,O+5.6,Math.PI,'#1a5fd0');
   TRAVEL.push({map:'sertao',x:-10,z:O+6.4,r:2.4,car:false});MAPS.sertao.arriveFoot={x:-10,z:O+5,face:0};
   inst(MAT.post,144,3.5,O-6,0.3,7,0.3);inst(MAT.post,144,3.5,O+6,0.3,7,0.3);signPlane(g,'RODOVIA → PORTO DOURADO • VILA AURORA',12,1.6,144,6.4,O,-Math.PI/2,'#1e7a3a');
   TRAVEL.push({map:'sertao',x:144,z:O+2,r:5,car:true});MAPS.sertao.arriveCar={x:130,z:O+2.2,h:Math.PI/2};

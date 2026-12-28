@@ -321,6 +321,8 @@ function ruaHouses(road,group){
       if(colliders.some(c=>box.minX<c.maxX+.8&&box.maxX>c.minX-.8&&box.minZ<c.maxZ+.8&&box.maxZ>c.minZ-.8))continue;
       const corners=[[box.minX,box.minZ],[box.minX,box.maxZ],[box.maxX,box.minZ],[box.maxX,box.maxZ]];
       if(road.map==='sertao'&&ruaNoAcude(box))continue;
+      // As ruas antigas de São Bento não estão em ruaReserva: sem isto a casa invadia a Estrada da Mina.
+      if(road.map==='sertao'&&corners.some(([a,b])=>[-CALCADA.LIVRE,CALCADA.LIVRE].some(m=>trafficRoad(a+m,b)||trafficRoad(a,b+m))))continue;
       if(lojas.some(([a,b,c,e])=>box.minX<a+c+.8&&box.maxX>a-.8&&box.minZ<b+e+.8&&box.maxZ>b-2))continue;
       if(corners.some(([a,b])=>ruaReserva(a,b,1.8)||(road.map==='porto'&&isRoad(a,b))))continue;
       const levels=corners.map(([a,b])=>TERR.base(a,b)),floor=Math.max(...levels),foot=Math.min(...levels);
