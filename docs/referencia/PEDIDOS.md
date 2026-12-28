@@ -146,7 +146,14 @@ Escopo desta entrega: câmera compartilhada de diálogos a pé. A seleção aval
 - **Pedido do Je:** "tudo texturado, com aspecto de realidade, meio blocado", em todos os mapas, com a estética do Bar do Zeca e o impacto de um pacote de texturas caprichado de Minecraft.
 - **A régua é o Bar do Zeca** (registro de 01/12/2026 em docs/arquivo/HANDOFF.md): pixel visível, reboco com passadas, faixa escura embaixo, tijolo aparecendo onde o reboco caiu, relevo pintado e luz quente.
 - **Como se aplica:** os materiais ficam em js/materiais.js e as peças de casa (janelas, portas, relevo) em js/casario.js. Um mapa novo usa os mesmos, sem desenhar tudo outra vez.
-- **Ordem combinada:** Vila Aurora primeiro. Porto Dourado e São Bento só depois que o Je aprovar o estilo no antes e depois.
+- **Aprovação (Je, 28/12/2026):** "ficou muito show. Acabei de aprovar. Se der pra fazer isso pra todo o mapa, buscar esse realismo em tudo".
+- **Ordem (Je, 28/12/2026, 0h11):** ideia de estética fica anotada e entra depois da base do jogo (física, moradores e o que mais for principal). Por isso Porto Dourado, que já estava em andamento, foi terminado, e **São Bento fica para a etapa visual**.
+- **O que falta em São Bento:**
+  - Chamar `texturizarGrupo(mapGroups.sertao)` no fim da montagem, como `texturizarVila` faz.
+  - Passar as casas de `cHouse` (js/sertao.js) e de `ruaHouses` (js/ruas.js) para `montarCasario`. Casa colonial pede peças próprias: porta e janela altas de madeira, moldura branca e telha. Hoje as peças são de casa de cidade grande.
+  - Desenhar os materiais que faltam: `adobe` e `secoGrama`.
+  - Conferir as calçadas novas (malhas "São Bento: calçada"), a igreja, o Bar do Sertão, a mina e o sítio.
+  - Pronto quando as fotos de antes e depois, a bateria de testes e `npm run test:assinatura` passarem, sem mudar posição de nada.
 - **Pronto quando:** os três mapas usarem os mesmos materiais, sem mudar colisão, missões ou save, e com desempenho medido no PC de referência.
 
 ## 27/12/2026 — Realismo visual

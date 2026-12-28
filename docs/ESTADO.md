@@ -29,7 +29,8 @@ Como fazer cada coisa: [GUIA_IA.md](GUIA_IA.md). Só o que está em "Aprovado" s
 | Luz de cinema | O Je pediu a cor do render no jogo. Falta ele jogar com ela ligada e aprovar | `claude/project-thread-1iugpz` |
 | Lucas e personagens da história no estilo novo | Em teste, sem ok do Je | `claude/project-thread-1iugpz` |
 | Calçadas largas em Porto Dourado (6 m) e São Bento (4 m), vendedores do lado dos prédios e portas das casas de rua | Aprovado pelo Je. Falta medir na Intel HD 630 | `main` (#40, #42, #44 e #47) |
-| Texturas da Vila Aurora | Em teste, sem ok do Je | PR #35 |
+| Texturas da Vila Aurora | Estilo aprovado pelo Je em 28/12/2026. Falta medir na Intel HD 630 e o ok para entrar na `main` | PR #35 |
+| Texturas de Porto Dourado | Prontas, sem ok do Je | branch `ai/claude/texturas-porto`, em cima do #35 |
 
 ## Demo da Vila Aurora
 
