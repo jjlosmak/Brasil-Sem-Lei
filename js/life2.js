@@ -434,7 +434,7 @@ function life2Build(){const O=SZ,V=VZ;
   for(const [map,x,z] of[['porto',4,60],['porto',-52,-52],['vila',-10,V+19],['sertao',4,O-26]])for(let i=0;i<6;i++)addAnimal('pigeon',mpick([0x8a8e96,0x6f737a,0xa0a4ac]),map,x+(Math.random()-0.5)*5,z+(Math.random()-0.5)*5,3);
   // cachorros e gatos de rua
   addAnimal('dog',0xc8a060,'porto',30,-30,14,{name:'Pirata'});addAnimal('dog',0x2a2a2a,'porto',-30,84,12);addAnimal('cat',0xe8a050,'porto',58,30,8);addAnimal('cat',0x333333,'porto',-84,0,8);VILA_CATS.street=addAnimal('cat',0xf4f4f4,'vila',-40,V+29.3,1.0,{vilaStreetCat:true});catRest();buildVilaRoofCat();
-  addAnimal('dog',0x9a7048,'sertao',-30,O-12,15);addAnimal('dog',0xe8dcc0,'sertao',40,O+4,12);
+  addAnimal('dog',0x9a7048,'sertao',-30,O-17,15);addAnimal('dog',0xe8dcc0,'sertao',40,O+4,12);
   // sítio: galinhas, galo, cabras e a cachorra Pipoca
   for(let i=0;i<6;i++)addAnimal('chicken',i===0?0xb5651d:mpick([0xf4f4f4,0xd8b080,0x8a5a33]),'sertao',18+Math.random()*4,O+38+Math.random()*4,4,i===0?{rooster:true}:{});
   for(let i=0;i<3;i++)addAnimal('goat',mpick([0xf4f4f0,0x8a6a4a,0x333333]),'sertao',19,O+69,2.3);
@@ -446,7 +446,7 @@ function life2Build(){const O=SZ,V=VZ;
     shout:['Olha o picolé! Tem de coco, de uva, de limão!','Picolé geladinho!','Sorvete! Sorvete!'],thanks:['Bom proveito!','Esse de coco é o melhor!']});
   addVendor({map:'vila',x:VILA_GRILL.cartX,z:V+VILA_GRILL.cartZ,col:0x7f8c8d,top:'grill',hours:[18,23.5],buy:'Comprar espetinho',price:5,hp:15,icon:'🍢',look:{skin:0x8f6147,shirt:0x9d4131,pants:0x354747,shoes:0x262626,hair:0xa7a5a0,hairStyle:'curto',hat:'bone',hatColor:0x514636,beard:'cheia'},
     shout:['Espetinho no capricho!','Carne, frango e coração!','Tá saindo quentinho!'],thanks:['Com farofa, do jeito certo!','Valeu, parceiro!']});
-  addVendor({map:'sertao',x:8.5,z:O-21,col:0xe67e22,top:'tapioca',hours:[6,11],buy:'Comprar tapioca',price:4,hp:12,icon:'🫓',look:{skin:0xb98058,shirt:0xe84393,pants:0x6b4f3a,shoes:0x262626,hair:0x222222,hairStyle:'rabo',hat:null,beard:null},
+  addVendor({map:'sertao',x:8.5,z:O-21,col:0xe67e22,top:'tapioca',ry:Math.PI,vz:-.9,face:Math.PI,hours:[6,11],buy:'Comprar tapioca',price:4,hp:12,icon:'🫓',look:{skin:0xb98058,shirt:0xe84393,pants:0x6b4f3a,shoes:0x262626,hair:0x222222,hairStyle:'rabo',hat:null,beard:null},
     shout:['Tapioca de queijo coalho!','Olha o cuscuz e a tapioca!','Café passado na hora!'],thanks:['Deus abençoe, meu filho.','Volte amanhã, viu?']});
   grillProps();
   // smoke do espetinho
@@ -469,7 +469,7 @@ function life2Build(){const O=SZ,V=VZ;
     k.home={x:C.x+dx,z:VZ-15+dz};KIDBALL.kids.push(k);i++;
   }
   // varais na Vila e em São Bento
-  for(const x of[-77,-41,32,50])clothesLine(mapGroups.sertao,x,O-13.4,3.2,0);
+  for(const x of[-77,-41,32,50])clothesLine(mapGroups.sertao,x,O-CALCADA_SB.PAREDE-7.4,3.2,0);
   farmDetails();}
 const _deliveryInteractionL=deliveryInteraction;
 deliveryInteraction=function(){return vendorInteraction()||_deliveryInteractionL();};

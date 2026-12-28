@@ -16,7 +16,7 @@ function curbSpot(minD){for(let t=0;t<80;t++){const bi=Math.floor(Math.random()*
 // ---------- NPCs com nome ----------
 const NPCS={
   ze:{name:'Tio Zé',col:'#f39c12',look:{skin:0xb98058,shirt:0xffffff,pants:0x2c3e50,shoes:0x262626,hair:0x777777,hairStyle:'curto',hat:'bone',hatColor:0xd0302a,beard:'cheia'},
-    home:()=>({x:131.4,z:-8,face:Math.PI/2}),chat:['Essa cidade já foi tranquila, sabia?','Cuidado com a polícia, sobrinho.','Meu molho especial é segredo de família!']},
+    home:()=>{const hd=HOTDOGS.find(h=>h.vendor==='ze');return{x:hd.vend.x,z:hd.vend.z,face:hd.ry};},chat:['Essa cidade já foi tranquila, sabia?','Cuidado com a polícia, sobrinho.','Meu molho especial é segredo de família!']},
   jorge:{name:'Jorginho',col:'#e67e22',look:{skin:0xf1c9a5,shirt:0x2980b9,pants:0x1e1e1e,shoes:0x262626,hair:0x8a4b2a,hairStyle:'rabo',hat:null,beard:null},
     home:()=>({x:SHOPS_AT.mechanic.x+0.6,z:SHOPS_AT.mechanic.z+4.5,face:-Math.PI/2}),chat:['Traz o carro aqui na oficina que eu deixo ele um foguete.','Nitro, neon, motor... é só pagar!','Lataria amassada? Eu conserto.']},
   kiko:{name:'Kiko',col:'#27ae60',look:{skin:0xd9a77c,shirt:0x27ae60,pants:0x2c3e50,shoes:0xf1c40f,hair:0xc9a35b,hairStyle:'moicano',hat:null,beard:null},
@@ -225,7 +225,7 @@ function playIntro(){const h=SHOPS_AT.house,ze=npcEnt.ze;
   playCutscene([
     {dur:5.5,from:[330,70,-170],to:[250,48,-60],look:[120,10,0],look2:[130,6,0],title:'BLOCO CITY',text:'Uma cidade de blocos à beira-mar...'},
     {dur:4.5,from:[60,40,60],to:[110,22,30],look:[40,8,0],look2:[125,3,0],text:'Depois de anos longe, Lucas está de volta.'},
-    {dur:4,from:[140,2.6,4],to:[136,2.2,0],look:[131,1.6,-6],look2:[131,1.7,-8],text:'Tio Zé, o dono do carrinho de cachorro-quente, está esperando.',onStart(){player.pos.set(h.x+1.2,0.15,h.z-3);player.group.rotation.y=Math.PI;camYaw=Math.PI;}},
+    {dur:4,from:[140,2.6,4],to:[136,2.2,0],look:[129,1.6,-6],look2:[128,1.7,-8],text:'Tio Zé, o dono do carrinho de cachorro-quente, está esperando.',onStart(){player.pos.set(h.x+1.2,0.15,h.z-3);player.group.rotation.y=Math.PI;camYaw=Math.PI;}},
   ],()=>{camYaw=Math.PI;openDialog(ze,STORY[0].intro,[{label:'Ver a casa nova',fn:()=>startMission(STORY[0],'story')}]);});}
 function finale(){playCutscene([
   {dur:5,from:[200,90,140],to:[120,70,40],look:[0,10,0],title:'FIM DA HISTÓRIA',text:'Com o Vulto fora do caminho, Bloco City finalmente respira.'},
