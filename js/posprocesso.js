@@ -35,7 +35,9 @@ function comecarPosprocesso(){
     const Alvo=renderer.capabilities.isWebGL2?THREE.WebGLMultisampleRenderTarget:THREE.WebGLRenderTarget;
     POS.alvo=new Alvo(x,y,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,stencilBuffer:true});
   }else if(POS.alvo.width!==x||POS.alvo.height!==y)POS.alvo.setSize(x,y);
-  renderer.setRenderTarget(POS.alvo);return true;
+  // O Three copia para a textura tudo o que a tela intermediária tiver. Só a cor é usada: a profundidade é criada
+  // aqui e fica de fora da cópia, que no Windows custava alguns milissegundos por quadro.
+  POS.alvo.depthBuffer=POS.alvo.stencilBuffer=true;renderer.setRenderTarget(POS.alvo);POS.alvo.depthBuffer=POS.alvo.stencilBuffer=false;return true;
 }
 function terminarPosprocesso(){
   renderer.setRenderTarget(null);
