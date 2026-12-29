@@ -22,7 +22,7 @@ T('jeans_frente',2048,1272,(g,w,h)=>{pano(g,w,h);
   L(g,'rgba(6,14,36,.6)',26,[[X(l*.075),Z(.70)],[X(l*.085),Z(.638),X(l*.21),Z(.642)]]);L(g,'rgba(165,190,220,.65)',9,[[X(l*.079),Z(.70)],[X(l*.09),Z(.645),X(l*.21),Z(.648)]]);
   costura(g,[[X(l*.068),Z(.70)],[X(l*.078),Z(.630),X(l*.21),Z(.634)]]);
   // rasgos: buraco com pele por baixo, fios brancos na horizontal
-  for(const [cx,cz,rw,rh] of [[l*.124,.490,.034,.021],[l*.130,.540,.028,.0065],[l*.094,.462,.012,.004]]){g.save();g.beginPath();const n=26;for(let i=0;i<n;i++){const t=i/n*6.283,k=U(.84,1.12),c=Math.cos(t),q=Math.sin(t);const x=X(cx+rw*k*Math.sign(c)*Math.abs(c)**.5),y=Z(cz+rh*k*Math.sign(q)*Math.abs(q)**.6);i?g.lineTo(x,y):g.moveTo(x,y);}g.closePath();
+  for(const [cx,cz,rw,rh] of [[l*.134,.490,.034,.021],[l*.141,.540,.028,.0065],[l*.104,.462,.012,.004]]){g.save();g.beginPath();const n=26;for(let i=0;i<n;i++){const t=i/n*6.283,k=U(.84,1.12),c=Math.cos(t),q=Math.sin(t);const x=X(cx+rw*k*Math.sign(c)*Math.abs(c)**.5),y=Z(cz+rh*k*Math.sign(q)*Math.abs(q)**.6);i?g.lineTo(x,y):g.moveTo(x,y);}g.closePath();
    g.strokeStyle='rgba(214,228,243,.85)';g.lineWidth=20;g.stroke();g.fillStyle='#8a4f2c';g.fill();g.clip();mancha(g,X(cx),Z(cz+rh),rw*ppm,rh*ppm,'40,15,5',.6);
    for(let i=0;i<(rh>.01?15:5);i++){const y=Z(cz)+U(-rh,rh)*ppm;L(g,R()>.3?'#efe9de':'#cfc6b8',U(4,8),[[X(cx-rw*1.2),y],[X(cx),y+U(-9,12),X(cx+rw*1.2),y+U(-5,5)]]);}g.restore();
    for(let i=0;i<70;i++){const t=U(0,6.283),x=X(cx+rw*1.08*Math.cos(t)),y=Z(cz+rh*1.12*Math.sin(t));L(g,`rgba(232,240,248,${U(.4,.95)})`,U(2,4),[[x,y],[x+U(-20,20),y+U(4,26)]]);}}
