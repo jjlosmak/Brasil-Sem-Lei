@@ -101,7 +101,7 @@ function voltarAoLugar(l) {
   player.vel.set(0, 0, 0); player.onGround = true; camInit = false;
   if (Number.isFinite(l.hp)) player.hp = clamp(l.hp, 10, 100);
   if (Number.isInteger(l.wanted) && l.wanted > 0) {
-    // A polícia continua atrás, mas o jogador tem alguns segundos para se situar.
+    // Como no começo de uma perseguição: as viaturas chegam de longe e despistar leva 8 s a mais.
     wanted = Math.min(5, l.wanted); heat = 0; evade = -8; bustT = 0;
   }
   return true;
