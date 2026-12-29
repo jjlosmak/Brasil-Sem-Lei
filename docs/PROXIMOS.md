@@ -24,7 +24,7 @@ Levantado no código e nos testes em 28/12/2026. O que o Je achar jogando entra 
 - Escolher a física dos carros. Existe uma mais realista em js/vehicle-physics-v2.js, mas ela só funciona no laboratório. O jogo usa a de js/heavy.js.
 - Jogar com os controles de verdade nas três cidades. Hoje quase tudo foi conferido por teste automático.
 - Medir o desempenho na Intel HD 630, no Leve e no Médio.
-- Decidir onde o jogo continua. Hoje, salvar em qualquer lugar devolve o Lucas à casa daquela cidade, com a vida cheia e sem polícia, e a missão em andamento recomeça do início. Dinheiro, armas, hora, história e cidade voltam certos (conferido em 28/12/2026, a pé, no carro, dentro de casa, em missão e procurado).
+- Continuar no lugar onde salvou (escolha do Je em 29/12/2026). Pronto em [js/lugar-salvo.js](../js/lugar-salvo.js), esperando o ok dele. O Lucas volta para a mesma rua ou para dentro da mesma casa, com a mesma vida, no carro que dirigia ou com o carro dele parado onde ficou, e com a polícia atrás, se ela estava. A polícia dá 8 segundos antes de a busca voltar a contar. Exceções: missão em andamento recomeça do início; passageiro continua a pé ali perto; quem salvou num barco e os salvamentos antigos voltam para casa.
 
 **3. Rua viva**
 - Conversa livre e memória dos moradores só funcionam na Vila Aurora (js/life.js). Falta decidir quanto disso Porto Dourado e São Bento precisam.

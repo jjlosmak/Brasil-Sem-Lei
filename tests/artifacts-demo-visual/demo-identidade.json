@@ -1,0 +1,2044 @@
+[
+  {
+    "seed": 20261222,
+    "result": [
+      {
+        "label": "checkpoint2",
+        "story": 2,
+        "save": 2,
+        "people": [
+          {
+            "id": "tia",
+            "count": 1,
+            "identity": "demo-resident:tia",
+            "look": {
+              "skin": 11170385,
+              "shirt": 6844322,
+              "pants": 4541264,
+              "shoes": 3747879,
+              "hair": 3350811,
+              "hairStyle": "longo",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "flores"
+            },
+            "match": true,
+            "mesh": "9F64253D-7ECF-4C11-9116-297808C81EF0",
+            "actor": null,
+            "pos": [
+              27.50193659039214,
+              0,
+              6027.1
+            ],
+            "home": {
+              "x": 27.50193659039214,
+              "z": 6027.1,
+              "face": -1.5707963267948966
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          },
+          {
+            "id": "vizinhoDemo",
+            "count": 1,
+            "identity": "demo-resident:vizinhoDemo",
+            "look": {
+              "skin": 9263675,
+              "shirt": 7637859,
+              "pants": 3819348,
+              "shoes": 3157296,
+              "hair": 2432281,
+              "hairStyle": "curto",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "liso"
+            },
+            "match": true,
+            "mesh": "F3D14574-C2D4-4576-8573-3BFAECB137E3",
+            "actor": null,
+            "pos": [
+              8.55,
+              0,
+              6027.5
+            ],
+            "home": {
+              "x": 8.55,
+              "z": 6027.5,
+              "face": -1.5707963267948966
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          }
+        ]
+      },
+      {
+        "label": "continue2",
+        "story": 2,
+        "save": 2,
+        "people": [
+          {
+            "id": "tia",
+            "count": 1,
+            "identity": "demo-resident:tia",
+            "look": {
+              "skin": 11170385,
+              "shirt": 6844322,
+              "pants": 4541264,
+              "shoes": 3747879,
+              "hair": 3350811,
+              "hairStyle": "longo",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "flores"
+            },
+            "match": true,
+            "mesh": "3791A963-36A3-4F0A-A927-B1CE80AC2224",
+            "actor": null,
+            "pos": [
+              27.50193659039214,
+              0,
+              6027.1
+            ],
+            "home": {
+              "x": 27.50193659039214,
+              "z": 6027.1,
+              "face": -1.5707963267948966
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          },
+          {
+            "id": "vizinhoDemo",
+            "count": 1,
+            "identity": "demo-resident:vizinhoDemo",
+            "look": {
+              "skin": 9263675,
+              "shirt": 7637859,
+              "pants": 3819348,
+              "shoes": 3157296,
+              "hair": 2432281,
+              "hairStyle": "curto",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "liso"
+            },
+            "match": true,
+            "mesh": "0BD87F5B-FAB3-4DEB-9D19-FAF6E42D12E1",
+            "actor": null,
+            "pos": [
+              8.55,
+              0,
+              6027.5
+            ],
+            "home": {
+              "x": 8.55,
+              "z": 6027.5,
+              "face": -1.5707963267948966
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          }
+        ]
+      },
+      {
+        "label": "afterA",
+        "story": 3,
+        "save": 3,
+        "before": [
+          {
+            "id": "tia",
+            "count": 1,
+            "identity": "demo-resident:tia",
+            "look": {
+              "skin": 11170385,
+              "shirt": 6844322,
+              "pants": 4541264,
+              "shoes": 3747879,
+              "hair": 3350811,
+              "hairStyle": "longo",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "flores"
+            },
+            "match": true,
+            "mesh": "3791A963-36A3-4F0A-A927-B1CE80AC2224",
+            "actor": null,
+            "pos": [
+              27.50193659039214,
+              0,
+              6027.1
+            ],
+            "home": {
+              "x": 27.50193659039214,
+              "z": 6027.1,
+              "face": -1.5707963267948966
+            },
+            "inside": false,
+            "visible": false,
+            "clear": true
+          },
+          {
+            "id": "vizinhoDemo",
+            "count": 1,
+            "identity": "demo-resident:vizinhoDemo",
+            "look": {
+              "skin": 9263675,
+              "shirt": 7637859,
+              "pants": 3819348,
+              "shoes": 3157296,
+              "hair": 2432281,
+              "hairStyle": "curto",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "liso"
+            },
+            "match": true,
+            "mesh": "0BD87F5B-FAB3-4DEB-9D19-FAF6E42D12E1",
+            "actor": null,
+            "pos": [
+              8.55,
+              0,
+              6027.5
+            ],
+            "home": {
+              "x": 8.55,
+              "z": 6027.5,
+              "face": -1.5707963267948966
+            },
+            "inside": false,
+            "visible": false,
+            "clear": true
+          }
+        ],
+        "dialogPeople": [
+          {
+            "id": "tia",
+            "count": 1,
+            "identity": "demo-resident:tia",
+            "look": {
+              "skin": 11170385,
+              "shirt": 6844322,
+              "pants": 4541264,
+              "shoes": 3747879,
+              "hair": 3350811,
+              "hairStyle": "longo",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "flores"
+            },
+            "match": true,
+            "mesh": "3791A963-36A3-4F0A-A927-B1CE80AC2224",
+            "actor": "3791A963-36A3-4F0A-A927-B1CE80AC2224",
+            "pos": [
+              27.50193659039214,
+              0,
+              6027.1
+            ],
+            "home": {
+              "x": 27.50193659039214,
+              "z": 6027.1,
+              "face": -1.5707963267948966
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          },
+          {
+            "id": "tia",
+            "count": 1,
+            "identity": "demo-resident:tia",
+            "look": {
+              "skin": 11170385,
+              "shirt": 6844322,
+              "pants": 4541264,
+              "shoes": 3747879,
+              "hair": 3350811,
+              "hairStyle": "longo",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "flores"
+            },
+            "match": true,
+            "mesh": "3791A963-36A3-4F0A-A927-B1CE80AC2224",
+            "actor": "3791A963-36A3-4F0A-A927-B1CE80AC2224",
+            "pos": [
+              27.50193659039214,
+              0,
+              6027.1
+            ],
+            "home": {
+              "x": 27.50193659039214,
+              "z": 6027.1,
+              "face": -1.5707963267948966
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          }
+        ],
+        "people": [
+          {
+            "id": "tia",
+            "count": 1,
+            "identity": "demo-resident:tia",
+            "look": {
+              "skin": 11170385,
+              "shirt": 6844322,
+              "pants": 4541264,
+              "shoes": 3747879,
+              "hair": 3350811,
+              "hairStyle": "longo",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "flores"
+            },
+            "match": true,
+            "mesh": "3791A963-36A3-4F0A-A927-B1CE80AC2224",
+            "actor": null,
+            "pos": [
+              27.50193659039214,
+              0,
+              6027.1
+            ],
+            "home": {
+              "x": 28.40193659039214,
+              "z": 6027.1,
+              "face": 0
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          },
+          {
+            "id": "vizinhoDemo",
+            "count": 1,
+            "identity": "demo-resident:vizinhoDemo",
+            "look": {
+              "skin": 9263675,
+              "shirt": 7637859,
+              "pants": 3819348,
+              "shoes": 3157296,
+              "hair": 2432281,
+              "hairStyle": "curto",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "liso"
+            },
+            "match": true,
+            "mesh": "0BD87F5B-FAB3-4DEB-9D19-FAF6E42D12E1",
+            "actor": null,
+            "pos": [
+              8.55,
+              0,
+              6027.5
+            ],
+            "home": {
+              "x": 8.55,
+              "z": 6027.5,
+              "face": -1.5707963267948966
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          }
+        ]
+      },
+      {
+        "label": "continue3",
+        "story": 3,
+        "save": 3,
+        "people": [
+          {
+            "id": "tia",
+            "count": 1,
+            "identity": "demo-resident:tia",
+            "look": {
+              "skin": 11170385,
+              "shirt": 6844322,
+              "pants": 4541264,
+              "shoes": 3747879,
+              "hair": 3350811,
+              "hairStyle": "longo",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "flores"
+            },
+            "match": true,
+            "mesh": "3791A963-36A3-4F0A-A927-B1CE80AC2224",
+            "actor": null,
+            "pos": [
+              27.50193659039214,
+              0,
+              6027.1
+            ],
+            "home": {
+              "x": 28.40193659039214,
+              "z": 6027.1,
+              "face": 0
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          },
+          {
+            "id": "vizinhoDemo",
+            "count": 1,
+            "identity": "demo-resident:vizinhoDemo",
+            "look": {
+              "skin": 9263675,
+              "shirt": 7637859,
+              "pants": 3819348,
+              "shoes": 3157296,
+              "hair": 2432281,
+              "hairStyle": "curto",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "liso"
+            },
+            "match": true,
+            "mesh": "0BD87F5B-FAB3-4DEB-9D19-FAF6E42D12E1",
+            "actor": null,
+            "pos": [
+              8.55,
+              0,
+              6027.5
+            ],
+            "home": {
+              "x": 8.55,
+              "z": 6027.5,
+              "face": -1.5707963267948966
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          }
+        ]
+      },
+      {
+        "label": "afterB",
+        "story": 4,
+        "save": 4,
+        "before": [
+          {
+            "id": "tia",
+            "count": 1,
+            "identity": "demo-resident:tia",
+            "look": {
+              "skin": 11170385,
+              "shirt": 6844322,
+              "pants": 4541264,
+              "shoes": 3747879,
+              "hair": 3350811,
+              "hairStyle": "longo",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "flores"
+            },
+            "match": true,
+            "mesh": "3791A963-36A3-4F0A-A927-B1CE80AC2224",
+            "actor": null,
+            "pos": [
+              27.50193659039214,
+              0,
+              6027.1
+            ],
+            "home": {
+              "x": 28.40193659039214,
+              "z": 6027.1,
+              "face": 0
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          },
+          {
+            "id": "vizinhoDemo",
+            "count": 1,
+            "identity": "demo-resident:vizinhoDemo",
+            "look": {
+              "skin": 9263675,
+              "shirt": 7637859,
+              "pants": 3819348,
+              "shoes": 3157296,
+              "hair": 2432281,
+              "hairStyle": "curto",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "liso"
+            },
+            "match": true,
+            "mesh": "0BD87F5B-FAB3-4DEB-9D19-FAF6E42D12E1",
+            "actor": null,
+            "pos": [
+              8.55,
+              0,
+              6027.5
+            ],
+            "home": {
+              "x": 8.55,
+              "z": 6027.5,
+              "face": -1.5707963267948966
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          }
+        ],
+        "stages": [
+          {
+            "id": "vizinhoDemo",
+            "count": 1,
+            "identity": "demo-resident:vizinhoDemo",
+            "look": {
+              "skin": 9263675,
+              "shirt": 7637859,
+              "pants": 3819348,
+              "shoes": 3157296,
+              "hair": 2432281,
+              "hairStyle": "curto",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "liso"
+            },
+            "match": true,
+            "mesh": "0BD87F5B-FAB3-4DEB-9D19-FAF6E42D12E1",
+            "actor": "0BD87F5B-FAB3-4DEB-9D19-FAF6E42D12E1",
+            "pos": [
+              8.55,
+              0,
+              6027.5
+            ],
+            "home": {
+              "x": 8.55,
+              "z": 6027.5,
+              "face": -1.5707963267948966
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          },
+          {
+            "id": "vizinhoDemo",
+            "count": 1,
+            "identity": "demo-resident:vizinhoDemo",
+            "look": {
+              "skin": 9263675,
+              "shirt": 7637859,
+              "pants": 3819348,
+              "shoes": 3157296,
+              "hair": 2432281,
+              "hairStyle": "curto",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "liso"
+            },
+            "match": true,
+            "mesh": "0BD87F5B-FAB3-4DEB-9D19-FAF6E42D12E1",
+            "actor": "0BD87F5B-FAB3-4DEB-9D19-FAF6E42D12E1",
+            "pos": [
+              8.55,
+              0,
+              6027.5
+            ],
+            "home": {
+              "x": 8.55,
+              "z": 6027.5,
+              "face": -1.5707963267948966
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          },
+          {
+            "id": "vizinhoDemo",
+            "count": 1,
+            "identity": "demo-resident:vizinhoDemo",
+            "look": {
+              "skin": 9263675,
+              "shirt": 7637859,
+              "pants": 3819348,
+              "shoes": 3157296,
+              "hair": 2432281,
+              "hairStyle": "curto",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "liso"
+            },
+            "match": true,
+            "mesh": "0BD87F5B-FAB3-4DEB-9D19-FAF6E42D12E1",
+            "actor": "0BD87F5B-FAB3-4DEB-9D19-FAF6E42D12E1",
+            "pos": [
+              8.55,
+              0,
+              6027.5
+            ],
+            "home": {
+              "x": 8.55,
+              "z": 6027.5,
+              "face": -1.5707963267948966
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          },
+          {
+            "id": "vizinhoDemo",
+            "count": 1,
+            "identity": "demo-resident:vizinhoDemo",
+            "look": {
+              "skin": 9263675,
+              "shirt": 7637859,
+              "pants": 3819348,
+              "shoes": 3157296,
+              "hair": 2432281,
+              "hairStyle": "curto",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "liso"
+            },
+            "match": true,
+            "mesh": "0BD87F5B-FAB3-4DEB-9D19-FAF6E42D12E1",
+            "actor": "0BD87F5B-FAB3-4DEB-9D19-FAF6E42D12E1",
+            "pos": [
+              8.55,
+              0,
+              6027.5
+            ],
+            "home": {
+              "x": 8.55,
+              "z": 6027.5,
+              "face": -1.5707963267948966
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          },
+          {
+            "id": "vizinhoDemo",
+            "count": 1,
+            "identity": "demo-resident:vizinhoDemo",
+            "look": {
+              "skin": 9263675,
+              "shirt": 7637859,
+              "pants": 3819348,
+              "shoes": 3157296,
+              "hair": 2432281,
+              "hairStyle": "curto",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "liso"
+            },
+            "match": true,
+            "mesh": "0BD87F5B-FAB3-4DEB-9D19-FAF6E42D12E1",
+            "actor": "0BD87F5B-FAB3-4DEB-9D19-FAF6E42D12E1",
+            "pos": [
+              8.55,
+              0,
+              6027.5
+            ],
+            "home": {
+              "x": 8.55,
+              "z": 6027.5,
+              "face": -1.5707963267948966
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          }
+        ],
+        "people": [
+          {
+            "id": "tia",
+            "count": 1,
+            "identity": "demo-resident:tia",
+            "look": {
+              "skin": 11170385,
+              "shirt": 6844322,
+              "pants": 4541264,
+              "shoes": 3747879,
+              "hair": 3350811,
+              "hairStyle": "longo",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "flores"
+            },
+            "match": true,
+            "mesh": "3791A963-36A3-4F0A-A927-B1CE80AC2224",
+            "actor": null,
+            "pos": [
+              28.00860325705882,
+              0,
+              6027.1
+            ],
+            "home": {
+              "x": 28.40193659039214,
+              "z": 6027.1,
+              "face": 0
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          },
+          {
+            "id": "vizinhoDemo",
+            "count": 1,
+            "identity": "demo-resident:vizinhoDemo",
+            "look": {
+              "skin": 9263675,
+              "shirt": 7637859,
+              "pants": 3819348,
+              "shoes": 3157296,
+              "hair": 2432281,
+              "hairStyle": "curto",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "liso"
+            },
+            "match": true,
+            "mesh": "0BD87F5B-FAB3-4DEB-9D19-FAF6E42D12E1",
+            "actor": null,
+            "pos": [
+              8.55,
+              0,
+              6027.5
+            ],
+            "home": {
+              "x": 9.450000000000001,
+              "z": 6027.5,
+              "face": 0
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          }
+        ]
+      },
+      {
+        "label": "continue4",
+        "story": 4,
+        "save": 4,
+        "people": [
+          {
+            "id": "tia",
+            "count": 1,
+            "identity": "demo-resident:tia",
+            "look": {
+              "skin": 11170385,
+              "shirt": 6844322,
+              "pants": 4541264,
+              "shoes": 3747879,
+              "hair": 3350811,
+              "hairStyle": "longo",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "flores"
+            },
+            "match": true,
+            "mesh": "3791A963-36A3-4F0A-A927-B1CE80AC2224",
+            "actor": null,
+            "pos": [
+              27.50193659039214,
+              0,
+              6027.1
+            ],
+            "home": {
+              "x": 28.40193659039214,
+              "z": 6027.1,
+              "face": 0
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          },
+          {
+            "id": "vizinhoDemo",
+            "count": 1,
+            "identity": "demo-resident:vizinhoDemo",
+            "look": {
+              "skin": 9263675,
+              "shirt": 7637859,
+              "pants": 3819348,
+              "shoes": 3157296,
+              "hair": 2432281,
+              "hairStyle": "curto",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "liso"
+            },
+            "match": true,
+            "mesh": "0BD87F5B-FAB3-4DEB-9D19-FAF6E42D12E1",
+            "actor": null,
+            "pos": [
+              8.55,
+              0,
+              6027.5
+            ],
+            "home": {
+              "x": 9.450000000000001,
+              "z": 6027.5,
+              "face": 0
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          }
+        ]
+      },
+      {
+        "label": "routine",
+        "story": 4,
+        "save": 4,
+        "people": [
+          {
+            "id": "tia",
+            "count": 1,
+            "identity": "demo-resident:tia",
+            "look": {
+              "skin": 11170385,
+              "shirt": 6844322,
+              "pants": 4541264,
+              "shoes": 3747879,
+              "hair": 3350811,
+              "hairStyle": "longo",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "flores"
+            },
+            "match": true,
+            "mesh": "3791A963-36A3-4F0A-A927-B1CE80AC2224",
+            "actor": null,
+            "pos": [
+              28.00860325705882,
+              0,
+              6027.1
+            ],
+            "home": {
+              "x": 28.40193659039214,
+              "z": 6027.1,
+              "face": 0
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          },
+          {
+            "id": "vizinhoDemo",
+            "count": 1,
+            "identity": "demo-resident:vizinhoDemo",
+            "look": {
+              "skin": 9263675,
+              "shirt": 7637859,
+              "pants": 3819348,
+              "shoes": 3157296,
+              "hair": 2432281,
+              "hairStyle": "curto",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "liso"
+            },
+            "match": true,
+            "mesh": "0BD87F5B-FAB3-4DEB-9D19-FAF6E42D12E1",
+            "actor": null,
+            "pos": [
+              9.056666666666679,
+              0,
+              6027.5
+            ],
+            "home": {
+              "x": 9.450000000000001,
+              "z": 6027.5,
+              "face": 0
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          }
+        ],
+        "before": [
+          {
+            "id": "tia",
+            "count": 1,
+            "identity": "demo-resident:tia",
+            "look": {
+              "skin": 11170385,
+              "shirt": 6844322,
+              "pants": 4541264,
+              "shoes": 3747879,
+              "hair": 3350811,
+              "hairStyle": "longo",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "flores"
+            },
+            "match": true,
+            "mesh": "3791A963-36A3-4F0A-A927-B1CE80AC2224",
+            "actor": null,
+            "pos": [
+              27.50193659039214,
+              0,
+              6027.1
+            ],
+            "home": {
+              "x": 28.40193659039214,
+              "z": 6027.1,
+              "face": 0
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          },
+          {
+            "id": "vizinhoDemo",
+            "count": 1,
+            "identity": "demo-resident:vizinhoDemo",
+            "look": {
+              "skin": 9263675,
+              "shirt": 7637859,
+              "pants": 3819348,
+              "shoes": 3157296,
+              "hair": 2432281,
+              "hairStyle": "curto",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "liso"
+            },
+            "match": true,
+            "mesh": "0BD87F5B-FAB3-4DEB-9D19-FAF6E42D12E1",
+            "actor": null,
+            "pos": [
+              8.55,
+              0,
+              6027.5
+            ],
+            "home": {
+              "x": 9.450000000000001,
+              "z": 6027.5,
+              "face": 0
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          }
+        ],
+        "moved": [
+          {
+            "id": "tia",
+            "count": 1,
+            "identity": "demo-resident:tia",
+            "look": {
+              "skin": 11170385,
+              "shirt": 6844322,
+              "pants": 4541264,
+              "shoes": 3747879,
+              "hair": 3350811,
+              "hairStyle": "longo",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "flores"
+            },
+            "match": true,
+            "mesh": "3791A963-36A3-4F0A-A927-B1CE80AC2224",
+            "actor": null,
+            "pos": [
+              28.00860325705882,
+              0,
+              6027.1
+            ],
+            "home": {
+              "x": 28.40193659039214,
+              "z": 6027.1,
+              "face": 0
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          },
+          {
+            "id": "vizinhoDemo",
+            "count": 1,
+            "identity": "demo-resident:vizinhoDemo",
+            "look": {
+              "skin": 9263675,
+              "shirt": 7637859,
+              "pants": 3819348,
+              "shoes": 3157296,
+              "hair": 2432281,
+              "hairStyle": "curto",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "liso"
+            },
+            "match": true,
+            "mesh": "0BD87F5B-FAB3-4DEB-9D19-FAF6E42D12E1",
+            "actor": null,
+            "pos": [
+              9.056666666666679,
+              0,
+              6027.5
+            ],
+            "home": {
+              "x": 9.450000000000001,
+              "z": 6027.5,
+              "face": 0
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          }
+        ],
+        "culled": [
+          {
+            "id": "tia",
+            "count": 1,
+            "identity": "demo-resident:tia",
+            "look": {
+              "skin": 11170385,
+              "shirt": 6844322,
+              "pants": 4541264,
+              "shoes": 3747879,
+              "hair": 3350811,
+              "hairStyle": "longo",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "flores"
+            },
+            "match": true,
+            "mesh": "3791A963-36A3-4F0A-A927-B1CE80AC2224",
+            "actor": null,
+            "pos": [
+              28.00860325705882,
+              0,
+              6027.1
+            ],
+            "home": {
+              "x": 28.40193659039214,
+              "z": 6027.1,
+              "face": 0
+            },
+            "inside": false,
+            "visible": false,
+            "clear": true
+          },
+          {
+            "id": "vizinhoDemo",
+            "count": 1,
+            "identity": "demo-resident:vizinhoDemo",
+            "look": {
+              "skin": 9263675,
+              "shirt": 7637859,
+              "pants": 3819348,
+              "shoes": 3157296,
+              "hair": 2432281,
+              "hairStyle": "curto",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "liso"
+            },
+            "match": true,
+            "mesh": "0BD87F5B-FAB3-4DEB-9D19-FAF6E42D12E1",
+            "actor": null,
+            "pos": [
+              9.056666666666679,
+              0,
+              6027.5
+            ],
+            "home": {
+              "x": 9.450000000000001,
+              "z": 6027.5,
+              "face": 0
+            },
+            "inside": false,
+            "visible": false,
+            "clear": true
+          }
+        ],
+        "bad": 0,
+        "discontinuities": 0
+      }
+    ],
+    "errors": []
+  },
+  {
+    "seed": 4193,
+    "result": [
+      {
+        "label": "checkpoint2",
+        "story": 2,
+        "save": 2,
+        "people": [
+          {
+            "id": "tia",
+            "count": 1,
+            "identity": "demo-resident:tia",
+            "look": {
+              "skin": 11170385,
+              "shirt": 6844322,
+              "pants": 4541264,
+              "shoes": 3747879,
+              "hair": 3350811,
+              "hairStyle": "longo",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "flores"
+            },
+            "match": true,
+            "mesh": "AFE208E0-4E96-444A-A10F-25C558C70384",
+            "actor": null,
+            "pos": [
+              27.50193659039214,
+              0,
+              6027.1
+            ],
+            "home": {
+              "x": 27.50193659039214,
+              "z": 6027.1,
+              "face": -1.5707963267948966
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          },
+          {
+            "id": "vizinhoDemo",
+            "count": 1,
+            "identity": "demo-resident:vizinhoDemo",
+            "look": {
+              "skin": 9263675,
+              "shirt": 7637859,
+              "pants": 3819348,
+              "shoes": 3157296,
+              "hair": 2432281,
+              "hairStyle": "curto",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "liso"
+            },
+            "match": true,
+            "mesh": "F8075156-0391-4AAF-92E8-237FD55447B6",
+            "actor": null,
+            "pos": [
+              8.55,
+              0,
+              6027.5
+            ],
+            "home": {
+              "x": 8.55,
+              "z": 6027.5,
+              "face": -1.5707963267948966
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          }
+        ]
+      },
+      {
+        "label": "afterA",
+        "story": 3,
+        "save": 3,
+        "before": [
+          {
+            "id": "tia",
+            "count": 1,
+            "identity": "demo-resident:tia",
+            "look": {
+              "skin": 11170385,
+              "shirt": 6844322,
+              "pants": 4541264,
+              "shoes": 3747879,
+              "hair": 3350811,
+              "hairStyle": "longo",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "flores"
+            },
+            "match": true,
+            "mesh": "AFE208E0-4E96-444A-A10F-25C558C70384",
+            "actor": null,
+            "pos": [
+              27.50193659039214,
+              0,
+              6027.1
+            ],
+            "home": {
+              "x": 27.50193659039214,
+              "z": 6027.1,
+              "face": -1.5707963267948966
+            },
+            "inside": false,
+            "visible": false,
+            "clear": true
+          },
+          {
+            "id": "vizinhoDemo",
+            "count": 1,
+            "identity": "demo-resident:vizinhoDemo",
+            "look": {
+              "skin": 9263675,
+              "shirt": 7637859,
+              "pants": 3819348,
+              "shoes": 3157296,
+              "hair": 2432281,
+              "hairStyle": "curto",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "liso"
+            },
+            "match": true,
+            "mesh": "F8075156-0391-4AAF-92E8-237FD55447B6",
+            "actor": null,
+            "pos": [
+              8.55,
+              0,
+              6027.5
+            ],
+            "home": {
+              "x": 8.55,
+              "z": 6027.5,
+              "face": -1.5707963267948966
+            },
+            "inside": false,
+            "visible": false,
+            "clear": true
+          }
+        ],
+        "dialogPeople": [
+          {
+            "id": "tia",
+            "count": 1,
+            "identity": "demo-resident:tia",
+            "look": {
+              "skin": 11170385,
+              "shirt": 6844322,
+              "pants": 4541264,
+              "shoes": 3747879,
+              "hair": 3350811,
+              "hairStyle": "longo",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "flores"
+            },
+            "match": true,
+            "mesh": "AFE208E0-4E96-444A-A10F-25C558C70384",
+            "actor": "AFE208E0-4E96-444A-A10F-25C558C70384",
+            "pos": [
+              27.50193659039214,
+              0,
+              6027.1
+            ],
+            "home": {
+              "x": 27.50193659039214,
+              "z": 6027.1,
+              "face": -1.5707963267948966
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          },
+          {
+            "id": "tia",
+            "count": 1,
+            "identity": "demo-resident:tia",
+            "look": {
+              "skin": 11170385,
+              "shirt": 6844322,
+              "pants": 4541264,
+              "shoes": 3747879,
+              "hair": 3350811,
+              "hairStyle": "longo",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "flores"
+            },
+            "match": true,
+            "mesh": "AFE208E0-4E96-444A-A10F-25C558C70384",
+            "actor": "AFE208E0-4E96-444A-A10F-25C558C70384",
+            "pos": [
+              27.50193659039214,
+              0,
+              6027.1
+            ],
+            "home": {
+              "x": 27.50193659039214,
+              "z": 6027.1,
+              "face": -1.5707963267948966
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          }
+        ],
+        "people": [
+          {
+            "id": "tia",
+            "count": 1,
+            "identity": "demo-resident:tia",
+            "look": {
+              "skin": 11170385,
+              "shirt": 6844322,
+              "pants": 4541264,
+              "shoes": 3747879,
+              "hair": 3350811,
+              "hairStyle": "longo",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "flores"
+            },
+            "match": true,
+            "mesh": "AFE208E0-4E96-444A-A10F-25C558C70384",
+            "actor": null,
+            "pos": [
+              27.50193659039214,
+              0,
+              6027.1
+            ],
+            "home": {
+              "x": 28.40193659039214,
+              "z": 6027.1,
+              "face": 0
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          },
+          {
+            "id": "vizinhoDemo",
+            "count": 1,
+            "identity": "demo-resident:vizinhoDemo",
+            "look": {
+              "skin": 9263675,
+              "shirt": 7637859,
+              "pants": 3819348,
+              "shoes": 3157296,
+              "hair": 2432281,
+              "hairStyle": "curto",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "liso"
+            },
+            "match": true,
+            "mesh": "F8075156-0391-4AAF-92E8-237FD55447B6",
+            "actor": null,
+            "pos": [
+              8.55,
+              0,
+              6027.5
+            ],
+            "home": {
+              "x": 8.55,
+              "z": 6027.5,
+              "face": -1.5707963267948966
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          }
+        ]
+      },
+      {
+        "label": "afterB",
+        "story": 4,
+        "save": 4,
+        "before": [
+          {
+            "id": "tia",
+            "count": 1,
+            "identity": "demo-resident:tia",
+            "look": {
+              "skin": 11170385,
+              "shirt": 6844322,
+              "pants": 4541264,
+              "shoes": 3747879,
+              "hair": 3350811,
+              "hairStyle": "longo",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "flores"
+            },
+            "match": true,
+            "mesh": "AFE208E0-4E96-444A-A10F-25C558C70384",
+            "actor": null,
+            "pos": [
+              27.50193659039214,
+              0,
+              6027.1
+            ],
+            "home": {
+              "x": 28.40193659039214,
+              "z": 6027.1,
+              "face": 0
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          },
+          {
+            "id": "vizinhoDemo",
+            "count": 1,
+            "identity": "demo-resident:vizinhoDemo",
+            "look": {
+              "skin": 9263675,
+              "shirt": 7637859,
+              "pants": 3819348,
+              "shoes": 3157296,
+              "hair": 2432281,
+              "hairStyle": "curto",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "liso"
+            },
+            "match": true,
+            "mesh": "F8075156-0391-4AAF-92E8-237FD55447B6",
+            "actor": null,
+            "pos": [
+              8.55,
+              0,
+              6027.5
+            ],
+            "home": {
+              "x": 8.55,
+              "z": 6027.5,
+              "face": -1.5707963267948966
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          }
+        ],
+        "stages": [
+          {
+            "id": "vizinhoDemo",
+            "count": 1,
+            "identity": "demo-resident:vizinhoDemo",
+            "look": {
+              "skin": 9263675,
+              "shirt": 7637859,
+              "pants": 3819348,
+              "shoes": 3157296,
+              "hair": 2432281,
+              "hairStyle": "curto",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "liso"
+            },
+            "match": true,
+            "mesh": "F8075156-0391-4AAF-92E8-237FD55447B6",
+            "actor": "F8075156-0391-4AAF-92E8-237FD55447B6",
+            "pos": [
+              8.55,
+              0,
+              6027.5
+            ],
+            "home": {
+              "x": 8.55,
+              "z": 6027.5,
+              "face": -1.5707963267948966
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          },
+          {
+            "id": "vizinhoDemo",
+            "count": 1,
+            "identity": "demo-resident:vizinhoDemo",
+            "look": {
+              "skin": 9263675,
+              "shirt": 7637859,
+              "pants": 3819348,
+              "shoes": 3157296,
+              "hair": 2432281,
+              "hairStyle": "curto",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "liso"
+            },
+            "match": true,
+            "mesh": "F8075156-0391-4AAF-92E8-237FD55447B6",
+            "actor": "F8075156-0391-4AAF-92E8-237FD55447B6",
+            "pos": [
+              8.55,
+              0,
+              6027.5
+            ],
+            "home": {
+              "x": 8.55,
+              "z": 6027.5,
+              "face": -1.5707963267948966
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          },
+          {
+            "id": "vizinhoDemo",
+            "count": 1,
+            "identity": "demo-resident:vizinhoDemo",
+            "look": {
+              "skin": 9263675,
+              "shirt": 7637859,
+              "pants": 3819348,
+              "shoes": 3157296,
+              "hair": 2432281,
+              "hairStyle": "curto",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "liso"
+            },
+            "match": true,
+            "mesh": "F8075156-0391-4AAF-92E8-237FD55447B6",
+            "actor": "F8075156-0391-4AAF-92E8-237FD55447B6",
+            "pos": [
+              8.55,
+              0,
+              6027.5
+            ],
+            "home": {
+              "x": 8.55,
+              "z": 6027.5,
+              "face": -1.5707963267948966
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          },
+          {
+            "id": "vizinhoDemo",
+            "count": 1,
+            "identity": "demo-resident:vizinhoDemo",
+            "look": {
+              "skin": 9263675,
+              "shirt": 7637859,
+              "pants": 3819348,
+              "shoes": 3157296,
+              "hair": 2432281,
+              "hairStyle": "curto",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "liso"
+            },
+            "match": true,
+            "mesh": "F8075156-0391-4AAF-92E8-237FD55447B6",
+            "actor": "F8075156-0391-4AAF-92E8-237FD55447B6",
+            "pos": [
+              8.55,
+              0,
+              6027.5
+            ],
+            "home": {
+              "x": 8.55,
+              "z": 6027.5,
+              "face": -1.5707963267948966
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          },
+          {
+            "id": "vizinhoDemo",
+            "count": 1,
+            "identity": "demo-resident:vizinhoDemo",
+            "look": {
+              "skin": 9263675,
+              "shirt": 7637859,
+              "pants": 3819348,
+              "shoes": 3157296,
+              "hair": 2432281,
+              "hairStyle": "curto",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "liso"
+            },
+            "match": true,
+            "mesh": "F8075156-0391-4AAF-92E8-237FD55447B6",
+            "actor": "F8075156-0391-4AAF-92E8-237FD55447B6",
+            "pos": [
+              8.55,
+              0,
+              6027.5
+            ],
+            "home": {
+              "x": 8.55,
+              "z": 6027.5,
+              "face": -1.5707963267948966
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          }
+        ],
+        "people": [
+          {
+            "id": "tia",
+            "count": 1,
+            "identity": "demo-resident:tia",
+            "look": {
+              "skin": 11170385,
+              "shirt": 6844322,
+              "pants": 4541264,
+              "shoes": 3747879,
+              "hair": 3350811,
+              "hairStyle": "longo",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "flores"
+            },
+            "match": true,
+            "mesh": "AFE208E0-4E96-444A-A10F-25C558C70384",
+            "actor": null,
+            "pos": [
+              28.00860325705882,
+              0,
+              6027.1
+            ],
+            "home": {
+              "x": 28.40193659039214,
+              "z": 6027.1,
+              "face": 0
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          },
+          {
+            "id": "vizinhoDemo",
+            "count": 1,
+            "identity": "demo-resident:vizinhoDemo",
+            "look": {
+              "skin": 9263675,
+              "shirt": 7637859,
+              "pants": 3819348,
+              "shoes": 3157296,
+              "hair": 2432281,
+              "hairStyle": "curto",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "liso"
+            },
+            "match": true,
+            "mesh": "F8075156-0391-4AAF-92E8-237FD55447B6",
+            "actor": null,
+            "pos": [
+              8.55,
+              0,
+              6027.5
+            ],
+            "home": {
+              "x": 9.450000000000001,
+              "z": 6027.5,
+              "face": 0
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          }
+        ]
+      },
+      {
+        "label": "continue4",
+        "story": 4,
+        "save": 4,
+        "people": [
+          {
+            "id": "tia",
+            "count": 1,
+            "identity": "demo-resident:tia",
+            "look": {
+              "skin": 11170385,
+              "shirt": 6844322,
+              "pants": 4541264,
+              "shoes": 3747879,
+              "hair": 3350811,
+              "hairStyle": "longo",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "flores"
+            },
+            "match": true,
+            "mesh": "471D59E4-0620-4832-B95D-6AECD0D157C6",
+            "actor": null,
+            "pos": [
+              27.50193659039214,
+              0,
+              6027.1
+            ],
+            "home": {
+              "x": 28.40193659039214,
+              "z": 6027.1,
+              "face": 0
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          },
+          {
+            "id": "vizinhoDemo",
+            "count": 1,
+            "identity": "demo-resident:vizinhoDemo",
+            "look": {
+              "skin": 9263675,
+              "shirt": 7637859,
+              "pants": 3819348,
+              "shoes": 3157296,
+              "hair": 2432281,
+              "hairStyle": "curto",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "liso"
+            },
+            "match": true,
+            "mesh": "CADDFBDC-AD18-4B78-B488-B26E0FFCF14A",
+            "actor": null,
+            "pos": [
+              8.55,
+              0,
+              6027.5
+            ],
+            "home": {
+              "x": 9.450000000000001,
+              "z": 6027.5,
+              "face": 0
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          }
+        ]
+      },
+      {
+        "label": "routine",
+        "story": 4,
+        "save": 4,
+        "people": [
+          {
+            "id": "tia",
+            "count": 1,
+            "identity": "demo-resident:tia",
+            "look": {
+              "skin": 11170385,
+              "shirt": 6844322,
+              "pants": 4541264,
+              "shoes": 3747879,
+              "hair": 3350811,
+              "hairStyle": "longo",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "flores"
+            },
+            "match": true,
+            "mesh": "471D59E4-0620-4832-B95D-6AECD0D157C6",
+            "actor": null,
+            "pos": [
+              28.00860325705882,
+              0,
+              6027.1
+            ],
+            "home": {
+              "x": 28.40193659039214,
+              "z": 6027.1,
+              "face": 0
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          },
+          {
+            "id": "vizinhoDemo",
+            "count": 1,
+            "identity": "demo-resident:vizinhoDemo",
+            "look": {
+              "skin": 9263675,
+              "shirt": 7637859,
+              "pants": 3819348,
+              "shoes": 3157296,
+              "hair": 2432281,
+              "hairStyle": "curto",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "liso"
+            },
+            "match": true,
+            "mesh": "CADDFBDC-AD18-4B78-B488-B26E0FFCF14A",
+            "actor": null,
+            "pos": [
+              9.056666666666679,
+              0,
+              6027.5
+            ],
+            "home": {
+              "x": 9.450000000000001,
+              "z": 6027.5,
+              "face": 0
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          }
+        ],
+        "before": [
+          {
+            "id": "tia",
+            "count": 1,
+            "identity": "demo-resident:tia",
+            "look": {
+              "skin": 11170385,
+              "shirt": 6844322,
+              "pants": 4541264,
+              "shoes": 3747879,
+              "hair": 3350811,
+              "hairStyle": "longo",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "flores"
+            },
+            "match": true,
+            "mesh": "471D59E4-0620-4832-B95D-6AECD0D157C6",
+            "actor": null,
+            "pos": [
+              27.50193659039214,
+              0,
+              6027.1
+            ],
+            "home": {
+              "x": 28.40193659039214,
+              "z": 6027.1,
+              "face": 0
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          },
+          {
+            "id": "vizinhoDemo",
+            "count": 1,
+            "identity": "demo-resident:vizinhoDemo",
+            "look": {
+              "skin": 9263675,
+              "shirt": 7637859,
+              "pants": 3819348,
+              "shoes": 3157296,
+              "hair": 2432281,
+              "hairStyle": "curto",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "liso"
+            },
+            "match": true,
+            "mesh": "CADDFBDC-AD18-4B78-B488-B26E0FFCF14A",
+            "actor": null,
+            "pos": [
+              8.55,
+              0,
+              6027.5
+            ],
+            "home": {
+              "x": 9.450000000000001,
+              "z": 6027.5,
+              "face": 0
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          }
+        ],
+        "moved": [
+          {
+            "id": "tia",
+            "count": 1,
+            "identity": "demo-resident:tia",
+            "look": {
+              "skin": 11170385,
+              "shirt": 6844322,
+              "pants": 4541264,
+              "shoes": 3747879,
+              "hair": 3350811,
+              "hairStyle": "longo",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "flores"
+            },
+            "match": true,
+            "mesh": "471D59E4-0620-4832-B95D-6AECD0D157C6",
+            "actor": null,
+            "pos": [
+              28.00860325705882,
+              0,
+              6027.1
+            ],
+            "home": {
+              "x": 28.40193659039214,
+              "z": 6027.1,
+              "face": 0
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          },
+          {
+            "id": "vizinhoDemo",
+            "count": 1,
+            "identity": "demo-resident:vizinhoDemo",
+            "look": {
+              "skin": 9263675,
+              "shirt": 7637859,
+              "pants": 3819348,
+              "shoes": 3157296,
+              "hair": 2432281,
+              "hairStyle": "curto",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "liso"
+            },
+            "match": true,
+            "mesh": "CADDFBDC-AD18-4B78-B488-B26E0FFCF14A",
+            "actor": null,
+            "pos": [
+              9.056666666666679,
+              0,
+              6027.5
+            ],
+            "home": {
+              "x": 9.450000000000001,
+              "z": 6027.5,
+              "face": 0
+            },
+            "inside": false,
+            "visible": true,
+            "clear": true
+          }
+        ],
+        "culled": [
+          {
+            "id": "tia",
+            "count": 1,
+            "identity": "demo-resident:tia",
+            "look": {
+              "skin": 11170385,
+              "shirt": 6844322,
+              "pants": 4541264,
+              "shoes": 3747879,
+              "hair": 3350811,
+              "hairStyle": "longo",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "flores"
+            },
+            "match": true,
+            "mesh": "471D59E4-0620-4832-B95D-6AECD0D157C6",
+            "actor": null,
+            "pos": [
+              28.00860325705882,
+              0,
+              6027.1
+            ],
+            "home": {
+              "x": 28.40193659039214,
+              "z": 6027.1,
+              "face": 0
+            },
+            "inside": false,
+            "visible": false,
+            "clear": true
+          },
+          {
+            "id": "vizinhoDemo",
+            "count": 1,
+            "identity": "demo-resident:vizinhoDemo",
+            "look": {
+              "skin": 9263675,
+              "shirt": 7637859,
+              "pants": 3819348,
+              "shoes": 3157296,
+              "hair": 2432281,
+              "hairStyle": "curto",
+              "hat": null,
+              "hatColor": 12597547,
+              "beard": null,
+              "shirtPat": "liso"
+            },
+            "match": true,
+            "mesh": "CADDFBDC-AD18-4B78-B488-B26E0FFCF14A",
+            "actor": null,
+            "pos": [
+              9.056666666666679,
+              0,
+              6027.5
+            ],
+            "home": {
+              "x": 9.450000000000001,
+              "z": 6027.5,
+              "face": 0
+            },
+            "inside": false,
+            "visible": false,
+            "clear": true
+          }
+        ],
+        "bad": 0,
+        "discontinuities": 0
+      }
+    ],
+    "errors": []
+  }
+]
