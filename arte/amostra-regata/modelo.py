@@ -41,6 +41,8 @@ def mat(nome,cor=None,rough=.6,metal=0,tex=None,sobre=None,sss=0,grao=None,forca
         L.new(bp.outputs[0],b.inputs['Normal'])
     if sss: b.inputs['Subsurface Weight'].default_value=sss; b.inputs['Subsurface Radius'].default_value=(1,.35,.18); b.inputs['Subsurface Scale'].default_value=.012
     M[nome]=m; return m
+def escurece(n,k):
+    N=M[n].node_tree; mx=N.nodes.new('ShaderNodeHueSaturation'); mx.inputs['Value'].default_value=k; tx=next(n for n in N.nodes if n.type=='TEX_IMAGE'); N.links.new(tx.outputs[0],mx.inputs['Color']); N.links.new(mx.outputs[0],N.nodes['Principled BSDF'].inputs['Base Color'])
 PELE='b2632d'
 P=dict(rough=.52,sss=.18,grao=330,forca=.10,var=.05)
 mat('pele',PELE,**P); mat('pele_esc','7c4020',rough=.55,sss=.15); mat('unha','c08050',rough=.55)
@@ -49,8 +51,8 @@ mat('camisa','f0b800',rough=.85,grao=900,forca=.22,var=.03); mat('verde','0c7a33
 for n in('frente','tras','lado'): mat('jeans_'+n,rough=.85,tex='jeans_'+n,altura=1,forca=.35)
 mat('fiapo','c9d8e8',rough=.9); mat('prata','e4e8ee',rough=.3,metal=.65); mat('dente','f4f1ea',rough=.25,coat=.3); mat('boca','4a1712',rough=.6); mat('labio','95492a',rough=.5)
 mat('olho',tex='olho',rough=.35); mat('escudo',cor='f2bd0a',sobre='escudo',rough=.55); mat('bandeira',tex='bandeira',rough=.5)
-mat('fio',tex='fios',rough=.68,altura=1,forca=.9); N=M['escudo'].node_tree; N.links.new(next(n for n in N.nodes if n.type=='TEX_IMAGE').outputs['Alpha'],N.nodes['Principled BSDF'].inputs['Alpha']); mat('fio_esc','1f0e08',rough=.7); mat('sobr',tex='fios',rough=.6,altura=1,forca=.7)
-N=M['sobr'].node_tree; mx=N.nodes.new('ShaderNodeHueSaturation'); mx.inputs['Value'].default_value=.42; tx=next(n for n in N.nodes if n.type=='TEX_IMAGE'); N.links.new(tx.outputs[0],mx.inputs['Color']); N.links.new(mx.outputs[0],N.nodes['Principled BSDF'].inputs['Base Color'])
+mat('fio',tex='fios',rough=.68,altura=1,forca=.9); escurece('fio',.66); N=M['escudo'].node_tree; N.links.new(next(n for n in N.nodes if n.type=='TEX_IMAGE').outputs['Alpha'],N.nodes['Principled BSDF'].inputs['Alpha']); mat('fio_esc','1f0e08',rough=.7); mat('sobr',tex='fios',rough=.6,altura=1,forca=.7)
+escurece('sobr',.42)
 
 def obj(bm,nome,mats,bev=0,seg=2,suave=35,uv=None,subd=0,normais=True):
     if normais: bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:])
@@ -114,6 +116,10 @@ def fita(pts,nor,larg,esp,m,fechada=False,bev=.0015,arr=0):
     if not fechada: bm.faces.new(L[0]); bm.faces.new(L[-1])
     return obj(bm,m,m,suave=50)
 
+# cada peça guarda a que parte do esqueleto pertence
+def marca(nome):
+    for o in sc.objects:
+        if 'parte' not in o: o['parte']=nome
 # ---------- cabeça ----------
 CZ=1.462; HW,HD,HH=.168,.172,.176   # centro e meias medidas do bloco
 def uvcab(c,n):
@@ -170,9 +176,11 @@ def tubo(pts,r,m,n=8):
     cu.bevel_depth=r; cu.bevel_resolution=3; cu.resolution_u=5; cu.use_fill_caps=True; o=bpy.data.objects.new('t',cu); cu.materials.append(M[m]); sc.collection.objects.link(o); return o
 tubo([(x,YF-.001,z+.002) for x,z in [(-.071,1.394)]+cima+[(.082,1.403)]],.0036,'pele'); tubo([(x,YF-.001,z-.003) for x,z in [(.071,1.387)]+baixo],.0042,'pele')
 tubo([(.083,YF+.001,1.408),(.090,YF+.0005,1.399),(.089,YF+.001,1.388)],.0032,'pele_esc')
+marca('cabeca')
 # pescoço
-obj(loft([(0,.012,1.22,.088,.082),(0,.012,1.30,.084,.08)],20,4),'pescoco','pele')
+obj(loft([(0,.014,1.22,.084,.080),(0,.014,1.30,.074,.072)],20,4),'pescoco','pele')
 
+marca('pescoco')
 # ---------- cabelo ----------
 N_ROSTO=len([o for o in sc.objects if not o.name.startswith('pescoco')])
 caixa((0,.004,1.648),(.350,.352,.085),'fio_esc',.02); 
@@ -203,6 +211,7 @@ for iy in range(8):
 # frente: três camadas varridas para o lado, uma cobrindo a raiz da outra
 for z,n,comp,w,dy,dz,cai in((1.708,8,.118,.044,-.62,.50,1.1),(1.678,9,.120,.044,-.75,.22,1.5),(1.650,9,.105,.040,-.72,-.05,1.5)):
     fila(n,lambda i,e:mecha((e*.172-.03,YF+.030,z+U(-.006,.006)),V((.62+U(-.18,.18),dy,dz+U(-.1,.12))),comp*U(.9,1.1),w*U(.9,1.1),cai*U(.85,1.2),U(-.25,.25)))
+fila(8,lambda i,e:mecha((e*.150-.02,YF+.040,1.722),V((.60+U(-.2,.2),-.45,.62)),U(.10,.125),U(.044,.052),U(.9,1.3),U(-.25,.25)))
 for x,c in((-.125,.075),(-.085,.10),(-.05,.085),(-.022,.112),(.045,.07),(.12,.075)): mecha((x-.02,YF+.004,1.640),V((.34,-.50,-.25)),c,U(.020,.027),U(2.2,2.8),0)
 # lados e nuca: pontas curtas para fora, cobrindo o começo da parte raspada
 for l in(-1,1):
@@ -218,8 +227,9 @@ cabeca=[o for o in sc.objects if not o.name.startswith('pescoco')]
 G=Matrix.Translation((0,.03,1.30))@Matrix.Rotation(math.radians(5),4,'X')@Matrix.Translation((0,-.03,-1.30))
 for i,o in enumerate(cabeca): o.matrix_world=G@Matrix.Translation((0,0,CZ-HH))@Matrix.Diagonal((1,1,.91,1))@Matrix.Translation((0,0,-CZ+HH-(.024 if i>=N_ROSTO else 0)))@o.matrix_world
 
+marca('cabeca')
 # ---------- tronco e regata ----------
-TR=[(.68,.186,.122),(.72,.180,.120),(.80,.168,.114),(.90,.163,.112),(1.02,.172,.118),(1.14,.182,.122),(1.25,.184,.120),(1.272,.178,.112),(1.288,.150,.092),(1.297,.10,.075)]
+TR=[(.68,.158,.106),(.72,.154,.104),(.80,.144,.097),(.90,.143,.095),(1.02,.160,.104),(1.14,.180,.114),(1.25,.184,.114),(1.272,.178,.112),(1.288,.150,.092),(1.297,.10,.075)]
 def tronco(folga,passo,n,mexe=None):
     an=[]; z=.70; 
     while z<1.2969: hw,hd=interp(TR,z); an.append((0,.012,z,hw+folga,hd+folga)); z+=passo if z<1.262 else .0008
@@ -244,6 +254,12 @@ def dobras(v):
         for zc,am,inc,w in((.775,.0095,.10,.012),(.815,.0085,-.14,.013),(.855,.006,.20,.015),(.745,.007,-.05,.010),(.91,.004,-.3,.02)):
             d=z-(zc+inc*x+.012*math.sin(x*17+zc*40)); a+=am*math.exp(-(d/w)**2)*(.45+.55*math.sin(x*11+zc*70)**2)*s
         a+=.0035*math.sin((x+.35*z)*38)*math.exp(-((z-1.0)/.09)**2)
+    if v.y<0:   # peitoral e meio do peito, marcados por baixo do pano
+        for l in(-1,1): 
+            d=((x-l*.078)/.070)**2+((z-1.135)/.062)**2; a+=.015*math.exp(-d*1.1)
+        a-=.007*math.exp(-(x/.016)**2)*math.exp(-((z-1.12)/.10)**2)
+        for zc in(.90,.96): a+=.0028*math.exp(-((z-zc)/.018)**2)*math.exp(-((abs(x)-.035)/.026)**2)
+    else: a+=.007*math.exp(-((abs(x)-.095)/.05)**2)*math.exp(-((z-1.10)/.09)**2)-.007*math.exp(-(x/.02)**2)*math.exp(-((z-1.02)/.18)**2)
     a+=.0025*noise.noise(V((x*9,v.y*9,z*7)))
     r=V((v.x,v.y-.012,0)); 
     if r.length>1e-4: v+=r.normalized()*a
@@ -275,7 +291,7 @@ for l in(-1,1):
     contorno(c,.030,True)
 # barra
 c=[V((math.cos(t)*.3,math.sin(t)*.3+.012,.697)) for t in[2*math.pi*i/160 for i in range(160)]]
-G=[]; an=anelsec(.1865+.0035,.1225+.0035,160,5.5); fita([V((x,y+.012,.717)) for x,y in an],[V((x,y,0)) for x,y in an],.030,.0022,'camisa',True)
+G=[]; an=anelsec(.1545+.0065,.1042+.0065,160,5.5); fita([V((x,y+.012,.717)) for x,y in an],[V((x,y,0)) for x,y in an],.030,.0022,'camisa',True)
 # escudo inventado no peito esquerdo dele
 def adesivo(cx,cz,w,h,m,af=.0022,n=14):
     bm=bmesh.new(); lay=bm.loops.layers.uv.verify(); g=[[None]*(n+1) for _ in range(n+1)]
@@ -306,40 +322,41 @@ m_=min(cam,key=lambda p:p.z); cy=m_.y-.004
 elo(V((0,cy,m_.z-.004)),V((0,0,1)),1); caixa((0,cy-.002,m_.z-.045),(.0135,.008,.074),'prata',.002); caixa((0,cy-.002,m_.z-.034),(.044,.008,.0135),'prata',.002)
 for dx,dz in((0,-.012),(0,-.034),(0,-.056),(0,-.074),(-.016,-.034),(.016,-.034)): caixa((dx,cy-.0065,m_.z+dz),(.006,.003,.006),'prata',.0014)
 
+marca('tronco')
 # ---------- braços ----------
 def braco(l,om,cot,pul,mao_rz,tatu):
     om,cot,pul=V(om),V(cot),V(pul); an=[]
     def ring(a,b,t,hw,hd,cx=0,cy=0): p=a.lerp(b,t); an.append((p.x+cx,p.y+cy,p.z,hw,hd))
-    # ombro alto por dentro e caído por fora, como nos prints
-    an+= [(om.x-l*.010,om.y,om.z+.012,.050,.066),(om.x-l*.001,om.y,om.z-.022,.066,.092)]
-    ring(om,cot,.36,.074,.104); ring(om,cot,.60,.070,.101); ring(om,cot,.96,.059,.088)
-    ring(cot,pul,.05,.069,.099); ring(cot,pul,.5,.063,.090); ring(cot,pul,1.0,.057,.080)
-    def uv(c,n):
-        fora=n.x*l; z1,z0=om.z+.004,cot.z+.004
-        if tatu and fora>.5 and c.z>cot.z-.06: return ((om.y-c.y+.004)/.172*l+.5,(c.z-z0)/(z1-z0),1)
-        return (0,0,0)
-    bm=loft(an); 
-    # a tatuagem dobra um pouco para a frente
-    o=obj(bm,'braco',['pele','pele_tatu'],.012,3,uv=uv)
-    caixa((cot.x,cot.y+.098,cot.z+.004),(.030,.020,.030),'pele',.006,rot(20,0,0))   # osso do cotovelo
-    # punho fechado
+    # músculo por anéis: ombro redondo, sulco, bíceps na frente, cotovelo fino, antebraço que abre e afina
+    an+= [(om.x-l*.012,om.y,om.z+.010,.036,.050),(om.x-l*.003,om.y,om.z-.012,.057,.071)]
+    ring(om,cot,.17,.066,.082); ring(om,cot,.36,.054,.070); ring(om,cot,.55,.057,.077,0,-.006); ring(om,cot,.74,.049,.066,0,-.003); ring(om,cot,.90,.043,.057)
+    ring(om,cot,1.0,.043,.056); ring(cot,pul,.12,.047,.060); ring(cot,pul,.32,.051,.064,0,.002); ring(cot,pul,.66,.043,.053); ring(cot,pul,1.0,.036,.046)
+    o=obj(loft(an),'braco',['pele','pele_tatu'],.009,3,uv=lambda c,n:((om.y-c.y)/.140*l+.5,(c.z-cot.z-.018)/(om.z-cot.z-.022)))
+    if tatu:
+        for p in o.data.polygons:
+            if p.normal.x*l>.5 and p.center.z>cot.z: p.material_index=1
+    marca('braco'+('_e' if l>0 else '_d'))
+    # punho fechado: palma, quatro dedos dobrados e o polegar por cima
     R=rot(0,0,mao_rz); b=pul
     def P(x,y,z): return b+R@V((x,y,z))
-    caixa(P(0,0,-.040),(.110,.160,.092),'pele',.012,R,seg=3)
-    for i in range(4):
-        y=-.060+i*.040; caixa(P(-l*.004,y,-.092+.004*abs(i-1.2)),(.100,.038,.046),'pele',.009,R,seg=3); caixa(P(-l*.047,y,-.066),(.030,.037,.050),'pele',.009,R,seg=3)
-    caixa(P(-l*.027,-.084,-.044),(.046,.030,.078),'pele',.010,R@rot(0,l*5,0),seg=3); caixa(P(l*.020,-.080,-.073),(.060,.022,.040),'pele',.009,R@rot(0,l*-10,0),seg=3)
-    return b
-bE=braco(-1,(-.246,.014,1.262),(-.268,.044,.965),(-.268,-.018,.728),0,True)
-braco(1,(.246,.014,1.262),(.306,.046,.965),(.360,-.022,.722),4,False)
+    caixa(P(0,.002,-.030),(.076,.100,.074),'pele',.012,R,seg=4,afina=(.92,.88))
+    for i,(c,h) in enumerate(((.050,.0),(.052,.003),(.049,.0),(.043,-.006))):
+        y=-.0375+i*.0255
+        caixa(P(l*.004,y,-.068-h*.5),(.070,.0265,.040),'pele',.010,R,seg=4); caixa(P(-l*.030,y,-.052),(.026,.0262,.046),'pele',.010,R,seg=4)
+    caixa(P(-l*.022,-.053,-.030),(.032,.026,.046),'pele',.010,R@rot(0,l*14,0),seg=4); caixa(P(-l*.008,-.056,-.056),(.046,.022,.026),'pele',.009,R@rot(0,l*24,0),seg=4)
+    marca('mao'+('_e' if l>0 else '_d')); return b
+JB={-1:(V((-.227,.014,1.258)),V((-.256,.032,.972)),V((-.262,-.014,.728))),1:(V((.227,.014,1.258)),V((.280,.034,.972)),V((.322,-.016,.730)))}
+bE=braco(-1,*JB[-1],0,True); braco(1,*JB[1],4,False)
+PX,PY=.0405,.0510
 # pulseira do Brasil no punho direito
 for i,m in enumerate(('azul','amarelo','verde')):
-    z=bE.z+.020+i*.0125; obj(loft([(bE.x,bE.y+.001,z-.0068,.0645,.0885),(bE.x,bE.y+.001,z+.0068,.0645,.0885)],40,7),'pulseira',m,.0015)
-caixa((bE.x-.066,bE.y,bE.z+.0325),(.006,.052,.041),'verde',.002)
-bm=bmesh.new(); f=bm.faces.new([bm.verts.new((bE.x-.0696,bE.y+y,bE.z+z)) for y,z in((.023,.0155),(-.023,.0155),(-.023,.0495),(.023,.0495))]); lay=bm.loops.layers.uv.verify()
+    z=bE.z+.020+i*.0125; obj(loft([(bE.x,bE.y+.001,z-.0068,PX,PY),(bE.x,bE.y+.001,z+.0068,PX,PY)],40,7),'pulseira',m,.0015)
+caixa((bE.x-.042,bE.y,bE.z+.0325),(.006,.046,.041),'verde',.002)
+bm=bmesh.new(); f=bm.faces.new([bm.verts.new((bE.x-.0456,bE.y+y,bE.z+z)) for y,z in((.020,.0180),(-.020,.0180),(-.020,.0470),(.020,.0470))]); lay=bm.loops.layers.uv.verify()
 for lp,u in zip(f.loops,((0,0),(1,0),(1,1),(0,1))): lp[lay].uv=u
 obj(bm,'band','bandeira',normais=False)
 
+marca('pulseira')
 # ---------- bermuda ----------
 def uvj(c,n):
     v=(c.z-.36)/.3602
@@ -347,13 +364,14 @@ def uvj(c,n):
     return ((c.x+.29)/.58,v,0) if n.y<0 else ((.29-c.x)/.58,v,1)
 for l in(-1,1):
     # z, x de dentro, x de fora, meia profundidade
-    T=[(.375,.040,.262,.112),(.445,.034,.250,.112),(.50,.024,.237,.114),(.565,.002,.222,.118),(.60,-.004,.210,.120),(.66,-.004,.194,.120),(.712,-.004,.182,.114)]
+    T=[(.375,.046,.226,.094),(.445,.038,.217,.095),(.50,.026,.207,.097),(.565,.002,.196,.101),(.60,-.004,.186,.103),(.66,-.004,.168,.102),(.712,-.004,.152,.097)]
     an=[]; z=.375
     while z<=.7125:
         a,b,hd=interp(T,z); e=.0055 if z<.443 else 0; an.append((l*(a+b)/2,.012,z,(b-a)/2+e,hd+e)); z+=.0055
     def am(v,l=l): v+=V((v.x-l*.14,v.y-.012,0)).normalized()*(.004*noise.noise(V((v.x*14,v.y*14,v.z*16)))+.003*math.sin((v.z*1.2+abs(v.x)*.7)*75)*max(0,1-abs(v.z-.60)/.07))
     bm=loft(an,120,6,am,(0,1)); obj(bm,'bermuda',['jeans_frente','jeans_tras','jeans_lado'],suave=70,uv=uvj)
     a,b,hd=interp(T,.375); obj(loft([(l*(a+b)/2,.012,.379,(b-a)/2-.004,hd-.004),(l*(a+b)/2,.012,.42,(b-a)/2-.004,hd-.004)],60,6),'forro','jeans_tras',uv=lambda c,n:(.5,.05))
+    marca('bermuda'+('_e' if l>0 else '_d'))
     # barra desfiada, fio por fio
     bm=bmesh.new(); an=anelsec((b-a)/2+.004,hd+.004,430,6)
     for i,(x,y) in enumerate(an):
@@ -362,19 +380,19 @@ for l in(-1,1):
             A=[bm.verts.new(q) for q in(p-t*w,p+t*w,p+r*w*1.3)]; B=[bm.verts.new(f+q) for q in(-t*w*.35,t*w*.35,r*w*.4)]
             for j in range(3): bm.faces.new((A[j],A[(j+1)%3],B[(j+1)%3],B[j]))
             bm.faces.new(B)
-    obj(bm,'fiapos','fiapo')
+    obj(bm,'fiapos','fiapo'); marca('coxa'+('_e' if l>0 else '_d'))
 
 # ---------- pernas, pés e chinelo ----------
 def pe(l,cx,cy,rz):
     R=rot(0,0,rz); 
     def P(x,y,z): return V((cx,cy,0))+R@V((x*l,y,z))   # x>0 = para fora, y<0 = para a frente
-    top=V((l*.148,.012,.45)); bas=P(0,.055,.150)
-    an=[]
-    for t,hw,hd,r in((0,.082,.086,0),(.45,.083,.088,.15),(.9,.077,.084,.6),(1.0,.074,.082,.8)): p=top.lerp(bas,t); an.append((p.x,p.y,p.z,hw,hd,rz*r))
-    an.append((*P(0,.052,.058),.072,.086,rz)); an.reverse(); obj(loft(an),'perna','pele',.013,3)
+    top=V((l*.128,.004,.47)); bas=P(0,.050,.130); an=[]
+    # joelho, panturrilha para trás e tornozelo fino
+    for t,hw,hd,r,dy in((0,.062,.070,0,0),(.16,.060,.066,.02,0),(.30,.056,.063,.08,.002),(.50,.062,.072,.2,.010),(.72,.053,.062,.5,.008),(.92,.044,.052,.85,.002),(1.0,.045,.054,1,0)): p=top.lerp(bas,t); an.append((p.x,p.y+dy,p.z,hw,hd,rz*r))
+    an.append((*P(0,.048,.050),.048,.062,rz)); an.reverse(); obj(loft(an),'perna','pele',.010,3); marca('perna'+('_e' if l>0 else '_d')); antes=set(sc.objects)
     # peito do pé em cunha
     bm=bmesh.new(); L=[]
-    for y,w,h in((.02,.074,.176),(-.03,.079,.148),(-.085,.086,.114),(-.135,.091,.088)): L.append([bm.verts.new(P(x,y,z)) for x,z in((-w,.055),(w,.055),(w*.96,h*.80),(w*.45,h),(-w*.6,h),(-w*.96,h*.90))])
+    for y,w,h in((.04,.058,.176),(-.02,.066,.146),(-.080,.080,.112),(-.135,.089,.086)): L.append([bm.verts.new(P(x,y,z)) for x,z in((-w,.055),(w,.055),(w*.96,h*.80),(w*.45,h),(-w*.6,h),(-w*.96,h*.90))])
     for A,B in zip(L,L[1:]):
         for i in range(6): bm.faces.new((A[i],A[(i+1)%6],B[(i+1)%6],B[i]))
     bm.faces.new(L[0]); bm.faces.new(L[-1]); o=obj(bm,'peito','pele',.010,3); dg=bpy.context.evaluated_depsgraph_get(); arvp=BVHTree.FromObject(o,dg)
@@ -395,7 +413,7 @@ def pe(l,cx,cy,rz):
     for lado,cor in((1,'azul'),(-1,'amarelo')):
         pts=[];nn=[]
         for i in range(25):
-            t=i/24; k=min(1,t/.55); x=-.028+(lado*.089+.028)*k; y=-.122+.17*t; h=arvp.ray_cast(P(x*.93,y,.4),V((0,0,-1))); alto=h[0].z if h[0] else .1
+            t=i/24; k=min(1,t/.55); x=-.028+(lado*(.089-.010*k)+.028)*k; y=-.122+.17*t; h=arvp.ray_cast(P(x*.93,y,.4),V((0,0,-1))); alto=h[0].z if h[0] else .1
             if t<=.55: zq=alto; z=zq+.003
             else: z=zq+(.046-zq)*(t-.55)/.45; x-=lado*.013*(t-.55)/.45
             d=max(0,min(1,(t-.42)/.2)); pts.append(P(x+lado*.003*d,y,z)); nn.append((V((0,0,1))*(1-d)+(R@V((l*lado,0,0)))*d+V((0,0,.12))).normalized())
@@ -406,7 +424,12 @@ def pe(l,cx,cy,rz):
         for lp,u in zip(f.loops,((0,0),(1,0),(1,1),(0,1))): lp[lay].uv=u
         obj(bm,'band','bandeira',normais=False)
     caixa(no+V((0,0,-.004)),(.030,.030,.024),'verde',.006,R@rot(-25,0,45))
-pe(-1,-.215,-.01,-30); pe(1,.215,-.01,30)
+    K=Matrix.Translation((cx,cy,0))@Matrix.Scale(KP,4)@Matrix.Translation((-cx,-cy,0))
+    for o in set(sc.objects)-antes: o.matrix_world=K@o.matrix_world
+    marca('pe'+('_e' if l>0 else '_d'))
+PES={-1:(-.182,-.004,-26),1:(.182,-.004,26)}; KP=.86
+for l in(-1,1): pe(l,*PES[l])
+marca('pe')
 
 # ---------- estúdio ----------
 sc.render.engine='CYCLES'; pr=bpy.context.preferences.addons['cycles'].preferences
@@ -425,6 +448,7 @@ def area(nome,e,tam,cor,az,al,dist):
 area('chave',118,1.3,(1,.93,.84),-32,40,3.2); area('enche',17,2.2,(.85,.92,1),48,12,3.4); area('contra',48,1.0,(1,.95,.88),155,45,3.0); area('contra2',26,1.0,(.8,.88,1),-140,30,3.0)
 def pos(az,al,d,alvo): a,e=math.radians(az),math.radians(al); return V(alvo)+V((math.sin(a)*math.cos(e),-math.cos(a)*math.cos(e),math.sin(e)))*d
 VISTAS={'frente':(0,14,(0,0,.875),3.75),'lado_e':(80,14,(0,0,.875),3.75),'tras':(150,14,(0,0,.875),3.75),'lado_d':(-105,14,(0,0,.875),3.75),'canto':(-38,14,(0,0,.875),3.75),'rosto':(-14,5,(0,-.03,1.42),1.45)}
+if arg[0]=='andar': exec(compile(open(os.path.join(AQUI,'andar.py'),encoding='utf8').read(),'andar.py','exec')); sys.exit()
 teste=arg[0]=='teste'; quais=[a for a in arg[1:] if a in VISTAS] or list(VISTAS)
 sc.cycles.samples=48 if teste else 256; sc.cycles.use_denoising=True; sc.cycles.denoiser='OPENIMAGEDENOISE'
 sc.view_settings.view_transform='Standard'; sc.view_settings.look='None'; sc.view_settings.exposure=.12

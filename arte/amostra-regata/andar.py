@@ -1,0 +1,160 @@
+# Esqueleto do Lucas e teste de caminhada. Roda dentro do modelo.py:
+# blender -b --factory-startup -P arte/amostra-regata/modelo.py -- andar teste|final [canto lado tras esq]   (depois: juntar.py)
+import numpy as np
+modo=arg[1] if len(arg)>1 else 'teste'
+def sm(a,b,x): t=max(0,min(1,(x-a)/(b-a))); return t*t*(3-2*t)
+# ---------- juntas, em metros, na pose parada ----------
+J={'bacia':V((0,.012,.66)),'coluna':V((0,.012,.82)),'peito':V((0,.012,1.02)),'pescoco':V((0,.018,1.25)),'cabeca':V((0,.03,1.31))}
+OSSOS=[('bacia','bacia','coluna',None),('coluna','coluna','peito','bacia'),('peito','peito','pescoco','coluna'),('pescoco','pescoco','cabeca','peito'),('cabeca','cabeca',V((0,.03,1.62)),'pescoco')]
+RP={}
+for l,s in((-1,'_d'),(1,'_e')):
+    om,ct,pu=JB[l]; cx,cy,rz=PES[l]; R=rot(0,0,rz); RP[l]=(V((cx,cy,0)),R); P=lambda x,y,z:V((cx,cy,0))+R@(V((x*l,y,z))*KP)
+    top=V((l*.128,.004,.47)); torn=P(0,.050,.125)
+    J.update({'ombro'+s:om+V((0,0,-.012)),'cotovelo'+s:ct,'punho'+s:pu,'quadril'+s:V((l*.096,.008,.655)),'joelho'+s:top.lerp(torn,.20),'tornozelo'+s:torn,'bola'+s:P(0,-.112,.050),'ponta'+s:P(0,-.215,.050),'calcanhar'+s:P(0,.125,.0)})
+    OSSOS+=[('braco'+s,'ombro'+s,'cotovelo'+s,'peito'),('antebraco'+s,'cotovelo'+s,'punho'+s,'braco'+s),('mao'+s,'punho'+s,pu+V((0,0,-.09)),'antebraco'+s),
+            ('coxa'+s,'quadril'+s,'joelho'+s,'bacia'),('canela'+s,'joelho'+s,'tornozelo'+s,'coxa'+s),('pe'+s,'tornozelo'+s,'bola'+s,'canela'+s),('dedos'+s,'bola'+s,'ponta'+s,'pe'+s)]
+pt=lambda q:J[q] if isinstance(q,str) else q
+arm=bpy.data.armatures.new('esqueleto'); ao=bpy.data.objects.new('esqueleto',arm); sc.collection.objects.link(ao); bpy.context.view_layer.objects.active=ao
+bpy.ops.object.mode_set(mode='EDIT')
+for n,a,b,p in OSSOS:
+    e=arm.edit_bones.new(n); e.head=pt(a); e.tail=pt(b)
+    if p: e.parent=arm.edit_bones[p]
+bpy.ops.object.mode_set(mode='OBJECT')
+# ---------- pesos: que osso puxa cada ponto, com passagem suave nas juntas ----------
+def eixo(p,a,j,b):   # 0 antes da junta, 1 depois; mede ao longo da bissetriz
+    d=((j-a).normalized()+(b-j).normalized()).normalized(); return (p-j).dot(d)
+def pesos(parte,p):
+    s=parte[-2:]; l=1 if s=='_e' else -1
+    if parte=='cabeca': return {'cabeca':1}
+    if parte=='pescoco': k=sm(1.24,1.31,p.z); return {'peito':1-k,'pescoco':k}
+    if parte=='tronco':
+        k=sm(.70,.84,p.z); q=sm(.90,1.06,p.z); return {'bacia':1-k,'coluna':k*(1-q),'peito':k*q}
+    if parte.startswith('braco'): k=sm(-.035,.035,eixo(p,J['ombro'+s],J['cotovelo'+s],J['punho'+s])); return {'braco'+s:1-k,'antebraco'+s:k}
+    if parte.startswith('mao'): return {'mao'+s:1}
+    if parte=='pulseira': return {'antebraco_d':1}
+    if parte.startswith('bermuda'): k=sm(.70,.565,p.z) if False else 1-sm(.555,.70,p.z); return {'bacia':1-k,'coxa'+s:k}
+    if parte.startswith('coxa'): return {'coxa'+s:1}
+    if parte.startswith('perna'):
+        k=sm(-.04,.04,eixo(p,J['quadril'+s],J['joelho'+s],J['tornozelo'+s])); q=1-sm(J['tornozelo'+s].z-.02,J['tornozelo'+s].z+.045,p.z); return {'coxa'+s:1-k,'canela'+s:k*(1-q),'pe'+s:k*q}
+    if parte.startswith('pe'):
+        c,R=RP[l]; y=(R.inverted()@(p-c)).y/KP; k=sm(-.088,-.136,y) if False else 1-sm(-.136,-.088,y); return {'pe'+s:1-k,'dedos'+s:k}
+    raise Exception(parte)
+dg=bpy.context.evaluated_depsgraph_get(); corpo=[]; grupos={}
+for o in [o for o in sc.objects if o.type in('MESH','CURVE')]:
+    me=bpy.data.meshes.new_from_object(o.evaluated_get(dg),preserve_all_data_layers=True,depsgraph=dg); me.transform(o.matrix_world); n=bpy.data.objects.new(o.name+'_r',me); sc.collection.objects.link(n); n['parte']=o['parte']; corpo.append(n)
+    vg={}
+    for v in me.vertices:
+        for b,w in pesos(o['parte'],v.co).items():
+            if w>1e-4:
+                if b not in vg: vg[b]=n.vertex_groups.new(name=b)
+                vg[b].add([v.index],w,'REPLACE')
+    m=n.modifiers.new('e','ARMATURE'); m.object=ao; bpy.data.objects.remove(o)
+print('PECAS',len(corpo),'OSSOS',len(OSSOS))
+
+# ---------- caminhada ----------
+FPS=30; NQ=32; PASSO=.76; APOIO=.62    # quadros por ciclo, metros por ciclo, parte do ciclo com o pé no chão
+def T(v): return Matrix.Translation(v)
+def RX(a): return Matrix.Rotation(a,4,'X')
+def pe_mov(p,l,s):
+    """devolve matrizes do pé e dos dedos; p = fase, 0 = calcanhar toca o chão"""
+    c,R=RP[l]; yaw=-(R.to_euler().z)+math.radians(9)*l; alvo=V((l*.092,0,0)); base0=Matrix.Rotation(yaw,4,'Z')@T(-c)
+    A=APOIO*PASSO/2; tor=(T(alvo)@base0)@J['tornozelo'+s]; off=-.012-tor.y   # tornozelo passa sob o quadril no meio do apoio
+    if p<APOIO:
+        y=-A+PASSO*p; z=0; pit=-math.radians(20)*(1-sm(0,.09,p)) if p<.1 else math.radians(44)*sm(.36,APOIO+.03,p); dob=1.0 if pit>0 else 0
+    else:
+        q=(p-APOIO)/(1-APOIO); a0,a1=A,-A; v=PASSO*(1-APOIO)
+        # curva que sai e chega com a velocidade do chão, para o pé não escorregar
+        h00=2*q**3-3*q**2+1; h10=q**3-2*q**2+q; h01=-2*q**3+3*q**2; h11=q**3-q**2; y=h00*a0+h10*v*.6+h01*a1+h11*v*.35
+        z=.050*math.sin(math.pi*min(1,q*1.05))**1.3 if q<.95 else 0; p0=math.radians(44)*sm(.36,APOIO+.03,APOIO)
+        pit=p0*(1-sm(0,.5,q))-math.radians(20)*sm(.45,.95,q); dob=1-sm(0,.35,q)
+    D0=T(V((0,y+off,z)))@T(alvo)@base0
+    piv=J['bola'+s]*1 if pit>0 else J['calcanhar'+s]*1; piv=D0@V((piv.x,piv.y,piv.z if pit>0 else 0))
+    D=T(piv)@RX(pit)@T(-piv)@D0; b=D@J['bola'+s]
+    return D,(T(b)@RX(-pit*dob)@T(-b)@D)
+def leva(a0,b0,a1,b1,torce=None):
+    """gira o osso a0->b0 da pose parada até a1->b1"""
+    q=(b0-a0).rotation_difference(b1-a1).to_matrix().to_4x4(); return T(a1)@q@T(-a0)
+FOLGA_={}
+def pose(f,altura):
+    t=f/NQ%1; w=2*math.pi; D={}
+    # fase da perna direita = t; esquerda = t+.5. No toque do calcanhar direito, bacia gira levando o lado direito para a frente
+    gira=math.radians(7)*math.cos(w*t); cai=math.radians(3.5)*math.sin(w*t-.35); lado=-.016*math.sin(w*t-.2)
+    sobe=altura-.010*math.cos(2*w*t-.35)
+    c=J['bacia']; Db=T(c+V((lado,0,sobe)))@Matrix.Rotation(gira,4,'Z')@Matrix.Rotation(cai,4,'Y')@RX(math.radians(2))@T(-c); D['bacia']=Db
+    c=J['coluna']; k=Db@c; D['coluna']=T(k)@Matrix.Rotation(gira*.1,4,'Z')@Matrix.Rotation(-cai*.35,4,'Y')@RX(math.radians(2.5))@T(-c)
+    c=J['peito']; k=D['coluna']@c; ginga=math.radians(2.6)*math.sin(w*t+.2)
+    D['peito']=T(k)@Matrix.Rotation(-gira*1.15,4,'Z')@Matrix.Rotation(-cai*.5-ginga*.6,4,'Y')@RX(math.radians(1.5+1.2*math.cos(2*w*t+.6)))@T(-c)
+    c=J['pescoco']; k=D['peito']@c; D['pescoco']=T(k)@Matrix.Rotation(-gira*.4,4,'Z')@Matrix.Rotation(-ginga*.3,4,'Y')@RX(math.radians(1.5))@T(-c)
+    c=J['cabeca']; k=D['pescoco']@c; D['cabeca']=T(k)@Matrix.Rotation(gira*.12,4,'Z')@Matrix.Rotation(ginga*.45,4,'Y')@RX(math.radians(-.5-1.6*math.cos(2*w*t-.9)))@T(-c)
+    est=0
+    for l,s,fase in((-1,'_d',t),(1,'_e',(t+.5)%1)):
+        Dp,Dd=pe_mov(fase,l,s); h=Db@J['quadril'+s]; a=Dp@J['tornozelo'+s]; L1=(J['joelho'+s]-J['quadril'+s]).length; L2=(J['tornozelo'+s]-J['joelho'+s]).length
+        v=a-h; d=v.length; est=max(est,d/(L1+L2)); d=min(d,(L1+L2)*.9995); u=v.normalized(); fr=V((l*.10,-1,0)); fr=(fr-u*fr.dot(u)).normalized()
+        x=(L1*L1-L2*L2+d*d)/(2*d); y=math.sqrt(max(0,L1*L1-x*x)); j=h+u*x+fr*y
+        D['coxa'+s]=leva(J['quadril'+s],J['joelho'+s],h,j); D['canela'+s]=leva(J['joelho'+s],J['tornozelo'+s],j,a); D['pe'+s]=Dp; D['dedos'+s]=Dd
+        # braço balança contra a perna do mesmo lado, cotovelo dobra mais quando vai à frente
+        sw=math.cos(w*(fase-.04)); ang=math.radians(4)+math.radians(25)*sw    # positivo = para trás
+        dob=math.radians(24)-math.radians(15)*math.cos(w*(fase-.13)); ab=math.radians(8.5)
+        M3=D['peito'].to_3x3(); o=D['peito']@J['ombro'+s]
+        dir_=lambda a,b:(M3@V((l*math.sin(b),math.sin(a)*math.cos(b),-math.cos(a)*math.cos(b))))
+        A1=(J['cotovelo'+s]-J['ombro'+s]).length; A2=(J['punho'+s]-J['cotovelo'+s]).length; e=o+dir_(ang,ab)*A1; p_=e+dir_(ang-dob,ab*.55)*A2
+        D['braco'+s]=leva(J['ombro'+s],J['cotovelo'+s],o,e); D['antebraco'+s]=leva(J['cotovelo'+s],J['punho'+s],e,p_); D['mao'+s]=D['antebraco'+s]
+    return D,est
+alt=-.0
+while max(pose(f,alt)[1] for f in range(NQ))>.992: alt-=.002
+print('ALTURA',round(alt,3),'ESTICADA',round(max(pose(f,alt)[1] for f in range(NQ)),3))
+ao.rotation_mode='XYZ'
+for f in range(NQ+1):
+    D,_=pose(f,alt); PM={n:D[n]@arm.bones[n].matrix_local for n,*_ in OSSOS}
+    for n,a,b,p in OSSOS:
+        r=arm.bones[n].matrix_local; m=PM[n] if not p else (arm.bones[p].matrix_local.inverted()@r).inverted()@(PM[p].inverted()@PM[n]); m=(r.inverted()@m) if not p else m
+        pb=ao.pose.bones[n]; pb.rotation_mode='QUATERNION'; q0=pb.rotation_quaternion.copy(); pb.matrix_basis=m
+        if f and pb.rotation_quaternion.dot(q0)<0: pb.rotation_quaternion.negate()
+        for k in('location','rotation_quaternion'): pb.keyframe_insert(k,frame=f)
+# chão com linhas que passam na velocidade do passo
+mat('chao','34312e',rough=.8); mat('linha','55504a',rough=.8)
+ch=caixa((0,0,-.02),(40,40,.04),'chao',0); linhas=[caixa((0,(i-9)*PASSO/2,.0006),(9,.010,.0012),'linha',0) for i in range(19)]+[caixa(((i-9)*PASSO/2,0,.0006),(.010,12,.0012),'linha',0) for i in range(19)]
+for o in linhas[:19]:
+    for f in(0,NQ): o.location.y=PASSO*f/NQ; o.keyframe_insert('location',index=1,frame=f)
+    for c in o.animation_data.action.fcurves:
+        for k in c.keyframe_points: k.interpolation='LINEAR'
+# esqueleto visível: bolinha em cada junta, vareta em cada osso
+esq=[]
+for n,h in(('osso','f2ead8'),('junta','ff7a1a')):
+    m=mat(n,h,rough=.4); m=M[n].node_tree.nodes['Principled BSDF']; m.inputs['Emission Color'].default_value=srgb(h); m.inputs['Emission Strength'].default_value=.55
+for n,a,b,p in OSSOS:
+    a_,b_=pt(a),pt(b); d=b_-a_; Rm=d.to_track_quat('Z','X').to_matrix(); L=d.length; bm=loft([(0,0,.012,.006,.006),(0,0,L*.22,.017,.017),(0,0,L-.010,.006,.006)])
+    for v in bm.verts: v.co=Rm@v.co+a_
+    o=obj(bm,'osso','osso',.002); bpy.ops.mesh.primitive_uv_sphere_add(radius=.022,location=a_,segments=20,ring_count=12); e=bpy.context.object; e.data.transform(e.matrix_world); e.matrix_world=Matrix(); e.data.materials.append(M['junta'])
+    for pl in e.data.polygons: pl.use_smooth=True
+    for q in(o,e): q.vertex_groups.new(name=n).add(range(len(q.data.vertices)),1,'REPLACE'); m=q.modifiers.new('e','ARMATURE'); m.object=ao; esq.append(q)
+sc.frame_start,sc.frame_end=0,NQ-1; sc.render.fps=FPS
+# conferência: no apoio, o ponto da sola encostado anda junto com o chão
+pior=0; fundo=0
+for l,s,df in((-1,'_d',0),(1,'_e',.5)):
+    ant=None
+    for i in range(41):
+        p=i/40*APOIO*.999; Dp,Dd=pe_mov(p,l,s); y=((Dp@V((J['calcanhar'+s].x,J['calcanhar'+s].y,0))) if p<.09 else Dd@V((J['bola'+s].x,J['bola'+s].y,0))); e=y.y-PASSO*p
+        k_='c' if p<.09 else 'b'; ant=ant or {}; ant.setdefault(k_,e); pior=max(pior,abs(e-ant[k_]))
+        fundo=min(fundo,y.z)
+print('ESCORREGA mm',round(pior*1000,2),'AFUNDA mm',round(fundo*1000,2))
+# ---------- imagens ----------
+sc.cycles.samples=24 if modo=='teste' else 40; sc.view_settings.exposure=.5; sc.render.resolution_x,sc.render.resolution_y=(270,460) if modo=='teste' else (540,920); sc.render.use_persistent_data=True
+W,H=sc.render.resolution_x,sc.render.resolution_y; tmp=os.path.join(S,'quadros'); os.makedirs(tmp,exist_ok=True)
+VA={'canto':(-32,10),'lado':(-90,6),'tras':(150,10)}; so=arg[2:] or list(VA)+['esq']   # dá para dividir as vistas em execuções separadas
+def mostra(c,e):
+    for o in corpo: o.hide_render=not c
+    for o in esq: o.hide_render=not e
+def foto(nome,az,al,f):
+    alvo=V((0,0,.86)); co.location=pos(az,al,3.75,alvo); co.rotation_euler=(alvo-co.location).to_track_quat('-Z','Y').to_euler()
+    for o,a,e,di in luzes: o.location=pos(az+a,e,di,(0,0,1.0)); o.rotation_euler=(V((0,0,1.0))-o.location).to_track_quat('-Z','Y').to_euler()
+    sc.frame_set(f); sc.render.filepath=os.path.join(tmp,'%s_%02d.png'%(nome,f)); bpy.ops.render.render(write_still=True)
+quadros=range(0,NQ,4) if modo=='teste' else range(NQ)
+for n,(az,al) in VA.items():
+    if n not in so: continue
+    mostra(1,0)
+    for f in quadros: foto(n,az,al,f)
+mostra(0,1)
+for f in quadros if 'esq' in so else (): foto('esq',-90,6,f)
+if modo!='teste' and 'canto' in so:
+    mostra(1,0); bpy.ops.wm.save_as_mainfile(filepath=os.path.join(AQUI,'lucas-andando.blend'))
