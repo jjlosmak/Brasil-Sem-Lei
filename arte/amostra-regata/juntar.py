@@ -1,6 +1,6 @@
 # junta os quadros do andar.py em quatro painéis e grava o vídeo:  blender -b --factory-startup -P arte/amostra-regata/juntar.py -- andar|correr|arma
 import bpy,os,sys,numpy as np
-S=os.path.join(os.path.dirname(os.path.abspath(__file__)),'saida'); mov=sys.argv[-1]; T=os.path.join(S,'quadros_'+mov); NQ,VOLTAS={'andar':(32,8),'arma':(34,7),'correr':(18,13)}[mov]; FPS,W,H=30,540,920
+S=os.path.join(os.path.dirname(os.path.abspath(__file__)),'saida'); mov=sys.argv[-1]; T=os.path.join(S,'quadros_'+mov); NQ,VOLTAS={'andar':(32,8),'arma':(34,7),'correr':(20,12)}[mov]; FPS,W,H=30,540,920
 def le(n):
     i=bpy.data.images.load(os.path.join(T,n)); a=np.empty(W*H*4,np.float32); i.pixels.foreach_get(a); bpy.data.images.remove(i); return a.reshape(H,W,4)
 y=np.linspace(0,1,H)[:,None,None]; ceu=np.array((.115,.110,.105))*(1.25-.35*y)   # fundo escuro, sem degrau no horizonte

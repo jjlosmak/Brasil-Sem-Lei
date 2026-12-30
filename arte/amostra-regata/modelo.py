@@ -266,12 +266,12 @@ def dobras(v):
 bm=tronco(.004,.005,460,dobras); bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:]); arv=BVHTree.FromBMesh(bm)
 def gruda(p):
     h=arv.find_nearest(p); return h[0],h[1]
-bmesh.ops.delete(bm,geom=[f for f in bm.faces if (lambda c:gola(c)<0 or cava(c)<0 or len(f.verts)>4)(f.calc_center_median())],context='FACES'); obj(bm,'regata','camisa',suave=80,normais=False)
+bmesh.ops.delete(bm,geom=[f for f in bm.faces if (lambda c:gola(c)<0 or cava(c)<0 or len(f.verts)>4)(f.calc_center_median())],context='FACES'); pano=obj(bm,'regata','camisa',suave=80,normais=False); ALCAS=[]
 def contorno(pts,larg,fech):
     G=[gruda(p) for p in pts]; Q=[g[0] for g in G]; W=[g[1] for g in G]
     for _ in range(3): W=[(W[i-1]+W[i]+W[(i+1)%len(W)]).normalized() for i in range(len(W))]
     for _ in range(5): Q=[(Q[i-1]+Q[i]*2+Q[(i+1)%len(Q)])/4 if fech or 0<i<len(Q)-1 else Q[i] for i in range(len(Q))]
-    Q=[gruda(q)[0] for q in Q]
+    Q=[gruda(q)[0] for q in Q]; ALCAS.extend((a,b) for a,b in zip(Q,Q[1:]+Q[:1]))
     return fita(Q,W,larg,.005,'verde',fech)
 g=[]
 for i in range(41): a=math.pi*i/40; g.append(V((-.098*math.cos(a),-.2,1.262-(1.262-NZ)*math.sin(a))))
@@ -289,6 +289,20 @@ for l in(-1,1):
     for y in(.07,.05,.03,0,-.03,-.05): c.append(V((l*.146,y,1.31)))
     c.append(V((l*.160,-.10,1.285)))
     contorno(c,.030,True)
+# o pano afunda embaixo da alça verde e some do lado de fora dela, para o amarelo não aparecer por cima
+def na_alca(p):
+    m=(9,p)
+    for a,b in ALCAS:
+        t=max(0,min(1,(p-a).dot(b-a)/max(1e-9,(b-a).length_squared))); q=a+(b-a)*t; d=(p-q).length
+        if d<m[0]: m=(d,q)
+    return m
+bm=bmesh.new(); bm.from_mesh(pano.data); fora=[]
+for v in bm.verts:
+    if v.co.z<1.0: continue
+    d,q=na_alca(v.co)
+    if q.z>1.13 and abs(q.x)>.135 and d<.05 and abs(v.co.x)>abs(q.x)+.006: fora.append(v)
+    elif d<.0165: h=gruda(v.co); v.co-=h[1]*.008*min(1,(.0165-d)/.003)
+bmesh.ops.delete(bm,geom=fora,context='VERTS'); bm.to_mesh(pano.data); bm.free()
 # barra
 c=[V((math.cos(t)*.3,math.sin(t)*.3+.012,.697)) for t in[2*math.pi*i/160 for i in range(160)]]
 G=[]; an=anelsec(.1545+.0065,.1042+.0065,160,5.5); fita([V((x,y+.012,.717)) for x,y in an],[V((x,y,0)) for x,y in an],.030,.0022,'camisa',True)

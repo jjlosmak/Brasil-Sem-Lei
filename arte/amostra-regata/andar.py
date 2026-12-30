@@ -68,20 +68,38 @@ print('PECAS',len(corpo),'OSSOS',len(OSSOS))
 # ---------- caminhada ----------
 FPS=30
 # quadros por ciclo, metros por ciclo, parte do ciclo com o pé no chão, calcanhar que sobe na saída, altura do pé no ar
-NQ,PASSO,APOIO,SAIDA,NOAR={'andar':(32,.76,.62,44,.050),'arma':(34,.66,.64,36,.045),'correr':(18,1.50,.28,52,.19)}[mov]; CORRE=mov=='correr'; ARMA=mov=='arma'
+NQ,PASSO,APOIO,SAIDA,NOAR={'andar':(32,.76,.62,44,.050),'arma':(34,.66,.64,36,.045),'correr':(20,1.64,.32,54,0)}[mov]; CORRE=mov=='correr'; ARMA=mov=='arma'
 def T(v): return Matrix.Translation(v)
 def RX(a): return Matrix.Rotation(a,4,'X')
-def pe_mov(p,l,s):
+# corrida: contato, amortece, passa, empurra e voa. No ar a perna segue ângulos (fase, coxa para a frente, joelho dobrado, pé inclinado)
+VOO=[(.42,-22,56,70),(.54,8,102,88),(.66,56,108,46),(.79,74,86,8),(.91,54,38,-10)]
+FRENTE=.180   # quanto o tornozelo toca o chão à frente do quadril
+def sobe_c(t,altura): return altura-.034*math.cos(4*math.pi*(t-.115))
+def curva(K,x,m0=None,m1=None):
+    """curva suave pelos pontos (x,valor); m0 e m1 = velocidade nas pontas"""
+    n=len(K); d=[(K[i+1][1]-K[i][1])/(K[i+1][0]-K[i][0]) for i in range(n-1)]; m=[d[0] if m0 is None else m0]+[(d[i-1]*(K[i+1][0]-K[i][0])+d[i]*(K[i][0]-K[i-1][0]))/(K[i+1][0]-K[i-1][0]) for i in range(1,n-1)]+[d[-1] if m1 is None else m1]
+    i=max(0,min(n-2,sum(x>=k[0] for k in K)-1)); h=K[i+1][0]-K[i][0]; q=(x-K[i][0])/h
+    return (2*q**3-3*q**2+1)*K[i][1]+(q**3-2*q**2+q)*h*m[i]+(3*q**2-2*q**3)*K[i+1][1]+(q**3-q**2)*h*m[i+1]
+def pe_chao(p,s,B,off):
+    pit=-math.radians(7)*(1-sm(0,.05,p)) if p<.05 else math.radians(SAIDA)*sm(.10,APOIO+.02,p)
+    D0=T(V((0,off+PASSO*p,0)))@B; k=J['bola'+s] if pit>0 else J['calcanhar'+s]; piv=D0@V((k.x,k.y,k.z if pit>0 else 0)); return T(piv)@RX(pit)@T(-piv)@D0,pit
+def pe_corre(p,l,s,B,altura):
+    tor=J['tornozelo'+s]; off=-FRENTE-(B@tor).y
+    if p<APOIO: D,pit=pe_chao(p,s,B,off); dob=1.0 if pit>0 else 0
+    else:
+        L1=(J['joelho'+s]-J['quadril'+s]).length; L2=(tor-J['joelho'+s]).length; r=math.radians
+        f0,f1=(pe_chao(APOIO-e,s,B,off) for e in(0,.004)); f2=pe_chao(0,s,B,off); a0,a1,a2=f0[0]@tor,f1[0]@tor,f2[0]@tor; vel=(a0-a1)/.004
+        Y=[(APOIO,a0.y)]; Z=[(APOIO,a0.z)]; P=[(APOIO,f0[1])]
+        for q,c,k,i in VOO: Y.append((q,-math.sin(r(c))*L1+math.sin(r(k-c))*L2)); Z.append((q,J['quadril'+s].z+sobe_c(q,altura)-math.cos(r(c))*L1-math.cos(r(k-c))*L2)); P.append((q,r(i)))
+        Y.append((1,a2.y)); Z.append((1,a2.z)); P.append((1,f2[1]))
+        a=V((a0.x,curva(Y,p,vel.y,PASSO),max(curva(Z,p,vel.z,-.35),.0))); pit=curva(P,p); dob=(1-sm(APOIO,.44,p)); B0=RX(pit)@B; D=T(a-B0@tor)@B0
+    b=D@J['bola'+s]; return D,(T(b)@RX(-max(0,pit)*dob)@T(-b)@D)
+def pe_mov(p,l,s,alt=0):
     """devolve matrizes do pé e dos dedos; p = fase, 0 = calcanhar toca o chão"""
     c,R=RP[l]; yaw=-(R.to_euler().z)+math.radians(9)*l; alvo=V((l*(.098 if not CORRE else .080),0,0)); base0=Matrix.Rotation(yaw,4,'Z')@T(-c)
     A=APOIO*PASSO/2; tor=(T(alvo)@base0)@J['tornozelo'+s]; off=(-.012 if not CORRE else -.030)-tor.y   # tornozelo passa sob o quadril no meio do apoio
-    if CORRE:
-        if p<APOIO: y=-A-.02+PASSO*p; z=0; pit=-math.radians(8)*(1-sm(0,.05,p)) if p<.05 else math.radians(SAIDA)*sm(.13,APOIO+.03,p); dob=1.0 if pit>0 else 0
-        else:
-            q=(p-APOIO)/(1-APOIO); a0,a1=A-.02,-A-.02; v=PASSO*(1-APOIO); h00=2*q**3-3*q**2+1; h10=q**3-2*q**2+q; h01=-2*q**3+3*q**2; h11=q**3-q**2; y=h00*a0+h10*v*.22+h01*a1+h11*v*.22
-            z=NOAR*(math.sin(math.pi*q**.62)**1.25 if q<1 else 0)+.035*math.sin(math.pi*q)**2; p0=math.radians(SAIDA)*sm(.13,APOIO+.03,APOIO)
-            pit=p0*(1-sm(.30,.72,q))+math.radians(30)*math.sin(math.pi*min(1,q/.62))**2-math.radians(8)*sm(.65,.97,q); dob=1-sm(0,.3,q)
-    elif p<APOIO:
+    if CORRE: return pe_corre(p,l,s,T(alvo)@base0,alt)
+    if p<APOIO:
         y=-A+PASSO*p; z=0; pit=-math.radians(20)*(1-sm(0,.09,p)) if p<.1 else math.radians(SAIDA)*sm(.36,APOIO+.03,p); dob=1.0 if pit>0 else 0
     else:
         q=(p-APOIO)/(1-APOIO); a0,a1=A,-A; v=PASSO*(1-APOIO)
@@ -101,7 +119,7 @@ def pose(f,altura):
     t=f/NQ%1; w=2*math.pi; D={}
     # fase da perna direita = t; esquerda = t+.5. No toque do calcanhar direito, bacia gira levando o lado direito para a frente
     k0=.45 if ARMA else 1; m=APOIO/2   # m = meio do apoio
-    if CORRE: gira=math.radians(11)*math.cos(w*(t-.02)); cai=math.radians(4)*math.sin(w*(t+.08)); lado=-.010*math.sin(w*(t+.08)); sobe=altura-.030*math.cos(2*w*(t-m-.02)); frente=(5,5,4,-4,-6)
+    if CORRE: gira=math.radians(11)*math.cos(w*(t-.02)); cai=math.radians(4)*math.sin(w*(t+.08)); lado=-.010*math.sin(w*(t+.08)); sobe=sobe_c(t,altura); frente=(7,8,6,-8,-12)
     else: gira=math.radians(7)*k0*math.cos(w*t); cai=math.radians(3.5)*k0*math.sin(w*t-.35); lado=-.016*k0*math.sin(w*t-.2); sobe=altura-.010*math.cos(2*w*t-.35); frente=(2,2.5,1.5,1.5,-.5) if not ARMA else (3,3,3,-1,-2)
     F=[math.radians(a) for a in frente]; nod=math.radians(1.6)*(1 if not CORRE else 1.8)*k0
     c=J['bacia']; Db=T(c+V((lado,0,sobe)))@Matrix.Rotation(gira,4,'Z')@Matrix.Rotation(cai,4,'Y')@RX(F[0])@T(-c); D['bacia']=Db
@@ -112,7 +130,7 @@ def pose(f,altura):
     c=J['cabeca']; k=D['pescoco']@c; D['cabeca']=T(k)@Matrix.Rotation(gira*.12,4,'Z')@Matrix.Rotation(ginga*.45,4,'Y')@RX(sum(F)-nod*math.cos(2*w*t-.9))@T(-c)
     est=0
     for l,s,fase in((-1,'_d',t),(1,'_e',(t+.5)%1)):
-        Dp,Dd=pe_mov(fase,l,s); h=Db@J['quadril'+s]; a=Dp@J['tornozelo'+s]; L1=(J['joelho'+s]-J['quadril'+s]).length; L2=(J['tornozelo'+s]-J['joelho'+s]).length
+        Dp,Dd=pe_mov(fase,l,s,altura); h=Db@J['quadril'+s]; a=Dp@J['tornozelo'+s]; L1=(J['joelho'+s]-J['quadril'+s]).length; L2=(J['tornozelo'+s]-J['joelho'+s]).length
         v=a-h; d=v.length; 
         if fase<APOIO: est=max(est,d/(L1+L2))
         elif d>(L1+L2)*.985: x_=v.normalized()*((L1+L2)*.985-d); Dp=T(x_)@Dp; Dd=T(x_)@Dd; a=a+x_; v=a-h; d=v.length   # no ar o pé acompanha a perna
@@ -121,7 +139,7 @@ def pose(f,altura):
         D['coxa'+s]=leva(J['quadril'+s],J['joelho'+s],h,j); D['canela'+s]=leva(J['joelho'+s],J['tornozelo'+s],j,a); D['pe'+s]=Dp; D['dedos'+s]=Dd
         # braço balança contra a perna do mesmo lado, cotovelo dobra mais quando vai à frente
         sw=math.cos(w*(fase-(.04 if not CORRE else -.02)))
-        if CORRE: ang=math.radians(2)+math.radians(46)*sw; dob=math.radians(92)-math.radians(14)*math.cos(w*(fase-.05)); ab=math.radians(13); cruza=math.radians(-14)
+        if CORRE: ang=math.radians(14)+math.radians(48)*sw; dob=math.radians(94)-math.radians(16)*math.cos(w*(fase-.04)); ab=math.radians(12); cruza=math.radians(-9)
         else: ang=math.radians(4)+math.radians(25)*sw; dob=math.radians(24)-math.radians(15)*math.cos(w*(fase-.13)); ab=math.radians(10); cruza=ab*.55   # ang positivo = para trás
         M3=D['peito'].to_3x3(); o=D['peito']@J['ombro'+s]
         dir_=lambda a,b:(M3@V((l*math.sin(b),math.sin(a)*math.cos(b),-math.cos(a)*math.cos(b))))
@@ -174,7 +192,7 @@ for l,s,df in((-1,'_d',0),(1,'_e',.5)):
         fundo=min(fundo,y.z)
 print('ESCORREGA mm',round(pior*1000,2),'AFUNDA mm',round(fundo*1000,2))
 # ---------- imagens ----------
-sc.cycles.samples=24 if modo=='teste' else 28; sc.view_settings.exposure=.5; sc.render.resolution_x,sc.render.resolution_y=(270,460) if modo=='teste' else (540,920); sc.render.use_persistent_data=True
+sc.cycles.samples=24 if modo=='teste' else 28; sc.view_settings.exposure=.5; sc.render.resolution_x,sc.render.resolution_y=(270*int(os.environ.get('ZOOM',1)),460*int(os.environ.get('ZOOM',1))) if modo=='teste' else (540,920); sc.render.use_persistent_data=True
 W,H=sc.render.resolution_x,sc.render.resolution_y; tmp=os.path.join(S,'quadros_'+mov); os.makedirs(tmp,exist_ok=True)
 VA={'canto':(-32,10),'lado':(-90,6),'tras':(150,10),'frente':(-12,8)}; so=arg[3:] or ['canto','lado','tras','esq']   # dá para dividir as vistas em execuções separadas
 def mostra(c,e):
@@ -184,7 +202,7 @@ def foto(nome,az,al,f):
     alvo=V((0,-.13 if ARMA and az==-90 else 0,.86)); co.location=pos(az,al,3.75,alvo); co.rotation_euler=(alvo-co.location).to_track_quat('-Z','Y').to_euler()
     for o,a,e,di in luzes: o.location=pos(az+a,e,di,(0,0,1.0)); o.rotation_euler=(V((0,0,1.0))-o.location).to_track_quat('-Z','Y').to_euler()
     sc.frame_set(f); sc.render.filepath=os.path.join(tmp,'%s_%02d.png'%(nome,f)); bpy.ops.render.render(write_still=True)
-quadros=range(0,NQ,3 if CORRE else 6) if modo=='teste' else range(NQ)
+quadros=([int(x) for x in os.environ['QUADROS'].split(',')] if 'QUADROS' in os.environ else range(0,NQ,2 if CORRE else 6)) if modo=='teste' else range(NQ)   # QUADROS=0,6 escolhe quadros no teste
 for n,(az,al) in VA.items():
     if n not in so: continue
     mostra(1,0)
