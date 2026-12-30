@@ -1,4 +1,4 @@
-// quadros do vídeo dos movimentos e das pegadas. node arte/fotos/pegada-video.cjs prefixo nivel 1 0 parte(0 a 3) quadros; depois arte/fotos/filme.py junta tudo
+// quadros do vídeo dos movimentos e das pegadas. node arte/fotos/pegada-video.cjs prefixo nivel 1 0 parte(0 a 5) quadros; depois arte/fotos/filme.py junta tudo
 const navegador=process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:{channel:'msedge'};
 const fs=require('fs'),path=require('path'),http=require('http'),saida=path.join(__dirname,'saida');fs.mkdirSync(saida,{recursive:true});const {chromium}=require('playwright');const root=path.resolve(__dirname,'../..');
 const server=http.createServer((q,r)=>{try{const p=decodeURIComponent(new URL(q.url,'http://x').pathname);r.setHeader('Content-Type',{'.html':'text/html','.js':'text/javascript'}[path.extname(p)]||'text/html');r.end(fs.readFileSync(path.resolve(root,'.'+(p==='/'?'/index.html':p))));}catch{r.writeHead(404).end();}});
@@ -14,13 +14,13 @@ await p.evaluate(([a,b])=>{window.PARTE_=a;window.DX=0;window.QN_=b;},[parte,qn]
  const foto=(n,lado=[-3.1,1.35,-.2],alvo=[0,1.02,0],f=40)=>{const q=player.pos;peds.forEach(e=>{if(e.group)e.group.visible=false;});camera.fov=f;camera.position.set(q.x+lado[0],q.y+lado[1],q.z+lado[2]);camera.lookAt(q.x+alvo[0],q.y+alvo[1],q.z+alvo[2]);camera.updateProjectionMatrix();placeSky();const rc=atualizarCameraTraçada();for(let i=0;i<2;i++)renderizarMundo(rc);out.fotos[n]=renderer.domElement.toDataURL('image/jpeg',.9);};
  const tela=document.createElement('canvas');tela.width=innerWidth;tela.height=innerHeight;const g=tela.getContext('2d');let num=0;
  const filma=async(titulo,prep,passo,jogo,qn=QN,atras=0)=>{volta();prep();for(let i=0;i<50;i++)passo();for(let i=0;i<qn;i++){passo();passo();const q=player.pos;peds.forEach(e=>{if(e.group)e.group.visible=false;});
-   if(!jogo){const t=ss2(clamp((i-QN*.4)/(QN*.35),0,1)),a=atras?Math.PI*.80:-Math.PI/4.2+.5*t,d=3.7;camera.fov=40;camera.position.set(q.x+Math.sin(a)*d,1.45+q.y,q.z-Math.cos(a)*d);camera.lookAt(q.x,q.y+1.02,q.z);camera.updateProjectionMatrix();}
+   if(!jogo){const t=ss2(clamp((i-QN*.4)/(QN*.35),0,1)),a=atras===2?-.12:atras?Math.PI*.80:-Math.PI/4.2+.5*t,d=3.7;camera.fov=40;camera.position.set(q.x+Math.sin(a)*d,1.45+q.y,q.z-Math.cos(a)*d);camera.lookAt(q.x,q.y+1.02,q.z);camera.updateProjectionMatrix();}
    placeSky();renderizarMundo(atualizarCameraTraçada());g.drawImage(renderer.domElement,0,0,tela.width,tela.height);g.font='600 30px Segoe UI,Arial';g.textAlign='center';g.fillStyle='rgba(0,0,0,.55)';const w=g.measureText(titulo).width+44;g.fillRect((tela.width-w)/2,tela.height-74,w,50);g.fillStyle='#fff';g.fillText(titulo,tela.width/2,tela.height-39);await window.quadro(num++,tela.toDataURL('image/jpeg',.93));}
   for(const k in keys)keys[k]=false;mouseR=false;};
  const QN=+QN_,joga=()=>{lastMouse=1e9;__game.tick(1);},devagar=()=>{T+=1/60;player.pos.z-=1.1/60;player.group.rotation.y=0;animPerson(player,1/60,{speed:1.1,pose:'none'});};
  const parte=+PARTE_;
  if(parte===0)await filma('Relógio: um só, olhando a hora',()=>{let t=0;window.passoG=()=>{t++;if(t===70)toggleWatch(true);if(t===170)toggleWatch(false);joga();};},()=>passoG(),false,100);
- const armas=[['Pistola: uma mão, depois duas',3,1,.5],['12: uma mão embaixo do cano, outra no gatilho',4,0,.9],['Submetralhadora pequena: só na mão',5,1,.08],['Submetralhadora: junto do corpo',5,3,.09],['Fuzil: na bandoleira',6,1,.12],['Sniper: sai das costas para a mira',6,8,1.1],['Sniper: por trás',6,8,1.1,1]].filter((_,i)=>parte===[0,1,1,2,2,3,3][i]);
+ const armas=[['Pistola: uma mão, depois duas',3,1,.5],['12: uma mão embaixo do cano, outra no gatilho',4,0,.9],['Submetralhadora pequena: só na mão',5,1,.08],['Submetralhadora: junto do corpo',5,3,.09],['Fuzil: na bandoleira',6,1,.12],['Sniper: sai das costas para a mira',6,8,1.1],['Sniper: por trás',6,8,1.1,1],['12: como na foto, de frente',4,0,.9,2],['12: andando, correndo e mirando',4,0,.9]].filter((_,i)=>parte===[0,1,1,2,2,3,3,4,5][i]);
  for(let i=0;i<300&&!ARMAS3D.pronto;i++)await new Promise(r=>setTimeout(r,20));
  for(const [titulo,i,v,cad,atras] of armas){player.owned[i]=true;player.clip[i]=30;player.ammo[i]=90;player.weapon=i;if(v)setWeaponVariant(i,v);updateWeaponModels();let t=0,tiro=0;
   // solta e andando, depois para, mira e atira

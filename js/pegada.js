@@ -7,8 +7,8 @@
 const PEGADAS={
   // pistola e revólver: leve. Solta, vai numa mão só, ao lado da coxa; mirando, as duas mãos esticadas na altura dos olhos
   pistola:{solta:{mao:[.350,1.02,-.20],cano:[-.06,-.55,-.83],alto:[0,.83,-.55],cotD:[.45,-.2,1],duas:false},mira:{mao:[.026,1.45,-.40]},base:5,giro:0,curva:3,tomba:0,peso:15,coice:[.26,.02,.02],cotD:[.6,-1,.12],cotE:[-.6,-1,.12],balanco:.11},
-  // escopeta: atravessada no peito com o cano para cima; mirando, cotovelo aberto e o corpo para a frente para aguentar o coice
-  escopeta:{solta:{mao:[.12,1.10,-.25],cano:[-.70,.60,-.30],alto:[.55,.75,.05],duas:true},mira:{ombro:[-.035,.0,-.10]},base:15,giro:27,curva:9,tomba:7,peso:10,coice:[.24,.07,.10],cotD:[1,-.35,.25],cotE:[-.5,-1,.1],balanco:.02},
+  // escopeta: coronha no ombro direito e cano para baixo, à esquerda (foto de referência do Je); mirando, cotovelo aberto e o corpo para a frente para aguentar o coice
+  escopeta:{solta:{mao:[.06,1.25,-.235],cano:[-.68,-.70,-.20],alto:[-.62,.70,-.20],duas:true},mira:{ombro:[-.035,.0,-.10]},base:15,giro:27,curva:9,tomba:7,peso:10,coice:[.24,.07,.10],cotD:[1,-.35,.25],cotE:[-.5,-1,.1],balanco:.02},
   // submetralhadora: curta, junto do corpo, cotovelos fechados
   sub:{solta:{mao:[.03,1.23,-.24],cano:[-.70,-.60,-.36],alto:[-.35,.85,-.3],duas:true},mira:{ombro:[-.075,.0,-.11]},base:9,giro:16,curva:6,tomba:4,peso:14,coice:[.05,.018,.02],cotD:[.25,-1,.15],cotE:[-.25,-1,.1],balanco:.03},
   // micro: cabe na mão, como a pistola, só que mais alta e à frente
