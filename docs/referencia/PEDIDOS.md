@@ -153,3 +153,26 @@ Escopo desta entrega: câmera compartilhada de diálogos a pé. A seleção aval
 - Limites: a luz só rebate a partir do que aparece na tela; não há reflexo de metal como no Blender. O custo foi medido só na RTX 5060, falta a Intel HD 630. Só entra na main se o Je jogar e aprovar.
 - Depois de ver a luz, o Je aprovou ("perfeito") e o passo seguinte foi o carrinho e o Tio Zé do Blender no jogo: js/tio-ze.js, assets/modelos/tio-ze.js (gerado) e a fonte em arte/tio-ze. Vale no Médio e no Alto, com liga e desliga; o Leve fica com o modelo antigo. O Tio Zé usa o esqueleto comum, então anda, gesticula, pisca e fala como os outros.
 - O Je gostou do Tio Zé e quer o jogo todo nesse estilo, começando pelo Lucas: js/boneco.js (vestirMorador), assets/modelos/boneco.js (gerado) e a fonte em arte/boneco. As peças saem em cinza e o jogo pinta com as cores do visual, então todas as roupas, estampas, cabelos, barbas e chapéus das lojas funcionam. Os personagens com nome também usam: a ficha de cada um (rosto, corpo, roupa da profissão) fica em js/elenco.js, com liga e desliga em Gráficos, só de perto e só no Médio e no Alto. O rosto dos modelos novos é o de js/faces.js, encaixado na cabeça detalhada: expressão nova na tabela EXPR vale para eles também.
+
+## 27/12/2026 — Guia para outras IAs
+- Palavras do Je: "Não tem como você deixar uma lista de detalhes onde, por exemplo, se eu pedir para o ChatGPT seguir a mesma coisa, seguir o andamento do que a gente está fazendo, ele consiga fazer exatamente da forma que você está fazendo, né? Porque isso vai muito de IA para IA".
+- Atendido por [GUIA_IA.md](../GUIA_IA.md): onde fica cada coisa, os números, as imagens de referência, como conferir e os erros já cometidos.
+
+## Espaçamento das cidades (Je, 27/12/2026)
+
+O espaçamento de todo o jogo, em todas as cidades, precisa condizer com a realidade. Exemplos dele: não há espaço para as pessoas andarem na calçada; o carrinho deve ficar virado para a pista, com o vendedor do lado de dentro. Pronto quando: em toda calçada duas pessoas se cruzam (1,8 m livres), mesmo ao lado de carrinho, banca ou ponto.
+
+**Largura aprovada (Je, 27/12/2026, 23h53):** ele gostou dos 6 m de Porto Dourado e mandou seguir para São Bento.
+
+**Vendedor do lado dos prédios (Je, 27/12/2026, 23h54):** "ele tem que estar vendendo desse lado. Não faz sentido ele estar na ponta da calçada de costas pro asfalto [...]. Ele fica do lado dos prédios e vendendo para quem está passando na calçada. E obviamente, se a calçada for grande o bastante, vai ter banquinhos na lateral".
+- O que muda: a ordem na calçada passa a ser prédio, vendedor, carrinho, freguês, passagem livre, guia. Antes o carrinho ficava perto da guia e as pessoas passavam por trás do vendedor. Vale para todo vendedor de rua, em toda cidade.
+- Pronto quando: sobra 1,8 m entre o freguês e a guia. Banquinho só na lateral do carrinho, nunca na passagem.
+
+**Calçada larga não pode ficar cheia (Je, 27/12/2026, 23h53), para corrigir quando for adequado:** "não adianta ter mais espaço se o espaço que vai precisar ser preenchido, ele estiver super preenchido [...]. Os bancos, né, de ônibus, essas coisas assim, tem que ter, mas tem que ter espaço para as pessoas que estiverem caminhando passar e não ficarem travadas".
+- Regra: carrinho, banco, ponto e banca existem, mas sempre deixam 1,8 m livres.
+- Já medido em Porto Dourado: o ponto mais apertado é o abrigo de ônibus ao norte do Edifício Aurora (coluna 0, linha 3), com cerca de 1,4 m entre ele e o prédio. Correção proposta: levar o abrigo para um trecho mais largo da mesma quadra.
+- Ainda não conferido: os outros pontos de ônibus, os bancos da orla e das praças e a Vila Aurora.
+
+## Ordem de estúdio e ideias no momento certo (Je, 28/12/2026, 0h11)
+- Palavras dele: "eu posso ir dando ideias conforme eu vejo o jogo [...] mas eu quero que elas sejam encaixadas no momento onde seja propício [...]. Quando eu peço uma mudança, eu quero que seja me mostrado a mudança de como seja planejado, mas não necessariamente que essa mudança precise ser implementada, e sim que você anote que essa mudança vai ser implementada depois [...]. Tipo, a física esteja bom, as coisas principais do jogo, sabe? E a logística dos NPCs [...] antes de se pensar em estética."
+- Atendido em [PROXIMOS.md](../PROXIMOS.md): sete etapas em ordem, o que falta em cada uma e a regra para ideia nova.

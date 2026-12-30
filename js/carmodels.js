@@ -169,10 +169,11 @@ function installCarHooks(){const _enterCar=enterCar;
 
 // ---------- estações de recarga Eon Charge ----------
 const CHARGERS=[];
-function buildChargers(){const pts=[[-16.6,-46],[56,16.6],[110,-66.5],[-60,72]];
-  for(const [x,z] of pts){const g=new THREE.Group();g.position.set(x,TERR.base(x,z)-.12,z);portoGroup.add(g);addMesh(G(0.5,1.7,0.35),M(0xf4f4f4),0,0.95,0,true,false,g);addMesh(G(0.42,0.5,0.05),SCREEN_MAT,0,1.35,-0.19,false,false,g);
-    addMesh(G(0.54,0.12,0.4),M(0x19c3a6,'paint',{emissive:0x19c3a6,emissiveIntensity:0.8}),0,1.86,0,false,false,g);addMesh(G(1.8,0.02,3.6),M(0x19c3a6),1.4,0.12,0,false,true,g);
-    colliders.push(aabb(x,z,0.35));CHARGERS.push({x:x+1.4,z});}
+// Totem na faixa de serviço da calçada e vaga pintada na beira da pista: [x, z, lado da pista].
+function buildChargers(){const pts=[[-19.2,-46,'W'],[53,19.2,'S'],[110,-66.5,'E'],[-60,75.2,'S']];
+  for(const [x,z,lado] of pts){const [dx,dz]=SIDE_DIR[lado],vx=x+dx*1.9,vz=z+dz*1.9,g=new THREE.Group();g.position.set(x,TERR.base(x,z)-.12,z);portoGroup.add(g);addMesh(G(0.5,1.7,0.35),M(0xf4f4f4),0,0.95,0,true,false,g);addMesh(G(0.42,0.5,0.05),SCREEN_MAT,0,1.35,-0.19,false,false,g);
+    addMesh(G(0.54,0.12,0.4),M(0x19c3a6,'paint',{emissive:0x19c3a6,emissiveIntensity:0.8}),0,1.86,0,false,false,g);addMesh(G(dx?1.8:3.6,0.02,dx?3.6:1.8),M(0x19c3a6),vx,TERR.base(vx,vz)+.03,vz,false,true,portoGroup);
+    colliders.push(aabb(x,z,0.35));CHARGERS.push({x:vx,z:vz});}
 }
 let chargeMsgT=0,indT=0;
 function updateCarsExtra(dt){indT+=dt;const blink=Math.floor(indT*3)%2===0;const rain=typeof Wc!=='undefined'&&Wc.rain>0.15;

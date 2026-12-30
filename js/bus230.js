@@ -33,12 +33,21 @@ function b230HillAccess(S,a,b){
 // Ceder na boca da ladeira bloqueia o fluxo contrário: a dianteira
 // do ônibus ainda atravessa o espaço de manobra do carro que está saindo.
 // A espera começa antes do cruzamento, sem soltar a reserva de entrada.
+// Quem acabou de descer já não conta como trânsito da ladeira, mas ainda ocupa a boca
+// dela. Se o ônibus entra nesse momento, os dois encostam de lado e nenhum sai.
+function b230BocaOcupada(v){
+  return vehicles.some(o=>o!==v&&o.driver&&!o.dead&&o.pos.z>=-151&&o.pos.z<-138
+    &&Math.abs(o.pos.x-LAD.EX)<6&&Math.cos(o.heading)<-.5);
+}
 function b230HillEntrySpeed(v,heading,target){
   if(!v.busLine||v.bus?.state!=='drive'||busNextStop(v)?.special!=='hill')return target;
   const {x,z}=v.pos;
-  if(z<=-151||z>=-110||Math.abs(x-LAD.EX)>=5.8||Math.cos(heading)<=.65||!hillHasTraffic(v))return target;
+  if(z<=-151||z>=-110||Math.abs(x-LAD.EX)>=5.8||Math.cos(heading)<=.65||!hillHasTraffic(v)&&!b230BocaOcupada(v))return target;
   return Math.min(target,Math.max(0,(z+126.5)*.62));
 }
+// A ladeira recebe um veículo por vez. Com o ônibus a caminho do Mirante, nenhum carro
+// novo começa a subir; antes, eles entravam na frente e o ônibus esperava uma viagem atrás da outra.
+function b230VaiSubir(){return BUS.buses.some(v=>v.bus.state==='drive'&&busNextStop(v)?.special==='hill');}
 function b230MakeStops(){const S=LAD.road.S,E=S.length-1,Bc=LAD.balao,e=S[E-12],a0=(Math.atan2(e.z-Bc.z,e.x-Bc.x)+Math.PI*2)%(Math.PI*2),l=1.9;
   const av={special:'av',name:'Beira-Mar',sh:B230.shelters.av,x:AVB.LANES.S[2],z:250,heading:Math.PI,dir:{x:0,z:1},o:{x:-1,z:0},c:{x:AVB.LANES.S[2],z:250},wait:[],
     entryNode:malhaNode(140,140),exitNode:malhaNode(140,140)};
@@ -72,8 +81,17 @@ function b230MakeStops(){const S=LAD.road.S,E=S.length-1,Bc=LAD.balao,e=S[E-12],
     BUS.stops.forEach((s,i)=>s.k=i);return ok;};}
 // rota: começa de onde o ônibus está (ponto comum, ponto novo, dentro do morro ou da avenida) e termina no próximo ponto
 function b230Nearest(P,v){let bi=0,bd=1e9;P.forEach((p,i)=>{const d=Math.hypot(p.x-v.pos.x,p.z-v.pos.z);if(d<bd){bd=d;bi=i;}});return bi;}
+// Encostado bem na frente do abrigo, o começo da volta fica ao lado do ônibus, dentro do
+// círculo que ele consegue fazer. Mirando nele, o ônibus rodava sem parar no balão e fechava a ladeira.
+const B230_RAIO=3.7;// 4 m/s virando 1,1 rad/s, os limites de aiRoute e driveCar
+function b230Alcançáveis(v,points){
+  const fx=-Math.sin(v.heading),fz=-Math.cos(v.heading);
+  const k=points.findIndex(p=>{const x=p.x-v.pos.x,z=p.z-v.pos.z;
+    return Math.hypot(x*fx+z*fz,Math.abs(x*fz-z*fx)-B230_RAIO)>=B230_RAIO;});
+  return points.slice(Math.max(0,k));
+}
 function b230Start(v){const from=BUS.stops[v.bus.si],next=BUS.stops[v.bus.next],pts=[];let A,prev=-1;
-  if(from&&from.special&&Math.hypot(from.x-v.pos.x,from.z-v.pos.z)<10){pts.push(...from.after);A=from.exitNode;}
+  if(from&&from.special&&Math.hypot(from.x-v.pos.x,from.z-v.pos.z)<10){pts.push(...b230Alcançáveis(v,from.after));A=from.exitNode;}
   else if(from&&!from.special&&Math.hypot(from.x-v.pos.x,from.z-v.pos.z)<6){A=from.Nb;prev=from.Na;pts.push({x:from.c.x+from.dir.x*14+from.o.x*LANE,z:from.c.z+from.dir.z*14+from.o.z*LANE},segPt(from.Na,from.Nb,LANE,true));}
   else if(ladIn(v.pos.x,v.pos.z)&&v.pos.z<-149||avIn(v.pos.x,v.pos.z)&&v.pos.z>151){
     const st=B230.stops.find(s=>s.special===(v.pos.z<0?'hill':'av'));

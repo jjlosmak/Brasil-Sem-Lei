@@ -11,7 +11,7 @@ function buildBarSertao(parent,O,sign){
   const mtl=(color,texture='paint')=>new THREE.MeshLambertMaterial({color,map:TEX[texture]||null});
 
   const g=new THREE.Group();g.name='Bar do Sertão';parent.add(g);
-  const x0=36.45,x1=44.25,z0=7.35,z1=15.55,xa=39.15,z2=19.2,H=3.65,A=3.05;
+  const x0=36.45,x1=44.25,z0=CALCADA_SB.PAREDE,z1=15.55,xa=39.15,z2=19.2,H=3.65,A=3.05;
   const cream=mtl(0xe4bd85,'w_white'), base=mtl(0x895242,'stone'), wood=mtl(0x795033,'trunk'),
     jamb=mtl(0xead6a9,'stone'), tile=mtl(0xb45637,'telha'), sill=mtl(0xae8c68,'stone'),
     pane=mtl(0x4b756f), slab=mtl(0xc4aa85,'stone'), dark=mtl(0x4d352a,'trunk');
@@ -35,9 +35,9 @@ function buildBarSertao(parent,O,sign){
   // Pisos e passeio no lote, sem descer até a pista ou criar obstáculo de navegação.
   box(x0,x1,z0,z1,0,.06,slab);
   box(xa,x1,z1,z2,0,.06,slab);
-  box(39.28,42.72,5.38,z0,0,.05,slab);
+  box(39.28,42.72,z0-1.97,z0,0,.05,slab);
   for(let i=0;i<6;i++)for(let j=0;j<3;j++)
-    box(39.40+i*.53,39.88+i*.53,5.50+j*.58,6.01+j*.58,.05,.067+j%2*.003,sill);
+    box(39.40+i*.53,39.88+i*.53,z0-1.85+j*.58,z0-1.34+j*.58,.05,.067+j%2*.003,sill);
   // Salão maior; entrada recuada na calçada e percurso livre até o anexo.
   doorway('x',z0,x0,x1,39.98,41.72,H,2.58);
   wall('z',x0,z0,z1,H);wall('z',x1,z0,z1,H);
@@ -54,8 +54,8 @@ function buildBarSertao(parent,O,sign){
     box(x-.035,x+.035,z0-.183,z0-.145,1.10,2.21,wood);
   }
   for(const y of [1.24,1.57,1.9,2.18]){
-    box(x0-.17,x0-.095,9,12,y,y+.065,jamb);
-    box(x1+.095,x1+.17,9.45,12.4,y,y+.065,jamb);
+    box(x0-.17,x0-.095,9.6,12.6,y,y+.065,jamb);
+    box(x1+.095,x1+.17,9.8,12.75,y,y+.065,jamb);
   }
   box(x0-.03,x1+.03,z0-.13,z0-.095,3.45,3.63,base);
   box(39.78,41.92,z0-.62,z0-.13,2.62,2.77,tile);
@@ -70,8 +70,8 @@ function buildBarSertao(parent,O,sign){
   box(42.51,43.82,11.64,14.16,1.07,1.17,dark);
   box(42.62,43.88,16.03,17.04,.06,1.04,slab,true);
   // Vaso encostado no lado da fachada, fora do corredor da porta.
-  box(37.02,37.44,6.63,7.05,.055,.48,base,true);
-  box(36.93,37.53,6.54,7.14,.42,.71,mtl(0x57713e,'leaves'));
+  box(37.02,37.44,z0-.72,z0-.30,.055,.48,base,true);
+  box(36.93,37.53,z0-.81,z0-.21,.42,.71,mtl(0x57713e,'leaves'));
   // Uma malha por material, sem redesenhar cada pedrinha da soleira.
   // Ancorar na cidade local é essencial porque os vértices foram agregados.
   for(const [mat,entries] of parts){
@@ -80,6 +80,13 @@ function buildBarSertao(parent,O,sign){
     g.add(m);solid.push(m);
   }
   } finally {Math.random=originalRandom;}
+}
+
+// Calçada de cimento dos dois lados da Rua da Matriz, interrompida nas ruas que cruzam, na entrada do sítio e na soleira do Bar do Sertão.
+function calcadaDaMatriz(g,O){
+  const {GUIA,LARGURA}=CALCADA_SB,cimento=M(0xcdbfa6,'stone');
+  for(const [lado,a,b] of [[-1,-109.5,54.5],[-1,65.5,109],[1,-109.5,-65.5],[1,-54.5,27.5],[1,34.5,39.28],[1,42.72,101]])
+    addMesh(worldBox(b-a,.046,LARGURA,2),cimento,(a+b)/2,.023,O+lado*(GUIA+LARGURA/2),false,true,g).name='São Bento: calçada';
 }
 
 function buildSertao(){const g=mapGroups.sertao,O=SZ;
@@ -100,9 +107,11 @@ function buildSertao(){const g=mapGroups.sertao,O=SZ;
   for(let i=0;i<3;i++)inst(MAT.stone,0,0.15+i*0.3,O-55.2-i*0.6,6,0.3,0.6);signPlane(g,'MATRIZ DE SÃO BENTO',6,0.8,0,6.5,O-56.9,0,'#2a4a8a');
   // casario colonial
   for(let i=0;i<4;i++){cHouse(-27,O-40.5+i*7,10,6,i%COLMATS.length);cHouse(27,O-40.5+i*7,10,6,(i+2)%COLMATS.length);}
-  for(let x=-104;x<=104;x+=9){if(Math.abs(x)<22||Math.abs(x-60)<9)continue;cHouse(x,O-9,7.5,6,Math.abs(Math.round(x/9))%COLMATS.length);}
-  for(let x=-104;x<=96;x+=9){if(Math.abs(x+60)<9||Math.abs(x+10)<6||Math.abs(x-40)<5)continue;cHouse(x,O+9,7.5,6,Math.abs(Math.round(x/9)+3)%COLMATS.length);}
-  signPlane(g,'PADARIA SÃO BENTO',6,0.8,-41,3,O+5.97,Math.PI,'#8a4b2a','#ffe8b0');const barSign=signPlane(g,'BAR DO SERTÃO',5,0.8,41,3,O+5.97,Math.PI,'#c0392b','#ffe600');buildBarSertao(g,O,barSign);
+  const frente=CALCADA_SB.PAREDE,casa=frente+3;calcadaDaMatriz(g,O);
+  for(let x=-104;x<=104;x+=9){if(Math.abs(x)<22||Math.abs(x-60)<9)continue;cHouse(x,O-casa,7.5,6,Math.abs(Math.round(x/9))%COLMATS.length);}
+  // Sem casa em x 31: ali passa a entrada do sítio (FARM.gate, em js/farm.js).
+  for(let x=-104;x<=96;x+=9){if(Math.abs(x+60)<9||Math.abs(x+10)<6||Math.abs(x-40)<5||Math.abs(x-31)<4)continue;cHouse(x,O+casa,7.5,6,Math.abs(Math.round(x/9)+3)%COLMATS.length);}
+  signPlane(g,'PADARIA SÃO BENTO',6,0.8,-41,3,O+frente-.03,Math.PI,'#8a4b2a','#ffe8b0');const barSign=signPlane(g,'BAR DO SERTÃO',5,0.8,41,3,O+frente-.03,Math.PI,'#c0392b','#ffe600');buildBarSertao(g,O,barSign);
   // posto de gasolina
   inst(M(0xf4f4f4),112,5.2,O+14,15,0.5,10);inst(M(0xd62828),112,4.8,O+14,15.2,0.3,10.2);
   for(const dx of[-6,6])for(const dz of[-4,4]){inst(M(0xf4f4f4),112+dx,2.5,O+14+dz,0.4,5,0.4);colliders.push(aabb(112+dx,O+14+dz,0.25));}
@@ -130,12 +139,13 @@ function buildSertao(){const g=mapGroups.sertao,O=SZ;
   for(let i=0;i<8;i++)inst(M(0x8a8478,'stone'),-75+rr(-4,4),rr(0.3,1),O+rr(50,70),rr(1,2.5),rr(0.6,2),rr(1,2.5));
   MAPS.sertao.mina={x:-60,z:O+55};MAPS.sertao.praca={x:0,z:O-24};MAPS.sertao.posto={x:112,z:O+8};MAPS.sertao.fazenda={x:90,z:O-56};
   // vegetação seca
-  const okSpot=(x,z)=>!ruaReserva(x,z,2)&&Math.abs(z-O)>8&&Math.abs(x-60)>8&&Math.abs(x+60)>8&&!(Math.abs(x)<40&&z<O-14&&z>O-70)&&!(x>75&&x<130&&z<O-50)&&!(x>100&&z>O)&&!(x<-110&&z<O-30)&&!(Math.abs(x)<108&&Math.abs(z-O)<14)&&!(x>10&&x<100&&z>O+12&&z<O+78)&&!(x>62&&x<82&&z<O-78);   // sítio e cooperativa (Etapa 11)
+  const okSpot=(x,z)=>!ruaReserva(x,z,2)&&Math.abs(z-O)>8&&Math.abs(x-60)>8&&Math.abs(x+60)>8&&!(Math.abs(x)<40&&z<O-14&&z>O-70)&&!(x>75&&x<130&&z<O-50)&&!(x>100&&z>O)&&!(x<-110&&z<O-30)&&!(Math.abs(x)<108&&Math.abs(z-O)<17)&&!(x>10&&x<100&&z>O+12&&z<O+78)&&!(x>62&&x<82&&z<O-78);   // sítio e cooperativa (Etapa 11)
   for(let i=0,n=0;i<300&&n<38;i++){const x=rr(-148,148),z=O+rr(-96,76);if(okSpot(x,z)){cactus(x,z,rr(2,4));n++;}}
   for(let i=0,n=0;i<300&&n<20;i++){const x=rr(-148,148),z=O+rr(-96,76);if(okSpot(x,z)){dryTree(x,z);n++;}}
   for(let i=0;i<25;i++){const x=rr(-148,148),z=O+rr(-96,76);if(okSpot(x,z))inst(M(0x9a9286,'stone'),x,0.3,z,rr(0.6,1.6),rr(0.4,1),rr(0.6,1.6));}
   // viagem: ponto de ônibus e rodovia
-  inst(MAT.post,-10,2.6,O+6.8,3.4,0.12,1.6);inst(M(0x9cc4dc),-10,1.4,O+7.5,3.2,2.2,0.08,false);signPlane(g,'ÔNIBUS',1.6,0.5,-7.6,2.4,O+6.4,Math.PI,'#1a5fd0');
+  // o abrigo fica na beira da pista; quem só está passando anda por trás dele
+  inst(MAT.post,-10,2.6,O+5.9,3.4,0.12,1.4);inst(M(0x9cc4dc),-10,1.4,O+6.5,3.2,2.2,0.08,false);for(const x of[-11.55,-8.45])inst(MAT.post,x,1.3,O+6.45,0.1,2.6,0.1);signPlane(g,'ÔNIBUS',1.6,0.5,-7.4,2.4,O+5.6,Math.PI,'#1a5fd0');
   TRAVEL.push({map:'sertao',x:-10,z:O+6.4,r:2.4,car:false});MAPS.sertao.arriveFoot={x:-10,z:O+5,face:0};
   inst(MAT.post,144,3.5,O-6,0.3,7,0.3);inst(MAT.post,144,3.5,O+6,0.3,7,0.3);signPlane(g,'RODOVIA → PORTO DOURADO • VILA AURORA',12,1.6,144,6.4,O,-Math.PI/2,'#1e7a3a');
   TRAVEL.push({map:'sertao',x:144,z:O+2,r:5,car:true});MAPS.sertao.arriveCar={x:130,z:O+2.2,h:Math.PI/2};
@@ -154,7 +164,7 @@ function spawnSertaoLife(){const O=SZ,R=MAPS.sertao.route;
   if(along)ruasGraph();
   [['pickup',0],['fusca',3]].forEach(([t,i])=>{const p=R[i];if(along&&Marco9Ambient.circuit(t,p,R[(i+1)%R.length]))return;const v=spawnVehicle({x:p.x,z:p.z,heading:i<3?Math.PI/2:-Math.PI/2,mode:'route',type:t});v.route=R;v.ri=(i+1)%R.length;v.routeSpeed=9;});
   spawnVehicle({x:108,z:O+14,heading:0,mode:'parked',type:'pickup'});spawnVehicle({x:-112,z:O-46,heading:0,mode:'parked',type:'fusca',color:0x2e86de});
-  for(let i=0;i<8;i++){const z=O+(i%2?-6.6:6.6);spawnPed(rr(-90,90),z,{route:[{x:-95,z},{x:95,z}].sort(()=>Math.random()-0.5)});}
+  for(let i=0;i<8;i++){const z=O+(i%2?-1:1)*CALCADA_SB.CAMINHO;spawnPed(rr(-90,90),z,{route:[{x:-95,z},{x:95,z}].sort(()=>Math.random()-0.5)});}
   for(let i=0;i<4;i++)spawnPed(rr(-12,12),O-30+rr(-10,10),{route:[{x:-15,z:O-41},{x:15,z:O-41},{x:15,z:O-19},{x:-15,z:O-19}]});
   const sertLook=()=>({skin:mpick(SKIN_TONES),shirt:mpick(SHIRTS),pants:0x6b4f3a,shoes:0x8a4b2a,hair:0xdddddd,hairStyle:'curto',hat:'chapeu',hatColor:0xc8a060,beard:null,shirtPat:'xadrez'});
   [[-3.6,O-33,0.6],[3.6,O-33.5,-0.5],[0,O-25.6,Math.PI]].forEach(([x,z,f])=>spawnPed(x,z,{role:'vendor',home:{x,z,face:f},look:sertLook()}));

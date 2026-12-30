@@ -15,7 +15,7 @@ Mundo vivo: rotinas, profissão, necessidades, percepção, memória individual 
 - Cenários de bairro devem mostrar atividades humanas reconhecíveis, preservando o escopo e o porte do hardware mínimo: futebol ambientado pode ser scriptado com partidas e movimentos convincentes, mototáxi usa modelos de moto aprovados, condutor à espera e abrigo. Reutilize modelos e animações, sem multiplicar NPCs/veículos de tráfego por decoração. Sons contextuais obedecem à política obrigatória de áudio abaixo.
 
 ## Operação
-1. Leia este arquivo, CATALOGO.md, skills pertinentes e documentos existentes. Confira SHA atual, status, tarefas concorrentes e arquivos afetados. Registre escopo e critérios de aceite antes de editar. 
+1. Leia este arquivo, [docs/GUIA_IA.md](docs/GUIA_IA.md) (como fazer personagem, cena, modelo, rua e entrega do mesmo jeito que já está no jogo), CATALOGO.md, skills pertinentes e documentos existentes. Confira SHA atual, status, tarefas concorrentes e arquivos afetados. Registre escopo e critérios de aceite antes de editar. 
 2. Use branch própria ai/<agente>/<tarefa> para desenvolvimento; main somente com autorização explícita ou política aprovada. Nunca force push, apague trabalho alheio ou trate um registro como trava distribuída garantida. Revise mudanças concorrentes e resolva conflitos semanticamente.
 3. Selecione especialistas conforme tarefa. Se não houver execução independente disponível, use perspectivas sequenciais e diga isso. Não invente delegações.
 4. Compare alternativas por diversão, coerência, custo, desempenho, manutenção, acessibilidade e viabilidade comercial. Prefira pequenas entregas. Não introduza serviços pagos sem avaliar aprovação.
@@ -51,13 +51,13 @@ Mundo vivo: rotinas, profissão, necessidades, percepção, memória individual 
 
 ## Padrão de organização do código e do repositório
 Aprovado para orientar a organização da base a partir de 22/12/2026. Vale para código novo e para o que for reorganizado; o legado migra um sistema por vez.
-- **Um degrau por vez.** Siga docs/PROXIMOS.md. Ideia nova passa pelas três perguntas daquele arquivo, com motivo e momento certo; a decisão final é do diretor.
+- **Uma etapa por vez.** Siga docs/PROXIMOS.md. Ideia nova do diretor não é ordem para fazer agora: mostre o plano, anote na etapa certa e só faça quando ela chegar ou quando ele disser "faz agora". As exceções estão naquele arquivo; a decisão final é do diretor.
 - **Não empilhe funções.** Não substitua uma função existente guardando a anterior em outra variável. Registre o comportamento no sistema dono dele ou altere a função original.
 - **Nome pelo conteúdo.** Não crie arquivos com número de versão, como `nome2.js`. A versão substituída sai no mesmo PR.
 - **Cada sistema cuida de si.** A atualização de um sistema não entra na função de outro. Celular não atualiza barco.
 - **Reorganizar não é mudar.** PR de organização mantém o comportamento e passa os mesmos testes antes e depois. Recurso novo e correção vão em PR separado.
 - **PR pequeno, com um assunto.** A branch pode sair depois do merge, com autorização do diretor.
-- **Documento vivo é curto.** Só VISAO, ESTADO e PROXIMOS descrevem o presente. Evidência fica no PR.
+- **Documento vivo é curto.** Só VISAO, ESTADO e PROXIMOS descrevem o presente. O GUIA_IA diz como fazer: quem muda uma receita ou aprende com um erro atualiza o guia no mesmo PR. Evidência fica no PR.
 
 ## Como anotar erro, pedido e feedback
 Regra do diretor em 22/12/2026. Vale para toda IA e para o relato de qualquer jogador.

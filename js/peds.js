@@ -44,7 +44,7 @@ function spawnPed(x,z,opt){opt=opt||{};
 function pedCorner(p,bi,bj,k){const t=cornerPos(bi,bj,k),off=p.laneOffset||0;
   return{x:t.x+(k===1||k===2?off:-off),z:t.z+(k>=2?off:-off)};}
 function assignPedPath(p){let bi=0,bj=0;BLOCKC.forEach((c,i)=>{if(Math.abs(c-p.pos.x)<Math.abs(BLOCKC[bi]-p.pos.x))bi=i;if(Math.abs(c-p.pos.z)<Math.abs(BLOCKC[bj]-p.pos.z))bj=i;});
-  p.bi=bi;p.bj=bj;p.cross=null;p.line=null;let bk=0,bd=1e9;for(let k=0;k<4;k++){const c=cornerPos(bi,bj,k),d=(c.x-p.pos.x)**2+(c.z-p.pos.z)**2;if(d<bd){bd=d;bk=k;}}
+  p.bi=bi;p.bj=bj;p.cross=null;p.desvio=null;p.line=null;let bk=0,bd=1e9;for(let k=0;k<4;k++){const c=cornerPos(bi,bj,k),d=(c.x-p.pos.x)**2+(c.z-p.pos.z)**2;if(d<bd){bd=d;bk=k;}}
   p.k=bk;p.tgt=pedCorner(p,bi,bj,bk);if(p.state!=='static')p.state='walk';}
 function removePed(p){scene.remove(p.group);const i=peds.indexOf(p);if(i>=0)peds.splice(i,1);}
 function knockPed(p,vx,vz,up,byPlayer){if(p.state==='sit'&&p.task&&p.task.poi.bench)p.task.poi.bench.used=null;
@@ -77,14 +77,15 @@ function leaveTask(p){if(p.task&&p.task.poi.bench&&p.task.poi.bench.used===p)p.t
   p.task=null;p.inside=false;p.group.visible=true;p.chat=null;if(p.state!=='static'){p.group.position.y=groundY(p.pos.x,p.pos.z);if(p.route){p.state='walk';p.tgt=p.route[p.ri];}else if(!p.line)assignPedPath(p);else p.state='walk';}}
 
 // ---------- rotas ----------
-function pedArrive(p){if(p.route){p.ri=(p.ri+1)%p.route.length;p.tgt=p.route[p.ri];p.walkPause=Math.random()<0.35?1+Math.random()*3:0;return;}
+function pedArrive(p){if(p.cross?.passos?.length){p.tgt=p.cross.passos.shift();if(p.tgt.espera)p.state='waitCross';return;}
+  if(p.route){p.ri=(p.ri+1)%p.route.length;p.tgt=p.route[p.ri];p.walkPause=Math.random()<0.35?1+Math.random()*3:0;return;}
   if(p.line){p.tgt={x:p.line.x+(Math.random()-0.5),z:p.tgt.z===p.line.z1?p.line.z2:p.line.z1};if(p.role!=='cop'&&Math.random()<0.25)tryTask(p);return;}
   if(p.cross){p.bi=p.cross.bi;p.bj=p.cross.bj;p.k=p.cross.k;p.cross=null;}
   if(p.role!=='cop'&&Math.random()<0.2&&tryTask(p))return;
   if(Math.random()<0.28){const k=p.k,opts=[],sx=(k===1||k===2)?1:-1,sz=k>=2?1:-1;
     if(p.bi+sx>=0&&p.bi+sx<BLOCKC.length)opts.push({bi:p.bi+sx,bj:p.bj,k:[1,0,3,2][k],alongX:true});
     if(p.bj+sz>=0&&p.bj+sz<BLOCKC.length)opts.push({bi:p.bi,bj:p.bj+sz,k:[3,2,1,0][k],alongX:false});
-    if(opts.length){p.cross=mpick(opts);p.tgt=cornerPos(p.cross.bi,p.cross.bj,p.cross.k);p.state='waitCross';return;}}
+    if(opts.length){p.cross=mpick(opts);prepararTravessia(p);return;}}
   p.k=(p.k+p.dir+4)%4;p.tgt=pedCorner(p,p.bi,p.bj,p.k);}
 function tryTask(p){const cand=[];
   for(const poi of POIS){const dx=poi.x-p.pos.x,dz=poi.z-p.pos.z;if(dx*dx+dz*dz>26*26)continue;
@@ -92,7 +93,7 @@ function tryTask(p){const cand=[];
     if(poi.type==='bench'&&poi.bench.used)continue;if(poi.type==='hotdog'&&(poi.hd.busy||!poi.hd.ent))continue;cand.push(poi);}
   if(!cand.length)return false;const poi=mpick(cand);
   if(poi.type==='bench')poi.bench.used=p;if(poi.type==='hotdog')poi.hd.busy=p;
-  p.task={poi,phase:'go',t:0};p.state='task';p.tgt={x:poi.x,z:poi.z};return true;}
+  p.task={poi,phase:'go',t:0};p.state='task';p.tgt={x:poi.x,z:poi.z};if(poi.type==='hotdog')rodearCarrinho(p,poi.hd,p.tgt);return true;}
 
 // ---------- desvio: quem vem de frente na calçada faz cada um ir para um lado ----------
 const _av={x:0,z:0};
@@ -130,7 +131,7 @@ function updatePeds(dt){
     else if(p.state==='static'){const h=p.home,dx=h.x-p.pos.x,dz=h.z-p.pos.z,d=Math.hypot(dx,dz);
       if(d>0.4){sp=1.6;const av=d>1.2&&near?pedAvoid(p,dx/d,dz/d):{x:dx/d,z:dz/d};p.pos.x+=av.x*sp*dt;p.pos.z+=av.z*sp*dt;p.group.rotation.y+=wrapAng(Math.atan2(-dx,-dz)-p.group.rotation.y)*Math.min(1,dt*8);}
       else{p.group.rotation.y+=wrapAng((p.faceOverride!=null?p.faceOverride:h.face)-p.group.rotation.y)*Math.min(1,dt*5);pose=p.handsup?'handsup':p.emo?emoPose(p.emo,p.talking):p.talking?'talk':(p.wave?'wave':'none');}}
-    else if(p.state==='waitCross'){if(pedCanCross(p.cross.alongX))p.state='walk';else{const dx=p.tgt.x-p.pos.x,dz=p.tgt.z-p.pos.z;p.group.rotation.y+=wrapAng(Math.atan2(-dx,-dz)-p.group.rotation.y)*Math.min(1,dt*5);}}
+    else if(p.state==='waitCross'){if(podeAtravessar(p.cross))p.state='walk';else{const dx=p.tgt.x-p.pos.x,dz=p.tgt.z-p.pos.z;p.group.rotation.y+=wrapAng(Math.atan2(-dx,-dz)-p.group.rotation.y)*Math.min(1,dt*5);}}
     else if(p.state==='chat'){p.talkT-=dt;pose='talk';if(p.chat){const o=p.chat;p.group.rotation.y+=wrapAng(Math.atan2(-(o.pos.x-p.pos.x),-(o.pos.z-p.pos.z))-p.group.rotation.y)*Math.min(1,dt*6);}
       if(p.talkT<=0){p.chat=null;p.state='walk';}}
     else if(p.state==='sit'){p.timer-=dt;pose='sit';const b=p.task.poi.bench;p.pos.set(b.x,0.02,b.z);p.group.rotation.y=b.face;
@@ -138,18 +139,19 @@ function updatePeds(dt){
     else if(p.state==='task'&&p.task.phase!=='go'){const tk=p.task;tk.t+=dt;
       if(tk.poi.type==='hotdog'){p.group.rotation.y+=wrapAng(tk.poi.hd.ry+Math.PI-p.group.rotation.y)*Math.min(1,dt*6);
         if(tk.t>1.6&&!tk.said){tk.said=true;say(tk.poi.hd.ent,mpick(LINES.hotdogVendor));if(tk.poi.hd.ent)tk.poi.hd.ent.talking=true;}
-        if(tk.t>4){if(tk.poi.hd.ent)tk.poi.hd.ent.talking=false;tk.poi.hd.busy=null;leaveTask(p);}}
+        if(tk.t>4){if(tk.poi.hd.ent)tk.poi.hd.ent.talking=false;tk.poi.hd.busy=null;leaveTask(p);rodearCarrinho(p,tk.poi.hd,p.tgt);}}
       else if(tk.poi.type==='shop'){if(tk.t>tk.dur){p.inside=false;p.group.visible=near;p.bag.visible=true;if(Math.random()<0.35)say(p,mpick(LINES.shopOut));leaveTask(p);}}}
     else if(p.walkPause>0&&p.flee<=0){p.walkPause-=dt;}
     else{ // andando
       if(p.flee>0)p.flee-=dt;
       const dx=p.tgt.x-p.pos.x,dz=p.tgt.z-p.pos.z,d=Math.hypot(dx,dz);
-      if(d<0.4){if(p.state==='task'){const tk=p.task;tk.phase='do';tk.t=0;
+      if(d<0.4&&p.desvio){p.tgt=p.desvio;p.desvio=null;}
+      else if(d<0.4){if(p.state==='task'){const tk=p.task;tk.phase='do';tk.t=0;
           if(tk.poi.type==='bench'){p.state='sit';p.timer=8+Math.random()*12;}
           else if(tk.poi.type==='hotdog'){say(p,mpick(LINES.hotdogAsk));}
           else{p.inside=true;p.group.visible=false;tk.dur=5+Math.random()*6;}}
         else pedArrive(p);}
-      else{sp=p.flee>0?4.8:p.speed*(Wc.rain>0.4&&!p.umb?1.8:1)*(p.cross?1.3:1);const av=near&&!p.cross?pedAvoid(p,dx/d,dz/d):{x:dx/d,z:dz/d};p.pos.x+=av.x*sp*dt;p.pos.z+=av.z*sp*dt;
+      else if(!pedestrePreso(p,dt)){sp=p.flee>0?4.8:p.speed*(Wc.rain>0.4&&!p.umb?1.8:1)*(p.cross?1.3:1);const av=near&&!p.cross?pedAvoid(p,dx/d,dz/d):{x:dx/d,z:dz/d};p.pos.x+=av.x*sp*dt;p.pos.z+=av.z*sp*dt;
         p.group.rotation.y+=wrapAng(Math.atan2(-dx,-dz)-p.group.rotation.y)*Math.min(1,dt*8);}}
     if(p.state!=='sit')p.pos.y=groundY(p.pos.x,p.pos.z);
     // esbarrão com o jogador
@@ -166,9 +168,9 @@ function updatePeds(dt){
     for(const b of colliders){if(p.pos.x<b.minX-0.4||p.pos.x>b.maxX+0.4||p.pos.z<b.minZ-0.4||p.pos.z>b.maxZ+0.4)continue;
       const h=circleAABB(p.pos.x,p.pos.z,0.28,b);if(h){p.pos.x+=h.nx*h.pen;p.pos.z+=h.nz*h.pen;}}
   }
-  // conversas aleatórias
+  // conversas aleatórias (nunca no meio da travessia: dois amigos parados na faixa seguravam os carros)
   chatTimer-=dt;if(chatTimer<=0){chatTimer=1.2;const a=mpick(peds);
-    if(a&&a.state==='walk'&&a.role==='civ'&&a.flee<=0&&a.group.visible){const b=peds.find(o=>o!==a&&o.state==='walk'&&o.role==='civ'&&o.flee<=0&&Math.hypot(o.pos.x-a.pos.x,o.pos.z-a.pos.z)<3);
+    if(a&&a.state==='walk'&&!a.cross&&a.role==='civ'&&a.flee<=0&&a.group.visible){const b=peds.find(o=>o!==a&&o.state==='walk'&&!o.cross&&o.role==='civ'&&o.flee<=0&&Math.hypot(o.pos.x-a.pos.x,o.pos.z-a.pos.z)<3);
       if(b){if(typeof startPedChat==='function')startPedChat(a,b);else{const tm=5+Math.random()*3;a.state=b.state='chat';a.chat=b;b.chat=a;a.talkT=b.talkT=tm;say(a,mpick(LINES.chatA));setTimeout(()=>say(b,mpick(LINES.chatB)),1400);}}}
     if(Wc.rain>0.5&&Math.random()<0.1){const r=mpick(peds);if(r&&r.group.visible&&r.role==='civ')say(r,mpick(LINES.rain));}}
   updateBubbles(dt);}

@@ -14,7 +14,8 @@ const WORKERS={tratorista:{n:'Seu Zé',role:'Tratorista',wage:30,does:'prepara e
 const FARM_PRICE=6000,MACH_PRICE={colheitadeira:3000,basculante:1500};
 Object.assign(LIFE0,{farm:{owned:false,plots:[],stock:{},crop:'milho',workers:{},machines:{},prices:{},day:0,wet:false}});
 const OZs=()=>SZ;
-const FARM={road:40,house:{x:24,z:30},shed:{x:24,z:54},silo:{x:36,z:68},pump:{x:44,z:26},sign:{x:44,z:15.5},coop:{x:72,z:-86},
+// A porteira fica ao lado do Bar do Sertão; o caminho interno (road) continua atrás dele.
+const FARM={road:40,gate:31,house:{x:24,z:30},shed:{x:24,z:54},silo:{x:36,z:68},pump:{x:44,z:26},sign:{x:31,z:15.5},coop:{x:72,z:-86},
   plotC:[[54,38],[70,38],[86,38],[54,58],[70,58],[86,58]],PW:12,PD:10,CX:4,CZ:3};
 const FV={meshes:[],veh:{}};   // malhas dos talhões e máquinas
 function farmState(){const F=LIFE.farm||(LIFE.farm=JSON.parse(JSON.stringify(LIFE0.farm)));
@@ -23,13 +24,14 @@ function farmState(){const F=LIFE.farm||(LIFE.farm=JSON.parse(JSON.stringify(LIF
 // ---------------------------------------------------------------- cenário
 function farmBuild(){const g=mapGroups.sertao,O=OZs();
   const dirt=M(0xffffff,'terra2'),wood=M(0x8a5a33,'trunk'),dark=M(0x5a3a22,'trunk'),wh=M(0xfaf6ea,'stone'),roof=M(0xffffff,'telha');
-  addMesh(worldBox(7,0.04,64,4),dirt,FARM.road,0.022,O+42,false,true,g);addMesh(worldBox(52,0.04,6,4),dirt,70,0.023,O+48,false,true,g);addMesh(worldBox(22,0.04,7,4),dirt,30,0.022,O+42,false,true,g);
+  addMesh(worldBox(7,0.04,54,4),dirt,FARM.road,0.022,O+47,false,true,g);addMesh(worldBox(7,0.04,15,4),dirt,FARM.gate,0.024,O+12.5,false,true,g);addMesh(worldBox(16,0.04,6,4),dirt,(FARM.gate+FARM.road)/2,0.021,O+23,false,true,g);addMesh(worldBox(52,0.04,6,4),dirt,70,0.023,O+48,false,true,g);addMesh(worldBox(22,0.04,7,4),dirt,30,0.022,O+42,false,true,g);
   // cerca com porteira
-  const f=[];for(let x=12;x<=98;x+=3){if(Math.abs(x-FARM.road)<4.5)continue;f.push([0.14,1.2,0.14,x,0.6,O+18]);}for(let z=18;z<=76;z+=3){f.push([0.14,1.2,0.14,12,0.6,O+z]);f.push([0.14,1.2,0.14,98,0.6,O+z]);}for(let x=12;x<=98;x+=3)f.push([0.14,1.2,0.14,x,0.6,O+76]);
-  v6boxes(f,dark,g);const rails=[];for(const y of[0.45,0.95]){rails.push([FARM.road-4.5-12,0.08,0.08,(12+FARM.road-4.5)/2,y,O+18],[98-FARM.road-4.5,0.08,0.08,(98+FARM.road+4.5)/2,y,O+18],[0.08,0.08,58,12,y,O+47],[0.08,0.08,58,98,y,O+47],[86,0.08,0.08,55,y,O+76]);}v6boxes(rails,dark,g,false);
-  colliders.push({minX:11.9,maxX:FARM.road-4.4,minZ:O+17.9,maxZ:O+18.1},{minX:FARM.road+4.4,maxX:98.1,minZ:O+17.9,maxZ:O+18.1},{minX:11.9,maxX:12.1,minZ:O+18,maxZ:O+76},{minX:97.9,maxX:98.1,minZ:O+18,maxZ:O+76},{minX:12,maxX:98,minZ:O+75.9,maxZ:O+76.1});
-  FARM.signMesh=signPlane(g,'SÍTIO BOA ESPERANÇA',5,0.8,FARM.road+4,2.6,O+17.7,Math.PI,'#3a6b3a','#ffe8b0');v6boxes([[0.14,2.8,0.14,FARM.road+1.6,1.4,O+17.7],[0.14,2.8,0.14,FARM.road+6.4,1.4,O+17.7]],dark,g,false);
-  FARM.saleSign=new THREE.Mesh(new THREE.PlaneGeometry(2.6,0.6),new THREE.MeshBasicMaterial({map:signTex('VENDE-SE · $'+FARM_PRICE.toLocaleString('pt-BR'),'#d62828','#ffffff',96,20)}));FARM.saleSign.position.set(FARM.road+4,1.85,O+17.65);FARM.saleSign.rotation.y=Math.PI;g.add(FARM.saleSign);
+  const f=[];for(let x=12;x<=98;x+=3){if(Math.abs(x-FARM.gate)<4.5)continue;f.push([0.14,1.2,0.14,x,0.6,O+18]);}for(let z=18;z<=76;z+=3){f.push([0.14,1.2,0.14,12,0.6,O+z]);f.push([0.14,1.2,0.14,98,0.6,O+z]);}for(let x=12;x<=98;x+=3)f.push([0.14,1.2,0.14,x,0.6,O+76]);
+  v6boxes(f,dark,g);const rails=[];for(const y of[0.45,0.95]){rails.push([FARM.gate-4.5-12,0.08,0.08,(12+FARM.gate-4.5)/2,y,O+18],[98-FARM.gate-4.5,0.08,0.08,(98+FARM.gate+4.5)/2,y,O+18],[0.08,0.08,58,12,y,O+47],[0.08,0.08,58,98,y,O+47],[86,0.08,0.08,55,y,O+76]);}v6boxes(rails,dark,g,false);
+  colliders.push({minX:11.9,maxX:FARM.gate-4.4,minZ:O+17.9,maxZ:O+18.1},{minX:FARM.gate+4.4,maxX:98.1,minZ:O+17.9,maxZ:O+18.1},{minX:11.9,maxX:12.1,minZ:O+18,maxZ:O+76},{minX:97.9,maxX:98.1,minZ:O+18,maxZ:O+76},{minX:12,maxX:98,minZ:O+75.9,maxZ:O+76.1});
+  // Placa em arco, alta o bastante para caminhão e colheitadeira passarem por baixo.
+  FARM.signMesh=signPlane(g,'SÍTIO BOA ESPERANÇA',6,0.9,FARM.gate,5,O+17.85,Math.PI,'#3a6b3a','#ffe8b0');v6boxes([[0.22,5.4,0.22,FARM.gate-4.5,2.7,O+18],[0.22,5.4,0.22,FARM.gate+4.5,2.7,O+18],[9.4,0.2,0.2,FARM.gate,5.5,O+18]],dark,g,false);
+  FARM.saleSign=new THREE.Mesh(new THREE.PlaneGeometry(2.6,0.6),new THREE.MeshBasicMaterial({map:signTex('VENDE-SE · $'+FARM_PRICE.toLocaleString('pt-BR'),'#d62828','#ffffff',96,20)}));FARM.saleSign.position.set(FARM.gate,4.2,O+17.85);FARM.saleSign.rotation.y=Math.PI;g.add(FARM.saleSign);
   // casa do sítio com varanda
   const H=FARM.house;solidAdd(g,worldBox(10,3.4,7,4),M(0xffffff,'adobe'),H.x,1.7,O+H.z);colliders.push({minX:H.x-5,maxX:H.x+5,minZ:O+H.z-3.5,maxZ:O+H.z+3.5});
   addMesh(G(11,0.4,8.6),roof,H.x,3.6,O+H.z-0.6,true,false,g);addMesh(G(8,0.4,6),roof,H.x,4,O+H.z-0.6,true,false,g);addMesh(G(10,0.12,2.4),M(0x9a7048,'trunk'),H.x,0.1,O+H.z-4.6,false,true,g);
@@ -204,7 +206,7 @@ const _renderCellF=renderCell;
 renderCell=function(){if(cell.app==='agro'){cellPage(agroPage);return;}_renderCellF();};
 addEventListener('keydown',e=>{if(!started||!cell.open||cell.app!=='home'||e.code!=='Minus')return;cellGo('agro');e.stopImmediatePropagation();},true);
 const _gpsPlacesF=gpsPlaces;
-gpsPlaces=function(){const out=_gpsPlacesF();if(curMap==='sertao'){out.push({name:'Sítio Boa Esperança',x:FARM.road,z:OZs()+20,icon:'🚜',map:'sertao'});out.push({name:'Cooperativa Agrícola',x:FARM.coop.x,z:OZs()+FARM.coop.z+7,icon:'🌾',map:'sertao'});}return out;};
+gpsPlaces=function(){const out=_gpsPlacesF();if(curMap==='sertao'){out.push({name:'Sítio Boa Esperança',x:FARM.gate,z:OZs()+15,icon:'🚜',map:'sertao'});out.push({name:'Cooperativa Agrícola',x:FARM.coop.x,z:OZs()+FARM.coop.z+7,icon:'🌾',map:'sertao'});}return out;};
 // final D: o sítio entra no epílogo
 const ENDING_D_BASE=ENDINGS.D.lines[1];
 function endingDLine(){return farmState().owned?'Anos depois, abriu uma pequena oficina em São Bento do Sertão — e voltou a plantar no Sítio Boa Esperança.':ENDING_D_BASE;}

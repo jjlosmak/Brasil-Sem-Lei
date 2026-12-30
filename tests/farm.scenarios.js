@@ -9,6 +9,10 @@
  check('The farm is for sale: machines are locked until Lucas buys it at the gate',()=>{reset();fresh();money=FARM_PRICE+100;player.pos.set(FARM.sign.x,0.15,SZ+FARM.sign.z-1.5);
    const it=farmInteraction();if(!it||!/Comprar/.test(it.label))throw Error('no buy option '+(it&&it.label));it.fn();const F=farmState();
    return F.owned&&money===100&&FV.veh.trator&&vehicles.includes(FV.veh.trator)&&!FARM.saleSign.visible;});
+ check('Tractor, harvester and dump truck drive from the street to the farm lane and back through the gate',()=>{reset();const F=farmState();F.owned=true;F.machines.colheitadeira=F.machines.basculante=true;farmSpawnMachines();const ida=[[31,2.5],[31,12],[31.5,21],[39,27],[40,40]];
+   for(const t of['trator','colheitadeira','basculante'])for(const rota of[ida,ida.slice().reverse()]){const v=FV.veh[t],a=rota[0],b=rota[1];enterCar(v);v.pos.set(a[0],0,SZ+a[1]);v.heading=Math.atan2(-(b[0]-a[0]),-(b[1]-a[1]));v.speed=0;let i=1;
+     const ok=run(30,()=>{const q=rota[i],e=wrapAng(Math.atan2(-(q[0]-v.pos.x),-(SZ+q[1]-v.pos.z))-v.heading);keys.KeyW=v.speed<4;keys.KeyA=e>.05;keys.KeyD=e<-.05;if(Math.hypot(q[0]-v.pos.x,SZ+q[1]-v.pos.z)<2.5)i++;return i===rota.length;});
+     keys.KeyW=keys.KeyA=keys.KeyD=false;v.speed=0;const onde=v.pos.x.toFixed(1)+','+(v.pos.z-SZ).toFixed(1);exitCar();if(!ok)throw Error(t+' parou em '+onde);}return true;});
  check('Driving the tractor over a weedy plot plows it, cell by cell',()=>{reset();const F=farmState();F.owned=true;farmSpawnMachines();const v=FV.veh.trator;enterCar(v);const c=FARM.plotC[0];
    for(const zz of[-3.3,0,3.3]){v.pos.set(c[0]-8,0,SZ+c[1]+zz);v.heading=-Math.PI/2;keys.KeyW=true;run(3.2,()=>F.plots[0].st!=='mato');keys.KeyW=false;v.speed=0;if(F.plots[0].st!=='mato')break;}
    const ok=F.plots[0].st==='arado';exitCar();return ok;});

@@ -187,7 +187,7 @@ function saveGame(silent){if(labMode||uiMode==='cutscene'||!started)return false
       if(localStorage.getItem(slot)!==old)localStorage.setItem(slot,old);
     }
     localStorage.setItem(SAVE_KEY,raw);
-    if(!silent)showMsg('💾 Jogo salvo!');return true;
+    if(!silent)showMsg('💾 Jogo salvo!'+(mission?' Ao continuar, esta missão recomeça do início.':''));return true;
   }catch(e){showMsg('Não foi possível salvar neste navegador. Progresso anterior preservado.');return false;}
 }
 function applySave(d){money=d.money||0;story=d.story||0;sideDone=d.sideDone||{};tod=d.tod??12;if(d.life)LIFE=Object.assign(JSON.parse(JSON.stringify(LIFE0)),d.life);if(d.st)ST=Object.assign(JSON.parse(JSON.stringify(ST0)),d.st);if(d.map&&d.map!==curMap&&MAPS[d.map])setMap(d.map);
@@ -199,5 +199,7 @@ function applySave(d){money=d.money||0;story=d.story||0;sideDone=d.sideDone||{};
   myCarSpec=d.car||null;if(myCarSpec)spawnMyCar(false);}
 function spawnMyCar(call){const spec=myCar&&!myCar.dead?{type:myCar.type,color:myCar.color,livery:myCar.livery,up:myCar.up}:myCarSpec;if(!spec)return;
   const spots=[[146.6,10],[146.6,22],[146.6,-20],[146.6,34]];let s=spots.find(p=>freeSpot(p[0],p[1],5))||spots[0];
-  if(myCar&&!myCar.dead&&vehicles.includes(myCar)){if(call){if(player.car===myCar)return;myCar.pos.set(s[0],0,s[1]);myCar.heading=0;myCar.speed=0;myCar.mode='parked';showMsg('🚗 Seu carro está na porta!');}return;}
-  const v=spawnVehicle({x:s[0],z:s[1],heading:0,mode:'parked',type:spec.type,color:spec.color,livery:spec.livery||undefined});v.up=Object.assign({},spec.up);applyUpgrades(v);v.hp=v.maxHp;v.nitro=v.nitroMax;v.owned=true;myCar=v;if(call)showMsg('🚗 Seu carro está na porta!');}
+  // Fora de Porto, a vaga é na cidade onde o jogador continua, perto da casa de lá; antes o carro voltava sozinho para Porto.
+  let rumo=0;if(curMap!=='porto'){const vaga=curbNear(spawnPoint());if(vaga){s=[vaga.x,vaga.z];rumo=vaga.h;}}
+  if(myCar&&!myCar.dead&&vehicles.includes(myCar)){if(call){if(player.car===myCar)return;myCar.pos.set(s[0],0,s[1]);myCar.heading=rumo;myCar.speed=0;myCar.mode='parked';showMsg('🚗 Seu carro está na porta!');}return;}
+  const v=spawnVehicle({x:s[0],z:s[1],heading:rumo,mode:'parked',type:spec.type,color:spec.color,livery:spec.livery||undefined});v.up=Object.assign({},spec.up);applyUpgrades(v);v.hp=v.maxHp;v.nitro=v.nitroMax;v.owned=true;myCar=v;if(call)showMsg('🚗 Seu carro está na porta!');}

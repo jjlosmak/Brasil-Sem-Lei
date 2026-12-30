@@ -54,7 +54,7 @@ canvas{display:block}
 #psub{position:fixed;left:50%;bottom:calc(4vh + 70px);transform:translateX(-50%);width:min(760px,90vw);text-align:center;color:#fff;z-index:5;pointer-events:none;opacity:0;transition:opacity .35s;font-family:"Segoe UI",Arial}
 #psub.on{opacity:1}#psub .n{font:800 calc(var(--subS,1)*13px) "Segoe UI";letter-spacing:2.5px;text-transform:uppercase;text-shadow:0 1px 3px #000}
 #psub .n small{color:#9fd0ff;font-weight:700}#psub .t{font-size:calc(var(--subS,1)*19px);text-shadow:0 2px 4px #000,0 0 8px rgba(0,0,0,.7);max-width:46ch;margin:2px auto 0;background:rgba(0,0,0,.35);padding:3px 12px;border-radius:4px;display:inline-block}
-#sub{position:fixed;left:50%;bottom:calc(11vh + 24px);transform:translateX(-50%);color:#fff;font-size:24px;font-weight:700;text-shadow:2px 2px 4px #000;text-align:center;z-index:6;opacity:0;transition:opacity .6s;pointer-events:none;width:90%}
+#sub{position:fixed;left:50%;bottom:calc(11vh + 60px);transform:translateX(-50%);color:#fff;font-size:24px;font-weight:700;text-shadow:2px 2px 4px #000;text-align:center;z-index:6;opacity:0;transition:opacity .6s;pointer-events:none;width:90%}
 #sub .ct{font:900 64px Impact,"Arial Black";color:#ffb347;text-shadow:5px 5px 0 #7a2e00;letter-spacing:4px}
 #skip{position:fixed;right:24px;bottom:calc(11vh + 16px);z-index:7;display:none;font:800 14px "Segoe UI";background:rgba(0,0,0,.6);color:#fff;border:2px solid #fff;padding:6px 14px;cursor:pointer}
 #phone{position:fixed;left:20px;top:150px;width:320px;background:rgba(20,20,30,.9);border:3px solid #3a7bd5;color:#fff;padding:10px 14px;font-size:15px;line-height:1.4;transform:translateX(-120%);transition:transform .4s;pointer-events:none;z-index:4}
@@ -298,7 +298,7 @@ canvas{display:block}
 <script>if(!window.THREE)document.getElementById('loading').textContent='Erro: não foi possível carregar o Three.js (precisa de internet).';</script>
 <script src="js/core.js?v=cf059a81"></script>
 <script src="js/sistemas.js?v=4afee3d6"></script>
-<script src="js/qualidade.js?v=1c6980f2"></script>
+<script src="js/qualidade.js?v=a1484d2b"></script>
 <script src="js/textures.js?v=0b683401"></script>
 <script src="js/house.js?v=d80e9bdf"></script>
 <script src="js/vila-fachadas.js?v=76da8b83"></script>
@@ -306,30 +306,31 @@ canvas{display:block}
 <script src="js/vila-ruas-arte.js?v=225a1530"></script>
 <script src="js/perf-vila-arte.js?v=4b39670d"></script>
 <script src="js/maps.js?v=7d6b4d3f"></script>
-<script src="js/world.js?v=1b97b62d"></script>
+<script src="js/calcadas.js?v=1c3f88c2"></script>
+<script src="js/world.js?v=159ba410"></script>
 <script src="js/collider-query.js?v=6ee487d4"></script>
-<script src="js/sertao.js?v=65926507"></script>
-<script src="js/porto.js?v=a81df054"></script>
+<script src="js/sertao.js?v=0e007263"></script>
+<script src="js/porto.js?v=73c5eb26"></script>
 <script src="js/env.js?v=1a5390f1"></script>
 <script src="js/characters.js?v=862e3595"></script>
 <script src="js/movimento.js?v=96c413b7"></script>
 <script src="js/daily_animation.js?v=13102f4a"></script>
 <script src="js/faces.js?v=bc5da6cc"></script>
 <script src="js/vehicles.js?v=aff9466a"></script>
-<script src="js/carmodels.js?v=68cf343b"></script>
-<script src="js/heavy.js?v=b6a03e7d"></script>
-<script src="js/peds.js?v=d485724c"></script>
+<script src="js/carmodels.js?v=dceef87a"></script>
+<script src="js/heavy.js?v=cd405171"></script>
+<script src="js/peds.js?v=3834b6fb"></script>
 <script src="js/combat.js?v=77110269"></script>
 <script src="js/cover.js?v=3d2012e5"></script>
 <script src="js/police.js?v=4cd7abe4"></script>
-<script src="js/missions.js?v=93369b2c"></script>
+<script src="js/missions.js?v=e2fabfe5"></script>
 <script src="assets/modelos/boneco.js?v=b900689e"></script>
 <script src="js/boneco.js?v=9aa39a22"></script>
 <script src="assets/modelos/tio-ze.js?v=dcfddf2d"></script>
 <script src="js/tio-ze.js?v=8322135e"></script>
 <script src="js/elenco.js?v=3f648bd0"></script>
 <script src="js/laboratory.js?v=45a48305"></script>
-<script src="js/shops.js?v=50a0fdcd"></script>
+<script src="js/shops.js?v=d9fe4a5c"></script>
 <script src="js/stage.js?v=e107fe39"></script>
 <script src="js/interiors.js?v=85a28e8c"></script>
 <script src="js/life.js?v=09b3aa52"></script>
@@ -337,11 +338,11 @@ canvas{display:block}
 <script src="js/story.js?v=e29eb875"></script>
 <script src="js/story_missions.js?v=4a98cd35"></script>
 <script src="js/delivery.js?v=58f643f7"></script>
-<script src="js/cops.js?v=46889e6b"></script>
+<script src="js/cops.js?v=88eedd9e"></script>
 <script src="js/vila6.js?v=0b47a007"></script>
 <script src="js/phone.js?v=5ee77a93"></script>
 <script src="js/apps.js?v=b65ea1c2"></script>
-<script src="js/dealers.js?v=d7ecf4fa"></script>
+<script src="js/dealers.js?v=ddf23b64"></script>
 <script src="js/carmodels2.js?v=cf23c3f9"></script>
 <script src="js/carmodels3.js?v=3594226c"></script>
 <script src="js/heavy2.js?v=4d488205"></script>
@@ -349,12 +350,13 @@ canvas{display:block}
 <script src="js/buses.js?v=368694fb"></script>
 <script src="js/busstop.js?v=2d27e7aa"></script>
 <script src="js/sea.js?v=f670bea3"></script>
-<script src="js/farm.js?v=e2e416e5"></script>
-<script src="js/life2.js?v=f3b2f2e6"></script>
+<script src="js/farm.js?v=c92c7cf6"></script>
+<script src="js/life2.js?v=8263a31b"></script>
 <script src="js/vila-brincadeiras.js?v=cf24a396"></script>
 <script src="js/realism.js?v=7221d786"></script>
 <script src="js/workshop.js?v=6bbdea7d"></script>
 <script src="js/dialogcam.js?v=09f40fb6"></script>
+<script src="js/aquecer.js?v=2d0ceb54"></script>
 <script src="js/terrain.js?v=1b67b955"></script>
 <script src="js/ladeira.js?v=35aa67c2"></script>
 <script src="js/bandits.js?v=f6ee53f6"></script>
@@ -363,13 +365,13 @@ canvas{display:block}
 <script src="js/opening.js?v=c32abab1"></script>
 <script src="js/watch.js?v=565a628b"></script>
 <script src="js/bigmap.js?v=c88cb1f7"></script>
-<script src="js/traffic.js?v=712cbd44"></script>
-<script src="js/malha.js?v=ca8ff38f"></script>
+<script src="js/traffic.js?v=a10380fe"></script>
+<script src="js/malha.js?v=bed1f630"></script>
 <script src="js/beiramar.js?v=50cafb51"></script>
 <script src="js/vidabairros.js?v=7b0e9eab"></script>
 <script src="js/route-clearance.js?v=e78f39dd"></script>
-<script src="js/bus230.js?v=009fcb0d"></script>
-<script src="js/ruas.js?v=22ba1bfc"></script>
+<script src="js/bus230.js?v=11677bc5"></script>
+<script src="js/ruas.js?v=f1e4900f"></script>
 <script src="js/tracado.js?v=fd6a00fb"></script>
 <script src="js/cenas.js?v=1246d139"></script>
 <script src="js/roteiro.js?v=96119e32"></script>
@@ -377,7 +379,7 @@ canvas{display:block}
 <script src="js/vozes_manifest.js?v=c76dbf54"></script>
 <script src="js/vozes.js?v=c13ba53d"></script>
 <script src="js/agentes.js?v=053dddc7"></script>
-<script src="js/transito2.js?v=97325753"></script>
+<script src="js/transito2.js?v=9afab971"></script>
 <script src="js/gpsnav.js?v=73e11a95"></script>
 <script src="js/mapa2.js?v=99a8bcaf"></script>
 <script src="js/laboratory-map.js?v=5be08e5e"></script>
@@ -393,11 +395,11 @@ canvas{display:block}
 <script src="js/cinema.js?v=128c78ec"></script>
 <script src="js/oclusao.js?v=8b27c382"></script>
 <script src="js/dispersao.js?v=ffaba071"></script>
-<script src="js/posprocesso.js?v=6e85675b"></script>
+<script src="js/posprocesso.js?v=a3e13f16"></script>
 <script src="js/cores.js?v=916b9b6e"></script>
 <script src="js/luz-volumetrica.js?v=056c7d7c"></script>
 <script src="js/particulas.js?v=54e09017"></script>
-<script src="js/main.js?v=e74ab741"></script>
+<script src="js/main.js?v=a6de6497"></script>
 <script src="js/demo-oficina.js?v=ea0c7535"></script>
 <script src="js/lane-network.js?v=67730e18"></script>
 <script src="js/lane-network-debug.js?v=3ba35e47"></script>
