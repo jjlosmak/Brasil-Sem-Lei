@@ -50,6 +50,7 @@ function posePlayerProp(w,dt,active){
   const pitch=Math.PI/2+lerp(-.64,-(camPitch-.12)*.9,a)-(w.spray?0:player.recoil*.19);
   weaponPropRotation.setFromEuler(propEuler.set(pitch,0,0));
   propRight.set(w.spray?.27:w.pose==='pistol'?.12:.095,lerp(.35,.56,a),lerp(-.19,-.25,a));
+  miraRegata(w,a,propRight);
   posePropArm(player.armR,player.elbowR,player.hand,propRight,weaponPropRotation,1);
   if(w.clipSize){
     const form=weaponForm(player.weapon,player.variant[player.weapon]);

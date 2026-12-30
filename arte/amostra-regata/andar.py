@@ -1,5 +1,5 @@
 # Esqueleto do Lucas e testes de movimento: andar, correr e andar com arma. Roda dentro do modelo.py:
-# blender -b --factory-startup -P arte/amostra-regata/modelo.py -- andar teste|final andar|correr|arma [canto lado tras esq]   (depois: juntar.py)
+# blender -b --factory-startup -P arte/amostra-regata/modelo.py -- andar teste|final|exportar andar|correr|arma [canto lado tras esq]   (depois: juntar.py)
 import numpy as np
 modo=arg[1] if len(arg)>1 else 'teste'; mov=arg[2] if len(arg)>2 else 'andar'
 def sm(a,b,x): t=max(0,min(1,(x-a)/(b-a))); return t*t*(3-2*t)
@@ -153,6 +153,7 @@ def pose(f,altura):
             D['mao'+s]=T(p_)@(Matrix.Rotation(math.radians(0 if l<0 else -24),4,'Z')@RX(math.radians(-90)))@T(-J['punho'+s])
         D['braco'+s]=leva(J['ombro'+s],J['cotovelo'+s],o,e)
     return D,est
+if modo=='exportar': exec(compile(open(os.path.join(AQUI,'exportar.py'),encoding='utf8').read(),'exportar.py','exec')); sys.exit()
 alt=-.0
 while max(pose(f,alt)[1] for f in range(NQ))>.992: alt-=.002
 print('ALTURA',round(alt,3),'ESTICADA',round(max(pose(f,alt)[1] for f in range(NQ)),3))

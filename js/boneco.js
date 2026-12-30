@@ -141,7 +141,7 @@ function fecharMaos(p,soco){
 }
 
 // ---------- Lucas ----------
-function vestirLucas(p,o){if(bonecoLigado)vestirMorador(p);fecharMaos(p,o?.pose==='punch'||o?.pose==='bat');}
+function vestirLucas(p,o){if(anotarRegata(p,o))return;if(bonecoLigado)vestirMorador(p);fecharMaos(p,o?.pose==='punch'||o?.pose==='bat');}
 const lucasVestido=p=>p.npcId!=='ze'&&!p.vestido.ficha;
 // Na moto quem aparece é parts.rider; o capacete da moto dá lugar ao do modelo.
 function lucasNoVeiculo(){const v=player.car;if(v?.parts.moto){v.parts.rider.capaceteMoto=v.parts.helmet;return [v.parts.rider];}return [v?.occupant,typeof busRiderModel!=='undefined'?busRiderModel:null].filter(p=>p&&v&&(p!==v.occupant||v.occupantKey?.startsWith('player:')));}
