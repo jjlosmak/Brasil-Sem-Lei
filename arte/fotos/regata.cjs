@@ -17,7 +17,7 @@ const r=await p.evaluate(async()=>{const out={fotos:{},info:{}},achar=()=>{let m
  passeio('w',5,()=>{keys.KeyW=true;});
  passeio('corre',5,()=>{keys.KeyW=keys.ShiftLeft=true;});
  // fugindo da polícia: o pique inclinado
- wanted=2;passeio('fuga',6,()=>{keys.KeyW=keys.ShiftLeft=true;tick(10);});out.info.fuga=REGATA.wFuga;wanted=0;heat=0;if(typeof clearPursuit==='function')clearPursuit();
+ wanted=2;passeio('fuga',6,()=>{keys.KeyW=keys.ShiftLeft=true;tick(10);});out.info.fuga=0;wanted=0;heat=0;if(typeof clearPursuit==='function')clearPursuit();
  // andar devagar: o ritmo das cenas da história
  volta();{const agir=n=>{for(let i=0;i<n;i++){T+=.033;player.pos.z-=1.4*.033;player.group.rotation.y=0;animPerson(player,.033,{speed:1.4,pose:'none'});quadroDosEfeitos(camera);}};agir(30);for(let i=0;i<5;i++){agir(4);foto('anda_l'+i);foto('anda_c'+i,canto);}}
  const pist=WEAPONS.findIndex(w=>w.pose==='pistol');player.owned[pist]=true;player.clip[pist]=9;player.ammo[pist]=60;player.weapon=pist;

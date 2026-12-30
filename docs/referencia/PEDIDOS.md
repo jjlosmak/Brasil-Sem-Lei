@@ -192,7 +192,16 @@ O espaçamento de todo o jogo, em todas as cidades, precisa condizer com a reali
 ## 30/12/2026 — Lucas novo, do Tripo, no jogo (teste)
 - Palavras do Je: "ele ficou muito bom", "tirasse esse biquinho do cotovelo" e, sobre levar ao jogo de teste, "Pode sim, amigo. Pode continuar."
 - O que existe: o efeito "Lucas de regata (teste)" agora usa o corpo gerado no Tripo com o plano ativo, sem marcas, com 30 mil triângulos. A fonte é arte/lucas-novo (`exportar.py`), que grava assets/modelos/lucas-regata.js. O corpo anterior continua em arte/amostra-regata, e o andar.py dele segue fazendo os movimentos. Desligado por padrão, só no Médio e no Alto. O Leve não muda.
-- Movimentos: andar, correr e andar com arma são os que o Je já aprovou. Correndo com a polícia atrás, entra o pique pronto do Tripo, mais inclinado. Essa mistura foi recomendação minha; a escolha do Je está pendente.
+- Movimentos: ver a seção seguinte, com o pedido de andar natural e a pegada de cada arma.
 - Rosto: o desenho dos olhos, sobrancelhas e boca saiu da textura e virou peça solta, para as expressões funcionarem.
-- Medido: no pique o pé escorrega cerca de 0,5 cm por quadro, contra 0,1 a 0,2 cm nos outros movimentos.
 - Falta: o Je jogar e aprovar, roupas das lojas, Lucas nos veículos e na vitrine, medir na Intel HD 630. Só entra na main com a aprovação.
+
+## 30/12/2026 — Andar natural e pegada de cada arma (teste)
+- Palavras do Je: "O correr do Triple eu gostei mesmo. Achei mais natural"; sobre o andar do Tripo, "se ele não tivesse essa questão torta, eu acharia que [...] tinha ficado também melhor"; "quando ele estiver segurando um revólver, de uma maneira. [...] uma AK, ele vai segurar de outra maneira, porque a AK é mais pesada"; "que não seja um único movimento genérico"; "já pode adicionar as armas novas também".
+- Andar e correr: agora são os do Tripo em todas as velocidades. A bacia e o peito vinham virados para um lado; cada quadro virou a média com o próprio espelho de meio ciclo depois. A corrida leve (tecla W) mistura andar e correr, com o tronco mais em pé. O ritmo do passo foi acertado para o pé de apoio não escorregar. Andar mirando continua com as pernas do nosso andar.
+- Pegadas, em js/pegada.js: pistola (uma mão ao lado da coxa; duas mãos esticadas na mira), escopeta (atravessada no peito, cotovelo aberto), submetralhadora (junto do corpo), fuzil (diagonal com o cano para baixo; coronha no ombro) e precisão (deitada na cintura; corpo de lado e rosto na luneta). Cada uma tem peso para levantar, coice e base das pernas próprios. É só visual: dano, cadência e pontaria não mudaram.
+- As poses são nossas; nenhum arquivo de site externo foi baixado.
+- As armas novas entram junto com o Lucas novo; o botão "Armas mais reais (teste)" continua valendo sozinho.
+- Fotos: arte/fotos/pegada.cjs. Vídeo: arte/fotos/pegada-video.cjs e filme.py.
+- Medido no jogo: o pé escorrega 0,2 a 0,3 cm por quadro andando, 0,4 na corrida leve e 0,8 na corrida rápida.
+- Falta: o Je jogar e aprovar; pegada nova só no Lucas (polícia, capangas e Lucas antigo seguem com a de antes); recarregar ainda sem animação própria; medir na Intel HD 630.

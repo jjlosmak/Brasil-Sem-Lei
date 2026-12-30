@@ -1,0 +1,23 @@
+// fotos de cada pegada no jogo, com as armas novas: solta, andando, correndo, mirando e atirando. node arte/fotos/pegada.cjs prefixo nivel [regata=1] [cinema=0]
+const navegador=process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:{channel:'msedge'};
+const fs=require('fs'),path=require('path'),http=require('http'),saida=path.join(__dirname,'saida');fs.mkdirSync(saida,{recursive:true});const {chromium}=require('playwright');const root=path.resolve(__dirname,'../..');
+const server=http.createServer((q,r)=>{try{const p=decodeURIComponent(new URL(q.url,'http://x').pathname);r.setHeader('Content-Type',{'.html':'text/html','.js':'text/javascript'}[path.extname(p)]||'text/html');r.end(fs.readFileSync(path.resolve(root,'.'+(p==='/'?'/index.html':p))));}catch{r.writeHead(404).end();}});
+(async()=>{const [,,pre='reg',nivel='alto',reg='1',cin='0']=process.argv;await new Promise(r=>server.listen(0,'127.0.0.1',r));const b=await chromium.launch({headless:true,...navegador,args:['--use-angle=d3d11','--ignore-gpu-blocklist']});
+try{const p=await b.newPage({viewport:{width:640,height:720}});p.on('pageerror',e=>console.log('ERRO',e.stack||String(e)));p.on('console',m=>{if(m.type()==='error'&&!/404/.test(m.text()))console.log('console',m.text().slice(0,600));});
+await p.addInitScript(([n,r,c])=>{requestAnimationFrame=()=>0;localStorage.setItem('bsl_qualidade',JSON.stringify({nivel:n,escolhas:{leve:{},medio:{lucasRegata:!!+r},alto:{cinema:!!+c,lucasRegata:!!+r}}}));localStorage.setItem('santaesperanca_save_v1',JSON.stringify({map:'porto',story:20,money:1234,tod:8,st:{intro:true}}));},[nivel,reg,cin]);
+await p.goto('http://127.0.0.1:'+server.address().port+'/',{timeout:90000});await p.waitForFunction(()=>window.__game&&document.querySelector('#btnCont')?.onclick,null,{timeout:90000});await p.evaluate(()=>{HTMLCanvasElement.prototype.requestPointerLock=()=>Promise.resolve();});await p.locator('#btnCont').click();
+if(+reg&&nivel!=='leve')await p.waitForFunction(()=>REGATA.pronto,null,{timeout:30000});
+const r=await p.evaluate(async()=>{const out={fotos:{},info:{}},achar=()=>{let m=[0];for(let x=134;x<176;x+=.5){let c=0,ini=0;for(let z=60;z>-90;z-=.5){const y=groundY(x,z),livre=Math.abs(y-groundY(x,z-.5))<.02&&!colliders.some(b=>x>b.minX-2.2&&x<b.maxX+2.2&&z>b.minZ-1&&z<b.maxZ+1)&&!props.some(q=>Math.hypot(q.home.x-x,q.home.z-z)<2.2);if(livre){if(!c)ini=z;c+=.5;if(c>m[0])m=[c,x,ini,y];}else c=0;}}return m;},[LIVRE,X,Z0]=achar(),Z=Z0-1;out.info.pista=[LIVRE,X,Z0];__game.setWeather(0);
+ const tick=n=>{for(let i=0;i<n;i++){lastMouse=1e9;__game.setTime(8.6);__game.tick(2);}};
+ const volta=()=>{player.pos.set(X,groundY(X,Z),Z);player.vel.set(0,0,0);player.group.rotation.y=camYaw=0;};volta();tick(60);volta();
+ const foto=(n,lado=[-3.1,1.35,-.2],alvo=[0,1.02,0],f=40)=>{const q=player.pos;peds.forEach(e=>{if(e.group)e.group.visible=false;});camera.fov=f;camera.position.set(q.x+lado[0],q.y+lado[1],q.z+lado[2]);camera.lookAt(q.x+alvo[0],q.y+alvo[1],q.z+alvo[2]);camera.updateProjectionMatrix();placeSky();const rc=atualizarCameraTraçada();for(let i=0;i<2;i++)renderizarMundo(rc);out.fotos[n]=renderer.domElement.toDataURL('image/jpeg',.9);};
+ const canto=[-1.7,1.6,-2.9];
+ const armas=[['pistola',3,1],['escopeta',4,0],['sub_micro',5,0],['sub',5,3],['fuzil',6,1],['precisao',6,8]];escolherEfeito('armasBlender',true);
+ for(let i=0;i<200&&!ARMAS3D.pronto;i++)await new Promise(r=>setTimeout(r,20));
+ for(const [nome,i,v] of armas){player.owned[i]=true;player.clip[i]=30;player.ammo[i]=90;player.weapon=i;if(v)setWeaponVariant(i,v);updateWeaponModels();
+  volta();tick(25);foto(nome+'_solta',canto);keys.KeyW=true;tick(20);foto(nome+'_anda',canto);keys.ShiftLeft=true;tick(25);foto(nome+'_corre',canto);keys.KeyW=keys.ShiftLeft=false;
+  mouseR=true;camPitch=.12;volta();tick(45);foto(nome+'_mira_c',canto);foto(nome+'_mira_l');foto(nome+'_mira_d',[3.1,1.45,-.2]);foto(nome+'_mira_f',[.5,1.7,-3.2]);
+  const L=v3=>+v3.toFixed(3),R=REGATA,m=R.nome;out.info[nome]={mao_na_arma_cm:+(R.P[m.mao_d].distanceTo(PEG.pos)*100).toFixed(1),esq_cm:+(R.P[m.mao_e].distanceTo(PEG.esq)*100).toFixed(1),soltou:PEG.duas};
+  player.recoil=1.2;posePlayerProp(WEAPONS[i],.001,true);REGATA.T=T-.02;quadroDosEfeitos(camera);foto(nome+'_tiro');camPitch=-.3;tick(12);foto(nome+'_cima');mouseR=false;camPitch=.12;tick(20);}
+ return out;});
+for(const n in r.fotos)fs.writeFileSync(path.join(saida,`${pre}-${n}.jpg`),Buffer.from(r.fotos[n].split(',')[1],'base64'));console.log(pre,Object.keys(r.fotos).length,JSON.stringify(r.info));}finally{await b.close();server.close();}})().catch(e=>{console.error(e);process.exit(1);});

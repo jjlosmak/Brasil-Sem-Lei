@@ -143,7 +143,7 @@ guarda('pos',u[:,:3].astype('<i2')); guarda('nor',u[:,3:6].astype('i1')); guarda
 mov='andar'
 def sm(a,b,x): t=max(0,min(1,(x-a)/(b-a))); return t*t*(3-2*t)
 src=open(os.path.join(AQUI,'../amostra-regata/andar.py'),encoding='utf8').read(); exec(src[src.index('# ---------- caminhada'):src.index("\nif modo=='exportar'")])
-MOV=[('livre',.9,'andar',.76,.62,44,.050),('livre',1.8,'andar',.94,.56,46,.060),('livre',3.0,'correr',1.30,.38,46,0),('livre',4.6,'correr',1.80,.29,54,0),('livre',7.8,'correr',2.45,.215,58,0),('arma',.9,'arma',.66,.64,36,.045),('arma',2.8,'arma',1.00,.52,42,.060)]
+MOV=[('arma',.9,'arma',.66,.64,36,.045),('arma',2.8,'arma',1.00,.52,42,.060)]   # andar mirando: o nosso
 VOO0=VOO; QN=24; clipes=[]; ordem=[n for n,*_ in OSSOS]
 def grava(grupo_,vel,passada,apoio,Ds):   # Ds = por quadro, osso -> matriz em relação à pose parada
     qs=[]; bac=[]; ant={}
@@ -158,30 +158,77 @@ for grupo_,vel,tipo_,PASSO,APOIO,SAIDA,NOAR in MOV:
     NQ=QN; CORRE=tipo_=='correr'; ARMA=tipo_=='arma'; VOO=[(APOIO+(q_-.32)/.68*(1-APOIO),*r_) for q_,*r_ in VOO0]; alt=0.
     while max(pose(f,alt)[1] for f in range(NQ))>.992: alt-=.002
     grava(grupo_,vel,PASSO,APOIO,[pose(f,alt)[0] for f in range(NQ)]); print('CLIPE',grupo_,vel,round(alt,3))
-# o pique do Tripo: um ciclo, começando quando o pé direito toca o chão
-ac=[a for a in bpy.data.actions if a.name.startswith('run')][0]; A.animation_data_create(); A.animation_data.action=ac
-if ac.slots: A.animation_data.action_slot=ac.slots[0]
-for tr in list(A.animation_data.nla_tracks): A.animation_data.nla_tracks.remove(tr)
-FIM_=ac.frame_range[1]; S1=Matrix.Diagonal((K,K,K,1))@Matrix.Translation((-CX,0,0)); S1i=S1.inverted(); mapa={'bacia':'Hips','coluna':'Spine1','peito':'Spine2','pescoco':'Neck','cabeca':'Head'}
+# ---------- andar e correr do Tripo ----------
+S1=Matrix.Diagonal((K,K,K,1))@Matrix.Translation((-CX,0,0)); S1i=S1.inverted(); mapa={'bacia':'Hips','coluna':'Spine1','peito':'Spine2','pescoco':'Neck','cabeca':'Head'}
 for s,t in(('_d','Right'),('_e','Left')): mapa.update({'braco'+s:t+'Arm','antebraco'+s:t+'ForeArm','mao'+s:t+'ForeArm','coxa'+s:t+'UpLeg','canela'+s:t+'Leg','pe'+s:t+'Foot','dedos'+s:t+'ToeBase'})
-def tripo(f):
-    f%=FIM_; sc.frame_set(int(f),subframe=f%1); r={}
-    for o_,n in mapa.items(): b=A.pose.bones['mixamorig:'+n]; r[o_]=S1@(A.matrix_world@b.matrix@A.data.bones[b.name].matrix_local.inverted()@A.matrix_world.inverted())@S1i
+pa={n:p for n,_,p in OSSOS}; rep={n:J[a] for n,a,_ in OSSOS}; ponta_={'braco':'cotovelo','antebraco':'punho','mao':'punho','coxa':'joelho','canela':'tornozelo','pe':'bola','dedos':'ponta'}
+troca=lambda n:n[:-1]+('d' if n[-1]=='e' else 'e') if n[-2:] in('_d','_e') else n
+MX=Matrix.Diagonal((-1,1,1))
+def acao(nome):
+    ac=[a for a in bpy.data.actions if a.name.startswith(nome)][0]; A.animation_data_create(); A.animation_data.action=ac
+    if ac.slots: A.animation_data.action_slot=ac.slots[0]
+    for tr in list(A.animation_data.nla_tracks): A.animation_data.nla_tracks.remove(tr)
+    return ac.frame_range[1]
+def tripo(f,F):   # giro de cada osso + lugar da bacia
+    f%=F; sc.frame_set(int(f),subframe=f%1); r={}
+    for o_,n in mapa.items():
+        b=A.pose.bones['mixamorig:'+n]; m=S1@(A.matrix_world@b.matrix@A.data.bones[b.name].matrix_local.inverted()@A.matrix_world.inverted())@S1i; r[o_]=m.to_3x3().to_quaternion()
+        if o_=='bacia': r['lugar']=m@J['bacia']
     return r
-pa={n:p for n,_,p in OSSOS}; rep={n:J[a] for n,a,_ in OSSOS}
-def monta(D):   # posições como o jogo faz: cada osso preso no pai
-    r={'bacia':D['bacia']@J['bacia']}
-    for n in ordem[1:]: r[n]=r[pa[n]]+D[pa[n]].to_3x3()@(rep[n]-rep[pa[n]])
+def direcao(n):   # para onde o osso aponta na pose parada
+    k,l=n[:-2],n[-2:]; return (J[ponta_[k]+l]-(J['cotovelo'+l] if k=='mao' else rep[n])).normalized()
+def espelho(D):   # a mesma pose vista no espelho, contando que os dois lados do corpo parado não são iguais
+    r={}
+    for n in ordem:
+        q_=(MX@D[troca(n)].to_matrix()@MX).to_quaternion()
+        if n[-2:] in('_d','_e'): q_=q_@direcao(n).rotation_difference(MX@direcao(troca(n)))
+        r[n]=q_
+    r['lugar']=MX@D['lugar']; return r
+def mistura(a,b,t): r={n:a[n].slerp(b[n],t) for n in ordem}; r['lugar']=a['lugar'].lerp(b['lugar'],t); return r
+def corpo(D):   # posições como o jogo faz: cada osso preso no pai
+    r={'bacia':D['lugar'].copy()}
+    for n in ordem[1:]: r[n]=r[pa[n]]+D[pa[n]]@(rep[n]-rep[pa[n]])
     return r
-NT=60; Dt=[tripo(i*FIM_/NT) for i in range(NT)]; Pt=[monta(D) for D in Dt]; meio=sum((p['bacia'] for p in Pt),V())/NT; sola=lambda D,p,s:min((p['dedos'+s]+D['dedos'+s].to_3x3()@(J[t+s]-V((0,0,.04))-J['bola'+s])).z for t in('bola','ponta'))
-al={s:np.array([min(sola(D,p,s),(p['pe'+s]+D['pe'+s].to_3x3()@(J['calcanhar'+s]-J['tornozelo'+s])).z) for D,p in zip(Dt,Pt)]) for s in('_d','_e')}; chao=min(a.min() for a in al.values())
-to={s:a<chao+.02 for s,a in al.items()}; ini=[i for i in range(NT) if to['_d'][i] and not to['_d'][i-1]]; dt=FIM_/24/NT; vs=[(Pt[(i+1)%NT]['dedos'+s].y-Pt[i]['dedos'+s].y)/dt for s in to for i in range(NT) if to[s][i] and to[s][(i+1)%NT]]
-CICLO=FIM_/len(ini); passo=float(np.median(vs))*CICLO/24*1.28;   # 1.28: a passada em que o pé menos escorrega no jogo (medido em arte/fotos/regata.cjs)
-print('PIQUE chao',round(chao,3),'apoio dir',to['_d'].sum(),'esq',to['_e'].sum(),'toques',ini,'vel m/s',round(float(np.median(vs)),2),'passada',round(passo,2))
-i0=ini[0]*FIM_/NT; Ds=[]
-for i in range(QN):
-    D=tripo(i0+i*CICLO/QN); D['bacia']=Matrix.Translation((-(meio.x-J['bacia'].x),-(meio.y-J['bacia'].y)-.05,-chao))@D['bacia']; Ds.append(D)
-grava('fuga',7.8,passo,float(to['_d'].mean()),Ds)
+sola=lambda D,p,s:min([(p['dedos'+s]+D['dedos'+s]@(J[t+s]-V((0,0,.04))-J['bola'+s])).z for t in('bola','ponta')]+[(p['pe'+s]+D['pe'+s]@(J['calcanhar'+s]-J['tornozelo'+s])).z])
+def ciclo(nome,passos,N=96):
+    """um ciclo, começando no toque do pé direito. O andar vinha torto (bacia e peito virados e caídos para um lado): cada
+    quadro vira a média com o seu espelho de meio ciclo depois, e o corpo fica reto sem perder o balanço."""
+    F=acao(nome); C=F/passos; L=[tripo(i*C/N,F) for i in range(N)]; Q=[mistura(L[i],espelho(L[(i+N//2)%N]),.5) for i in range(N)]
+    m=sum((q_['lugar'] for q_ in Q),V())/N
+    for q_ in Q: q_['lugar']=q_['lugar']-V((m.x-J['bacia'].x,m.y-J['bacia'].y,0))
+    y=[corpo(q_)['pe_d'].y for q_ in Q]; i0=int(np.argmin(y)); print('TORTO',nome,'gira',[round(math.degrees(sum(a) / N),1) for a in zip(*[l['peito'].to_euler() for l in L])],'->',[round(math.degrees(sum(a) / N),1) for a in zip(*[q_['peito'].to_euler() for q_ in Q])])
+    return [Q[(i0+i)%N] for i in range(N)]
+ANDA,CORRE_=ciclo('walk',2),ciclo('run',2)
+def clipe(vel,t,apoio=.5,abre=1.,reto=0):
+    """t = quanto do correr entra no andar; abre = coxas mais abertas; reto = graus que o tronco levanta; apoio = parte do ciclo com cada pé no chão"""
+    N=len(ANDA); Q=[mistura(a,b,t) for a,b in zip(ANDA,CORRE_)]
+    if abre!=1:
+        for q_ in Q:
+            for s in('_d','_e'):
+                x_=q_['coxa'+s].to_euler().x*(abre-1); giro=[Matrix.Rotation(v_,3,'X').to_quaternion() for v_ in(x_,-.4*x_)]
+                for o_ in('coxa','canela','pe','dedos','braco','antebraco','mao'):
+                    q_[o_+s]=giro[o_ in('braco','antebraco','mao')]@q_[o_+s]
+    for q_ in Q:
+        for o_,k in(('coluna',.55),('peito',1),('pescoco',1),('cabeca',.25)): q_[o_]=Matrix.Rotation(-math.radians(reto*k),3,'X').to_quaternion()@q_[o_]
+    P=[corpo(q_) for q_ in Q]; al={s:np.array([sola(q_,p,s) for q_,p in zip(Q,P)]) for s in('_d','_e')}; menor=np.minimum(al['_d'],al['_e'])
+    if t>=.3: menor=np.minimum(menor,menor.min()+.045)   # correndo, os dois pés saem do chão só no meio do passo
+    k=np.ones(9)/9; sobe=np.convolve(np.r_[menor[-4:],menor,menor[:4]],k,'valid')   # o pé de apoio encosta no chão
+    for q_,h in zip(Q,sobe): q_['lugar']=q_['lugar']-V((0,.05*t,h))
+    P=[corpo(q_) for q_ in Q]; z=np.array([sola(q_,p,'_d') for q_,p in zip(Q,P)]); y=np.array([p['dedos_d'].y for p in P])
+    # ritmo: enquanto o pé direito está no chão, ele recua sempre na mesma velocidade do corpo. É isso que tira o escorregão
+    i0=int(np.argmin(y)); v_=lambda a_,i:a_[int(i)%N]; ia=next(i for i in range(i0,i0+N//2) if v_(z,i)<.018 and v_(y,i+1)>v_(y,i)+.002)
+    ib=ia+N//2 if t<.3 else max(i for i in range(ia,ia+N//2) if v_(z,i)<.012); yy=np.maximum.accumulate([v_(y,i) for i in range(ia,ib+1)])+np.arange(ib-ia+1)*1e-5
+    apoio=.5 if t<.3 else apoio; tempo=list((yy-yy[0])/(yy[-1]-yy[0])*apoio); quando=list(range(ia,ib+1))
+    if t>=.3: resto=ia+N//2-ib; tempo+=[apoio+(.5-apoio)*k_/resto for k_ in range(1,resto+1)]; quando+=[ib+k_ for k_ in range(1,resto+1)]
+    passo=float(yy[-1]-yy[0])/apoio; print('CLIPE livre',vel,'passada',round(passo,2),'contato',ia,ib,'ritmo',round(vel/passo/ESC,2),'por s')
+    novo=[]
+    for k_ in range(QN):
+        u_=k_/QN; i=float(np.interp(u_%.5,tempo,quando))+(N//2 if u_>=.5 else 0); novo.append(mistura(Q[int(i)%N],Q[(int(i)+1)%N],i%1))
+    Ds=[]
+    for q_ in novo:
+        D={n:q_[n].to_matrix().to_4x4() for n in ordem}; D['bacia']=Matrix.Translation(q_['lugar'])@D['bacia']@Matrix.Translation(-J['bacia']); Ds.append(D)
+    grava('livre',vel,passo,apoio,Ds)
+clipe(.9,0); clipe(1.8,0,abre=1.3); clipe(3.0,.5,.37,reto=10); clipe(4.6,.8,.31,reto=18); clipe(7.8,1,.26)
 rosto=dict(origem=[round(float(a)*ESC,5) for a in jogo(orig_)],alto=[round(float(a),5) for a in jogo(up)],escala=ESC*KF,ossos=[[n,-a,b] for n,(a,b) in ROSTO])
 js=dict(rosto=rosto,ossos=[[n,idx.get(p,-1),[round(float(a)*ESC,5) for a in jogo(np.array(J[c]))]] for n,c,p in OSSOS],onde=onde,quadros=QN,clipes=clipes,atlas='data:image/jpeg;base64,'+base64.b64encode(open(arq,'rb').read()).decode(),dados=base64.b64encode(bytes(dados)).decode())
 saida_=os.path.normpath(os.path.join(AQUI,'../../assets/modelos/lucas-regata.js')); open(saida_,'w',encoding='utf8',newline='\n').write("'use strict';\n// Gerado por arte/lucas-novo/exportar.py no Blender. Não edite à mão.\nconst MODELO_LUCAS_REGATA="+json.dumps(js,separators=(',',':'))+';\n'); print('FIM JS',os.path.getsize(saida_),round(time.time()-t0,1),'s')

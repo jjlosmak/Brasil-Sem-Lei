@@ -1,9 +1,9 @@
 'use strict';
 // ===================== LUCAS DE REGATA (experimento): malha única com esqueleto de 19 ossos =====================
 // O corpo antigo continua fazendo as contas do jogo (pose, mão, arma, tiro) e só deixa de aparecer.
-// Andando ou correndo, valem os movimentos feitos no Blender; nas outras poses, os ossos copiam as juntas antigas.
+// Andando ou correndo, valem os movimentos do Tripo, endireitados no Blender, e o nosso andar mirando; nas outras poses, os ossos copiam as juntas antigas.
 // Fonte: arte/lucas-novo (movimentos em arte/amostra-regata/andar.py). Só o Lucas a pé; nos veículos e nas lojas segue o modelo de antes.
-const REGATA={ligado:false,pronto:false,p:null,raiz:null,body:null,trocadas:[],fase:0,v:0,T:0,o:{},chamado:-9,wAndar:0,wFuga:0,wBraco:0,wIK:[0,0]};
+const REGATA={ligado:false,pronto:false,p:null,raiz:null,body:null,trocadas:[],fase:0,v:0,T:0,o:{},chamado:-9,wAndar:0,wBraco:0,wIK:[0,0]};
 const _rq=()=>new THREE.Quaternion(),_rv=()=>new THREE.Vector3();
 function montarRegata(){
   const M=MODELO_LUCAS_REGATA,bruto=atob(M.dados),b=new Uint8Array(bruto.length);for(let i=0;i<b.length;i++)b[i]=bruto.charCodeAt(i);
@@ -114,12 +114,12 @@ function copiarJuntas(p){
 }
 function posicoes(){const {P,G,rep,pai}=REGATA;for(let i=1;i<P.length;i++)P[i].copy(rep[i]).sub(rep[pai[i]]).applyQuaternion(G[pai[i]]).add(P[pai[i]]);}
 // leva a mão nova até onde a mão antiga está: arma, celular e ferramentas continuam presos nela
-function bracoAteAMao(p,l,s,w){
+function bracoAteAMao(p,l,s,w,cot){
   const {P,G,rep,nome:n}=REGATA,ib=n['braco'+s],ia=n['antebraco'+s],im=n['mao'+s],mao=l==='R'?p.hand:p.handL,lado=l==='R'?1:-1;
   _rm.multiplyMatrices(_rn,mao.matrixWorld).decompose(_r1,_rc,_rs);
   _r1.add(_r2.set(0,.06,0).applyQuaternion(_rc));   // punho = palma + um palmo curto para trás
   const o=P[ib],L1=rep[ia].distanceTo(rep[ib]),L2=rep[im].distanceTo(rep[ia]);_r1.sub(o);const d=clamp(_r1.length(),.05,(L1+L2)*.998);_r1.normalize();
-  const x=(L1*L1-L2*L2+d*d)/(2*d);_r2.set(lado*.6,-1,.12);_r2.addScaledVector(_r1,-_r2.dot(_r1)).normalize();
+  const x=(L1*L1-L2*L2+d*d)/(2*d);if(cot)_r2.fromArray(cot);else _r2.set(lado*.6,-1,.12);_r2.addScaledVector(_r1,-_r2.dot(_r1)).normalize();
   _r3.copy(_r1).multiplyScalar(x).addScaledVector(_r2,Math.sqrt(Math.max(0,L1*L1-x*x)));_r4.copy(_r1).multiplyScalar(d).sub(_r3).normalize();_r3.normalize();
   G[ib].slerp(_ra.setFromUnitVectors(_r1.subVectors(rep[ia],rep[ib]).normalize(),_r3),w);G[ia].slerp(_ra.setFromUnitVectors(_r1.subVectors(rep[im],rep[ia]).normalize(),_r4),w);G[im].slerp(_rc,w);
 }
@@ -127,22 +127,24 @@ function posarRegata(p){
   const R=REGATA,{G,A,P,nome:n}=R,dt=clamp(T-R.T,0,.1);R.T=T;
   const o=T-R.chamado<.2?R.o:{},livre=p.down<=0&&p.getup<=0&&!o.air&&!(o.crouch>0)&&o.pose!=='sit'&&(!p.car),vel=livre?o.speed||0:0,k=1-Math.exp(-dt*12);
   R.v=lerp(R.v,vel,k);R.wAndar=lerp(R.wAndar,livre?ss2(clamp((R.v-.12)/.5,0,1))*(1-.8*p.land):0,k);R.wBraco=lerp(R.wBraco,(o.pose||'none')==='none'?1:0,k);
-  copiarJuntas(p);
-  const wa=ss2(p.propAim||0),v=Math.max(R.v,.3),[a,b,t]=par('livre',v),[c,d,u]=par('arma',v),fuga=R.clipes.find(q=>q.grupo==='fuga');
-  // com a polícia atrás, a corrida vira um pique inclinado
-  R.wFuga=lerp(R.wFuga,fuga&&wa<.01&&!o.back&&typeof wanted!=='undefined'&&wanted>0?ss2(clamp((R.v-5.5)/1.5,0,1)):0,1-Math.exp(-dt*5));
-  const wf=R.wFuga,passada=lerp(lerp(lerp(a.passada,b.passada,t),fuga?fuga.passada:0,wf),lerp(c.passada,d.passada,u),wa);
+  copiarJuntas(p);const peg=prepararPegada(p,dt);
+  const wa=ss2(p.propAim||0),v=Math.max(R.v,.3),[a,b,t]=par('livre',v),[c,d,u]=par('arma',v);
+  const passada=lerp(lerp(a.passada,b.passada,t),lerp(c.passada,d.passada,u),wa);
   // a passada cresce com a velocidade; fora da faixa dos movimentos, muda só o ritmo
   R.fase=((R.fase+(o.back?-1:1)*R.v*dt/passada)%1+1)%1;
   for(let i=0;i<G.length;i++){
-    lerClipe(a,R.fase,i,G[i]).slerp(lerClipe(b,R.fase,i,_rc),t);if(wf>.001)G[i].slerp(lerClipe(fuga,R.fase,i,_rc),wf);if(wa>.001)G[i].slerp(lerClipe(c,R.fase,i,_rc).slerp(lerClipe(d,R.fase,i,_rb),u),wa);
+    lerClipe(a,R.fase,i,G[i]).slerp(lerClipe(b,R.fase,i,_rc),t);if(wa>.001)G[i].slerp(lerClipe(c,R.fase,i,_rc).slerp(lerClipe(d,R.fase,i,_rb),u),wa);
     const braco=i>=n.braco_d&&i<=n.mao_d||i>=n.braco_e&&i<=n.mao_e;G[i].slerp(A[i],1-R.wAndar*(braco?R.wBraco:1));}
-  lerBacia(a,R.fase,P[0]).lerp(lerBacia(b,R.fase,_r1),t);if(wf>.001)P[0].lerp(lerBacia(fuga,R.fase,_r1),wf);if(wa>.001)P[0].lerp(lerBacia(c,R.fase,_r1).lerp(lerBacia(d,R.fase,_r2),u),wa);
+  lerBacia(a,R.fase,P[0]).lerp(lerBacia(b,R.fase,_r1),t);if(wa>.001)P[0].lerp(lerBacia(c,R.fase,_r1).lerp(lerBacia(d,R.fase,_r2),u),wa);
   P[0].lerp(_r1.copy(R.rep[0]).applyQuaternion(p.body.quaternion).add(p.body.position),1-R.wAndar);
+  if(peg){G[n.coluna].premultiply(_ra.identity().slerp(PEG.tronco,.5));G[n.peito].premultiply(PEG.tronco);for(const s of ['_d','_e'])G[n['braco'+s]].premultiply(PEG.tronco);
+    G[n.pescoco].premultiply(_ra.identity().slerp(PEG.cabeca,.5));G[n.cabeca].premultiply(PEG.cabeca);
+    // com as pernas abertas o quadril desce até a sola encostar de novo
+    if(baseDaMira()){const y=()=>{posicoes();return Math.min(P[n.pe_d].y-rep_(n.pe_d),P[n.pe_e].y-rep_(n.pe_e));},rep_=i=>R.rep[i].y;P[0].y-=y();}}
   posicoes();
-  p.group.updateMatrixWorld(true);_rn.copy(p.group.matrixWorld).invert();
-  const w=p.wModels?.[p.weapon],duas=!!(w?.visible&&WEAPONS[p.weapon].clipSize);
-  [['R','_d',segurando(p.hand)],['L','_e',duas||segurando(p.handL)]].forEach(([l,s,tem],i)=>{R.wIK[i]=lerp(R.wIK[i],tem?1:0,1-Math.exp(-dt*20));if(R.wIK[i]>.98)R.wIK[i]=1;if(R.wIK[i]>.002)bracoAteAMao(p,l,s,R.wIK[i]);});
+  p.group.updateMatrixWorld(true);_rn.copy(p.group.matrixWorld).invert();if(peg)porArmaNaMao(p);
+  const w=p.wModels?.[p.weapon],duas=peg?PEG.duas:!!(w?.visible&&WEAPONS[p.weapon].clipSize);
+  [['R','_d',segurando(p.hand)],['L','_e',duas||segurando(p.handL)]].forEach(([l,s,tem],i)=>{R.wIK[i]=lerp(R.wIK[i],tem?1:0,1-Math.exp(-dt*20));if(R.wIK[i]>.98)R.wIK[i]=1;if(R.wIK[i]>.002)bracoAteAMao(p,l,s,R.wIK[i],peg?PEG.cot[i]:null);});
   R.ossos.forEach((osso,i)=>{const pai=R.pai[i];osso.quaternion.copy(G[i]);if(pai>=0)osso.quaternion.premultiply(_ra.copy(G[pai]).invert());});R.ossos[0].position.copy(P[0]);
   // relógio: no pulso novo
   const m=typeof WATCH!=='undefined'&&WATCH.mesh;
@@ -150,12 +152,12 @@ function posarRegata(p){
     _rm.compose(_r2.copy(P[ia]).lerp(P[n.mao_e],.84),_ra,_rs.set(.64,.85,.78));_rm.premultiply(_rn.multiplyMatrices(_rn,p.elbowL.matrixWorld).invert());_rm.decompose(m.position,m.quaternion,m.scale);}
 }
 // chamado por vestirLucas (boneco.js) a cada animPerson do jogador
-function anotarRegata(p,o){if(!REGATA.ligado||!REGATA.pronto||p!==player)return false;REGATA.o=o||{};REGATA.chamado=T;if(p.vestido)despirCorpo(p);return true;}
-// a pistola sobe para a altura dos olhos, com os braços quase esticados, como na animação aprovada
-function miraRegata(w,a,alvo){if(REGATA.ligado&&REGATA.pronto&&w.pose==='pistol')alvo.lerp(_rp.set(.026,.67,-.40),a);}
-registrarEfeito('lucasRegata',{titulo:'Lucas de regata (teste)',ajuda:'O Lucas novo do Blender, com os movimentos de andar, correr e andar com arma e o rosto com expressões. Só a pé.',
+function anotarRegata(p,o){if(p===player)devolverMaos(p);if(!REGATA.ligado||!REGATA.pronto||p!==player)return false;REGATA.o=o||{};REGATA.chamado=T;if(p.vestido)despirCorpo(p);return true;}
+// a pistola sobe para a altura dos olhos, com os braços quase esticados, como na animação aprovada; a pegada de cada arma está em pegada.js
+function miraRegata(w,a,alvo){if(!REGATA.ligado||!REGATA.pronto)return;pediuPegada(w);if(w.pose==='pistol')alvo.lerp(_rp.set(.026,.67,-.40),a);}
+registrarEfeito('lucasRegata',{titulo:'Lucas de regata (teste)',ajuda:'O Lucas novo do Blender, com movimentos novos, rosto com expressões, armas mais reais e um jeito de segurar para cada arma. Só a pé.',
   padrao:{medio:false,alto:false},
-  aplicar:ligado=>{const R=REGATA;if(ligado&&!R.raiz)montarRegata();R.ligado=ligado;if(!ligado){R.raiz?.parent?.remove(R.raiz);mostrarCorpoAntigo();tirarRosto(player);relogioNoLugar();player.animo=null;}},
+  aplicar:ligado=>{const R=REGATA;if(ligado&&!R.raiz)montarRegata();R.ligado=ligado;ARMAS3D.comLucas=ligado;ligarArmas();if(!ligado){devolverMaos(player);R.raiz?.parent?.remove(R.raiz);mostrarCorpoAntigo();tirarRosto(player);relogioNoLugar();player.animo=null;}},
   quadro:()=>{const R=REGATA,p=player;if(!R.pronto||!p.group.visible)return;
     if(p.vestido)despirCorpo(p);if(R.raiz.parent!==p.group)p.group.add(R.raiz);esconderCorpoAntigo(p);posarRostoRegata(p);if(p.faceRig)for(const m of p.faceRig.pecas)m.visible=false;
     posarRegata(p);p.animo=animoDoLucas(p);}});
