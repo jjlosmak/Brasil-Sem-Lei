@@ -196,6 +196,16 @@ O espaçamento de todo o jogo, em todas as cidades, precisa condizer com a reali
 - Rosto: o desenho dos olhos, sobrancelhas e boca saiu da textura e virou peça solta, para as expressões funcionarem.
 - Falta: o Je jogar e aprovar, roupas das lojas, Lucas nos veículos e na vitrine, medir na Intel HD 630. Só entra na main com a aprovação.
 
+## 30/12/2026 — Mãos na arma, bandoleira, sniper nas costas e relógio (teste)
+- Palavras do Je: andar e correr aprovados ("pode deixar esses") e ângulos de mira também ("o ângulo da empunhadura ficou excelente"). Pediu: "encaixasse melhor a mão dele [...] tanto na hora que ele tá mirando [...] quanto na hora que ele tá andando com a arma"; "na pistola ele tá segurando a pistola de cabeça para baixo, na 12 também"; "É isso mesmo, a bandoleira"; "a sniper pode ficar nas costas dele, e aí quando ele for atirar, ele tem a animação de tirar ela das costas"; na 12, "uma mão é no cano [...] e a outra mão é no gatilho". O CS vale só como referência de como as mãos seguram; nada foi copiado de lá.
+- Mãos, em js/maos-arma.js: com arma de fogo, o punho fechado dá lugar a mãos com dedos. A direita fecha na empunhadura, com o indicador esticado andando e no gatilho mirando. A esquerda segura por baixo do cano nas armas longas e fecha por cima da direita nas curtas.
+- Antes de mirar: pistola e submetralhadora pequena numa mão só, com o topo para cima; 12 atravessada no peito, cano para o alto; submetralhadora e fuzil em diagonal, cano para baixo.
+- Bandoleira na 12, nos fuzis e na sniper. A submetralhadora maior ficou sem.
+- Sniper: vai nas costas com as mãos livres; ao mirar, sai por cima do ombro em 0,6 s. O tiro não espera a animação.
+- Relógio: o antigo tinha duas telas e a pulseira afundava no pulso novo. Agora há um só, feito para esse pulso; com o Lucas antigo, volta o de antes.
+- Fotos: arte/fotos/maos.cjs, pegada.cjs e relogio.cjs. Vídeo: arte/fotos/pegada-video.cjs e filme.py.
+- Falta: o Je jogar e aprovar; recarregar sem animação própria; polícia e capangas com a pegada de antes; medir na Intel HD 630.
+
 ## 30/12/2026 — Andar natural e pegada de cada arma (teste)
 - Palavras do Je: "O correr do Triple eu gostei mesmo. Achei mais natural"; sobre o andar do Tripo, "se ele não tivesse essa questão torta, eu acharia que [...] tinha ficado também melhor"; "quando ele estiver segurando um revólver, de uma maneira. [...] uma AK, ele vai segurar de outra maneira, porque a AK é mais pesada"; "que não seja um único movimento genérico"; "já pode adicionar as armas novas também".
 - Andar e correr: agora são os do Tripo em todas as velocidades. A bacia e o peito vinham virados para um lado; cada quadro virou a média com o próprio espelho de meio ciclo depois. A corrida leve (tecla W) mistura andar e correr, com o tronco mais em pé. O ritmo do passo foi acertado para o pé de apoio não escorregar. Andar mirando continua com as pernas do nosso andar.

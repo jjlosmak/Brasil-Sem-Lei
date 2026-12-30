@@ -15,9 +15,10 @@ const r=await p.evaluate(async()=>{const out={fotos:{},info:{}},achar=()=>{let m
  const armas=[['pistola',3,1],['escopeta',4,0],['sub_micro',5,0],['sub',5,3],['fuzil',6,1],['precisao',6,8]];escolherEfeito('armasBlender',true);
  for(let i=0;i<200&&!ARMAS3D.pronto;i++)await new Promise(r=>setTimeout(r,20));
  for(const [nome,i,v] of armas){player.owned[i]=true;player.clip[i]=30;player.ammo[i]=90;player.weapon=i;if(v)setWeaponVariant(i,v);updateWeaponModels();
-  volta();tick(25);foto(nome+'_solta',canto);keys.KeyW=true;tick(20);foto(nome+'_anda',canto);keys.ShiftLeft=true;tick(25);foto(nome+'_corre',canto);keys.KeyW=keys.ShiftLeft=false;
+  volta();tick(25);foto(nome+'_solta',canto);foto(nome+'_costas',[1.6,1.7,2.9]);keys.KeyW=true;tick(20);foto(nome+'_anda',canto);keys.ShiftLeft=true;tick(25);foto(nome+'_corre',canto);keys.KeyW=keys.ShiftLeft=false;
   mouseR=true;camPitch=.12;volta();tick(45);foto(nome+'_mira_c',canto);foto(nome+'_mira_l');foto(nome+'_mira_d',[3.1,1.45,-.2]);foto(nome+'_mira_f',[.5,1.7,-3.2]);
-  const L=v3=>+v3.toFixed(3),R=REGATA,m=R.nome;out.info[nome]={mao_na_arma_cm:+(R.P[m.mao_d].distanceTo(PEG.pos)*100).toFixed(1),esq_cm:+(R.P[m.mao_e].distanceTo(PEG.esq)*100).toFixed(1),soltou:PEG.duas};
+  const L=v3=>+v3.toFixed(3),R=REGATA,m=R.nome;out.info[nome]={mao_na_arma_cm:+(R.P[m.mao_d].distanceTo(PEG.pos)*100).toFixed(1),esq_cm:+(R.P[m.mao_e].distanceTo(PEG.esq)*100).toFixed(1),falta:PEG.falta,recuo:PEG.recuo};
   player.recoil=1.2;posePlayerProp(WEAPONS[i],.001,true);REGATA.T=T-.02;quadroDosEfeitos(camera);foto(nome+'_tiro');camPitch=-.3;tick(12);foto(nome+'_cima');mouseR=false;camPitch=.12;tick(20);}
+ {volta();tick(60);mouseR=true;for(let i=0;i<12;i++){__game.tick(4);foto('saque_a'+String(i).padStart(2,'0'),[1.7,1.6,-2.6]);foto('saque_b'+String(i).padStart(2,'0'),[2.2,1.7,2.2]);}mouseR=false;}
  return out;});
 for(const n in r.fotos)fs.writeFileSync(path.join(saida,`${pre}-${n}.jpg`),Buffer.from(r.fotos[n].split(',')[1],'base64'));console.log(pre,Object.keys(r.fotos).length,JSON.stringify(r.info));}finally{await b.close();server.close();}})().catch(e=>{console.error(e);process.exit(1);});

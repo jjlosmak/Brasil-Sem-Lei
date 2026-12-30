@@ -6,61 +6,83 @@
 // cotD/cotE = para que lado cai cada cotovelo · balanco = quanto a mão acompanha o passo
 const PEGADAS={
   // pistola e revólver: leve. Solta, vai numa mão só, ao lado da coxa; mirando, as duas mãos esticadas na altura dos olhos
-  pistola:{solta:{mao:[.40,.97,-.10],cano:[-.05,-1,-.42],alto:[0,-.3,1],duas:false},mira:{mao:[.026,1.45,-.40]},base:5,giro:0,curva:3,tomba:0,peso:15,coice:[.26,.02,.02],cotD:[.6,-1,.12],cotE:[-.6,-1,.12],balanco:.11},
+  pistola:{solta:{mao:[.350,1.02,-.20],cano:[-.06,-.55,-.83],alto:[0,.83,-.55],cotD:[.45,-.2,1],duas:false},mira:{mao:[.026,1.45,-.40]},base:5,giro:0,curva:3,tomba:0,peso:15,coice:[.26,.02,.02],cotD:[.6,-1,.12],cotE:[-.6,-1,.12],balanco:.11},
   // escopeta: atravessada no peito com o cano para cima; mirando, cotovelo aberto e o corpo para a frente para aguentar o coice
-  escopeta:{solta:{mao:[.23,1.03,-.27],cano:[-.62,.72,-.18],alto:[-.1,.1,-1],duas:true},mira:{ombro:[-.035,.0,-.10]},base:15,giro:27,curva:9,tomba:7,peso:10,coice:[.24,.07,.10],cotD:[1,-.35,.25],cotE:[-.5,-1,.1],balanco:.02},
+  escopeta:{solta:{mao:[.12,1.10,-.25],cano:[-.70,.60,-.30],alto:[.55,.75,.05],duas:true},mira:{ombro:[-.035,.0,-.10]},base:15,giro:27,curva:9,tomba:7,peso:10,coice:[.24,.07,.10],cotD:[1,-.35,.25],cotE:[-.5,-1,.1],balanco:.02},
   // submetralhadora: curta, junto do corpo, cotovelos fechados
-  sub:{solta:{mao:[.15,1.10,-.27],cano:[-.42,-.45,-.80],alto:[0,1,-.5],duas:true},mira:{ombro:[-.075,.0,-.11]},base:9,giro:16,curva:6,tomba:4,peso:14,coice:[.05,.018,.02],cotD:[.25,-1,.15],cotE:[-.25,-1,.1],balanco:.03},
+  sub:{solta:{mao:[.03,1.23,-.24],cano:[-.70,-.60,-.36],alto:[-.35,.85,-.3],duas:true},mira:{ombro:[-.075,.0,-.11]},base:9,giro:16,curva:6,tomba:4,peso:14,coice:[.05,.018,.02],cotD:[.25,-1,.15],cotE:[-.25,-1,.1],balanco:.03},
+  // micro: cabe na mão, como a pistola, só que mais alta e à frente
+  micro:{solta:{mao:[.330,1.10,-.25],cano:[-.10,-.36,-.93],alto:[0,.93,-.36],cotD:[.5,-.4,1],duas:false},mira:{ombro:[-.075,.0,-.11]},base:9,giro:10,curva:5,tomba:2,peso:15,coice:[.07,.02,.02],cotD:[.35,-1,.15],cotE:[-.4,-1,.1],balanco:.06},
   // fuzil: pesado. Solto, em diagonal na frente do corpo com o cano para baixo; mirando, coronha no ombro e o corpo de lado
-  fuzil:{solta:{mao:[.25,1.05,-.25],cano:[-.76,-.34,-.50],alto:[-.1,1,-.35],duas:true},mira:{ombro:[-.03,-.005,-.11]},base:14,giro:30,curva:9,tomba:7,peso:9,coice:[.07,.03,.035],cotD:[.75,-.8,.2],cotE:[-.3,-1,.1],balanco:.025},
-  // precisão: a mais pesada. Solta, vai deitada na altura da cintura, com os dois braços esticados pelo peso; mirando, corpo bem de lado, rosto colado na luneta e cotovelo embaixo da arma
-  precisao:{solta:{mao:[.24,1.03,-.23],cano:[-.95,.06,-.28],alto:[0,1,-.35],duas:true},mira:{ombro:[-.02,.0,-.11]},base:19,giro:38,curva:12,tomba:12,peso:6,coice:[.17,.08,.10],cotD:[.8,-.7,.25],cotE:[.05,-1,.05],balanco:.02},
+  fuzil:{solta:{mao:[.01,1.23,-.235],cano:[-.80,-.46,-.22],alto:[-.45,.85,-.12],duas:true},mira:{ombro:[-.03,-.005,-.11]},base:14,giro:30,curva:9,tomba:7,peso:9,coice:[.07,.03,.035],cotD:[.75,-.8,.2],cotE:[-.3,-1,.1],balanco:.025},
+  // precisão: a mais pesada. Sem mirar, vai presa nas costas (SAQUE, abaixo); mirando, corpo bem de lado, rosto colado na luneta e cotovelo embaixo da arma
+  precisao:{solta:{mao:[.10,1.08,-.245],cano:[-.97,.10,-.20],alto:[0,1,-.12],duas:true},mira:{ombro:[-.02,.0,-.11]},base:19,giro:38,curva:12,tomba:12,peso:6,coice:[.17,.08,.10],cotD:[.8,-.7,.25],cotE:[.05,-1,.05],balanco:.02},
 };
 // da mão até o fim da coronha, em cada modelo (medido em assets/modelos/armas.js)
 const CORONHA={4:[.31,.37,.319],5:[0,.267,.253,.30,.31,.30],6:[.363,.393,.393,.313,.31,.31,.357,.357,.357]};
-const tipoDePegada=(i,v)=>i===3?'pistola':i===4?'escopeta':i===5?'sub':i===6?(v>5?'precisao':'fuzil'):null;
-const PEG={quando:-9,a:0,tipo:null,desde:-9,antes:{p:_rv(),q:_rq()},soltas:false,forca:0,duas:false,pos:_rv(),q:_rq(),esq:_rv(),tronco:_rq(),cabeca:_rq(),cot:[null,null]};
-const _g1=_rv(),_g2=_rv(),_g3=_rv(),_g4=_rv(),_gq=_rq(),_gr=_rq(),_gm=new THREE.Matrix4(),_ge=new THREE.Euler();
+// mão esquerda [distância até a telha, altura da telha] · alça [na telha, na coronha], só nas armas grandes
+const TELHA={escopeta:[-.285,-.090],sub:[-.328,-.104],fuzil:[-.388,-.096],precisao:[-.300,-.096]};
+const PRESA={escopeta:[[-.030,-.13,-.075],[.018,.24,-.09]],fuzil:[[-.030,-.14,-.075],[.018,.27,-.10]],precisao:[[-.024,-.42,-.12],[.018,.27,-.10]]};
+const tipoDePegada=(i,v)=>i===3?'pistola':i===4?'escopeta':i===5?(v<3?'micro':'sub'):i===6?(v>5?'precisao':'fuzil'):null;
+// a arma de precisão sai das costas por cima do ombro direito, passa pelo lado do corpo e sobe para a mira: [momento, lugar, cano, topo]
+const SAQUE=[[.32,[.12,1.40,.292],[-.45,-.89,0],[-.89,.45,.05]],[.56,[.43,1.56,.17],[.12,-.52,.84],[.1,.85,.52]],[.78,[.42,1.30,-.16],[.25,-.80,-.42],[.1,.42,-.85]]];
+const PEG={saque:0,livre:[0,0],quando:-9,a:0,tipo:null,desde:-9,antes:{p:_rv(),q:_rq()},soltas:false,forca:0,duas:false,pos:_rv(),q:_rq(),esq:_rv(),tronco:_rq(),cabeca:_rq(),cot:[null,null],pulso:[_rv(),_rv()]};
+const _g1=_rv(),_g2=_rv(),_g3=_rv(),_g4=_rv(),_gq=_rq(),_gr=_rq(),_g0=_rq(),_gm=new THREE.Matrix4(),_ge=new THREE.Euler();
 // arma: cano em -Y, topo em -Z
 function giroDaArma(cano,alto,out){_g1.copy(cano).normalize().negate();_g2.copy(alto).negate();_g2.addScaledVector(_g1,-_g2.dot(_g1)).normalize();_g3.crossVectors(_g1,_g2);return out.setFromRotationMatrix(_gm.makeBasis(_g3,_g1,_g2));}
 // chamado por posePlayerProp (main.js): diz que há uma arma de fogo na mão neste quadro
 function pediuPegada(w){if(w.clipSize)PEG.quando=T;}
 // 1º passo, antes de montar o corpo: quanto está mirando e quanto o tronco e a cabeça viram
 function prepararPegada(p,dt){
-  const v=p.variant?.[p.weapon]||0,tipo=T-PEG.quando<.1?tipoDePegada(p.weapon,v):null;PEG.forca=tipo?1:0;if(!tipo){PEG.tipo=null;PEG.a=0;return false;}
+  const v=p.variant?.[p.weapon]||0,tipo=T-PEG.quando<.1?tipoDePegada(p.weapon,v):null;PEG.forca=tipo?1:0;if(!tipo){PEG.tipo=null;PEG.a=0;PEG.saque=0;PEG.livre[0]=PEG.livre[1]=0;vestirMaos(p,null,null);porAlca(null);return false;}
   const chave=p.weapon+'_'+v,K=PEGADAS[tipo];if(PEG.tipo!==chave){PEG.antes.p.copy(PEG.pos);PEG.antes.q.copy(PEG.q);PEG.desde=PEG.tipo?T:-9;PEG.tipo=chave;}
-  PEG.K=K;PEG.a=lerp(PEG.a,(p.propAim||0)>.5||aiming||p.faceT>0?1:0,1-Math.exp(-dt*K.peso));if(PEG.a>.995)PEG.a=1;
+  PEG.K=K;const quer=(p.propAim||0)>.5||aiming||p.faceT>0;
+  if(tipo==='precisao'){PEG.saque=clamp(PEG.saque+(quer?dt/.62:-dt/.85),0,1);if(quer&&(p.recoil||0)>.3)PEG.saque=Math.max(PEG.saque,.92);PEG.a=clamp((PEG.saque-.62)/.38,0,1);}   // tiro apressado não espera a animação
+  else{PEG.saque=0;PEG.a=lerp(PEG.a,quer?1:0,1-Math.exp(-dt*K.peso));if(PEG.a>.995)PEG.a=1;}
+  // braço livre: o esquerdo quando a arma cabe numa mão; os dois quando ela está nas costas
+  const costas=tipo==='precisao';PEG.livre[0]=costas?1-ss2(clamp(PEG.saque/.3,0,1)):0;PEG.livre[1]=costas?1-ss2(clamp((PEG.saque-.6)/.3,0,1)):K.solta.duas?0:1-ss2(PEG.a);
   const a=ss2(PEG.a),alvo=-(camPitch-.12)*.9,rc=p.recoil||0;PEG.alvo=alvo;
   // virar para a direita leva o ombro esquerdo para a frente; o coice empurra o tronco para trás
   PEG.tronco.setFromEuler(_ge.set((-K.curva*.01745+alvo*.35+K.coice[2]*rc)*a,-K.giro*.01745*a,0,'YXZ'));
   PEG.cabeca.setFromEuler(_ge.set((alvo*.6-K.tomba*.005)*a,0,-K.tomba*.01745*a,'YXZ'));
-  // com a pistola solta, o braço esquerdo cai relaxado (o corpo antigo ainda segura com as duas)
-  if(!K.solta.duas&&a<1){const {A,nome:n}=REGATA;_gr.copy(A[n.peito]).multiply(_gq.setFromEuler(_ge.set(.03,0,-.07,'XYZ')));A[n.braco_e].slerp(_gr,1-a);_gr.multiply(_gq.setFromEuler(_ge.set(.16,0,0,'XYZ')));A[n.antebraco_e].slerp(_gr,1-a);A[n.mao_e].copy(A[n.antebraco_e]);}
+  // braço livre cai relaxado (o corpo antigo ainda segura com as duas)
+  const {A,nome:n}=REGATA;[['_d',1],['_e',-1]].forEach(([l,lado],i)=>{const k=PEG.livre[i];if(k<=0)return;
+    _gr.copy(A[n.peito]).multiply(_gq.setFromEuler(_ge.set(.03,0,.07*lado,'XYZ')));A[n['braco'+l]].slerp(_gr,k);_gr.multiply(_gq.setFromEuler(_ge.set(.16,0,0,'XYZ')));A[n['antebraco'+l]].slerp(_gr,k);A[n['mao'+l]].copy(A[n['antebraco'+l]]);});
   return true;
 }
 // 2º passo, com o tronco já no lugar: põe a arma e as duas mãos
 function porArmaNaMao(p){
   const R=REGATA,{P,G,rep,nome:n}=R,K=PEG.K,i=p.weapon,v=p.variant[i]||0,a=ss2(PEG.a),rc=p.recoil||0,S=K.solta,passo=Math.cos(R.fase*Math.PI*2)*R.wAndar*clamp(R.v/3,.35,1);
   // solta: acompanha o peito
-  const pt=n.peito,pos=_g4.fromArray(S.mao).sub(rep[pt]);pos.z+=K.balanco*passo;pos.y+=K.balanco*.25*Math.abs(passo);if(tipoDePegada(i,v)==='pistola'&&R.v>3){const c=ss2(clamp((R.v-3)/2,0,1))*R.wAndar;pos.y+=.16*c;pos.z-=.10*c;}
+  const pt=n.peito,pos=_rv().fromArray(S.mao).sub(rep[pt]);pos.z+=K.balanco*passo;pos.y+=K.balanco*.25*Math.abs(passo);if(!S.duas&&R.v>3){const c=ss2(clamp((R.v-3)/2,0,1))*R.wAndar;pos.y+=.12*c;pos.z-=.06*c;}
   _gr.copy(G[pt]);pos.applyQuaternion(_gr).add(P[pt]);
-  const q=giroDaArma(new THREE.Vector3(...S.cano),new THREE.Vector3(...S.alto),_rq()).premultiply(_gr);
+  const q=giroDaArma(new THREE.Vector3(...S.cano),new THREE.Vector3(...S.alto),_rq())
+    // correndo, o tronco se inclina mas a arma não aponta para o chão junto
+    .premultiply(_gq.copy(_gr).slerp(_g0,.6*R.wAndar));
   // mira: o cano segue a câmera, com o coice por cima
-  if(a>.001){
+  const costas=tipoDePegada(i,v)==='precisao';if(a>.001||costas){
     const sobe=PEG.alvo+K.coice[0]*rc,cano=new THREE.Vector3(0,Math.sin(sobe),-Math.cos(sobe)),alto=new THREE.Vector3(0,Math.cos(sobe),Math.sin(sobe)),m=_rv(),L=CORONHA[i]?.[v]||0;
     if(K.mira.ombro&&L)m.copy(P[n.braco_d]).add(_g1.fromArray(K.mira.ombro)).addScaledVector(cano,L);
     else if(K.mira.ombro)m.set(.05,1.40,-.42).sub(_g1.set(0,1.47,0)).applyAxisAngle(_g2.set(1,0,0),PEG.alvo).add(_g1).add(_g3.set(0,P[pt].y-rep[pt].y,P[pt].z-rep[pt].z));   // micro, sem coronha: as duas mãos na frente do peito
     else m.fromArray(K.mira.mao).sub(_g1.set(0,1.47,0)).applyAxisAngle(_g2.set(1,0,0),PEG.alvo).add(_g1).add(_g3.set(0,P[pt].y-rep[pt].y,P[pt].z-rep[pt].z));
-    m.addScaledVector(cano,-K.coice[1]*rc);pos.lerp(m,a);q.slerp(giroDaArma(cano,alto,_gq),a);
+    m.addScaledVector(cano,-K.coice[1]*rc);giroDaArma(cano,alto,_gq);
+    if(!costas){pos.lerp(m,a);q.slerp(_gq,a);}
+    else{const u=PEG.saque,k=u<SAQUE[1][0]?0:u<SAQUE[2][0]?1:2,lugar=(j,o,g)=>{o.fromArray(SAQUE[j][1]).sub(rep[pt]).applyQuaternion(_gr).add(P[pt]);giroDaArma(_g4.fromArray(SAQUE[j][2]).clone(),new THREE.Vector3(...SAQUE[j][3]),g).premultiply(_gr);},x=ss2(clamp((u-SAQUE[k][0])/((k<2?SAQUE[k+1][0]:1)-SAQUE[k][0]),0,1));
+      const fim=_rq().copy(_gq),g=_rq();lugar(k,pos,q);if(k<2){const o=_rv();lugar(k+1,o,g);pos.lerp(o,x);q.slerp(g,x);}else{pos.lerp(m,x);q.slerp(fim,x);}}
   }
   const troca=T-PEG.desde;if(troca<.25){const u=ss2(clamp(troca/.25,0,1));pos.lerpVectors(PEG.antes.p,_g1.copy(pos),u);_gq.copy(q);q.copy(PEG.antes.q).slerp(_gq,u);}
   PEG.pos.copy(pos);PEG.q.copy(q);
-  // mão esquerda: embaixo da telha, e mais para trás se o braço não chegar
-  PEG.duas=S.duas||PEG.a>.35;const form=weaponForm(i,v),e=PEG.esq;
-  if(i===3)e.set(-.105,-.045,.035);else e.set(-.17,-Math.min(.235,form[1]*.52),.035);maoNaTelha(i,v,e);
-  const alcance=rep[n.antebraco_e].distanceTo(rep[n.braco_e])+rep[n.mao_e].distanceTo(rep[n.antebraco_e])-.02,ombro=P[n.braco_e];_g3.copy(e);
-  for(let t=0;t<12;t++){e.copy(_g3).applyQuaternion(q).add(pos);if(e.distanceTo(ombro)<alcance||_g3.y>-.13)break;_g3.y+=.02;}
-  PEG.cot[0]=K.cotD;PEG.cot[1]=K.cotE;
+  // mão esquerda: embaixo da telha; nas armas curtas, em concha por cima da direita
+  PEG.duas=costas?PEG.saque>.72:S.duas||PEG.a>.35;const tipo=tipoDePegada(i,v),tl=TELHA[tipo],e=PEG.esq;e.set(0,tl?tl[0]:0,tl?tl[1]:0);
+  PEG.pulso[0].fromArray(MAOS.PULSO_D);PEG.pulso[1].fromArray(MAOS.PULSO_E[tl?'apoio':'concha']);
+  // se o braço esquerdo não chega, a arma vem um pouco para perto dele; mirando, é a mão que recua na telha
+  const alcance=rep[n.antebraco_e].distanceTo(rep[n.braco_e])+rep[n.mao_e].distanceTo(rep[n.antebraco_e])-.012;PEG.falta=0;
+  if(PEG.duas){const w=()=>_g3.copy(e).add(PEG.pulso[1]).applyQuaternion(q).add(pos).sub(P[n.braco_e]),f=()=>Math.max(0,w().length()-alcance);
+    if(tl&&a>0){const y0=e.y;for(let t=0;t<4&&f()>0;t++)e.y+=.008*a;PEG.recuo=e.y-y0;}
+    for(let t=0;t<3;t++){const d=f();if(d>0)pos.addScaledVector(_g3.normalize(),-d);}PEG.falta=f();}
+  PEG.pos.copy(pos);e.applyQuaternion(q).add(pos);
+  PEG.cot[0]=S.cotD?_g3.fromArray(S.cotD).lerp(_g1.fromArray(K.cotD),a).toArray():K.cotD;PEG.cot[1]=K.cotE;
+  PEG.cot[0]=costas&&PEG.saque<.6?[.7,.7,-.35]:PEG.cot[0];vestirMaos(p,costas&&PEG.saque<.24?null:PEG.a>.5?'gatilho':'fora',PEG.duas&&R.wIK[1]>.9?(tl?'apoio':'concha'):null);const al=PRESA[tipo];porAlca(al&&al[0],al&&al[1],costas);
   porMao(p,p.hand,p.elbowR,pos,q);if(PEG.duas)porMao(p,p.handL,p.elbowL,e,q);PEG.soltas=true;
 }
 // a mão antiga carrega a arma: vai direto para o lugar certo. devolverMaos() desfaz antes de o jogo usar o braço antigo de novo
