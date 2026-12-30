@@ -89,7 +89,7 @@ const VARIACOES={};for(const k in EXPR){const b=k.replace(/\d$/,'');(VARIACOES[b
 const APELIDO_EMO={fear:'scared',cross:'distrust',guilt:'shame',point:'threat',none:'calm'};
 for(const k in APELIDO_EMO)EXPR[k]=EXPR[APELIDO_EMO[k]];
 // Escolhe a variação quando a emoção ou a fala muda, sem sorteio e sem repetir a anterior; cada pessoa começa de um ponto diferente.
-function rostoAlvo(p,R){const emo=p.emo||'calm',chave=emo+(dlg?dlg.i:'');if(R.chave!==chave){R.chave=chave;const v=VARIACOES[APELIDO_EMO[emo]||emo]||VARIACOES.calm;
+function rostoAlvo(p,R){const emo=p.emo||p.animo||'calm',chave=emo+(dlg?dlg.i:'');if(R.chave!==chave){R.chave=chave;const v=VARIACOES[APELIDO_EMO[emo]||emo]||VARIACOES.calm;
     if(R.vez==null){R.vez=0;for(const c of String(p.npcId||p.name||'lucas'))R.vez=(R.vez*31+c.charCodeAt(0))%997;}
     R.vez++;R.alvo=EXPR[v[R.vez%v.length]];}
   return R.alvo;}
@@ -134,6 +134,7 @@ function updateFace(p,dt){const R=p.faceRig;if(!R)return;const tgt=rostoAlvo(p,R
   // fala: a boca segue as sílabas e a sobrancelha marca a frase
   R.fala+=((p.talking?1:0)-R.fala)*Math.min(1,dt*10);
   const silaba=R.fala*Math.abs(Math.sin(T*15+p.phase))*(.55+.45*Math.sin(T*3.7+p.phase*2)),marca=R.fala*Math.max(0,Math.sin(T*2.6+p.phase))*.28;
+  R.pisca=pisca;R.silaba=silaba;R.marca=marca;   // o Lucas novo (lucas-regata.js) usa os mesmos sinais
   const tr=treme*Math.sin(T*43+p.phase)*.5+treme*Math.sin(T*31)*.5;
   const alto=1+Math.max(0,olho)*.3,H=OLHO_H*alto,topo=OLHO_Y+H/2;
   R.eyes.forEach(e=>{const sob=(e.s<0?sobE:sobD)+marca,fecha=clamp(Math.max(palp,pisca),0,1);

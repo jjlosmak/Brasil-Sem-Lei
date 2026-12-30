@@ -56,12 +56,21 @@ for m in set(x for x in me.materials if x):
 sc.view_settings.view_transform='Standard'; sc.view_settings.exposure=0; sc.render.bake.margin=6; sc.cycles.use_denoising=False
 L_.select_set(True); bpy.context.view_layer.objects.active=L_
 alvo_img(im); sc.cycles.samples=4; bpy.ops.object.bake(type='EMIT')
+# as peças do rosto se mexem: saem de perto umas das outras para não guardar sombra parada
+solta={}
+for p in me.polygons:
+    k=me.attributes['peca'].data[p.index].value
+    if nome_[k].startswith('f_'):
+        for v in p.vertices: solta[v]=5+p.material_index+k*20
+for v,d in solta.items(): me.vertices[v].co.z+=d
 alvo_img(ia); sc.cycles.samples=48; sc.world.light_settings.distance=.14; bpy.ops.object.bake(type='AO')
+for v,d in solta.items(): me.vertices[v].co.z-=d
 a=np.empty(LADO*LADO*4,np.float32); im.pixels.foreach_get(a); a=a.reshape(-1,4); b=np.empty(LADO*LADO*4,np.float32); ia.pixels.foreach_get(b); b=b.reshape(-1,4)[:,:1]
 a[:,:3]*=.62+.38*np.clip(b,0,1); a[:,3]=1; fim_=bpy.data.images.new('atlas',LADO,LADO); fim_.pixels.foreach_set(a.ravel()); arq=os.path.join(S,'atlas-lucas.jpg'); fim_.filepath_raw=arq; fim_.file_format='JPEG'; sc.render.image_settings.quality=90; fim_.save(quality=90)
 print('ALTURA atlas',round(time.time()-t0,1),os.path.getsize(arq))
 # ---------- malha ----------
-idx={n:i for i,(n,*_) in enumerate(OSSOS)}; jogo=lambda v:(-v[0],v[2],v[1])
+ROSTO=[(q+s,(l*x,z)) for s,l in(('_d',-1),('_e',1)) for q,x,z in(('sobr',.088,1.508),('iris',.0728,1.4575),('pupila',.0728,1.4617),('palp',.0835,1.502),('cilio',.0835,1.5005),('baixo',.083,1.424))]
+idx={n:i for i,(n,*_) in enumerate(OSSOS)}; idx.update({'f_'+n:len(OSSOS)+i for i,(n,_) in enumerate(ROSTO)}); jogo=lambda v:(-v[0],v[2],v[1])
 pesov={}   # (peça, vértice) -> ossos e pesos
 me.calc_loop_triangles(); nor=me.corner_normals; uv=me.uv_layers['atlas'].data; linhas=[]
 for t in me.loop_triangles:
@@ -98,7 +107,8 @@ for grupo_,vel,tipo_,PASSO,APOIO,SAIDA,NOAR in MOV:
         bac.append([x*ESC for x in jogo(D['bacia']@J['bacia'])])
     clipes.append(dict(grupo=grupo_,vel=vel,passada=round(PASSO*ESC,4),apoio=APOIO)); guarda('q%d'%(len(clipes)-1),(np.array(qs)*32767).round().astype('<i2')); guarda('b%d'%(len(clipes)-1),(np.array(bac)*1e4).round().astype('<i2'))
     print('ALTURA',grupo_,vel,round(alt,3))
-js=dict(ossos=[[n,idx.get(p,-1),[round(x*ESC,5) for x in jogo(pt(a_))]] for n,a_,b_,p in OSSOS],onde=onde,quadros=QN,clipes=clipes,atlas='data:image/jpeg;base64,'+base64.b64encode(open(arq,'rb').read()).decode(),dados=base64.b64encode(bytes(dados)).decode())
+o_=jogo(FM@V((0,YF,0))); up_=jogo(FM.to_3x3()@V((0,0,1)))
+js=dict(rosto=dict(origem=[round(x*ESC,5) for x in o_],alto=[round(x,5) for x in up_],escala=ESC,ossos=[[n,-x,z] for n,(x,z) in ROSTO]),ossos=[[n,idx.get(p,-1),[round(x*ESC,5) for x in jogo(pt(a_))]] for n,a_,b_,p in OSSOS],onde=onde,quadros=QN,clipes=clipes,atlas='data:image/jpeg;base64,'+base64.b64encode(open(arq,'rb').read()).decode(),dados=base64.b64encode(bytes(dados)).decode())
 saida_=os.path.normpath(os.path.join(AQUI,'../../assets/modelos/lucas-regata.js'))
 open(saida_,'w',encoding='utf8',newline='\n').write("'use strict';\n// Gerado por arte/amostra-regata/exportar.py no Blender. Não edite à mão.\nconst MODELO_LUCAS_REGATA="+json.dumps(js,separators=(',',':'))+';\n')
 print('ALTURA fim',round(time.time()-t0,1),'JS',os.path.getsize(saida_))

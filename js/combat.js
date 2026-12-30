@@ -70,7 +70,16 @@ function buildVoxelWeapon(i,variant,box,tip){
   box(.034,.034,.044,0,-end*.86,-.205,steel);
   tip.position.set(0,-end,pistol?-.115:-.14);
 }
-function makeWeaponModel(i,variant=0){const g=new THREE.Group(),dark=M(0x2a2a2e),tip=new THREE.Object3D(),parts=[];
+function makeWeaponModel(i,variant=0){const g=new THREE.Group(),tip=new THREE.Object3D();g.userData.arma=[i,variant];g.userData.tip=tip;g.add(tip);encherArma(g);return g;}
+// Põe (ou troca) as peças da arma sem mexer na ponta, no clarão e na skin. As do Blender vêm de armas-blender.js, quando ligadas.
+function encherArma(g){
+  const [i,variant]=g.userData.arma,tip=g.userData.tip,antes=new Set(g.children.filter(c=>!c.userData.pecaArma)),parts=[];
+  g.children.filter(c=>c.userData.pecaArma).forEach(c=>g.remove(c));
+  montarArmaEmBlocos(g,i,variant,tip,parts,typeof armaDoBlender==='function'&&armaDoBlender(g,i,variant,parts));
+  g.children.forEach(c=>{if(!antes.has(c))c.userData.pecaArma=true;});g.userData.parts=parts;if(g.userData.skinArma)applySkin(g,g.userData.skinArma);
+}
+function montarArmaEmBlocos(g,i,variant,tip,parts,pronta){const dark=M(0x2a2a2e);
+  if(pronta)return;
   const sk=(geo,mat,x,y,z)=>{const m=addMesh(geo,mat,x,y,z,true,false,g);m.userData.def=mat;parts.push(m);return m;};
   if(i===1){addMesh(G(0.07,0.42,0.07),M(0x3a2a1a),0,-0.08,0,true,false,g);sk(G(0.12,0.62,0.12),M(0xc89a5a,'trunk'),0,-0.58,0);tip.position.set(0,-0.9,0);}
   else if(i===2){addMesh(G(0.06,0.16,0.08),M(0x222222),0,-0.05,0,true,false,g);sk(G(0.03,0.34,0.1),M(0xd8dde2),0,-0.3,0.01);tip.position.set(0,-0.47,0);}
@@ -86,8 +95,8 @@ function makeWeaponModel(i,variant=0){const g=new THREE.Group(),dark=M(0x2a2a2e)
     addMesh(G(.064,.062,.050),dark,0,-.018,-.18,true,false,g);
     tip.position.set(0,-.055,-.18);
   }
-  g.add(tip);g.userData.tip=tip;g.userData.parts=parts;return g;}
-function applySkin(model,si){model.userData.parts.forEach(m=>{m.material=si?skinMat(si):m.userData.def;});}
+}
+function applySkin(model,si){model.userData.skinArma=si;model.userData.parts.forEach(m=>{m.material=si?skinMat(si):m.userData.def;if(m.userData.geoSkin)m.geometry=si?m.userData.geoSkin:m.userData.geoCor;});}
 
 // ---------- efeitos ----------
 const FX=[],FXM={spark:new THREE.MeshBasicMaterial({color:0xffe070}),fire:new THREE.MeshBasicMaterial({color:0xff7a20}),fire2:new THREE.MeshBasicMaterial({color:0xffc030}),

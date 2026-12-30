@@ -17,10 +17,75 @@ function montarRegata(){
   const R=REGATA;R.nome={};R.pai=[];R.rep=[];R.ossos=M.ossos.map(([n,pai,pos],i)=>{const o=new THREE.Bone();R.nome[n]=i;R.pai[i]=pai;R.rep[i]=new THREE.Vector3(...pos);
     o.position.copy(R.rep[i]);if(pai>=0)o.position.sub(R.rep[pai]);return o;});
   R.ossos.forEach((o,i)=>(R.pai[i]<0?raiz:R.ossos[R.pai[i]]).add(o));raiz.add(malha);raiz.updateMatrixWorld(true);
-  malha.bind(new THREE.Skeleton(R.ossos));malha.frustumCulled=false;malha.castShadow=malha.receiveShadow=true;raiz.userData.rigHand=true;
+  const rosto=montarRostoRegata(M.rosto,mat);raiz.updateMatrixWorld(true);
+  malha.bind(new THREE.Skeleton(R.ossos.concat(rosto)));malha.frustumCulled=false;malha.castShadow=malha.receiveShadow=true;raiz.userData.rigHand=true;
   // G = giro de cada osso em relação à pose parada, no espaço do personagem; P = posição de cada junta
   R.G=R.ossos.map(_rq);R.A=R.ossos.map(_rq);R.P=R.ossos.map(_rv);R.quadros=M.quadros;
   R.clipes=M.clipes.map((c,i)=>({...c,q:le('q'+i,Int16Array),b:le('b'+i,Int16Array)}));R.raiz=raiz;R.malha=malha;
+}
+
+// ---------- rosto ----------
+// Sobrancelha, íris, pupila, pálpebras e cílio são peças da própria malha, cada uma com seu osso. A boca é uma malha à parte, com curva livre.
+// Quem manda são as emoções de faces.js (EXPR); aqui só muda o desenho. Medidas em metros da amostra, no plano do rosto.
+const BOCA_RN=16,BOCA_RY=1.3735,BOCA_RX=-.004;
+function montarRostoRegata(D,mat){
+  const R=REGATA,F=new THREE.Group(),cab=R.nome.cabeca,osso={};
+  F.position.set(...D.origem).sub(R.rep[cab]);F.rotation.x=Math.atan2(D.alto[2],D.alto[1]);F.scale.set(D.escala,D.escala*Math.hypot(...D.alto),D.escala);R.ossos[cab].add(F);
+  const lista=D.ossos.map(([n,x,y])=>{const o=new THREE.Bone();o.position.set(x,y,0);o.userData.base=[x,y];osso[n]=o;F.add(o);return o;});
+  // boca: fundo, língua, dentes de cima, dentes de baixo, lábio de cima, lábio de baixo
+  const q=BOCA_RN*6,g=new THREE.BufferGeometry(),nor=new Float32Array(q*12),cor=new Float32Array(q*12),idx=[],tons=[[.20,.05,.04],[.55,.24,.20],[.95,.92,.86],[.80,.77,.71],[.44,.19,.10],[.60,.28,.16]],ny=[0,.3,0,0,.55,-.35];
+  for(let i=0;i<q;i++){const k=Math.floor(i/BOCA_RN);for(let v=0;v<4;v++){nor.set([0,ny[k],-Math.sqrt(1-ny[k]*ny[k])],i*12+v*3);cor.set(tons[k],i*12+v*3);}idx.push(i*4,i*4+1,i*4+2,i*4,i*4+2,i*4+3);}
+  g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(q*12),3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setAttribute('color',new THREE.BufferAttribute(cor,3));g.setIndex(idx);
+  const mb=new THREE.MeshPhongMaterial({vertexColors:true,specular:0,shininess:1,side:THREE.DoubleSide}),boca=new THREE.Mesh(g,mb);boca.frustumCulled=false;boca.receiveShadow=true;boca.position.set(BOCA_RX,BOCA_RY,0);F.add(boca);
+  const gota=(x,y)=>{const m=new THREE.Mesh(G(.014,.024,.006),F_LAGRIMA);m.position.set(x,y,-.006);m.visible=false;F.add(m);return m;};
+  R.rosto={F,osso,boca,lagrima:[gota(-.088,1.40),gota(.088,1.40)],suor:gota(.143,1.55)};return lista;
+}
+function desenharBoca(cE,cD,abre,larg,dentes){
+  const B=REGATA.rosto.boca.geometry.attributes.position,p=B.array,N=BOCA_RN,W=.084*(1+larg*.28),ab=Math.max(abre,dentes*.72);
+  // uma boca que fala fica mais alta que larga; um sorriso abre mais para baixo
+  const ponto=u=>{const c=u<0?cE:cD,m=Math.abs(u),y=c*.036*Math.pow(m,1.7)-(cE+cD)*.5*.010,k=Math.pow(Math.max(0,1-m*m),.45);
+    return[u*W,y+.0013+ab*.014*k,y-.0013-ab*.050*k];};
+  const quad=(i,x0,x1,b0,t0,b1,t1,z0,z1=z0)=>p.set([x0,b0,z0,x0,t0,z1,x1,t1,z1,x1,b1,z0],i*12);
+  let a=ponto(-1);
+  for(let i=0;i<N;i++){const b=ponto(-1+2*(i+1)/N),[x0,t0,b0]=a,[x1,t1,b1]=b,h0=t0-b0,h1=t1-b1,abB=ab*.064;
+    quad(i,x0,x1,b0,t0,b1,t1,-.0010);
+    const lin=clamp((abre-.35)*.7,0,.3);quad(N+i,x0,x1,b0,b0+h0*lin,b1,b1+h1*lin,-.0014);
+    const d=Math.min(1,dentes*1.6)*.021;                       // altura dos dentes: some quando a boca fecha
+    const f0=dentes>.05?Math.min(h0*.94,d):0,f1=dentes>.05?Math.min(h1*.94,d):0;quad(N*2+i,x0,x1,t0-f0,t0,t1-f1,t1,-.0022);
+    const e=dentes>.7?(dentes-.7)*.05:0;quad(N*3+i,x0,x1,b0,b0+Math.min(h0*.3,e),b1,b1+Math.min(h1*.3,e),-.0020);
+    const u=Math.abs((x0+x1)/2/W),g=.0052*(1-.55*u*u),j=.0082*(1-.7*u*u);
+    quad(N*4+i,x0,x1,t0-.0006,t0+g,t1-.0006,t1+g,-.0036,-.0008);quad(N*5+i,x0,x1,b0-j,b0+.0006,b1-j,b1+.0006,-.0008,-.0040);a=b;}
+  B.needsUpdate=true;
+}
+// Fora das falas, a cara acompanha o que ele está fazendo.
+function animoDoLucas(p){
+  const w=WEAPONS[p.weapon],o=REGATA.o;
+  if(p.down>0||T-p.lastHit<.9)return'pain';
+  if(o.air&&p.vel&&p.vel.y<-6)return'scared';
+  if(p.act>0||p.recoil>.25)return'grit';
+  if((p.propAim||0)>.5&&!w?.spray)return'determined';
+  if(p.hp<30)return'tired';
+  if(typeof wanted!=='undefined'&&wanted>=2)return'anxious';
+  if((o.speed||0)>6)return'determined';
+  return null;
+}
+function posarRostoRegata(p){
+  const f=p.faceRig,Q=REGATA.rosto;if(!f||!Q)return;
+  const [sobE,sobD,ang,palp,baixo,olho,cantoE,cantoD,boca,larg,dentes,,,olhaX,olhaY,treme,lagrima]=f.cur,pisca=f.pisca||0,sil=f.silaba||0;
+  for(const [s,l,sb] of [['_e',-1,sobE],['_d',1,sobD]]){
+    const b=n=>Q.osso[n+s],poe=(o,x,y)=>o.position.set(o.userData.base[0]+x,o.userData.base[1]+y,0);
+    const sob=sb+(f.marca||0),so=b('sobr');poe(so,-l*Math.max(0,-ang)*.004,sob*(sob>0?.019:.010)+Math.max(0,olho)*.010+Math.max(0,ang)*.005);so.rotation.z=-l*(ang>0?ang*.42:ang*.16);
+    const gx=clamp(olhaX+f.gx*.6,-1,1)*.0125,gy=clamp(olhaY+f.gy*.5,-1,1)*.0055;poe(b('iris'),gx,0);b('iris').scale.setScalar(1-Math.max(0,olho)*.42);poe(b('pupila'),gx,gy);b('pupila').scale.setScalar(1-Math.max(0,olho)*.42);
+    // pálpebra: a parada cobre o alto do olho; arregalar recolhe, piscar fecha
+    const fecha=clamp(Math.max(.10+palp*.72-Math.max(0,olho)*.1,pisca),.02,1),giro=-l*ang*.20*(1-pisca)*(1-fecha*.5),pa=b('palp'),ci=b('cilio');
+    pa.scale.y=fecha;pa.rotation.z=giro;ci.position.set(ci.userData.base[0],pa.userData.base[1]-.074*fecha,0);ci.rotation.z=giro;
+    b('baixo').scale.y=Math.max(.05,.12-Math.max(0,olho)*.12+clamp(baixo,0,1)*.62*(1-pisca*.4));}
+  // descansado, ele guarda o meio sorriso de lado
+  const meio=Math.max(0,1-Math.abs(cantoE)*1.6)*Math.max(0,1-Math.max(0,-ang)*1.5)*(p.emo==='calm'||!p.emo&&!p.animo?1:0);
+  desenharBoca(cantoE+meio*.42,cantoD,clamp(boca+sil*.6,0,1.1),larg-sil*.3,Math.max(dentes,sil*.3));
+  Q.boca.position.x=BOCA_RX+treme*Math.sin(T*43)*.0012;
+  Q.lagrima.forEach((m,i)=>{const v=(T*.42+i*.47)%1;m.visible=lagrima>.7||lagrima>.25&&i===0;m.position.y=lagrima>.7?1.418-v*.075:1.418;});
+  Q.suor.visible=f.suor.visible;if(Q.suor.visible)Q.suor.position.y=1.56-((T*.3)%1)*.05;
 }
 
 // ---------- vestir e despir ----------
@@ -85,9 +150,9 @@ function posarRegata(p){
 function anotarRegata(p,o){if(!REGATA.ligado||!REGATA.pronto||p!==player)return false;REGATA.o=o||{};REGATA.chamado=T;if(p.vestido)despirCorpo(p);return true;}
 // a pistola sobe para a altura dos olhos, com os braços quase esticados, como na animação aprovada
 function miraRegata(w,a,alvo){if(REGATA.ligado&&REGATA.pronto&&w.pose==='pistol')alvo.lerp(_rp.set(.026,.67,-.40),a);}
-registrarEfeito('lucasRegata',{titulo:'Lucas de regata (teste)',ajuda:'O Lucas novo do Blender, com os movimentos de andar, correr e andar com arma. Só a pé.',
+registrarEfeito('lucasRegata',{titulo:'Lucas de regata (teste)',ajuda:'O Lucas novo do Blender, com os movimentos de andar, correr e andar com arma e o rosto com expressões. Só a pé.',
   padrao:{medio:false,alto:false},
-  aplicar:ligado=>{const R=REGATA;if(ligado&&!R.raiz)montarRegata();R.ligado=ligado;if(!ligado){R.raiz?.parent?.remove(R.raiz);mostrarCorpoAntigo();tirarRosto(player);relogioNoLugar();}},
+  aplicar:ligado=>{const R=REGATA;if(ligado&&!R.raiz)montarRegata();R.ligado=ligado;if(!ligado){R.raiz?.parent?.remove(R.raiz);mostrarCorpoAntigo();tirarRosto(player);relogioNoLugar();player.animo=null;}},
   quadro:()=>{const R=REGATA,p=player;if(!R.pronto||!p.group.visible)return;
-    if(p.vestido)despirCorpo(p);if(R.raiz.parent!==p.group)p.group.add(R.raiz);esconderCorpoAntigo(p);if(p.faceRig)for(const m of p.faceRig.pecas)m.visible=false;
-    posarRegata(p);}});
+    if(p.vestido)despirCorpo(p);if(R.raiz.parent!==p.group)p.group.add(R.raiz);esconderCorpoAntigo(p);posarRostoRegata(p);if(p.faceRig)for(const m of p.faceRig.pecas)m.visible=false;
+    posarRegata(p);p.animo=animoDoLucas(p);}});

@@ -50,7 +50,7 @@ mat('pele_tatu',PELE,sobre='tatuagem',**P); mat('pele_rasp',PELE,sobre='raspado'
 mat('camisa','f0b800',rough=.85,grao=900,forca=.22,var=.03); mat('verde','0c7a33',rough=.7,grao=900,forca=.2,var=.05); mat('azul','173a8c',rough=.6,var=.04); mat('amarelo','f5c21a',rough=.6,var=.03)
 for n in('frente','tras','lado'): mat('jeans_'+n,rough=.85,tex='jeans_'+n,altura=1,forca=.35)
 mat('fiapo','c9d8e8',rough=.9); mat('prata','e4e8ee',rough=.3,metal=.65); mat('dente','f4f1ea',rough=.25,coat=.3); mat('boca','4a1712',rough=.6); mat('labio','95492a',rough=.5)
-mat('olho',tex='olho',rough=.35); mat('escudo',cor='f2bd0a',sobre='escudo',rough=.55); mat('bandeira',tex='bandeira',rough=.5)
+JOGO='exportar' in sys.argv; mat('olho_b','f3f1ec',rough=.35); mat('iris','5a2f14',rough=.35); mat('iris_c','8a4a1c',rough=.35); mat('pupila','120a07',rough=.35); mat('brilho','ffffff',rough=.35); mat('olho',tex='olho',rough=.35); mat('escudo',cor='f2bd0a',sobre='escudo',rough=.55); mat('bandeira',tex='bandeira',rough=.5)
 mat('fio',tex='fios',rough=.68,altura=1,forca=.9); escurece('fio',.66); N=M['escudo'].node_tree; N.links.new(next(n for n in N.nodes if n.type=='TEX_IMAGE').outputs['Alpha'],N.nodes['Principled BSDF'].inputs['Alpha']); mat('fio_esc','1f0e08',rough=.7); mat('sobr',tex='fios',rough=.6,altura=1,forca=.7)
 escurece('sobr',.42)
 
@@ -145,12 +145,25 @@ def placa(pts,y0,y1,m,bev=.003,uv=None,mexe=None):
     return obj(bm,m,m,bev,uv=uv)
 for l in(-1,1):
     x0,x1=l*.131,l*.034; z0,z1=1.428,1.487
-    # olho, com o canto de dentro cortado pela sobrancelha
-    placa([(x0,z0),(x1,z0),(x1,z1-.012),(x0,z1+.006)],YF+.004,YF-.0018,'olho',.001,uv=lambda c,n:((c.x-x0)/(x1-x0),(c.z-z0)/(z1-z0)))
-    placa([(l*.137,z0-.005),(l*.029,z0-.005),(l*.029,z0+.001),(l*.137,z0+.001)],YF+.004,YF-.0045,'pele',.002)
-    placa([(l*.138,z0-.003),(l*.131,z0-.003),(l*.131,z1+.01),(l*.138,z1+.01)],YF+.004,YF-.004,'pele',.002)
-    # sobrancelha grossa, descendo para o nariz
-    placa([(l*.151,1.496),(l*.153,1.512),(l*.128,1.541),(l*.030,1.527),(l*.021,1.518),(l*.022,1.482),(l*.034,1.480),(l*.100,1.500)],YF+.004,YF-.016,'sobr',.005,uv=lambda c,n:(c.z*2.4+c.x*.25,c.x*1.6+c.y))
+    if JOGO:   # no jogo cada parte do rosto é uma peça solta, puxada pelo osso de mesmo nome (o prefixo f_ marca isso)
+        L_=lambda a,b,c,d:[(l*a,c),(l*b,c),(l*b,d),(l*a,d)]; s_='_e' if l>0 else '_d'
+        def peca(osso,pts,y0,y1,m,uv=None):
+            o=placa(pts,YF+y0,YF+y1,m,0 if m!='sobr' else .005,uv=uv); o['parte']='f_'+osso+s_
+            if osso=='palp':   # sem a face de cima, que pegava sol e virava um risco claro
+                bm=bmesh.new(); bm.from_mesh(o.data); bm.normal_update(); bmesh.ops.delete(bm,geom=[f for f in bm.faces if f.normal.z>.9],context='FACES'); bm.to_mesh(o.data); bm.free()
+        placa(L_(.131,.034,z0,1.497),YF+.004,YF-.0018,'olho_b',0)
+        peca('iris',L_(.095,.0505,z0,1.497),-.0012,-.0026,'iris'); peca('iris',L_(.0925,.0528,z0+.001,z0+.026),-.0020,-.0029,'iris_c')
+        peca('pupila',L_(.0846,.0609,1.440,1.4834),-.0024,-.0034,'pupila'); peca('pupila',L_(.0647,.0540,1.4660,1.4774),-.0030,-.0040,'brilho')
+        peca('palp',L_(.137,.030,z0,1.502),-.0010,-.0056,'pele'); peca('cilio',L_(.138,.029,1.4985,1.5025),-.0010,-.0072,'pupila'); peca('baixo',L_(.136,.030,1.424,1.464),-.0010,-.0050,'pele')
+        for q in(L_(.137,.029,z0-.005,z0+.001),L_(.138,.131,z0-.003,z1+.01)): placa(q,YF+.004,YF-.0062,'pele',.001)
+        peca('sobr',[(l*.151,1.496),(l*.153,1.512),(l*.128,1.541),(l*.030,1.527),(l*.021,1.518),(l*.022,1.482),(l*.034,1.480),(l*.100,1.500)],.002,-.016,'sobr',lambda c,n:(c.z*2.4+c.x*.25,c.x*1.6+c.y))
+    else:
+        # olho, com o canto de dentro cortado pela sobrancelha
+        placa([(x0,z0),(x1,z0),(x1,z1-.012),(x0,z1+.006)],YF+.004,YF-.0018,'olho',.001,uv=lambda c,n:((c.x-x0)/(x1-x0),(c.z-z0)/(z1-z0)))
+        placa([(l*.137,z0-.005),(l*.029,z0-.005),(l*.029,z0+.001),(l*.137,z0+.001)],YF+.004,YF-.0045,'pele',.002)
+        placa([(l*.138,z0-.003),(l*.131,z0-.003),(l*.131,z1+.01),(l*.138,z1+.01)],YF+.004,YF-.004,'pele',.002)
+        # sobrancelha grossa, descendo para o nariz
+        placa([(l*.151,1.496),(l*.153,1.512),(l*.128,1.541),(l*.030,1.527),(l*.021,1.518),(l*.022,1.482),(l*.034,1.480),(l*.100,1.500)],YF+.004,YF-.016,'sobr',.005,uv=lambda c,n:(c.z*2.4+c.x*.25,c.x*1.6+c.y))
     # orelha
     bm=bmesh.new(); n=22; R1,R2,R3=[],[],[]
     def orl(k,x,dz=0): return [bm.verts.new((l*x,.012+k*(.034*math.cos(t)+.006*math.sin(t)),1.462+dz+k*.067*math.sin(t)*(1 if math.sin(t)>0 else .92))) for t in[2*math.pi*i/n for i in range(n)]]
@@ -168,14 +181,14 @@ cima=[(-.078,1.392),(-.05,1.380),(-.015,1.3745),(.03,1.3755),(.066,1.385),(.086,
 def cresce(k): 
     cx,cz=.004,1.372; return [(cx+(x-cx)*(1+k),cz+(z-cz)*(1+k*3)) for x,z in cima+baixo]
 cima,baixo=[[(.006+(x-.006)*.86,1.374+(z-1.372)*.88) for x,z in q] for q in(cima,baixo)]
-placa(cresce(.055),YF+.004,YF-.0008,'boca',.0005); placa(cima+baixo,YF+.004,YF-.003,'dente',.0015)
-for i in (): placa([(i*.019+.004,1.345),(i*.019+.0052,1.345),(i*.019+.0052,1.40),(i*.019+.004,1.40)],YF+.002,YF-.0033+abs(i)*.0012,'labio',0) if abs(i)<3 else 0
+if not JOGO: placa(cresce(.055),YF+.004,YF-.0008,'boca',.0005); placa(cima+baixo,YF+.004,YF-.003,'dente',.0015)
 def tubo(pts,r,m,n=8):
     cu=bpy.data.curves.new('t','CURVE'); cu.dimensions='3D'; sp=cu.splines.new('NURBS'); sp.points.add(len(pts)-1); sp.use_endpoint_u=True; sp.order_u=3
     for p,q in zip(sp.points,pts): p.co=(*q,1)
     cu.bevel_depth=r; cu.bevel_resolution=3; cu.resolution_u=5; cu.use_fill_caps=True; o=bpy.data.objects.new('t',cu); cu.materials.append(M[m]); sc.collection.objects.link(o); return o
-tubo([(x,YF-.001,z+.002) for x,z in [(-.071,1.394)]+cima+[(.082,1.403)]],.0036,'pele'); tubo([(x,YF-.001,z-.003) for x,z in [(.071,1.387)]+baixo],.0042,'pele')
-tubo([(.083,YF+.001,1.408),(.090,YF+.0005,1.399),(.089,YF+.001,1.388)],.0032,'pele_esc')
+if not JOGO:   # a boca do jogo é desenhada em js/lucas-regata.js
+    tubo([(x,YF-.001,z+.002) for x,z in [(-.071,1.394)]+cima+[(.082,1.403)]],.0036,'pele'); tubo([(x,YF-.001,z-.003) for x,z in [(.071,1.387)]+baixo],.0042,'pele')
+    tubo([(.083,YF+.001,1.408),(.090,YF+.0005,1.399),(.089,YF+.001,1.388)],.0032,'pele_esc')
 marca('cabeca')
 # pescoço
 obj(loft([(0,.014,1.22,.084,.080),(0,.014,1.30,.074,.072)],20,4),'pescoco','pele')
@@ -225,6 +238,7 @@ for k,(z,cp) in enumerate(((1.706,.10),(1.676,.088),(1.646,.078),(1.622,.060))):
 # cabelo mais baixo na testa e cabeça levemente inclinada para a frente
 cabeca=[o for o in sc.objects if not o.name.startswith('pescoco')]
 G=Matrix.Translation((0,.03,1.30))@Matrix.Rotation(math.radians(5),4,'X')@Matrix.Translation((0,-.03,-1.30))
+FM=G@Matrix.Translation((0,0,CZ-HH))@Matrix.Diagonal((1,1,.91,1))@Matrix.Translation((0,0,-CZ+HH))   # rosto plano -> lugar final
 for i,o in enumerate(cabeca): o.matrix_world=G@Matrix.Translation((0,0,CZ-HH))@Matrix.Diagonal((1,1,.91,1))@Matrix.Translation((0,0,-CZ+HH-(.024 if i>=N_ROSTO else 0)))@o.matrix_world
 
 marca('cabeca')

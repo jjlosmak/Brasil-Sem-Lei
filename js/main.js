@@ -54,7 +54,9 @@ function posePlayerProp(w,dt,active){
   posePropArm(player.armR,player.elbowR,player.hand,propRight,weaponPropRotation,1);
   if(w.clipSize){
     const form=weaponForm(player.weapon,player.variant[player.weapon]);
-    propLeft.set(w.pose==='pistol'?-.105:-.17,w.pose==='pistol'?-.045:-Math.min(.235,form[1]*.52),.035)
+    propLeft.set(w.pose==='pistol'?-.105:-.17,w.pose==='pistol'?-.045:-Math.min(.235,form[1]*.52),.035);
+    maoNaTelha(player.weapon,player.variant[player.weapon],propLeft);
+    propLeft
       .applyQuaternion(weaponPropRotation).add(propRight);
     posePropArm(player.armL,player.elbowL,player.handL,propLeft,weaponPropRotation,-1);
   }

@@ -25,6 +25,7 @@ def eixo(p,a,j,b):   # 0 antes da junta, 1 depois; mede ao longo da bissetriz
     d=((j-a).normalized()+(b-j).normalized()).normalized(); return (p-j).dot(d)
 def pesos(parte,p):
     s=parte[-2:]; l=1 if s=='_e' else -1
+    if parte.startswith('f_'): return {parte if modo=='exportar' else 'cabeca':1}   # peças do rosto
     if parte=='cabeca': return {'cabeca':1}
     if parte=='pescoco': k=sm(1.24,1.31,p.z); return {'peito':1-k,'pescoco':k}
     if parte=='tronco':

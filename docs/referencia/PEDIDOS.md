@@ -182,3 +182,9 @@ O espaçamento de todo o jogo, em todas as cidades, precisa condizer com a reali
 - O que existe: js/lucas-regata.js, assets/modelos/lucas-regata.js (gerado) e a fonte em arte/amostra-regata (`modelo.py -- andar exportar`). É o efeito "Lucas de regata (teste)" da aba Gráficos, desligado por padrão, só no Médio e no Alto. O Leve não muda.
 - Como funciona: malha única com 19 ossos. Andando ou correndo valem os movimentos do Blender, com a passada ajustada à velocidade; nas outras poses os ossos copiam as juntas antigas. A mão segue a mão antiga, então armas e celular continuam no lugar.
 - Falta: rosto com expressões, roupas das lojas, Lucas nos veículos e na vitrine, medir na Intel HD 630. Só entra na main se o Je jogar e aprovar.
+
+## 30/12/2026 — Expressões do Lucas novo e armas mais reais (teste)
+- Palavras do Je: "faz umas armas realistas. Tipo, não tão realista ao ponto de tu colocar, sei lá, trava […] uma arma um pouco mais chegada ao real. Esse jogo, espero que ele seja mais 16" e "tenta ver também nesse modelo do Lucas se tu consegue colocar expressões também".
+- Rosto: sobrancelhas, íris, pupilas e pálpebras são peças da malha com osso próprio; a boca é desenhada em js/lucas-regata.js. As emoções são as mesmas de js/faces.js. Fora das falas, a cara acompanha a ação (mira, soco, dor, queda, polícia atrás, pouca vida).
+- Armas: 24 modelos próprios, sem marca, em arte/armas (`modelo.py -- folha` e `-- exportar`), ligados por js/armas-blender.js. É o efeito "Armas mais reais (teste)" da aba Gráficos, desligado por padrão, só no Médio e no Alto. Tamanho, ponta do cano, dano e preço não mudaram, e as skins continuam valendo.
+- Falta: o Je jogar e aprovar; o spray de tinta segue o modelo de antes.
