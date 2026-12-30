@@ -94,7 +94,42 @@ function esconderCorpoAntigo(p){
   mostrarCorpoAntigo();R.body=p.body;p.body.traverse(m=>{if(m.isMesh&&m.userData.corpo&&m.material!==bonecoInvisivel){R.trocadas.push([m,m.material]);m.material=bonecoInvisivel;}});
 }
 function mostrarCorpoAntigo(){const R=REGATA;for(const [m,mat] of R.trocadas)m.material=mat;R.trocadas=[];R.body=null;}
-function relogioNoLugar(){const m=typeof WATCH!=='undefined'&&WATCH.mesh;if(!m)return;m.position.set(0,-.23,0);m.quaternion.identity();m.scale.set(1,1,1);}
+// ---------- relógio ----------
+// O relógio de watch.js foi feito para o braço quadrado de antes: caixa na quina e duas telas. Aqui ele vira um só, nas costas do pulso,
+// com a pulseira no contorno medido do braço novo. A tela (hora e temperatura) continua sendo a de watch.js.
+const PULSO={x:.0055,z:.029,a:.074,b:.104,canto:.030};   // centro e meia-largura do antebraço perto da mão, em metros
+function contornoDoPulso(folga){const {a,b,canto:c}=PULSO,r=c+folga,L=[];
+  for(const [sx,sz,g] of [[1,1,0],[-1,1,1],[-1,-1,2],[1,-1,3]])for(let k=0;k<=5;k++){const t=(g+k/5)*Math.PI/2;L.push([sx*(a-c)+Math.cos(t)*r,sz*(b-c)+Math.sin(t)*r]);}return L;}
+function retanguloRedondo(w,h,r){const s=new THREE.Shape(),x=w/2,y=h/2;s.moveTo(r-x,-y);s.lineTo(x-r,-y);s.quadraticCurveTo(x,-y,x,r-y);s.lineTo(x,y-r);s.quadraticCurveTo(x,y,x-r,y);s.lineTo(r-x,y);s.quadraticCurveTo(-x,y,-x,y-r);s.lineTo(-x,r-y);s.quadraticCurveTo(-x,-y,r-x,-y);return s;}
+function montarRelogio(){
+  const g=new THREE.Group(),aneis=[[-.006,.029],[.006,.028],[.009,.023],[.009,-.023],[.006,-.028],[-.006,-.029]],pos=[],idx=[],n=24;
+  for(const [f,y] of aneis)for(const [x,z] of contornoDoPulso(f))pos.push(x,y,z);
+  for(let i=0;i<aneis.length-1;i++)for(let k=0;k<n;k++){const a=i*n+k,b=i*n+(k+1)%n;idx.push(a,b,a+n,b,b+n,a+n);}
+  const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(pos),3));pg.setIndex(idx);pg.computeVertexNormals();
+  const preto=new THREE.MeshPhongMaterial({color:0x1b1d22,specular:0x222222,shininess:12}),aro=new THREE.MeshPhongMaterial({color:0x3b4048,specular:0x666a70,shininess:40});
+  g.add(new THREE.Mesh(pg,preto));
+  // caixa: o desenho nasce de frente (+z) e gira para as costas do pulso, com a hora lida ao longo do braço
+  const c=new THREE.Group(),caixa=new THREE.Mesh(new THREE.ExtrudeGeometry(retanguloRedondo(.094,.088,.018),{depth:.018,bevelEnabled:true,bevelThickness:.004,bevelSize:.004,bevelSegments:2,curveSegments:5}),aro);c.add(caixa);
+  const vidro=new THREE.Mesh(new THREE.ShapeGeometry(retanguloRedondo(.086,.080,.014),5),new THREE.MeshBasicMaterial({color:0x05080c}));vidro.position.z=.0225;c.add(vidro);
+  const tela=new THREE.Mesh(new THREE.PlaneGeometry(.074,.065),new THREE.MeshBasicMaterial({map:WATCH.tex}));tela.position.z=.0230;c.add(tela);
+  for(const x of [-.022,.022]){const b=new THREE.Mesh(new THREE.BoxGeometry(.014,.008,.008),aro);b.position.set(x,-.050,.010);c.add(b);}
+  c.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0,-1,0),new THREE.Vector3(0,0,1),new THREE.Vector3(-1,0,0)));c.position.x=-PULSO.a-.003;g.add(c);
+  g.position.set(PULSO.x,0,PULSO.z);g.traverse(m=>{if(m.isMesh)m.castShadow=m.receiveShadow=true;});return g;
+}
+function trocarRelogio(novo){const m=WATCH.mesh,R=REGATA;if(novo&&!R.relogio)R.relogio=montarRelogio();if(novo&&R.relogio.parent!==m)m.add(R.relogio);for(const c of m.children)c.visible=(c===R.relogio)===novo;}
+function relogioNoLugar(){const m=typeof WATCH!=='undefined'&&WATCH.mesh;if(!m)return;trocarRelogio(false);m.position.set(0,-.23,0);m.quaternion.identity();m.scale.set(1,1,1);}
+// olhando a hora (tecla G): antebraço na frente do peito e as costas do pulso viradas para o rosto
+const _hx=_rv(),_hy=_rv(),_hz=_rv();
+function olharAHora(p,dt){
+  const R=REGATA,{G,rep,nome:n}=R,ib=n.braco_e,ia=n.antebraco_e,im=n.mao_e;R.wHora=lerp(R.wHora||0,p.watchPose&&!p.car?1:0,1-Math.exp(-dt*9));if(R.wHora<.004)return;
+  _hy.subVectors(rep[ia],rep[ib]).normalize();_rc.setFromUnitVectors(_hy,_hx.set(-.16,-.80,-.58).normalize()).premultiply(G[n.peito]);G[ib].slerp(_rc,R.wHora);
+  // eixos do pulso: x aponta para a palma, y volta para o cotovelo
+  _hy.set(-.90,-.22,.36).normalize();_hx.set(0,-.80,-.60);_hx.addScaledVector(_hy,-_hx.dot(_hy)).normalize();_hz.crossVectors(_hx,_hy);
+  _rc.setFromRotationMatrix(_rm.makeBasis(_hx,_hy,_hz)).multiply(_ra.setFromUnitVectors(RETO,_hx.subVectors(rep[im],rep[ia]).normalize()).invert()).premultiply(G[n.peito]);G[ia].slerp(_rc,R.wHora);G[im].slerp(_rc,R.wHora);
+  // o rosto desce para o relógio e o outro braço, se estiver livre, descansa
+  _rc.setFromAxisAngle(_hx.set(1,0,0),-.42).multiply(_ra.setFromAxisAngle(_hy.set(0,1,0),.10)).premultiply(G[n.peito]);G[n.cabeca].slerp(_rc,R.wHora);G[n.pescoco].slerp(_ra.copy(G[n.peito]).slerp(_rc,.5),R.wHora);
+  const solto=R.wHora*(1-R.wIK[0]);if(solto>.01){_rc.setFromAxisAngle(_hx.set(0,0,1),.10).premultiply(G[n.peito]);G[n.braco_d].slerp(_rc,solto);_rc.multiply(_ra.setFromAxisAngle(_hx.set(1,0,0),.18));G[n.antebraco_d].slerp(_rc,solto);G[n.mao_d].slerp(_rc,solto);}
+}
 
 // ---------- pose ----------
 const _ra=_rq(),_rb=_rq(),_rc=_rq(),_rd=_rq(),_r1=_rv(),_r2=_rv(),_r3=_rv(),_r4=_rv(),_rp=_rv(),_rm=new THREE.Matrix4(),_rn=new THREE.Matrix4(),_rs=_rv(),RETO=new THREE.Vector3(0,-1,0);
@@ -145,11 +180,12 @@ function posarRegata(p){
   p.group.updateMatrixWorld(true);_rn.copy(p.group.matrixWorld).invert();if(peg)porArmaNaMao(p);
   const w=p.wModels?.[p.weapon],duas=peg?PEG.duas:!!(w?.visible&&WEAPONS[p.weapon].clipSize);
   [['R','_d',segurando(p.hand)],['L','_e',duas||segurando(p.handL)]].forEach(([l,s,tem],i)=>{R.wIK[i]=lerp(R.wIK[i],tem?1:0,1-Math.exp(-dt*20));if(R.wIK[i]>.98)R.wIK[i]=1;if(R.wIK[i]>.002)bracoAteAMao(p,l,s,R.wIK[i],peg?PEG.cot[i]:null);});
+  olharAHora(p,dt);
   R.ossos.forEach((osso,i)=>{const pai=R.pai[i];osso.quaternion.copy(G[i]);if(pai>=0)osso.quaternion.premultiply(_ra.copy(G[pai]).invert());});R.ossos[0].position.copy(P[0]);
   // relógio: no pulso novo
   const m=typeof WATCH!=='undefined'&&WATCH.mesh;
-  if(m?.parent===p.elbowL){posicoes();const ia=n.antebraco_e;_r1.subVectors(R.rep[n.mao_e],R.rep[ia]).normalize();_ra.setFromUnitVectors(RETO,_r1).premultiply(G[ia]);
-    _rm.compose(_r2.copy(P[ia]).lerp(P[n.mao_e],.84),_ra,_rs.set(.64,.85,.78));_rm.premultiply(_rn.multiplyMatrices(_rn,p.elbowL.matrixWorld).invert());_rm.decompose(m.position,m.quaternion,m.scale);}
+  if(m?.parent===p.elbowL){trocarRelogio(true);posicoes();const ia=n.antebraco_e;_r1.subVectors(R.rep[n.mao_e],R.rep[ia]).normalize();_ra.setFromUnitVectors(RETO,_r1).premultiply(G[ia]);
+    _rm.compose(_r2.copy(P[ia]).lerp(P[n.mao_e],.80),_ra,_rs.set(1,1,1));_rm.premultiply(_rn.multiplyMatrices(_rn,p.elbowL.matrixWorld).invert());_rm.decompose(m.position,m.quaternion,m.scale);}
 }
 // chamado por vestirLucas (boneco.js) a cada animPerson do jogador
 function anotarRegata(p,o){if(p===player)devolverMaos(p);if(!REGATA.ligado||!REGATA.pronto||p!==player)return false;REGATA.o=o||{};REGATA.chamado=T;if(p.vestido)despirCorpo(p);return true;}
