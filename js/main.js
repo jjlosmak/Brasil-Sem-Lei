@@ -11,7 +11,7 @@ function makeHeldWeapon(i){
   if(WEAPONS[i].clipSize){
     const fl=new THREE.Mesh(G(.12,.19,.12),muzzleMat);
     fl.position.copy(m.userData.tip.position);fl.position.y-=.07;fl.visible=false;m.add(fl);
-    m.userData.flash=fl;
+    m.userData.flash=fl;if(typeof ARMAS3D!=='undefined')porClarao(m);
   }
   applySkin(m,player.skin[i]||0);
   return m;
@@ -153,7 +153,7 @@ function updatePlayer(dt){
   else{
     const f=(k('KeyW')||k('ArrowUp')?1:0)-(k('KeyS')||k('ArrowDown')?1:0),s=(k('KeyD')||k('ArrowRight')?1:0)-(k('KeyA')||k('ArrowLeft')?1:0);
     let mx=0,mz=0;if(f||s){const cx=-Math.sin(camYaw),cz=-Math.cos(camYaw),rx=Math.cos(camYaw),rz=-Math.sin(camYaw);mx=cx*f+rx*s;mz=cz*f+rz*s;const l=Math.hypot(mx,mz);mx/=l;mz/=l;}
-    const run=(k('ShiftLeft')||k('ShiftRight'))&&!aiming,bt=player.gear.boots?1.12:1,sp=(aiming?2.8:run?7.8:4.6)*bt,moving=!!(f||s),rate=Math.min(1,dt*(player.onGround?(moving?9:13):2.5));
+    const run=(k('ShiftLeft')||k('ShiftRight'))&&!aiming,bt=player.gear.boots?1.12:1,sp=(typeof passoArmado==='function'&&passoArmado(w,k('ShiftLeft')||k('ShiftRight'))||(aiming?2.8:run?7.8:4.6))*bt,moving=!!(f||s),rate=Math.min(1,dt*(player.onGround?(moving?9:13):2.5));
     player.vel.x=lerp(player.vel.x,mx*sp,rate);player.vel.z=lerp(player.vel.z,mz*sp,rate);
     if(aiming||player.faceT>0)player.group.rotation.y+=wrapAng(camYaw-player.group.rotation.y)*Math.min(1,dt*18);
     else if(moving&&player.act<=0)player.group.rotation.y+=wrapAng(Math.atan2(-mx,-mz)-player.group.rotation.y)*Math.min(1,dt*10);

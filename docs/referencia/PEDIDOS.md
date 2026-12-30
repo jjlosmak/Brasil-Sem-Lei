@@ -221,3 +221,12 @@ O espaçamento de todo o jogo, em todas as cidades, precisa condizer com a reali
 - Fotos: arte/fotos/pegada.cjs. Vídeo: arte/fotos/pegada-video.cjs e filme.py.
 - Medido no jogo: o pé escorrega 0,2 a 0,3 cm por quadro andando, 0,4 na corrida leve e 0,8 na corrida rápida.
 - Falta: o Je jogar e aprovar; pegada nova só no Lucas (polícia, capangas e Lucas antigo seguem com a de antes); recarregar ainda sem animação própria; medir na Intel HD 630.
+
+## 30/12/2026 — Fogo na ponta do cano e andar atirando (teste)
+- Palavras do Je às 16:23, depois de jogar a prévia: "esse primeiro teste ficou muito bom"; "o foguinho sai da ponta das minhas mãos, sabe? Não da arma"; "quando ele estiver atirando e eu estiver pressionando correr, ele vai andar lento [...] um pouquinho mais rápido, mas ainda assim lento, porque ele tá segurando uma arma"; sem o correr, "ele vai ter uma animação dele atirando enquanto vai para frente"; "o resto tá tudo ótimo".
+- Causa do fogo na mão: só o primeiro modelo de cada tipo tinha a ponta do cano marcada; nos outros a marca ficava no punho. Agora a ponta é medida na malha de cada arma. O risco da bala também sai dali. O clarão virou uma chama desenhada, no lugar do bloco amarelo, maior na 12.
+- Andar com a arma em uso (mirando, ou até 1,5 s depois do tiro): 2 m/s; com Shift, 3,3 m/s. Sem atirar nada muda: 4,6 e 7,8 m/s. Mirando, antes era 2,8 m/s com ou sem Shift. Só com o Lucas novo.
+- De lado e de costas o quadril e as pernas viram para onde ele anda, e o tronco continua na mira. O primeiro tiro já sobe a arma, inclusive a sniper das costas.
+- Dano, cadência e pontaria não mudaram.
+- Vídeo: arte/fotos/pegada-video.cjs, parte 6.
+- Pedido seguinte do Je: "Só precisamos trabalhar os outros personagens, né? Porque se ficar só ele assim, parece estranho."

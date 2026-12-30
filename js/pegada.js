@@ -26,7 +26,7 @@ const PRESA={escopeta:[[-.030,-.13,-.075],[.018,.24,-.09]],fuzil:[[-.030,-.14,-.
 const tipoDePegada=(i,v)=>i===3?'pistola':i===4?'escopeta':i===5?(v<3?'micro':'sub'):i===6?(v>5?'precisao':'fuzil'):null;
 // a arma de precisão sai das costas por cima do ombro direito, passa pelo lado do corpo e sobe para a mira: [momento, lugar, cano, topo]
 const SAQUE=[[.32,[.12,1.40,.292],[-.45,-.89,0],[-.89,.45,.05]],[.56,[.43,1.56,.17],[.12,-.52,.84],[.1,.85,.52]],[.78,[.42,1.30,-.16],[.25,-.80,-.42],[.1,.42,-.85]]];
-const PEG={saque:0,livre:[0,0],quando:-9,a:0,tipo:null,desde:-9,antes:{p:_rv(),q:_rq()},soltas:false,forca:0,duas:false,pos:_rv(),q:_rq(),esq:_rv(),tronco:_rq(),cabeca:_rq(),cot:[null,null],pulso:[_rv(),_rv()]};
+const PEG={quadril:0,sentido:1,saque:0,livre:[0,0],quando:-9,a:0,tipo:null,desde:-9,antes:{p:_rv(),q:_rq()},soltas:false,forca:0,duas:false,pos:_rv(),q:_rq(),esq:_rv(),tronco:_rq(),cabeca:_rq(),cot:[null,null],pulso:[_rv(),_rv()]};
 const _g1=_rv(),_g2=_rv(),_g3=_rv(),_g4=_rv(),_gq=_rq(),_gr=_rq(),_g0=_rq(),_gm=new THREE.Matrix4(),_ge=new THREE.Euler();
 // arma: cano em -Y, topo em -Z
 function giroDaArma(cano,alto,out){_g1.copy(cano).normalize().negate();_g2.copy(alto).negate();_g2.addScaledVector(_g1,-_g2.dot(_g1)).normalize();_g3.crossVectors(_g1,_g2);return out.setFromRotationMatrix(_gm.makeBasis(_g3,_g1,_g2));}
@@ -37,8 +37,8 @@ function prepararPegada(p,dt){
   const v=p.variant?.[p.weapon]||0,tipo=T-PEG.quando<.1?tipoDePegada(p.weapon,v):null;PEG.forca=tipo?1:0;if(!tipo){PEG.tipo=null;PEG.a=0;PEG.saque=0;PEG.livre[0]=PEG.livre[1]=0;vestirMaos(p,null,null);porAlca(null);return false;}
   const chave=p.weapon+'_'+v,K=PEGADAS[tipo];if(PEG.tipo!==chave){PEG.antes.p.copy(PEG.pos);PEG.antes.q.copy(PEG.q);PEG.desde=PEG.tipo?T:-9;PEG.tipo=chave;}
   PEG.K=K;const quer=(p.propAim||0)>.5||aiming||p.faceT>0;
-  if(tipo==='precisao'){PEG.saque=clamp(PEG.saque+(quer?dt/.62:-dt/.85),0,1);if(quer&&(p.recoil||0)>.3)PEG.saque=Math.max(PEG.saque,.92);PEG.a=clamp((PEG.saque-.62)/.38,0,1);}   // tiro apressado não espera a animação
-  else{PEG.saque=0;PEG.a=lerp(PEG.a,quer?1:0,1-Math.exp(-dt*K.peso));if(PEG.a>.995)PEG.a=1;}
+  if(tipo==='precisao'){PEG.saque=clamp(PEG.saque+(quer?dt/.62:-dt/.85),0,1);if(quer&&(p.recoil||0)>.3)PEG.saque=1;PEG.a=clamp((PEG.saque-.62)/.38,0,1);}   // tiro apressado não espera a animação
+  else{PEG.saque=0;PEG.a=lerp(PEG.a,quer?1:0,1-Math.exp(-dt*K.peso));if(quer&&(p.recoil||0)>.3)PEG.a=Math.max(PEG.a,.85);if(PEG.a>.995)PEG.a=1;}
   // braço livre: o esquerdo quando a arma cabe numa mão; os dois quando ela está nas costas
   const costas=tipo==='precisao';PEG.livre[0]=costas?1-ss2(clamp(PEG.saque/.3,0,1)):0;PEG.livre[1]=costas?1-ss2(clamp((PEG.saque-.6)/.3,0,1)):K.solta.duas?0:1-ss2(PEG.a);
   const a=ss2(PEG.a),alvo=-(camPitch-.12)*.9,rc=p.recoil||0;PEG.alvo=alvo;
@@ -84,8 +84,22 @@ function porArmaNaMao(p){
   PEG.cot[0]=S.cotD?_g3.fromArray(S.cotD).lerp(_g1.fromArray(K.cotD),a).toArray():K.cotD;PEG.cot[1]=K.cotE;
   PEG.cot[0]=costas&&PEG.saque<.6?[.7,.7,-.35]:PEG.cot[0];vestirMaos(p,costas&&PEG.saque<.24?null:PEG.a>.5?'gatilho':'fora',PEG.duas&&R.wIK[1]>.9?(tl?'apoio':'concha'):null);const al=PRESA[tipo];porAlca(al&&al[0],al&&al[1],costas);
   porMao(p,p.hand,p.elbowR,pos,q);if(PEG.duas)porMao(p,p.handL,p.elbowL,e,q);PEG.soltas=true;
+  // o risco da bala parte da ponta do cano já erguido, não de onde a arma estava no clique
+  const w=p.wModels[i];for(const t of tracers)if(t.arma===w&&t.t>0){const l=t.l.geometry.attributes.position;w.userData.tip.getWorldPosition(_g1);l.setXYZ(0,_g1.x,_g1.y,_g1.z);l.needsUpdate=true;}
 }
 // a mão antiga carrega a arma: vai direto para o lugar certo. devolverMaos() desfaz antes de o jogo usar o braço antigo de novo
+// mirando ou atirando, o Lucas anda devagar; com Shift, um passo mais apressado, mas sem correr. Vale até a arma baixar
+function passoArmado(w,shift){return REGATA.ligado&&REGATA.pronto&&w.clipSize&&(aiming||player.faceT>0)?(shift?3.3:2):0;}
+// de lado ou de costas com a arma erguida: o quadril e as pernas viram para onde ele anda, o tronco continua na mira. Devolve -1 andando para trás
+function pernasNaDirecao(p,dt){
+  const ry=p.group.rotation.y,vx=p.vel.x,vz=p.vel.z,v=Math.hypot(vx,vz);let alvo=0,sinal=1;
+  if(v>.3&&PEG.a>.3){const frente=-Math.sin(ry)*vx-Math.cos(ry)*vz,lado=Math.cos(ry)*vx-Math.sin(ry)*vz;sinal=frente<-.25*v?-1:1;alvo=Math.atan2(-lado*sinal,Math.abs(frente));alvo=clamp(alvo,-1.05,1.05);}
+  PEG.quadril=lerp(PEG.quadril,alvo,1-Math.exp(-dt*10));PEG.sentido=sinal;
+}
+function virarPernas(){
+  const R=REGATA,{G,nome:n}=R,g=PEG.quadril*R.wAndar*ss2(PEG.a);if(Math.abs(g)<.01)return;_gq.setFromAxisAngle(_g1.set(0,1,0),g);
+  for(const o of ['bacia','coxa_d','canela_d','pe_d','dedos_d','coxa_e','canela_e','pe_e','dedos_e'])G[n[o]].premultiply(_gq);
+}
 function baseDaMira(){   // parado mirando: pé esquerdo à frente, joelhos soltos
   const R=REGATA,{G,nome:n}=R,b=(PEG.K.base||0)*.01745*ss2(PEG.a)*(1-R.wAndar);if(b<.002||R.o.air||R.o.crouch>0)return 0;
   for(const [s,l] of [['_e',1],['_d',-1]]){G[n['coxa'+s]].premultiply(_gq.setFromAxisAngle(_g1.set(1,0,0),b*(l>0?1.25:-.75)));G[n['canela'+s]].premultiply(_gq.setFromAxisAngle(_g1,b*(l>0?-.35:-1.25)));}

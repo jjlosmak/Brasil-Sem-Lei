@@ -162,16 +162,17 @@ function posarRegata(p){
   const R=REGATA,{G,A,P,nome:n}=R,dt=clamp(T-R.T,0,.1);R.T=T;
   const o=T-R.chamado<.2?R.o:{},livre=p.down<=0&&p.getup<=0&&!o.air&&!(o.crouch>0)&&o.pose!=='sit'&&(!p.car),vel=livre?o.speed||0:0,k=1-Math.exp(-dt*12);
   R.v=lerp(R.v,vel,k);R.wAndar=lerp(R.wAndar,livre?ss2(clamp((R.v-.12)/.5,0,1))*(1-.8*p.land):0,k);[0,1].forEach(i=>R.wBracos[i]=lerp(R.wBracos[i],(o.pose||'none')==='none'?1:PEG.livre[i],k));
-  copiarJuntas(p);const peg=prepararPegada(p,dt);
+  copiarJuntas(p);const peg=prepararPegada(p,dt);if(peg)pernasNaDirecao(p,dt);
   const wa=ss2(p.propAim||0),v=Math.max(R.v,.3),[a,b,t]=par('livre',v),[c,d,u]=par('arma',v);
   const passada=lerp(lerp(a.passada,b.passada,t),lerp(c.passada,d.passada,u),wa);
   // a passada cresce com a velocidade; fora da faixa dos movimentos, muda só o ritmo
-  R.fase=((R.fase+(o.back?-1:1)*R.v*dt/passada)%1+1)%1;
+  R.fase=((R.fase+(o.back||peg&&PEG.sentido<0?-1:1)*R.v*dt/passada)%1+1)%1;
   for(let i=0;i<G.length;i++){
     lerClipe(a,R.fase,i,G[i]).slerp(lerClipe(b,R.fase,i,_rc),t);if(wa>.001)G[i].slerp(lerClipe(c,R.fase,i,_rc).slerp(lerClipe(d,R.fase,i,_rb),u),wa);
     const braco=i>=n.braco_d&&i<=n.mao_d?R.wBracos[0]:i>=n.braco_e&&i<=n.mao_e?R.wBracos[1]:1;G[i].slerp(A[i],1-R.wAndar*braco);}
   lerBacia(a,R.fase,P[0]).lerp(lerBacia(b,R.fase,_r1),t);if(wa>.001)P[0].lerp(lerBacia(c,R.fase,_r1).lerp(lerBacia(d,R.fase,_r2),u),wa);
   P[0].lerp(_r1.copy(R.rep[0]).applyQuaternion(p.body.quaternion).add(p.body.position),1-R.wAndar);
+  if(peg)virarPernas();
   if(peg){G[n.coluna].premultiply(_ra.identity().slerp(PEG.tronco,.5));G[n.peito].premultiply(PEG.tronco);for(const s of ['_d','_e'])G[n['braco'+s]].premultiply(PEG.tronco);
     G[n.pescoco].premultiply(_ra.identity().slerp(PEG.cabeca,.5));G[n.cabeca].premultiply(PEG.cabeca);
     // com as pernas abertas o quadril desce até a sola encostar de novo

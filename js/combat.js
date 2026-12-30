@@ -76,6 +76,7 @@ function encherArma(g){
   const [i,variant]=g.userData.arma,tip=g.userData.tip,antes=new Set(g.children.filter(c=>!c.userData.pecaArma)),parts=[];
   g.children.filter(c=>c.userData.pecaArma).forEach(c=>g.remove(c));
   montarArmaEmBlocos(g,i,variant,tip,parts,typeof armaDoBlender==='function'&&armaDoBlender(g,i,variant,parts));
+  const f=g.userData.flash;if(f&&!f.userData.antes){f.position.copy(tip.position);f.position.y-=.07;}
   g.children.forEach(c=>{if(!antes.has(c))c.userData.pecaArma=true;});g.userData.parts=parts;if(g.userData.skinArma)applySkin(g,g.userData.skinArma);
 }
 function montarArmaEmBlocos(g,i,variant,tip,parts,pronta){const dark=M(0x2a2a2e);
@@ -110,7 +111,7 @@ function spawnFx(type,x,y,z,vx,vy,vz,life,size,grow,grav){const p=FX[fxI];fxI=(f
   p.life=p.max=life;p.size=size;p.grow=grow;p.grav=grav;p.m.visible=true;p.m.scale.setScalar(size);p.m.rotation.set(Math.random()*3,Math.random()*3,0);}
 const tracers=[];for(let i=0;i<16;i++){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3));
   const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:0xfff2a0,transparent:true,opacity:0.9}));l.visible=false;l.frustumCulled=false;scene.add(l);tracers.push({l,t:0});}
-let trI=0;function tracer(a,b,col){const t=tracers[trI];trI=(trI+1)%tracers.length;const p=t.l.geometry.attributes.position;p.setXYZ(0,a.x,a.y,a.z);p.setXYZ(1,b.x,b.y,b.z);p.needsUpdate=true;t.l.material.color.set(col||0xfff2a0);t.l.visible=true;t.t=0.06;}
+let trI=0;function tracer(a,b,col){const t=tracers[trI];trI=(trI+1)%tracers.length;const p=t.l.geometry.attributes.position;p.setXYZ(0,a.x,a.y,a.z);p.setXYZ(1,b.x,b.y,b.z);p.needsUpdate=true;t.l.material.color.set(col||0xfff2a0);t.l.visible=true;t.t=0.06;t.arma=null;return t;}
 const V6=new THREE.Vector3(),V7=new THREE.Vector3();
 // ---------- marcas de tiro (decalques reaproveitados; nos carros ficam presas à lataria) ----------
 const HOLE_TEX=(()=>{const c=makeCanvas(32,32),g=c.getContext('2d');g.clearRect(0,0,32,32);
@@ -186,7 +187,7 @@ function fireRay(o,dir,maxRange,w){let maxT=maxRange,surf=null,ground=false,boxN
   for(const p of peds){if(p.inCar||p.inside||!p.group.visible)continue;const t=pedRayHit(o,dir,p);if(t>minT&&t<bt){bt=t;best=p;kind='ped';}}
   for(const v of vehicles){if(v===player.car)continue;if(typeof carRayHit==='function'&&!v.parts.moto){if(Math.abs(v.pos.x-o.x)>bt+8||Math.abs(v.pos.z-o.z)>bt+8)continue;const t=carRayHit(v,o,dir,minT,bt);if(t>minT&&t<bt){bt=t;best=v;kind='car';}continue;}
     for(const c of carCircles(v)){V2.set(c.x,0.9,c.z);const t=raySphere(o,dir,V2,1.2);if(t>minT&&t<bt){bt=t;best=v;kind='car';}}}
-  const hit=V3.copy(o).addScaledVector(dir,bt);player.wModels[player.weapon].userData.tip.getWorldPosition(V4);tracer(V4,hit);
+  const hit=V3.copy(o).addScaledVector(dir,bt);player.wModels[player.weapon].userData.tip.getWorldPosition(V4);tracer(V4,hit).arma=player.wModels[player.weapon];
   if(kind==='ped'){const wasN=best.neutral,hostile=best.role==='guard'||best.role==='thug',head=best.down<=0&&hit.y>best.head.getWorldPosition(V6).y-0.22;
     const ko=typeof pedTakeHit==='function'?pedTakeHit(best,(w.dmg||20)*(head?2.5:1),dir.x,dir.z):true;
     if(ko){knockPed(best,dir.x*4,dir.z*4,2.5,true);best.down=best.neutral?1e9:10+Math.random()*4;}
@@ -201,6 +202,7 @@ function shoot(){const i=player.weapon,w=WEAPONS[i];
   player.clip[i]--;player.fireCD=w.rate;player.recoil=w.pellets?1.6:1;player.faceT=1.5;player.flashT=0.05;
   camera.getWorldDirection(V5);const base=V5.clone(),moveSp=Math.hypot(player.vel.x,player.vel.z)>3?0.02:0;
   for(let k=0;k<(w.pellets||1);k++){const sp=w.spread*(aiming?0.6:1.5)+moveSp;V5.copy(base);V5.x+=(Math.random()-0.5)*2*sp;V5.y+=(Math.random()-0.5)*2*sp;V5.z+=(Math.random()-0.5)*2*sp;V5.normalize();fireRay(camera.position,V5,w.range||140,w);}
+  if(typeof sortearClarao==='function')sortearClarao(player.wModels[i],!!w.pellets);
   gunSound(0.22*w.snd,!!w.pellets);if(w.pellets)shake=Math.max(shake,0.25);
   if(indoor)for(const o of peds)if(o.interior===indoor&&(o.role==='guard'||o.role==='thug'))o.alert=true;
   scare(player.pos.x,player.pos.z,35);if(wanted===0&&!(typeof selfDefense==='function'&&selfDefense()))for(const p of peds)if(p.role==='civ'&&!p.inside&&p.down<=0&&Math.hypot(p.pos.x-player.pos.x,p.pos.z-player.pos.z)<22){crime(1,'Disparos na cidade!');break;}}

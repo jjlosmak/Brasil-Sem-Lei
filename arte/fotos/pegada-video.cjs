@@ -1,4 +1,4 @@
-// quadros do vídeo dos movimentos e das pegadas. node arte/fotos/pegada-video.cjs prefixo nivel 1 0 parte(0 a 5) quadros; depois arte/fotos/filme.py junta tudo
+// quadros do vídeo dos movimentos e das pegadas. node arte/fotos/pegada-video.cjs prefixo nivel 1 0 parte(0 a 6) quadros; depois arte/fotos/filme.py junta tudo
 const navegador=process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:{channel:'msedge'};
 const fs=require('fs'),path=require('path'),http=require('http'),saida=path.join(__dirname,'saida');fs.mkdirSync(saida,{recursive:true});const {chromium}=require('playwright');const root=path.resolve(__dirname,'../..');
 const server=http.createServer((q,r)=>{try{const p=decodeURIComponent(new URL(q.url,'http://x').pathname);r.setHeader('Content-Type',{'.html':'text/html','.js':'text/javascript'}[path.extname(p)]||'text/html');r.end(fs.readFileSync(path.resolve(root,'.'+(p==='/'?'/index.html':p))));}catch{r.writeHead(404).end();}});
@@ -20,6 +20,9 @@ await p.evaluate(([a,b])=>{window.PARTE_=a;window.DX=0;window.QN_=b;},[parte,qn]
  const QN=+QN_,joga=()=>{lastMouse=1e9;__game.tick(1);},devagar=()=>{T+=1/60;player.pos.z-=1.1/60;player.group.rotation.y=0;animPerson(player,1/60,{speed:1.1,pose:'none'});};
  const parte=+PARTE_;
  if(parte===0)await filma('Relógio: um só, olhando a hora',()=>{let t=0;window.passoG=()=>{t++;if(t===70)toggleWatch(true);if(t===170)toggleWatch(false);joga();};},()=>passoG(),false,100);
+ if(parte===6){const anda=async(titulo,teclas,atira,i,v,cad,qn=90)=>{let t=0,tiro=0;player.owned[i]=true;player.weapon=i;setWeaponVariant(i,v);updateWeaponModels();for(let j=0;j<300&&!ARMAS3D.pronto;j++)await new Promise(r=>setTimeout(r,20));
+  await filma(titulo,()=>{player.faceT=0;player.propAim=0;tick(40);player.faceT=0;volta();for(const c of teclas)keys[c]=true;t=-50/60;},()=>{t+=1/60;wanted=0;heat=0;camPitch=.12;camYaw=0;if(t>atira&&t-tiro>cad){tiro=t;player.fireCD=0;player.clip[i]=30;shoot();}joga();},false,qn);};
+  await anda('Andando e atirando',['KeyW'],-.4,6,1,.12);await anda('Atirando com Shift: um pouco mais rápido',['KeyW','ShiftLeft'],-.4,6,1,.12);await anda('Correndo, e desacelera quando atira',['KeyW','ShiftLeft'],1.1,5,3,.09,110);await anda('Pistola: andando e atirando',['KeyW'],-.4,3,1,.3);await anda('12: andando e atirando',['KeyW'],-.4,4,0,.85);await anda('De lado, sem tirar da mira',['KeyD'],-.4,6,1,.12,70);await anda('Para trás',['KeyS'],-.4,6,1,.12,70);}
  const armas=[['Pistola: uma mão, depois duas',3,1,.5],['12: uma mão embaixo do cano, outra no gatilho',4,0,.9],['Submetralhadora pequena: só na mão',5,1,.08],['Submetralhadora: junto do corpo',5,3,.09],['Fuzil: na bandoleira',6,1,.12],['Sniper: sai das costas para a mira',6,8,1.1],['Sniper: por trás',6,8,1.1,1],['12: como na foto, de frente',4,0,.9,2],['12: andando, correndo e mirando',4,0,.9]].filter((_,i)=>parte===[0,1,1,2,2,3,3,4,5][i]);
  for(let i=0;i<300&&!ARMAS3D.pronto;i++)await new Promise(r=>setTimeout(r,20));
  for(const [titulo,i,v,cad,atras] of armas){player.owned[i]=true;player.clip[i]=30;player.ammo[i]=90;player.weapon=i;if(v)setWeaponVariant(i,v);updateWeaponModels();let t=0,tiro=0;
