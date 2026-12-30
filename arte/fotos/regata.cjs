@@ -16,6 +16,8 @@ const r=await p.evaluate(async()=>{const out={fotos:{},info:{}},achar=()=>{let m
  const passeio=(nome,n,prep,cams=[[ 'l'],['c',canto]])=>{volta();prep();tick(24);for(let i=0;i<n;i++){tick(1);for(const [s,c] of cams)foto(nome+'_'+s+i,c);tick(1);}for(const k in keys)keys[k]=false;};
  passeio('w',5,()=>{keys.KeyW=true;});
  passeio('corre',5,()=>{keys.KeyW=keys.ShiftLeft=true;});
+ // fugindo da polícia: o pique inclinado
+ wanted=2;passeio('fuga',6,()=>{keys.KeyW=keys.ShiftLeft=true;tick(10);});out.info.fuga=REGATA.wFuga;wanted=0;heat=0;if(typeof clearPursuit==='function')clearPursuit();
  // andar devagar: o ritmo das cenas da história
  volta();{const agir=n=>{for(let i=0;i<n;i++){T+=.033;player.pos.z-=1.4*.033;player.group.rotation.y=0;animPerson(player,.033,{speed:1.4,pose:'none'});quadroDosEfeitos(camera);}};agir(30);for(let i=0;i<5;i++){agir(4);foto('anda_l'+i);foto('anda_c'+i,canto);}}
  const pist=WEAPONS.findIndex(w=>w.pose==='pistol');player.owned[pist]=true;player.clip[pist]=9;player.ammo[pist]=60;player.weapon=pist;
@@ -27,10 +29,10 @@ const r=await p.evaluate(async()=>{const out={fotos:{},info:{}},achar=()=>{let m
  pose('agachado',{crouch:1});pose('conversa',{pose:'talk'});pose('sentado',{pose:'sit'});pose('soco',{pose:'punch',act:.5});pose('maosalto',{pose:'handsup'});
 
  // o pé apoiado fica parado no chão? mede a ponta do pé mais baixa, quadro a quadro
- if(REGATA.pronto){const q=new THREE.Vector3(),mede=(nome,prep,passo)=>{volta();prep();for(let i=0;i<40;i++)passo();let soma=0,n=0,pior=0,min=9,ant=null,giros=REGATA.fase,ciclos=0;for(let i=0;i<60;i++){const f0=REGATA.fase;passo();ciclos+=(REGATA.fase-f0+1)%1;player.group.updateMatrixWorld(true);const P=['dedos_d','dedos_e'].map(b=>REGATA.ossos[REGATA.nome[b]].getWorldPosition(new THREE.Vector3()));
-   const chao=player.pos.y;P.forEach(v=>min=Math.min(min,v.y-chao));if(ant)P.forEach((v,j)=>{if(v.y-chao<.072&&ant[j].y-chao<.072){const d=Math.hypot(v.x-ant[j].x,v.z-ant[j].z);soma+=d;n++;pior=Math.max(pior,d);}});ant=P;}
+ if(REGATA.pronto){const q=new THREE.Vector3(),mede=(nome,prep,passo,lim=.072)=>{volta();prep();for(let i=0;i<40;i++)passo();let soma=0,n=0,pior=0,min=9,ant=null,giros=REGATA.fase,ciclos=0;for(let i=0;i<60;i++){const f0=REGATA.fase;passo();ciclos+=(REGATA.fase-f0+1)%1;player.group.updateMatrixWorld(true);const P=['dedos_d','dedos_e'].map(b=>REGATA.ossos[REGATA.nome[b]].getWorldPosition(new THREE.Vector3()));
+   const chao=player.pos.y;P.forEach(v=>min=Math.min(min,v.y-chao));if(ant)P.forEach((v,j)=>{if(v.y-chao<lim&&ant[j].y-chao<lim){const d=Math.hypot(v.x-ant[j].x,v.z-ant[j].z);soma+=d;n++;pior=Math.max(pior,d);}});ant=P;}
    for(const k in keys)keys[k]=false;out.info[nome]={cm_por_quadro:+(soma/Math.max(1,n)*100).toFixed(2),pior_cm:+(pior*100).toFixed(2),apoios:n,altura_min_cm:+(min*100).toFixed(1),ciclos_s:+(ciclos/(60/60)).toFixed(2),vel:+Math.hypot(player.vel.x,player.vel.z).toFixed(2)};};
-  const joga=()=>__game.tick(1);mede('W',()=>{keys.KeyW=true;},joga);mede('Shift',()=>{keys.KeyW=keys.ShiftLeft=true;},joga);
+  const joga=()=>__game.tick(1);mede('W',()=>{keys.KeyW=true;},joga);mede('Shift',()=>{keys.KeyW=keys.ShiftLeft=true;},joga);wanted=2;mede('fuga',()=>{keys.KeyW=keys.ShiftLeft=true;},joga,.085);wanted=0;
   let v=1.4;const agir=()=>{T+=1/60;player.pos.z-=v/60;player.group.rotation.y=0;animPerson(player,1/60,{speed:v,pose:'none'});quadroDosEfeitos(camera);};mede('andar1.4',()=>{},agir);v=.9;mede('andar0.9',()=>{},agir);
   const t0=performance.now();for(let i=0;i<2000;i++)posarRegata(player);out.info.ms_por_quadro=+((performance.now()-t0)/2000).toFixed(4);out.info.tri=REGATA.malha.geometry.index.count/3;}
  return out;});

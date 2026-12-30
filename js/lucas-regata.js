@@ -2,8 +2,8 @@
 // ===================== LUCAS DE REGATA (experimento): malha única com esqueleto de 19 ossos =====================
 // O corpo antigo continua fazendo as contas do jogo (pose, mão, arma, tiro) e só deixa de aparecer.
 // Andando ou correndo, valem os movimentos feitos no Blender; nas outras poses, os ossos copiam as juntas antigas.
-// Fonte: arte/amostra-regata. Só o Lucas a pé; nos veículos e nas lojas segue o modelo de antes.
-const REGATA={ligado:false,pronto:false,p:null,raiz:null,body:null,trocadas:[],fase:0,v:0,T:0,o:{},chamado:-9,wAndar:0,wBraco:0,wIK:[0,0]};
+// Fonte: arte/lucas-novo (movimentos em arte/amostra-regata/andar.py). Só o Lucas a pé; nos veículos e nas lojas segue o modelo de antes.
+const REGATA={ligado:false,pronto:false,p:null,raiz:null,body:null,trocadas:[],fase:0,v:0,T:0,o:{},chamado:-9,wAndar:0,wFuga:0,wBraco:0,wIK:[0,0]};
 const _rq=()=>new THREE.Quaternion(),_rv=()=>new THREE.Vector3();
 function montarRegata(){
   const M=MODELO_LUCAS_REGATA,bruto=atob(M.dados),b=new Uint8Array(bruto.length);for(let i=0;i<b.length;i++)b[i]=bruto.charCodeAt(i);
@@ -128,13 +128,16 @@ function posarRegata(p){
   const o=T-R.chamado<.2?R.o:{},livre=p.down<=0&&p.getup<=0&&!o.air&&!(o.crouch>0)&&o.pose!=='sit'&&(!p.car),vel=livre?o.speed||0:0,k=1-Math.exp(-dt*12);
   R.v=lerp(R.v,vel,k);R.wAndar=lerp(R.wAndar,livre?ss2(clamp((R.v-.12)/.5,0,1))*(1-.8*p.land):0,k);R.wBraco=lerp(R.wBraco,(o.pose||'none')==='none'?1:0,k);
   copiarJuntas(p);
-  const wa=ss2(p.propAim||0),v=Math.max(R.v,.3),[a,b,t]=par('livre',v),[c,d,u]=par('arma',v),passada=lerp(lerp(a.passada,b.passada,t),lerp(c.passada,d.passada,u),wa);
+  const wa=ss2(p.propAim||0),v=Math.max(R.v,.3),[a,b,t]=par('livre',v),[c,d,u]=par('arma',v),fuga=R.clipes.find(q=>q.grupo==='fuga');
+  // com a polícia atrás, a corrida vira um pique inclinado
+  R.wFuga=lerp(R.wFuga,fuga&&wa<.01&&!o.back&&typeof wanted!=='undefined'&&wanted>0?ss2(clamp((R.v-5.5)/1.5,0,1)):0,1-Math.exp(-dt*5));
+  const wf=R.wFuga,passada=lerp(lerp(lerp(a.passada,b.passada,t),fuga?fuga.passada:0,wf),lerp(c.passada,d.passada,u),wa);
   // a passada cresce com a velocidade; fora da faixa dos movimentos, muda só o ritmo
   R.fase=((R.fase+(o.back?-1:1)*R.v*dt/passada)%1+1)%1;
   for(let i=0;i<G.length;i++){
-    lerClipe(a,R.fase,i,G[i]).slerp(lerClipe(b,R.fase,i,_rc),t);if(wa>.001)G[i].slerp(lerClipe(c,R.fase,i,_rc).slerp(lerClipe(d,R.fase,i,_rb),u),wa);
+    lerClipe(a,R.fase,i,G[i]).slerp(lerClipe(b,R.fase,i,_rc),t);if(wf>.001)G[i].slerp(lerClipe(fuga,R.fase,i,_rc),wf);if(wa>.001)G[i].slerp(lerClipe(c,R.fase,i,_rc).slerp(lerClipe(d,R.fase,i,_rb),u),wa);
     const braco=i>=n.braco_d&&i<=n.mao_d||i>=n.braco_e&&i<=n.mao_e;G[i].slerp(A[i],1-R.wAndar*(braco?R.wBraco:1));}
-  lerBacia(a,R.fase,P[0]).lerp(lerBacia(b,R.fase,_r1),t);if(wa>.001)P[0].lerp(lerBacia(c,R.fase,_r1).lerp(lerBacia(d,R.fase,_r2),u),wa);
+  lerBacia(a,R.fase,P[0]).lerp(lerBacia(b,R.fase,_r1),t);if(wf>.001)P[0].lerp(lerBacia(fuga,R.fase,_r1),wf);if(wa>.001)P[0].lerp(lerBacia(c,R.fase,_r1).lerp(lerBacia(d,R.fase,_r2),u),wa);
   P[0].lerp(_r1.copy(R.rep[0]).applyQuaternion(p.body.quaternion).add(p.body.position),1-R.wAndar);
   posicoes();
   p.group.updateMatrixWorld(true);_rn.copy(p.group.matrixWorld).invert();

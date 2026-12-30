@@ -19,6 +19,7 @@ await p.evaluate(([a,b])=>{window.DX=a;window.QN_=b;},[dx,qn]);const r=await p.e
   for(const k in keys)keys[k]=false;mouseR=false;};
  const QN=+QN_,joga=()=>{lastMouse=1e9;__game.tick(1);},devagar=()=>{T+=1/60;player.pos.z-=1.1/60;player.group.rotation.y=0;animPerson(player,1/60,{speed:1.1,pose:'none'});};
  await filma('Andando devagar',()=>{},devagar);await filma('Tecla W',()=>{keys.KeyW=true;},joga);await filma('W + Shift, correndo',()=>{keys.KeyW=keys.ShiftLeft=true;},joga);
+ await filma('Fugindo da polícia: o pique',()=>{keys.KeyW=keys.ShiftLeft=true;},()=>{wanted=2;joga();});wanted=0;heat=0;if(typeof clearPursuit==='function')clearPursuit();
  const pist=WEAPONS.findIndex(w=>w.pose==='pistol');player.owned[pist]=true;player.clip[pist]=9;player.ammo[pist]=60;player.weapon=pist;await filma('Andando com a arma',()=>{mouseR=true;camPitch=.12;keys.KeyW=true;},joga);player.weapon=0;
  await filma('Como aparece jogando',()=>{camPitch=.16;keys.KeyW=keys.ShiftLeft=true;},joga,true);
  return out;});

@@ -188,3 +188,11 @@ O espaçamento de todo o jogo, em todas as cidades, precisa condizer com a reali
 - Rosto: sobrancelhas, íris, pupilas e pálpebras são peças da malha com osso próprio; a boca é desenhada em js/lucas-regata.js. As emoções são as mesmas de js/faces.js. Fora das falas, a cara acompanha a ação (mira, soco, dor, queda, polícia atrás, pouca vida).
 - Armas: 24 modelos próprios, sem marca, em arte/armas (`modelo.py -- folha` e `-- exportar`), ligados por js/armas-blender.js. É o efeito "Armas mais reais (teste)" da aba Gráficos, desligado por padrão, só no Médio e no Alto. Tamanho, ponta do cano, dano e preço não mudaram, e as skins continuam valendo.
 - Falta: o Je jogar e aprovar; o spray de tinta segue o modelo de antes.
+
+## 30/12/2026 — Lucas novo, do Tripo, no jogo (teste)
+- Palavras do Je: "ele ficou muito bom", "tirasse esse biquinho do cotovelo" e, sobre levar ao jogo de teste, "Pode sim, amigo. Pode continuar."
+- O que existe: o efeito "Lucas de regata (teste)" agora usa o corpo gerado no Tripo com o plano ativo, sem marcas, com 30 mil triângulos. A fonte é arte/lucas-novo (`exportar.py`), que grava assets/modelos/lucas-regata.js. O corpo anterior continua em arte/amostra-regata, e o andar.py dele segue fazendo os movimentos. Desligado por padrão, só no Médio e no Alto. O Leve não muda.
+- Movimentos: andar, correr e andar com arma são os que o Je já aprovou. Correndo com a polícia atrás, entra o pique pronto do Tripo, mais inclinado. Essa mistura foi recomendação minha; a escolha do Je está pendente.
+- Rosto: o desenho dos olhos, sobrancelhas e boca saiu da textura e virou peça solta, para as expressões funcionarem.
+- Medido: no pique o pé escorrega cerca de 0,5 cm por quadro, contra 0,1 a 0,2 cm nos outros movimentos.
+- Falta: o Je jogar e aprovar, roupas das lojas, Lucas nos veículos e na vitrine, medir na Intel HD 630. Só entra na main com a aprovação.
