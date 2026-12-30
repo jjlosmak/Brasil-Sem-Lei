@@ -196,6 +196,12 @@ O espaçamento de todo o jogo, em todas as cidades, precisa condizer com a reali
 - Rosto: o desenho dos olhos, sobrancelhas e boca saiu da textura e virou peça solta, para as expressões funcionarem.
 - Falta: o Je jogar e aprovar, roupas das lojas, Lucas nos veículos e na vitrine, medir na Intel HD 630. Só entra na main com a aprovação.
 
+## 30/12/2026 — Prévia para jogar e próximos passos das armas
+- Palavras do Je às 16:07: visual das armas aprovado ("Isso já está completo, não mexe mais"). Antes do resto, "uma prévia de como vai ficar [...] Para poder jogar com esse novo personagem e ver tudo".
+- Prévia: `node scripts/previa.cjs` monta dist/ já com o Lucas novo, todas as armas, bala infinita e sem polícia; a tecla N troca o modelo. Guarda o progresso com nome próprio e não encosta no jogo salvo.
+- Depois da prévia: som próprio de cada arma (pesquisar e testar bibliotecas, conferindo a licença de cada som), com diferença entre perto e longe; cadência de cada arma; controle do coice por arma ("SMG [...] menos difícil de controlar. Já um AK vai ser muito mais difícil").
+- Para mais tarde, sem pensar agora: modificações das armas.
+
 ## 30/12/2026 — Mãos na arma, bandoleira, sniper nas costas e relógio (teste)
 - Palavras do Je: andar e correr aprovados ("pode deixar esses") e ângulos de mira também ("o ângulo da empunhadura ficou excelente"). Pediu: "encaixasse melhor a mão dele [...] tanto na hora que ele tá mirando [...] quanto na hora que ele tá andando com a arma"; "na pistola ele tá segurando a pistola de cabeça para baixo, na 12 também"; "É isso mesmo, a bandoleira"; "a sniper pode ficar nas costas dele, e aí quando ele for atirar, ele tem a animação de tirar ela das costas"; na 12, "uma mão é no cano [...] e a outra mão é no gatilho". O CS vale só como referência de como as mãos seguram; nada foi copiado de lá.
 - Mãos, em js/maos-arma.js: com arma de fogo, o punho fechado dá lugar a mãos com dedos. A direita fecha na empunhadura, com o indicador esticado andando e no gatilho mirando. A esquerda segura por baixo do cano nas armas longas e fecha por cima da direita nas curtas.
