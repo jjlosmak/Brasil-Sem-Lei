@@ -176,7 +176,7 @@ function readSaveSlot(){
 function readSave(){return readSaveSlot().data;}
 function saveGame(silent){if(labMode||uiMode==='cutscene'||!started)return false;if(demoMode&&mission){if(!silent)showMsg('Na demo, o progresso é salvo ao concluir cada etapa.');return false;}if(myCar&&!myCar.dead)myCarSpec={type:myCar.type,color:myCar.color,livery:myCar.livery||null,up:Object.assign({},myCar.up)};
   const look=menu?menu.snap.look:player.look;
-  const d={money,story,tod,look,owned:player.owned,ammo:player.ammo,clip:player.clip,skin:player.skin,variant:menu?menu.snap.variant:player.variant,ownedSkins:player.ownedSkins,car:myCarSpec,sideDone,gear:player.gear,gearOwned:player.gearOwned,armor:player.armor,st:ST,map:curMap,life:LIFE};
+  const d={money,story,tod,look,owned:player.owned,ammo:player.ammo,clip:player.clip,skin:player.skin,variant:menu?menu.snap.variant:player.variant,ownedSkins:player.ownedSkins,car:myCarSpec,sideDone,gear:player.gear,gearOwned:player.gearOwned,armor:player.armor,st:ST,map:curMap,life:LIFE,lugar:lugarAtual()};
   try{
     const raw=JSON.stringify(d);
     if(!parseCampaignSave(raw))throw Error('save inválido');

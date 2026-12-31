@@ -380,7 +380,7 @@ function showSaveNotice(slot){
   el.style.display=el.textContent?'block':'none';
 }
 function startGame(cont){if(labMode||started)return;const slot=cont?readSaveSlot():null;if(cont&&!slot.data){showSaveNotice(slot);return;}$('title').classList.add('hide');setTimeout(()=>{$('title').style.display='none';},900);if(!AC)initAudio();started=true;
-  if(cont){applySave(slot.data);if(campaignProgress()>=5&&npcEnt.dante){removePed(npcEnt.dante);delete npcEnt.dante;}respawnHome();requestLock();showMsg(slot.source==='backup'?'Cópia de segurança carregada.':'Bem-vindo de volta, Lucas!');if(demoMode&&ST.demoFinished)demoFinishScreen();}
+  if(cont){applySave(slot.data);if(campaignProgress()>=5&&npcEnt.dante){removePed(npcEnt.dante);delete npcEnt.dante;}respawnHome();lugarPendente=slot.data.lugar||null;requestLock();showMsg(slot.source==='backup'?'Cópia de segurança carregada.':'Bem-vindo de volta, Lucas!');if(demoMode&&ST.demoFinished)demoFinishScreen();}
   else{ST=JSON.parse(JSON.stringify(ST0));LIFE=JSON.parse(JSON.stringify(LIFE0));story=0;player.pos.set(MAPS.porto.rodov.x,0.15,MAPS.porto.rodov.z);tod=17.6;}}
 function init(){
   instalarTraçado();ruasPlan();buildWorld();buildPortoTravel();buildPortoBrasil();buildVila();if(typeof buildSertao==='function')buildSertao();ruasBuild();terrPlanLocal();terrBuild();buildChargers();buildDeliveryPoints();addCompactPortoDealers();installCarHooks();MMX0=MAP_X0;MMZ0=MAP_Z0;buildMinimap();buildMapCanvases();construirMapaTraçado();
