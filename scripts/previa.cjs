@@ -7,12 +7,12 @@ const antes=`'use strict';
 for(const m of ['getItem','setItem','removeItem']){const f=Storage.prototype[m];Storage.prototype[m]=function(k,...r){return f.call(this,'previa_'+k,...r);};}
 // começo da prévia: só na primeira vez neste navegador
 try{
-  if(!localStorage.getItem('bsl_previa')){
-    localStorage.setItem('bsl_qualidade',JSON.stringify({nivel:'medio',escolhas:{leve:{},medio:{lucasRegata:true},alto:{lucasRegata:true}}}));
+  if(localStorage.getItem('bsl_previa')!=='gabriela'){
+    localStorage.setItem('bsl_qualidade',JSON.stringify({nivel:'medio',escolhas:{leve:{},medio:{lucasRegata:true,gente:true},alto:{lucasRegata:true,gente:true}}}));
     localStorage.setItem('bsl_adm',JSON.stringify({ammo:true,nocops:true}));
     localStorage.setItem('santaesperanca_save_v1',JSON.stringify({map:'porto',story:20,money:5000,tod:9,st:{intro:true},
       owned:[true,true,true,true,true,true,true,true,true],ammo:[0,0,0,96,48,240,240,8,200],clip:[0,0,0,12,6,30,30,0,0],variant:[0,0,0,1,0,3,1,0,0]}));
-    localStorage.setItem('bsl_previa','1');
+    localStorage.setItem('bsl_previa','gabriela');
   }
 }catch(e){}
 `;
@@ -24,7 +24,7 @@ const depois=`'use strict';
   const nomes={3:['Pistola curta','Pistola prata','Pistola longa'],4:['12 serrada','12 de madeira','12 reforçada'],5:['Submetralhadora pequena 1','Submetralhadora pequena 2','Submetralhadora pequena 3','Submetralhadora 4','Submetralhadora 5','Submetralhadora 6'],6:['Fuzil 1','Fuzil 2','Fuzil 3','Fuzil 4','Fuzil 5','Fuzil 6','Sniper 1','Sniper 2','Sniper 3']};
   const d=document.createElement('div');d.id='previa';d.hidden=true;document.body.append(d);
   const linha=(b,t)=>{const p=document.createElement('div'),n=document.createElement('b');n.textContent=b+' ';p.append(n,t);return p;};
-  const desenha=()=>{const i=player.weapon;d.replaceChildren(linha('4, 5, 6, 7','pistola, 12, submetralhadora, fuzil e sniper'),linha('N','troca o modelo'),linha('Botão direito','mira'),linha('Clique','atira'),linha('W, A, S, D','anda, com Shift corre'),linha('G','olha a hora'),linha('H','esconde esta ajuda'));if(nomes[i])d.prepend(linha('Na mão:',nomes[i][player.variant[i]]));};
+  const desenha=()=>{const i=player.weapon;d.replaceChildren(linha('4, 5, 6, 7','pistola, 12, submetralhadora, fuzil e sniper'),linha('Gabriela','anda na calçada da casa do Lucas; chegue perto que ela acena'),linha('N','troca o modelo'),linha('Botão direito','mira'),linha('Clique','atira'),linha('W, A, S, D','anda, com Shift corre'),linha('G','olha a hora'),linha('H','esconde esta ajuda'));if(nomes[i])d.prepend(linha('Na mão:',nomes[i][player.variant[i]]));};
   // se o navegador não prender o mouse, a câmera segue o ponteiro mesmo sem segurar o botão
   let solto=false;document.addEventListener('pointerlockerror',()=>{solto=true;});
   document.addEventListener('mousemove',e=>{if(solto&&!locked&&!dragging&&started&&!paused)look(e.movementX||0,e.movementY||0);});

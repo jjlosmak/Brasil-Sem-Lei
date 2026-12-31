@@ -28,20 +28,20 @@ function montarRegata(){
 // Sobrancelha, íris, pupila, pálpebras e cílio são peças da própria malha, cada uma com seu osso. A boca é uma malha à parte, com curva livre.
 // Quem manda são as emoções de faces.js (EXPR); aqui só muda o desenho. Medidas em metros da amostra, no plano do rosto.
 const BOCA_RN=16,BOCA_RY=1.3735,BOCA_RX=-.004;
-function montarRostoRegata(D,mat){
-  const R=REGATA,F=new THREE.Group(),cab=R.nome.cabeca,osso={};
+function montarRostoRegata(D,mat,R=REGATA){
+  const F=new THREE.Group(),cab=R.nome.cabeca,osso={};
   F.position.set(...D.origem).sub(R.rep[cab]);F.rotation.x=Math.atan2(D.alto[2],D.alto[1]);F.scale.set(D.escala,D.escala*Math.hypot(...D.alto),D.escala);R.ossos[cab].add(F);
   const lista=D.ossos.map(([n,x,y])=>{const o=new THREE.Bone();o.position.set(x,y,0);o.userData.base=[x,y];osso[n]=o;F.add(o);return o;});
   // boca: fundo, língua, dentes de cima, dentes de baixo, lábio de cima, lábio de baixo
-  const q=BOCA_RN*6,g=new THREE.BufferGeometry(),nor=new Float32Array(q*12),cor=new Float32Array(q*12),idx=[],tons=[[.20,.05,.04],[.55,.24,.20],[.95,.92,.86],[.80,.77,.71],[.44,.19,.10],[.60,.28,.16]],ny=[0,.3,0,0,.55,-.35];
+  const q=BOCA_RN*6,g=new THREE.BufferGeometry(),nor=new Float32Array(q*12),cor=new Float32Array(q*12),idx=[],tons=[[.20,.05,.04],[.55,.24,.20],[.95,.92,.86],[.80,.77,.71],...(D.labio||[[.44,.19,.10],[.60,.28,.16]])],[bx,by,be]=D.boca||[BOCA_RX,BOCA_RY,1],ny=[0,.3,0,0,.55,-.35];
   for(let i=0;i<q;i++){const k=Math.floor(i/BOCA_RN);for(let v=0;v<4;v++){nor.set([0,ny[k],-Math.sqrt(1-ny[k]*ny[k])],i*12+v*3);cor.set(tons[k],i*12+v*3);}idx.push(i*4,i*4+1,i*4+2,i*4,i*4+2,i*4+3);}
   g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(q*12),3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setAttribute('color',new THREE.BufferAttribute(cor,3));g.setIndex(idx);
-  const mb=new THREE.MeshPhongMaterial({vertexColors:true,specular:0,shininess:1,side:THREE.DoubleSide}),boca=new THREE.Mesh(g,mb);boca.frustumCulled=false;boca.receiveShadow=true;boca.position.set(BOCA_RX,BOCA_RY,0);F.add(boca);
+  const mb=new THREE.MeshPhongMaterial({vertexColors:true,specular:0,shininess:1,side:THREE.DoubleSide}),boca=new THREE.Mesh(g,mb);boca.frustumCulled=false;boca.receiveShadow=true;boca.position.set(bx,by,0);boca.scale.setScalar(be);F.add(boca);
   const gota=(x,y)=>{const m=new THREE.Mesh(G(.014,.024,.006),F_LAGRIMA);m.position.set(x,y,-.006);m.visible=false;F.add(m);return m;};
-  R.rosto={F,osso,boca,lagrima:[gota(-.088,1.40),gota(.088,1.40)],suor:gota(.143,1.55)};return lista;
+  R.rosto={F,osso,boca,bx,calmo:R===REGATA?[.42,0]:[.36,.36],lagrima:[gota(-.088,1.40),gota(.088,1.40)],suor:gota(.143,1.55)};return lista;
 }
-function desenharBoca(cE,cD,abre,larg,dentes){
-  const B=REGATA.rosto.boca.geometry.attributes.position,p=B.array,N=BOCA_RN,W=.084*(1+larg*.28),ab=Math.max(abre,dentes*.72);
+function desenharBoca(cE,cD,abre,larg,dentes,Q=REGATA.rosto){
+  const B=Q.boca.geometry.attributes.position,p=B.array,N=BOCA_RN,W=.084*(1+larg*.28),ab=Math.max(abre,dentes*.72);
   // uma boca que fala fica mais alta que larga; um sorriso abre mais para baixo
   const ponto=u=>{const c=u<0?cE:cD,m=Math.abs(u),y=c*.036*Math.pow(m,1.7)-(cE+cD)*.5*.010,k=Math.pow(Math.max(0,1-m*m),.45);
     return[u*W,y+.0013+ab*.014*k,y-.0013-ab*.050*k];};
@@ -69,8 +69,8 @@ function animoDoLucas(p){
   if((o.speed||0)>6)return'determined';
   return null;
 }
-function posarRostoRegata(p){
-  const f=p.faceRig,Q=REGATA.rosto;if(!f||!Q)return;
+function posarRostoRegata(p,Q=REGATA.rosto){
+  const f=p.faceRig;if(!f||!Q)return;
   const [sobE,sobD,ang,palp,baixo,olho,cantoE,cantoD,boca,larg,dentes,,,olhaX,olhaY,treme,lagrima]=f.cur,pisca=f.pisca||0,sil=f.silaba||0;
   for(const [s,l,sb] of [['_e',-1,sobE],['_d',1,sobD]]){
     const b=n=>Q.osso[n+s],poe=(o,x,y)=>o.position.set(o.userData.base[0]+x,o.userData.base[1]+y,0);
@@ -82,8 +82,8 @@ function posarRostoRegata(p){
     b('baixo').scale.y=Math.max(.05,.12-Math.max(0,olho)*.12+clamp(baixo,0,1)*.62*(1-pisca*.4));}
   // descansado, ele guarda o meio sorriso de lado
   const meio=Math.max(0,1-Math.abs(cantoE)*1.6)*Math.max(0,1-Math.max(0,-ang)*1.5)*(p.emo==='calm'||!p.emo&&!p.animo?1:0);
-  desenharBoca(cantoE+meio*.42,cantoD,clamp(boca+sil*.6,0,1.1),larg-sil*.3,Math.max(dentes,sil*.3));
-  Q.boca.position.x=BOCA_RX+treme*Math.sin(T*43)*.0012;
+  desenharBoca(cantoE+meio*Q.calmo[0],cantoD+meio*Q.calmo[1],clamp(boca+sil*.6,0,1.1),larg-sil*.3,Math.max(dentes,sil*.3),Q);
+  Q.boca.position.x=Q.bx+treme*Math.sin(T*43)*.0012;
   Q.lagrima.forEach((m,i)=>{const v=(T*.42+i*.47)%1;m.visible=lagrima>.7||lagrima>.25&&i===0;m.position.y=lagrima>.7?1.418-v*.075:1.418;});
   Q.suor.visible=f.suor.visible;if(Q.suor.visible)Q.suor.position.y=1.56-((T*.3)%1)*.05;
 }
@@ -139,8 +139,8 @@ function lerClipe(c,fase,i,out){const N=REGATA.quadros,x=fase*N,f=Math.floor(x)%
 function lerBacia(c,fase,out){const N=REGATA.quadros,x=fase*N,f=Math.floor(x)%N,g=(f+1)%N,t=x-Math.floor(x);return out.set(...[0,1,2].map(k=>lerp(c.b[f*3+k],c.b[g*3+k],t)/1e4));}
 function par(grupo,v){const L=REGATA.clipes.filter(c=>c.grupo===grupo);let i=0;while(i<L.length-2&&v>L[i+1].vel)i++;const a=L[i],b=L[i+1];return [a,b,ss2(clamp((v-a.vel)/(b.vel-a.vel),0,1))];}
 function segurando(junta){return junta.children.some(c=>c.visible&&!c.userData.rigHand&&!c.userData.corpo);}
-function copiarJuntas(p){
-  const {A,nome:n}=REGATA,corpo=p.body.quaternion,tronco=_ra.copy(corpo).multiply(p.upper.quaternion),cab=_rb.copy(tronco).multiply(p.neck.quaternion);
+function copiarJuntas(p,R=REGATA){
+  const {A,nome:n}=R,corpo=p.body.quaternion,tronco=_ra.copy(corpo).multiply(p.upper.quaternion),cab=_rb.copy(tronco).multiply(p.neck.quaternion);
   A[n.bacia].copy(corpo);A[n.coluna].copy(corpo).slerp(tronco,.5);A[n.peito].copy(tronco);A[n.pescoco].copy(tronco).slerp(cab,.5);A[n.cabeca].copy(cab);
   for(const [l,s] of [['L','_e'],['R','_d']]){
     A[n['braco'+s]].copy(tronco).multiply(p['arm'+l].quaternion);A[n['antebraco'+s]].copy(A[n['braco'+s]]).multiply(p['elbow'+l].quaternion);A[n['mao'+s]].copy(A[n['antebraco'+s]]);

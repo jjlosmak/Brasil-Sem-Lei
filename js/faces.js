@@ -160,7 +160,7 @@ function curPlayer(){try{return player;}catch(e){return null;}}
 // Chamado por animPerson (characters.js) depois do corpo.
 function atualizarRosto(p,dt,o){
   // modelos detalhados (tio-ze.js e boneco.js)
-  if(p.npcId==='ze')atuarTioZe(p,dt,o);else if(p===curPlayer()||p===stage.person)vestirLucas(p,o);else if(p.npcId||p.name)vestirElenco(p,o);
+  if(p.gente)anotarGente(p,o);else if(p.npcId==='ze')atuarTioZe(p,dt,o);else if(p===curPlayer()||p===stage.person)vestirLucas(p,o);else if(p.npcId||p.name)vestirElenco(p,o);
   if(p.faceRig&&p.faceRig.head!==p.head){p.faceRig.mc.geometry.dispose();p.faceRig=null;}
   if(!p.faceRig&&(p===curPlayer()||p.npcId))ensureFace(p);
   if(p.faceRig&&p.group.visible)updateFace(p,dt);}

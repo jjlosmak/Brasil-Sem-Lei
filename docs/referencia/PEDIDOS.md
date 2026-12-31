@@ -230,3 +230,16 @@ O espaçamento de todo o jogo, em todas as cidades, precisa condizer com a reali
 - Dano, cadência e pontaria não mudaram.
 - Vídeo: arte/fotos/pegada-video.cjs, parte 6.
 - Pedido seguinte do Je: "Só precisamos trabalhar os outros personagens, né? Porque se ficar só ele assim, parece estranho."
+
+## 31/12/2026 — Gabriela no jogo (teste)
+
+- Pedido do Je: namorada do Lucas com nome Gabriela, sem emendas de boneco, com o mesmo cabelo e corpo do modelo, sombreado no busto, andar **feminino, natural e diferente do Lucas**. O andar novo também serve de base para os NPCs, depois dela.
+- Aprovado por ele: rosto, corpo, joelho e barriga. **Pendente:** ele ver o andar, o jeito parada e as expressões.
+- O que existe: efeito "Personagens novos (teste)", desligado por padrão e fora do Leve.
+  - js/gente.js: corpo genérico (malha, ossos, rosto) que veste qualquer pessoa do jogo. Usa os movimentos do Lucas ajustados às medidas de cada um e soma um "jeito" por pessoa. O pé apoiado fica preso ao chão.
+  - js/gabriela.js: o jeito dela, a pose parada (peso numa perna, mão na cintura, ajeita o cabelo) e o passeio de teste na calçada da casa do Lucas. Ela não entrou na história.
+  - assets/modelos/gabriela.js: gerado por arte/gabriela/exportar.py. Os .glb ficam fora do git.
+- Referência do andar: estudos de Bruening (2015 e 2020) e o "Walk" da biblioteca CC0 da Quaternius, só olhados. Nada foi baixado nem copiado.
+- Medido a 1,15 m/s, vaivém total em graus, ela e o movimento do Lucas no mesmo corpo: quadril sobe e desce 9,5 e 2,4; quadril gira 15,8 e 5; braço 22,6 e 16,3; cabeça inclina 2,4 e 4,8. Pé apoiado: desvio típico de 1,6 mm por quadro.
+- **Limites:** a corrida dela usa o movimento do Lucas e não foi afinada; as mãos são fechadas, como no modelo; não medido em PC fraco.
+- Vídeo: arte/fotos/gabriela-video.cjs.
