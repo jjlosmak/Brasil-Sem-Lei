@@ -21,10 +21,10 @@ A ordem de produção do jogo, como num estúdio: **primeiro o jogo funciona, de
 Levantado no código e nos testes em 28/12/2026. O que o Je achar jogando entra aqui.
 
 **2. Jogar bem**
-- Escolher a física dos carros. Existe uma mais realista em js/vehicle-physics-v2.js, mas ela só funciona no laboratório. O jogo usa a de js/heavy.js.
+- Ajustar a física nova depois que o Je jogar. Escolha dele em 28/12/2026: realista, com ajuda ao jogador. Ela vale para tudo que o jogador dirige, e os ajustes ficam em `DIREÇÃO`, no começo de js/vehicle-physics-v2.js. Os carros da rua continuam na física antiga, de js/heavy.js.
 - Jogar com os controles de verdade nas três cidades. Hoje quase tudo foi conferido por teste automático.
 - Medir o desempenho na Intel HD 630, no Leve e no Médio.
-- Continuar no lugar onde salvou (escolha do Je em 29/12/2026). Pronto em [js/lugar-salvo.js](../js/lugar-salvo.js), esperando o ok dele. O Lucas volta para a mesma rua ou para dentro da mesma casa, com a mesma vida, no carro que dirigia ou com o carro dele parado onde ficou, e com a polícia atrás, se ela estava. As viaturas chegam de longe, como no começo de uma perseguição. Exceções: missão em andamento recomeça do início; passageiro continua a pé ali perto; quem salvou num barco e os salvamentos antigos voltam para casa.
+- Continuar no lugar onde salvou (escolha do Je em 29/12/2026). Feito em [js/lugar-salvo.js](../js/lugar-salvo.js), na versão principal desde 31/12/2026. O Lucas volta para a mesma rua ou para dentro da mesma casa, com a mesma vida, no carro que dirigia ou com o carro dele parado onde ficou, e com a polícia atrás, se ela estava. As viaturas chegam de longe, como no começo de uma perseguição. Exceções: missão em andamento recomeça do início; passageiro continua a pé ali perto; quem salvou num barco e os salvamentos antigos voltam para casa.
 
 **3. Rua viva**
 - Conversa livre e memória dos moradores só funcionam na Vila Aurora (js/life.js). Falta decidir quanto disso Porto Dourado e São Bento precisam.

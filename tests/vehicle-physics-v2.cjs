@@ -11,7 +11,8 @@ const context = vm.createContext({
   clamp: (value, min, max) => Math.max(min, Math.min(max, value)),
   ss(min, max, value) { const t = Math.min(1, Math.max(0, (value-min)/(max-min))); return t*t*(3-2*t); },
   labMode: true, cityTrafficLabMode: true, player: {}, curMap: 'porto', indoor: false,
-  ruaSurface: () => 'asfalto', wet: 0,
+  ruaSurface: () => 'asfalto', wet: 0, uiMode: null, DRIVE_DEFAULT: {}, CAR_SPECS: {},
+  CATALOG: {popular: {accel:.85, mass:950}, moto: {accel:1.25, mass:140, drive:'moto'}, bus: {accel:.38, mass:12000, drive:'truck'}, ev: {accel:1.5, mass:1800, drive:'awd'}},
 });
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/tracado.js'), 'utf8'), context);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/vehicle-physics-v2.js'), 'utf8'), context);
@@ -100,5 +101,31 @@ assert.equal(context.driveCar(active,1,0,false,1/60),'legacy');
 context.labMode = context.cityTrafficLabMode = false;
 context.setCityVehiclePhysics(true);
 assert.equal(context.cityVehiclePhysicsEnabled(),false);
-assert.equal(context.driveCar(active,1,0,false,1/60),'legacy');
+// No jogo, só quem o jogador dirige usa a física nova; estacionado, com menu aberto ou no trânsito, vale a outra.
+context.curMap = 'vila';
+const speeds = {popular:25, moto:27, bus:20, ev:36};
+const jogo = (type,speed=0) => context.player.car = Object.assign(make('popular'), {type, maxSpeed:speeds[type], speed, mode:'player', gripMul:1});
+const segue = (car,frames,throttle,steer=0,brake=false,fps=60) => { for(let i=0;i<frames;i++) context.driveCar(car,throttle,steer,brake,1/fps); };
+for (const type of Object.keys(speeds)) {
+  const car=jogo(type,13.9);
+  segue(car,1,0); assert(car.physicsV2,type);
+  let freada=jogo(type,13.9); segue(freada,300,-1); // para e engata a ré
+  freada=jogo(type,13.9); let frames=0; while(freada.speed>.1&&frames++<600) segue(freada,1,-1);
+  const metros=Math.abs(freada.pos.z), pesado=type==='bus';
+  assert(metros>(pesado?13:9)&&metros<(pesado?19:14), type+' freou em '+metros);
+  // Volante todo virado em alta: faz a curva, não roda e alivia a velocidade.
+  const curva=jogo(type,speeds[type]*.95); segue(curva,180,1,1);
+  assert(curva.heading>.5&&Math.abs(curva.physicsV2.lateral)<2.5&&curva.speed<speeds[type]*.95, type+' em curva');
+  // Freio de mão solta mais a traseira do que a curva normal.
+  const normal=jogo(type,12), solto=jogo(type,12); let a=0,b=0;
+  for(let i=0;i<45;i++){ context.player.car=normal; segue(normal,1,0,1); a=Math.max(a,Math.abs(normal.physicsV2.lateral));
+    context.player.car=solto; segue(solto,1,0,1,true); b=Math.max(b,Math.abs(solto.physicsV2.lateral)); }
+  assert(b>a, type+' freio de mão');
+  const r30=jogo(type); segue(r30,90,1,0,false,30); segue(r30,60,1,.6,false,30);
+  const r120=jogo(type); segue(r120,360,1,0,false,120); segue(r120,240,1,.6,false,120);
+  assert(Math.hypot(r30.pos.x-r120.pos.x,r30.pos.z-r120.pos.z)<.05, type+' muda com os quadros por segundo');
+}
+const parado=jogo('popular',5); segue(parado,1,0); context.uiMode='menu';
+assert.equal(context.driveCar(parado,0,0,true,1/60),'legacy'); assert.equal(parado.physicsV2,null); context.uiMode=null;
+assert.equal(context.driveCar(npc,1,0,false,1/60),'legacy');
 console.log('Física nova: quatro perfis, marcha a ré, frenagem, deriva, estabilidade a 30/60/120 FPS, isolamento e traçado visual de Porto.');
