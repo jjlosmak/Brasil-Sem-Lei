@@ -17,7 +17,9 @@ const JEITO_BASE={
   firme:0,        // cabeça parada enquanto o corpo balança
   ponta:0,        // empurrão da ponta do pé no fim do passo
   postura:0,      // peito para a frente (+) ou para trás (-)
-  parado:null     // função que desenha a pose de quem está parado
+  parado:null,    // função que desenha a pose de quem está parado
+  andar:null,     // andar próprio (arte/andares/exportar.py) no lugar do andar do Lucas; o jeito acima só entra quando a pessoa acelera
+  abrePes:0,ergue:0   // acertos do andar próprio: pés mais separados, em metros, e queixo mais alto
 };
 const _ge_q=new THREE.Quaternion(),_ge_q2=new THREE.Quaternion(),_ge_v=new THREE.Vector3(),_ge_v2=new THREE.Vector3(),_ge_v3=new THREE.Vector3(),_ge_v4=new THREE.Vector3();
 const EIXO_X=new THREE.Vector3(1,0,0),EIXO_Y=new THREE.Vector3(0,1,0),EIXO_Z=new THREE.Vector3(0,0,1);
@@ -31,6 +33,20 @@ function movimentosDeBase(){
   const M=MODELO_LUCAS_REGATA,le=lerDados(M),nome={},rep=M.ossos.map(([n,,pos],i)=>{nome[n]=i;return new THREE.Vector3(...pos);});
   return GENTE.base={quadros:M.quadros,ossos:rep.length,rep,nome,dir:direcoes(rep,nome),perna:rep[nome.coxa_d].y,
     clipes:M.clipes.map((c,i)=>({...c,q:le('q'+i,Int16Array),b:le('b'+i,Int16Array)})).filter(c=>c.grupo==='livre')};
+}
+// Um andar próprio vira mais um clipe, com a direção dos ossos parados de quem gravou o movimento.
+const ANDARES=new Map();
+function abrirAndar(M){
+  if(ANDARES.has(M))return ANDARES.get(M);const le=lerDados(M),nome={};M.ossos.forEach((n,i)=>nome[n]=i);
+  const c={proprio:true,quadros:M.quadros,vel:M.vel,passada:M.passada,q:le('q',Int16Array),b:le('b',Int16Array),p:le('p',Int16Array),perna:M.perna,bacia:M.bacia,nome,dir:{}};
+  for(const k in M.dir)c.dir[k]=new THREE.Vector3(...M.dir[k]);ANDARES.set(M,c);return c;
+}
+// os clipes que a pessoa usa: os do Lucas ou o andar próprio, seguido das corridas
+function clipesDe(R){
+  if(R.clipes)return R.clipes;const B=GENTE.base,C=R.corpo;if(!R.jeito.andar)return R.clipes=B.clipes;
+  const m=abrirAndar(R.jeito.andar),a={...m,escala:C.perna/m.perna,de:[]};a.vel=m.vel*a.escala;
+  const d=direcoes(C.rep,C.nome);for(const k in d)a.de[C.nome[k]]=new THREE.Quaternion().setFromUnitVectors(d[k],m.dir[k]);
+  return R.clipes=[a,...B.clipes.filter(c=>c.vel>=2.4)];
 }
 function abrirGente(M){
   const c={M,pronto:false},B=movimentosDeBase(),le=lerDados(M),geo=c.geo=new THREE.BufferGeometry(),por=(n,arr,k,norm)=>geo.setAttribute(n,new THREE.BufferAttribute(arr,k,norm));
@@ -62,8 +78,8 @@ function vestirGente(p,corpo,jeito){
 function despirGente(p){const R=p.gente;if(!R)return;for(const [m,mat] of R.trocadas)m.material=mat;p.group.remove(R.raiz);R.malha.skeleton.dispose();tirarRosto(p);p.gente=null;GENTE.vestidos.delete(p);}
 
 // ---------- pose ----------
-function quadroDaBase(c,fase,i,out){const B=GENTE.base,x=fase*B.quadros,f=Math.floor(x)%B.quadros,g=(f+1)%B.quadros;out.fromArray(c.q,(f*B.ossos+i)*4).normalize();return out.slerp(_ge_q2.fromArray(c.q,(g*B.ossos+i)*4).normalize(),x-Math.floor(x));}
-function baciaDaBase(c,fase,out){const N=GENTE.base.quadros,x=fase*N,f=Math.floor(x)%N,g=(f+1)%N,t=x-Math.floor(x);return out.set(...[0,1,2].map(k=>lerp(c.b[f*3+k],c.b[g*3+k],t)/1e4));}
+function quadroDaBase(c,fase,i,out){const B=GENTE.base,N=c.quadros||B.quadros,x=fase*N,f=Math.floor(x)%N,g=(f+1)%N;out.fromArray(c.q,(f*B.ossos+i)*4).normalize();return out.slerp(_ge_q2.fromArray(c.q,(g*B.ossos+i)*4).normalize(),x-Math.floor(x));}
+function baciaDaBase(c,fase,out){const N=c.quadros||GENTE.base.quadros,x=fase*N,f=Math.floor(x)%N,g=(f+1)%N,t=x-Math.floor(x);return out.set(...[0,1,2].map(k=>lerp(c.b[f*3+k],c.b[g*3+k],t)/1e4));}
 function juntasDaGente(R){const {P,G,rep,pai}=R;for(let i=1;i<P.length;i++)P[i].copy(rep[i]).sub(rep[pai[i]]).applyQuaternion(G[pai[i]]).add(P[pai[i]]);}
 // dobra o membro a-b-c até a ponta chegar no alvo; polo diz para que lado o cotovelo ou o joelho aponta
 function dobrarAte(R,a,b,c,alvo,polo,w){
@@ -73,24 +89,28 @@ function dobrarAte(R,a,b,c,alvo,polo,w){
   G[a].slerp(_ge_q.setFromUnitVectors(_ge_v.subVectors(rep[b],rep[a]).normalize(),_ge_v3),w);G[b].slerp(_ge_q.setFromUnitVectors(_ge_v.subVectors(rep[c],rep[b]).normalize(),_ge_v4),w);
 }
 function maisBaixo(R){let y=9;for(const [i,v] of R.corpo.sola)y=Math.min(y,_ge_v.copy(v).applyQuaternion(R.G[i]).y+R.P[i].y);return y;}
+// a bacia do clipe, em metros do corpo da pessoa, contada a partir da pose parada
+function baciaDoClipe(R,c,f,out){baciaDaBase(c,f,out);if(c.proprio){out.y-=c.bacia;return out.multiplyScalar(c.escala);}return out.sub(GENTE.base.rep[0]).multiplyScalar(R.corpo.escala);}
 // um instante do passo, já com o jeito de andar da pessoa
 function passoDaGente(R,a,b,t,f,corre){
-  const {corpo:C,G,P,nome:n,jeito:J}=R,B=GENTE.base,q2=Math.PI*2,c1=Math.cos(q2*(f-.25)),c0=Math.cos(q2*f),j=1-.6*corre;
+  const {corpo:C,G,P,nome:n,jeito:J}=R,B=GENTE.base,q2=Math.PI*2,c1=Math.cos(q2*(f-.25)),c0=Math.cos(q2*f),pr=a.proprio?(b===a?1:1-t):0,nj=1-pr,j=(1-.6*corre)*nj;   // pr: quanto manda o andar próprio
   for(let i=0;i<B.ossos;i++){
-    quadroDaBase(a,f,i,G[i]).slerp(quadroDaBase(b,f,i,_ge_q),t);if(C.deLucas[i])G[i].multiply(C.deLucas[i]);
+    quadroDaBase(a,f,i,G[i]);const da=a.proprio?a.de:C.deLucas;if(da[i])G[i].multiply(da[i]);
+    if(b!==a&&t>0){quadroDaBase(b,f,i,_ge_q);if(C.deLucas[i])_ge_q.multiply(C.deLucas[i]);G[i].slerp(_ge_q,t);}
     const perna=i>=n.coxa_d&&i<=n.dedos_d||i>=n.coxa_e,braco=!perna&&i>=n.braco_d;
-    if(perna)G[i].slerp(C.deAntigo[i],(1-J.passo)*(1-corre));if(braco)G[i].slerp(C.deAntigo[i],clamp(1-J.braco,0,1)*(1-corre));}
+    if(perna)G[i].slerp(C.deAntigo[i],(1-J.passo)*(1-corre)*nj);if(braco)G[i].slerp(C.deAntigo[i],clamp(1-J.braco,0,1)*(1-corre)*nj);}
   // o jeito de andar
   const cai=J.quadril*c1*j,yaw=J.giro*c0*j,leva=J.desloca*c1*j;
   girar(girar(G[n.bacia],EIXO_Y,yaw),EIXO_Z,cai);girar(girar(G[n.coluna],EIXO_Y,-yaw*.2),EIXO_Z,-cai*.45);
-  for(const nome of ['peito','pescoco','cabeca'])girar(girar(G[n[nome]],EIXO_Z,nome==='peito'?-cai*.35:-cai*.1),EIXO_X,-J.postura*(nome==='peito'?1:.4)*(1-corre));
+  for(const nome of ['peito','pescoco','cabeca'])girar(girar(G[n[nome]],EIXO_Z,nome==='peito'?-cai*.35:-cai*.1),EIXO_X,-J.postura*(nome==='peito'?1:.4)*(1-corre)*nj);
   for(const nome of ['peito','braco_d','antebraco_d','mao_d','braco_e','antebraco_e','mao_e'])girar(G[n[nome]],EIXO_Y,-J.ombros*c0*j);
-  if(J.firme)G[n.cabeca].slerp(_ge_q.identity(),J.firme*(1-corre));
+  if(J.firme)G[n.cabeca].slerp(_ge_q.identity(),J.firme*(1-corre)*nj);
+  if(J.ergue)girar(G[n.cabeca],EIXO_X,J.ergue*pr);
   for(const [s,l] of [['_d',1],['_e',-1]]){
     const u=l>0?f:(f+.5)%1,emp=J.ponta*j*Math.exp(-(((u-.56)/.075)**2));if(emp>.002)girar(G[n['pe'+s]],EIXO_X,-emp);
     const lado=-l*J.linha*j-leva/C.perna;girar(G[n['coxa'+s]],EIXO_Z,lado);girar(G[n['canela'+s]],EIXO_Z,lado);
-    for(const m of ['braco','antebraco','mao']){girar(G[n[m+s]],EIXO_X,-l*J.balanco*j*(m==='braco'?c0:1.5*Math.cos(q2*(f-.045)))+(m==='braco'?0:J.cotovelo*(1-corre)));girar(G[n[m+s]],EIXO_Z,l*J.abre+(-cai*.4));}}
-  baciaDaBase(a,f,P[0]).lerp(baciaDaBase(b,f,_ge_v),t).sub(B.rep[0]).multiplyScalar(C.escala).add(R.rep[0]);P[0].x+=leva;
+    for(const m of ['braco','antebraco','mao']){girar(G[n[m+s]],EIXO_X,-l*J.balanco*j*(m==='braco'?c0:1.5*Math.cos(q2*(f-.045)))+(m==='braco'?0:J.cotovelo*(1-corre)*nj));girar(G[n[m+s]],EIXO_Z,l*J.abre*nj+(-cai*.4));}}
+  baciaDoClipe(R,a,f,P[0]);if(b!==a&&t>0)P[0].lerp(baciaDoClipe(R,b,f,_ge_v2),t);P[0].add(R.rep[0]);P[0].x+=leva;
 }
 // altura do pé no ponto mais baixo de cada movimento: na corrida os dois pés saem do chão, mas têm de voltar a ele
 function pisoDaGente(R,c){
@@ -103,13 +123,22 @@ const _ge_alvo=new THREE.Vector3(),_ge_polo=new THREE.Vector3();
 // Andando, quem manda na altura é o pé apoiado: ele fica colado no chão e o outro passa sem arrastar a ponta.
 const apoioDoPe=u=>u>.8?ss2(clamp((u-.93)/.07,0,1)):1-ss2(clamp((u-.56)/.08,0,1));
 function solaDaGente(R,s){let y=9;const o=s*3;for(let i=o;i<o+3;i++){const [q,v]=R.corpo.sola[i];y=Math.min(y,_ge_v.copy(v).applyQuaternion(R.G[q]).y+R.P[q].y);}return y;}
+// No andar próprio o tornozelo segue o caminho gravado, na medida do corpo: assim o pé apoiado não escorrega.
+function peDoClipe(R,c,fase,s,alvo,w){
+  const N=c.quadros,x=fase*N,f=Math.floor(x)%N,g=(f+1)%N,u=x-Math.floor(x),o=s==='_d'?0:2,k=c.escala/1e4,l=o?-1:1;
+  alvo.x=lerp(alvo.x,lerp(c.p[f*4+o],c.p[g*4+o],u)*k+l*R.jeito.abrePes,w);alvo.z=lerp(alvo.z,lerp(c.p[f*4+o+1],c.p[g*4+o+1],u)*k+R.rep[0].z,w);
+}
 function pisarNoChao(R,a,b,t,f,corre){
   const {P,G,nome:n,corpo:C}=R;juntasDaGente(R);
-  const ya=solaDaGente(R,0),yb=solaDaGente(R,1),pa=apoioDoPe(f),pb=apoioDoPe((f+.5)%1),y=(ya*pa+yb*pb)/(pa+pb),voo=corre>0?lerp(pisoDaGente(R,a),pisoDaGente(R,b),t):0;
-  const sobe=-lerp(y,voo,corre);for(let i=0;i<P.length;i++)P[i].y+=sobe;
+  let ya=solaDaGente(R,0),yb=solaDaGente(R,1);const pa=apoioDoPe(f),pb=apoioDoPe((f+.5)%1),y=(ya*pa+yb*pb)/(pa+pb),voo=corre>0?lerp(pisoDaGente(R,a),pisoDaGente(R,b),t):0;
+  const sobe=-lerp(y,voo,corre),pr=a.proprio?1-t:0;for(let i=0;i<P.length;i++)P[i].y+=sobe;
+  // a bacia desce o tanto que falta para a perna de apoio alcançar o chão
+  if(pr){let falta=0;for(const [s,h0,p] of [['_d',ya,pa],['_e',yb,pb]]){const q=n['coxa'+s],j=n['canela'+s],e=n['pe'+s],L=(R.rep[q].distanceTo(R.rep[j])+R.rep[j].distanceTo(R.rep[e]))*.998;
+      _ge_alvo.copy(P[e]);_ge_alvo.y-=h0+sobe;peDoClipe(R,a,f,s,_ge_alvo,pr);falta=Math.max(falta,p*(P[q].y-_ge_alvo.y-Math.sqrt(Math.max(0,L*L-(P[q].x-_ge_alvo.x)**2-(P[q].z-_ge_alvo.z)**2))));}
+    if(falta>0){for(let i=0;i<P.length;i++)P[i].y-=falta;ya-=falta;yb-=falta;}}
   for(const [s,h0,p,u] of [['_d',ya,pa,f],['_e',yb,pb,(f+.5)%1]]){
-    const h=h0+sobe,livre=Math.max(h,.022*C.tam*Math.sin(Math.PI*clamp((u-.6)/.38,0,1))),dy=(lerp(livre,0,p)-h)*(1-corre)+Math.max(0,-h)*corre;if(Math.abs(dy)<1e-4)continue;
-    const q=n['coxa'+s],j=n['canela'+s],e=n['pe'+s];_ge_alvo.copy(P[e]);_ge_alvo.y+=dy;_ge_polo.copy(P[j]).addScaledVector(P[q],-.5).addScaledVector(P[e],-.5);_ge_polo.z-=.03;dobrarAte(R,q,j,e,_ge_alvo,_ge_polo.normalize(),1);}
+    const h=h0+sobe,livre=Math.max(h,.022*C.tam*Math.sin(Math.PI*clamp((u-.6)/.38,0,1))),dy=(lerp(livre,0,p)-h)*(1-corre)+Math.max(0,-h)*corre;if(Math.abs(dy)<1e-4&&!pr)continue;
+    const q=n['coxa'+s],j=n['canela'+s],e=n['pe'+s];_ge_alvo.copy(P[e]);_ge_alvo.y+=dy;if(pr)peDoClipe(R,a,f,s,_ge_alvo,pr);_ge_polo.copy(P[j]).addScaledVector(P[q],-.5).addScaledVector(P[e],-.5);_ge_polo.z-=.03;dobrarAte(R,q,j,e,_ge_alvo,_ge_polo.normalize(),1);}
 }
 const _ge_desl=new THREE.Vector3();
 function posarGente(p){
@@ -119,8 +148,8 @@ function posarGente(p){
   // gestos do boneco antigo (conversa, aceno, abraço) mandam nos braços; andando sem gesto, manda o movimento novo
   R.ombros=lerp(R.ombros,pose==='none'&&!o.carry&&!o.daily?1:0,k);R.calmo=lerp(R.calmo,livre&&pose==='none'&&!p.talking&&!p.acting&&!o.daily&&R.v<.15?1:0,1-Math.exp(-dt*3));
   copiarJuntas(p,R);for(let i=1;i<A.length;i++)if(C.deAntigo[i])A[i].multiply(C.deAntigo[i]);A[n.dedos_d].copy(A[n.pe_d]);A[n.dedos_e].copy(A[n.pe_e]);
-  const L=B.clipes,v=Math.max(R.v,.3);let i0=0;while(i0<L.length-2&&v>L[i0+1].vel)i0++;const a=L[i0],b=L[i0+1],t=ss2(clamp((v-a.vel)/(b.vel-a.vel),0,1)),corre=ss2(clamp((v-2.4)/1.4,0,1)),w=R.wAndar;
-  R.fase=((R.fase+(o.back?-1:1)*R.v*dt/(lerp(a.passada,b.passada,t)*C.escala*lerp(J.passo,1,corre)))%1+1)%1;
+  const L=clipesDe(R),v=Math.max(R.v,.3);let i0=0;while(i0<L.length-2&&v>L[i0+1].vel)i0++;const a=L[i0],b=L[i0+1],t=ss2(clamp((v-a.vel)/(b.vel-a.vel),0,1)),corre=ss2(clamp((v-2.4)/1.4,0,1)),w=R.wAndar;
+  R.fase=((R.fase+(o.back?-1:1)*R.v*dt/(a.proprio?lerp(a.passada*a.escala,b.passada*C.escala,t):lerp(a.passada,b.passada,t)*C.escala*lerp(J.passo,1,corre)))%1+1)%1;
   const f=R.fase,q2=Math.PI*2;
   passoDaGente(R,a,b,t,f,corre);
   if(w>.001)pisarNoChao(R,a,b,t,f,corre);

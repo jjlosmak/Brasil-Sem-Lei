@@ -243,3 +243,5 @@ O espaçamento de todo o jogo, em todas as cidades, precisa condizer com a reali
 - Medido a 1,15 m/s, vaivém total em graus, ela e o movimento do Lucas no mesmo corpo: quadril sobe e desce 9,5 e 2,4; quadril gira 15,8 e 5; braço 22,6 e 16,3; cabeça inclina 2,4 e 4,8. Pé apoiado: desvio típico de 1,6 mm por quadro.
 - **Limites:** a corrida dela usa o movimento do Lucas e não foi afinada; as mãos são fechadas, como no modelo; não medido em PC fraco.
 - Vídeo: arte/fotos/gabriela-video.cjs.
+- **Andar trocado (31/12):** o Je achou o primeiro andar pouco feminino, viu três opções gravadas e escolheu a B. É o "Feminine walk", take 2, da biblioteca da Cosindra: uso livre em jogo comercial, pode ficar no repositório como parte do jogo, mas o arquivo original não é redistribuído (fica só no PC). `arte/andares/exportar.py` converte para `assets/modelos/andar-feminino.js`; `js/gente.js` aceita um andar próprio por pessoa (`andar` no jeito).
+- Medido no jogo: pé apoiado colado no chão, passo no ritmo da gravação (1,2 m/s). A corrida dela ainda é a do Lucas ajustada. Aprovação do Je sobre o andar novo pendente.

@@ -2,9 +2,10 @@
 // ===================== GABRIELA (experimento) =====================
 // Namorada do Lucas. Por enquanto ela só passeia na calçada perto da casa dele, para testar corpo, andar e rosto; a entrada dela na história vem depois.
 const GABI={corpo:null,ped:null,pontos:null,vez:0,espera:0,oi:0};
-// O jeito dela segue o que os estudos do andar medem nas mulheres (Bruening 2015 e 2020): passo mais curto e mais rápido, bacia que sobe,
+// Ela anda com o andar feminino que o Je escolheu (assets/modelos/andar-feminino.js), no ritmo em que ele foi gravado.
+// O jeito abaixo vale para a corrida, que ainda é a do Lucas ajustada. Ele segue o que os estudos do andar medem nas mulheres (Bruening 2015 e 2020): passo mais curto e mais rápido, bacia que sobe,
 // desce e gira mais, braço mais solto, empurrão maior da ponta do pé, e tronco e cabeça mais firmes que os do homem.
-const JEITO_GABRIELA={passo:.92,quadril:.092,giro:.095,desloca:.022,linha:.055,braco:1,cotovelo:.14,abre:.05,balanco:.075,ombros:.035,firme:.5,ponta:.13,postura:-.035,parado:gabrielaParada};
+const JEITO_GABRIELA={passo:.92,quadril:.092,giro:.095,desloca:.022,linha:.055,braco:1,cotovelo:.14,abre:.05,balanco:.075,ombros:.035,firme:.5,ponta:.13,postura:-.035,parado:gabrielaParada,andar:ANDAR_FEMININO,abrePes:.014,ergue:.13};
 const _gab1=new THREE.Vector3(),_gab2=new THREE.Vector3();
 // Parada, ela joga o peso numa perna, apoia a mão na cintura e de vez em quando ajeita o cabelo.
 function gabrielaParada(p,R,w,dt){
@@ -44,7 +45,7 @@ function cuidarDaGabriela(){
   if(!GABI.ped){
     const c=SHOPS_AT.house;GABI.pontos=GABI.pontos||calcadaLivre(c.x,c.z,24);if(!GABI.pontos)return;const [a,b]=GABI.pontos;
     const p=GABI.ped=spawnPed(a.x,a.z,{role:'npc',home:{x:a.x,z:a.z,face:Math.atan2(-(b.x-a.x),-(b.z-a.z))},look:{skin:0xc98a5e,shirt:0xffffff,pants:0x34558a,shoes:0x2e8b57,hair:0x2a1712,hairStyle:'longo',hat:null,beard:null,shirtPat:'liso'}});
-    p.npcId='gabriela';p.name='Gabriela';p.velCasa=1.15;GABI.vez=0;GABI.espera=6;
+    p.npcId='gabriela';p.name='Gabriela';p.velCasa=1.2;GABI.vez=0;GABI.espera=6;
   }
   const p=GABI.ped,dt=clamp(T-(GABI.T||T),0,.1);GABI.T=T;if(!peds.includes(p)){despirGente(p);GABI.ped=null;return;}
   vestirGente(p,GABI.corpo,JEITO_GABRIELA);
