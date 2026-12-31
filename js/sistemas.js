@@ -13,6 +13,7 @@ const ORDEM_DOS_SISTEMAS=Object.freeze([
   'procurado','policiais',
   'relogio','adm','bandidos','pontos-de-onibus',
   'celular','aplicativos','onibus','mar','fazenda','vida-de-bairro','passageiros','elevadores-da-oficina',
+  'lugar-salvo',// depois de quem constrói a marina, o sítio e a oficina no primeiro quadro
   'traficantes','missao','roteiro','historia','legendas','detalhes-dos-carros','veiculos-pesados','vida','personagens','efeitos','particulas'
 ]);
 // Só existem em alguns modos do jogo; a falta deles não é erro.
